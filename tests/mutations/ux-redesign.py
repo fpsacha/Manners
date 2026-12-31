@@ -50,10 +50,6 @@ mutate(LAYOUT, "\t\t\t\t\t\"who.kingsFirst\",\n\t\t\t\t\t{ composite = \"order\"
        "ux-redesign: Kings first not on top of the order list",
        expect="ux-redesign: Kings first sits on top of the Buff order list", script=S)
 
-mutate(LAYOUT, "{ key = \"appearance.queue\", title = L[\"Waiting list\"], items = {",
-       "{ key = \"appearance.queue\", title = L[\"Waiting list\"], fold = true, items = {",
-       "ux-redesign: the waiting list folded away",
-       expect="ux-redesign: the waiting list has its own section above the folds", script=S)
 
 mutate(LAYOUT, "\t\t\t\t\t\"diagnostics.reportHint\",\n",
        "",

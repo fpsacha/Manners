@@ -340,9 +340,9 @@ do
 	local scenario = P .. "a class with no prompt yet has the page headed as anybody's, with no line under it"
 	with(scenario, { class = "ROGUE", known = {} }, function(ns, UI)
 		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- the rogue has a prompt") return end
-		local m = UI.Model("general")
-		if text(m.title) ~= ns.L["Your prompt"] then fail(scenario, "the page is headed " .. tostring(text(m.title))) end
-		if m.blurb:IsShown() then fail(scenario, "the line under the title reads " .. tostring(text(m.blurb))) end
+		local head = UI.header
+		if text(head.title) ~= ns.L["Your prompt"] then fail(scenario, "the page is headed " .. tostring(text(head.title))) end
+		if (text(head.line) or "") ~= "" then fail(scenario, "the line under the title reads " .. tostring(text(head.line))) end
 	end)
 end
 
@@ -409,7 +409,7 @@ do
 		ns.OpenOptions("who", true)
 		if not UI.strip.line then fail(scenario, "SKIPPED -- unlocked, the strip says nothing") return end
 		if not is(colour(), C.nav) then fail(scenario, "unlocked, the line is not in the window's softer ink") end
-		if not tostring(text(line1)):find("|cfff3ede1" .. ns.L["Lock it"], 1, true) then
+		if not tostring(text(line1)):find("|cfff4eadb" .. ns.L["Lock it"], 1, true) then
 			fail(scenario, "the button it names does not stand out: " .. tostring(text(line1)))
 		end
 		ns.db.profile.prompt.locked = true

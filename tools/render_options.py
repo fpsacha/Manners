@@ -75,7 +75,7 @@ MARGIN = 18
 MIN_RATIO = 4.5
 # How far past an edge counts as past it, in UI units.
 TOL = 0.5
-STATES = ("combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
+STATES = ("owner", "hall", "changed", "combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
           "platesoff", "learned", "modulesoff", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
           "small", "next-results", "fight")
@@ -133,10 +133,16 @@ def use_faces(locale):
 _cmap = {}
 
 
-def face_chars():
+def own_face(path):
+    """The face a string is set in where the addon ships it (Fonts/), None for the client's own,
+    which the stand-in is drawn for."""
+    return path if path and "Manners" in str(path) and rp.addon_file(path, rp.FONT_EXTENSIONS) else None
+
+
+def face_chars(face=None):
     """The characters the face text is drawn in has, or None where fontTools
     is missing or the face cannot be read (then (e) is noted, not run)."""
-    path = rp.font_path(False)
+    path = rp.font_path(False, face)
     if path not in _cmap:
         try:
             from fontTools.ttLib import TTFont
@@ -151,13 +157,14 @@ def face_chars():
 _measured = {}
 
 
-def measure(text, size):
+def measure(text, size, face=None):
     """How wide the widest line of `text` is at `size`, in UI units. Measured at
     eight times the size, so a fractional width is not lost to the whole-point
     sizes Pillow opens fonts at."""
-    key = (text, size)
+    face = own_face(face)
+    key = (text, size, face)
     if key not in _measured:
-        f = rp.get_font(float(size) * 8)
+        f = rp.get_font(float(size) * 8, face=face)
         lines = plain(text).replace("|n", "\n").split("\n")
         _measured[key] = max(f.getlength(line) for line in lines) / 8
     return _measured[key]
@@ -167,11 +174,11 @@ def paragraphs(text):
     return str(text).replace("|n", "\n").split("\n")
 
 
-def break_word(word, width, size):
+def break_word(word, width, size, face=None):
     """A word too wide for its line, broken between characters (SetNonSpaceWrap)."""
     out, cur = [], ""
     for tok in TOKEN.findall(word):
-        if not CODE.fullmatch(tok) and cur and measure(cur + tok, size) > width + TOL:
+        if not CODE.fullmatch(tok) and cur and measure(cur + tok, size, face) > width + TOL:
             out.append(cur)
             cur = ""
         cur += tok
@@ -179,7 +186,7 @@ def break_word(word, width, size):
     return out
 
 
-def wrap_lines(text, width, size, non_space=False):
+def wrap_lines(text, width, size, non_space=False, face=None):
     """`text` broken into lines no wider than `width` at the spaces, its own
     line breaks kept, colour codes left where they are."""
     out = []
@@ -187,30 +194,30 @@ def wrap_lines(text, width, size, non_space=False):
         line = None
         for word in para.split(" "):
             trial = word if line is None else line + " " + word
-            if line is not None and measure(trial, size) > width + TOL:
+            if line is not None and measure(trial, size, face) > width + TOL:
                 out.append(line)
                 line = word
             else:
                 line = trial
-            if non_space and measure(line, size) > width + TOL:
-                pieces = break_word(line, width, size)
+            if non_space and measure(line, size, face) > width + TOL:
+                pieces = break_word(line, width, size, face)
                 out.extend(pieces[:-1])
                 line = pieces[-1]
         out.append(line if line is not None else "")
     return out
 
 
-def lua_wrap(text, width, size, non_space):
+def lua_wrap(text, width, size, non_space, face=None):
     """FT.wrap: the lines, one to a line, for the recorder's own measures."""
-    return "\n".join(wrap_lines(text, float(width), float(size), bool(non_space)))
+    return "\n".join(wrap_lines(text, float(width), float(size), bool(non_space), face))
 
 
-def truncate(raw, width, size):
+def truncate(raw, width, size, face=None):
     """A line cut to `width` with an ellipsis, as the client cuts it."""
-    budget = width - measure("...", size)
+    budget = width - measure("...", size, face)
     out = ""
     for tok in TOKEN.findall(raw):
-        if not CODE.fullmatch(tok) and measure(out + tok, size) > budget:
+        if not CODE.fullmatch(tok) and measure(out + tok, size, face) > budget:
             break
         out += tok
     return out + "..."
@@ -279,6 +286,10 @@ def rgba(c, default=(1.0, 1.0, 1.0, 1.0)):
     return tuple(default[i] if c[i] is None else float(c[i]) for i in range(4))
 
 
+def font_face(r):
+    return (r.get("font") or {}).get("path")
+
+
 class Geo:
     """Where everything is, by the rules tests/frametree.lua's FT.span answers
     the addon by, so what the addon measured is what is drawn: two edges on an
@@ -340,7 +351,7 @@ class Geo:
             return given * s
         if r["kind"] == "FontString":
             if axis == "x":
-                return measure(r.get("text") or "", self.font_size(r)) * s if r.get("text") else 0
+                return measure(r.get("text") or "", self.font_size(r), font_face(r)) * s if r.get("text") else 0
             return self.text_height(r) * s
         return 0
 
@@ -454,7 +465,7 @@ class Geo:
             if width is None:
                 lines = paragraphs(text)
             else:
-                lines = wrap_lines(text, width, size, bool(r.get("nonSpaceWrap")))
+                lines = wrap_lines(text, width, size, bool(r.get("nonSpaceWrap")), font_face(r))
             self.wrapped[rid] = len(lines)
             cap = r.get("maxLines")
             if isinstance(cap, (int, float)) and cap > 0 and len(lines) > cap:
@@ -477,7 +488,8 @@ class Layout:
     """One string as drawn: its lines placed, what each shows, and why any of
     it was cut. Everything in UI units."""
 
-    def __init__(self, rid, size, scale, base, shadow):
+    def __init__(self, rid, size, scale, base, shadow, face=None):
+        self.face = own_face(face)
         self.rid, self.size, self.scale, self.base, self.shadow = rid, size, scale, base, shadow
         self.lines = []      # (x, top, raw shown, plain width)
         self.cut = []        # reasons, for check (a)
@@ -541,7 +553,7 @@ def place_lines(lay, lines, rect, jh, jv, spacing):
     else:
         y0 = (T + B) / 2 + block / 2
     for i, raw in enumerate(lines):
-        w = measure(raw, size)
+        w = measure(raw, size, lay.face)
         if jh == "LEFT":
             x = L
         elif jh == "RIGHT":
@@ -557,7 +569,7 @@ def font_string_layout(geo, r):
         return None
     size, s = geo.font_size(r), geo.scale(r)
     spacing = r.get("spacing") or 0
-    lay = Layout(r["id"], size, s, text_colour(r, (1, 0.82, 0, 1)), shadow_of(r))
+    lay = Layout(r["id"], size, s, text_colour(r, (1, 0.82, 0, 1)), shadow_of(r), font_face(r))
     lines, capped = geo.text_lines(r)
     lines = list(lines)
     width = geo.bound_width(r)
@@ -574,15 +586,15 @@ def font_string_layout(geo, r):
             capped = True
     if width is not None:
         for i, raw in enumerate(lines):
-            need = measure(raw, size)
+            need = measure(raw, size, lay.face)
             if need > width + TOL:
                 why = "a word wider than its width" if wrapping else "word wrap off"
                 lay.cut.append("%s: needs %.0f, has %.0f" % (why, need, width))
-                lines[i] = truncate(raw, width, size)
+                lines[i] = truncate(raw, width, size, lay.face)
     if capped and lines:
         last = lines[-1].rstrip() + "..."
-        if width is not None and measure(last, size) > width + TOL:
-            last = truncate(lines[-1], width, size)
+        if width is not None and measure(last, size, lay.face) > width + TOL:
+            last = truncate(lines[-1], width, size, lay.face)
         lines[-1] = last
     place_lines(lay, lines, rect, r.get("justifyH") or "CENTER", r.get("justifyV") or "MIDDLE", spacing)
     return lay
@@ -597,12 +609,12 @@ def edit_box_layout(geo, r):
     size, s = geo.font_size(r), geo.scale(r)
     l, rt, t, b = (float(v or 0) for v in as_list(r.get("insets") or [0, 0, 0, 0], 4))
     inner = (rect[0] + l * s, rect[1] + b * s, rect[2] - rt * s, rect[3] - t * s)
-    lay = Layout(r["id"], size, s, text_colour(r, (1, 1, 1, 1)), shadow_of(r))
+    lay = Layout(r["id"], size, s, text_colour(r, (1, 1, 1, 1)), shadow_of(r), font_face(r))
     lay.box = inner
     text = str(r.get("text"))
     multi = bool(r.get("multiLine"))
     if multi:
-        lines = wrap_lines(text, max(1.0, (inner[2] - inner[0]) / s), size)
+        lines = wrap_lines(text, max(1.0, (inner[2] - inner[0]) / s), size, face=font_face(r))
     else:
         lines = [text.replace("\n", " ")]
     place_lines(lay, lines, inner, r.get("justifyH") or "LEFT",
@@ -722,6 +734,50 @@ def standin(file, w, h):
 
 
 # ---------------------------------------------------------------- drawing
+
+one_mask = rp.mask_cover
+
+
+def all_masks(tree, r, ix0, iy0, w, h, to_px, place):
+    """What every mask on a texture leaves of it (render_prompt knows one). A mask whose file goes
+    on white past its edge leaves all that is beyond it."""
+    out = None
+    for mid in as_list(r.get("masks"), len(r.get("masks") or [])) or [r.get("mask")]:
+        if mid is None:
+            continue
+        cover = one_mask(tree, dict(r, mask=mid), ix0, iy0, w, h, to_px, place)
+        m = tree.regions.get(mid)
+        if cover is None or m is None:
+            continue
+        if m.get("wrap") == "CLAMPTOWHITE":
+            L, B, R, T = place(m, tree.rect(mid))
+            (mx0, my0), (mx1, my1) = to_px(L, T), to_px(R, B)
+            yy, xx = np.mgrid[0:h, 0:w]
+            beyond = ((xx + ix0 < round(mx0)) | (xx + ix0 >= round(mx1)) | (yy + iy0 < round(my0)) | (yy + iy0 >= round(my1)))
+            cover = np.where(beyond, 1, cover)
+        out = cover if out is None else out * cover
+    return out
+
+
+rp.mask_cover = all_masks
+
+
+def figure_art(w, h):
+    """In the 3D character's place, which only the client draws: a dark figure from the hips up,
+    as tall as its frame."""
+    k = 3
+    img = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(img)
+    W, H = w * k, h * k
+    d.ellipse((W * .40, H * .05, W * .60, H * .30), fill=255)
+    d.rectangle((W * .46, H * .25, W * .54, H * .38), fill=255)
+    d.rounded_rectangle((W * .20, H * .34, W * .80, H * .62), radius=W * .10, fill=255)
+    d.polygon([(W * .26, H * .5), (W * .74, H * .5), (W * .66, H), (W * .34, H)], fill=255)
+    d.polygon([(W * .20, H * .42), (W * .32, H * .46), (W * .26, H * .95), (W * .12, H * .92)], fill=255)
+    d.polygon([(W * .80, H * .42), (W * .68, H * .46), (W * .74, H * .95), (W * .88, H * .92)], fill=255)
+    a = np.asarray(img.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255
+    return np.concatenate([np.full((h, w, 3), 0.06, np.float32), a[..., None]], axis=2)
+
 
 class ClipCanvas(rp.Canvas):
     """render_prompt's canvas, with every composite cut to `clip`, a pixel
@@ -860,6 +916,8 @@ class Scene:
             elif kind == "EditBox" and r["id"] in self.layouts:
                 # Its own text, over the textures it holds.
                 out.append((self.sort_key(r, "OVERLAY", 8), "EditText", r))
+            if kind == "PlayerModel":
+                out.append((self.sort_key(r, "ARTWORK", 0), "Figure", r))
             if "UIPanelCloseButton" in str(r.get("template") or ""):
                 out.append((self.sort_key(r, "ARTWORK", -1), "CloseArt", r))
         out.sort(key=lambda t: t[0])
@@ -868,7 +926,7 @@ class Scene:
 
 def draw_layout(canvas, lay, alpha, px, to_px):
     """A string's lines, each drawn as render_prompt draws one line."""
-    f = rp.get_font(lay.size * lay.scale * px)
+    f = rp.get_font(lay.size * lay.scale * px, face=lay.face)
     asc, desc = f.getmetrics()
     stack = [lay.base]
     pad = int(lay.size * lay.scale * px) + 6
@@ -1000,7 +1058,12 @@ def draw_scene(scene, px, backdrop=None, frame=None, sample=None):
             continue
         x0, y0 = to_px(rect[0], rect[3])
         x1, y1 = to_px(rect[2], rect[1])
-        if kind == "CloseArt":
+        if kind == "Figure":
+            ix0, iy0, cov = rp.coverage(x0, y0, x1, y1)
+            if cov is not None:
+                art = figure_art(cov.shape[1], cov.shape[0])
+                canvas.composite(ix0, iy0, art[..., :3], art[..., 3] * cov * a, None)
+        elif kind == "CloseArt":
             ix0, iy0, cov = rp.coverage(x0, y0, x1, y1)
             if cov is not None:
                 art = drawn_art("close", cov.shape[1], cov.shape[0])
@@ -1267,13 +1330,13 @@ class Checker:
 
     # (e)
     def glyphs(self):
-        have = face_chars()
-        if have is None:
-            return
         for rid in self.members:
             r = self.geo.regions[rid]
             lay = self.scene.layouts.get(rid)
             if r["kind"] not in ("FontString", "EditBox") or not lay or not self.shown(r):
+                continue
+            have = face_chars(lay.face)
+            if have is None:
                 continue
             missing = []
             for _, _, raw, _ in lay.lines:
@@ -1342,7 +1405,7 @@ def state_spec(states):
         if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
-                                                            else "the sub-division's key, e.g. who.myself"))
+                                                            else "the part's key, e.g. who.beyond"))
             arg = flat[i + 1]
             i += 1
         lines.append(name + ("\t" + arg if arg else ""))
@@ -1388,7 +1451,6 @@ def render(args):
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     tiles, total, failed = [], 0, 0
-    # A page's other tabs come behind it, once it has said which it has.
     todo = [(page, "") for page in pages]
     while todo:
         page, tab = todo.pop(0)
@@ -1396,8 +1458,6 @@ def render(args):
         path = os.path.join(out, name + ".png")
         state = "\n".join(x for x in (spec, "sub\t" + tab if tab else "") if x)
         snap, findings, err = draw_one(R, R["page"](page, state), path, args.check)
-        if args.tabs and not tab and not err:
-            todo[:0] = [(page, key) for key in (snap.get("tabs") or [])[1:]]
         if err:
             failed += 1
             print("  %-12s could not be drawn: %s" % (tab or page, err))
@@ -1486,7 +1546,7 @@ def main():
                          "switching (Switch profile automatically on, with two profiles), "
                          "learned (every spell of the class known), modulesoff (Combat and Pets just switched off), platesoff (the game's friendly nameplates off, as a fresh install has them), "
                          "firstrun (a new profile, Quick setup's two questions still asking), "
-                         "sub KEY (the page's sub-division KEY chosen from the bar over it, e.g. who.myself), "
+                         "sub KEY (the page at the part with that key, as a link in its head leads there, e.g. who.beyond), owner (the author's window, 1291 x 1161), hall (1700 x 1000), changed (its changed settings alone), "
                          "look KEY (that look chosen, e.g. frost), earlier (Earlier art on), "
                          "record SHARE (the Achievements record of somebody with about that share of it, 0 to 1), "
                          "pick FIELD=VALUE (the Achievements board's choice: theme, filter, sort, search, others, account, or pin=ID), "
@@ -1495,7 +1555,6 @@ def main():
                          "cards KEY (five fight cards on, in that frame; plain is the gold edge), fight WHAT (the Fight page: all, one, none, limit, frames, picked, free or news), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
                          "small NAME (that small window in the options window's place: bug, made, fight, links or names), "
                          "or search WORDS; repeatable")
-    ap.add_argument("--tabs", action="store_true", help="every tab of a page, not only the one it opens on")
     ap.add_argument("--check", action="store_true", help="list faults and exit 1 if there are any")
     ap.add_argument("--demo", action="store_true", help="draw and check the demo windows instead")
     args = ap.parse_args()

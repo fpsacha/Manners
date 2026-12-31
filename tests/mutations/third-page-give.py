@@ -13,20 +13,10 @@ CURES = "Modules/Combat/Options.lua"
 # ------------------------------------------------ People
 TABS = P + "the tab with the skip switches is called Players to skip"
 mutate(LAYOUT,
-       '{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },',
-       '{ "people.never", "people.skip", "people.rightClick", title = L["After a right-click"] },',
-       "third-page-give: the skip switches behind a tab called After a right-click",
-       expect=TABS, script=S)
-mutate(LAYOUT,
-       '{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },',
-       '{ "people.never" },\n\t\t\t\t{ "people.skip", "people.rightClick", title = L["Players to skip"] },',
-       "third-page-give: the never-offer list behind a tab of its own",
-       expect=TABS, script=S)
-mutate(LAYOUT,
-       '\t\t\t\t{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },\n\t\t\t\t{ "people.first" },\n',
-       '\t\t\t\t{ "people.first" },\n\t\t\t\t{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },\n',
-       "third-page-give: who comes first ahead of the never-offer list's tab",
-       expect=TABS, script=S)
+       'key = "people.skip", title = L["Players to skip"]',
+       'key = "people.skip", title = L["After a right-click"]',
+       'third-page-give: the skip switches in a part called After a right-click',
+       expect='third-page-give: the part with the skip switches is called Players to skip', script=S)
 
 LIST = P + "a class with no buff for others still has the never-offer list its prompt adds to"
 mutate(WHO,

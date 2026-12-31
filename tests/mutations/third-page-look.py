@@ -103,25 +103,11 @@ _m(STAGE, "\tif ns.Looks.PutAway(key) then file, at, spec = ns.Looks.PreviewEarl
 _m(STAGE, "\tlocal card = p.classicArt == true or ns.Looks.PutAway(\"framed\") or ns.Looks.PutAway(\"minimal\")\n",
    "\tlocal card = p.classicArt == true\n",
    "a small prompt's earlier picture hangs out of the room kept for it", FITS)
-for _locale in ("enUS", "deDE"):
-    TIP = "the tooltip tab's sample stays in its box and its well (%s)" % _locale
-    _m(STAGE, "\t\tfs:SetWidth(width - 12)\n", "\t\tfs:SetWidth(width + 40)\n",
-       "the tooltip's words run out of its box, " + _locale, TIP)
-_m(STAGE, "(listH > 0 and listH + 6 or 0), PaintTip(s, room, pw)) + 2 * PAD\n", "(listH > 0 and listH + 6 or 0), PaintTip(s, room, pw) * 0) + 2 * PAD\n",
-   "a tall tooltip hangs out of the well", "the tooltip tab's sample stays in its box and its well (enUS)")
 QUEUE = "the Waiting list tab opens with others waiting, in the order they are offered"
-_m(STAGE, "\t\tstate.before, state.situation = state.situation, \"queue\"\n", "\t\tstate.before = nil\n",
-   "the Waiting list tab opens on nobody waiting", QUEUE)
-_m(STAGE, "\t-- Picked, so it stays when the Waiting list tab is left.\n\tstate.before = nil\n", "",
-   "a moment picked on the Waiting list tab goes back", QUEUE)
 _m(STAGE, "\t{ \"Lysa Fen\", \"PRIEST\", \"asked\" },\n\t{ \"Gwen Hollow\", \"PALADIN\", \"group\" },\n\t{ \"Brannoc Vale\", \"WARRIOR\", \"nearby\" },\n",
    "\t{ \"Gwen Hollow\", \"PALADIN\", \"group\" },\n\t{ \"Brannoc Vale\", \"WARRIOR\", \"nearby\" },\n\t{ \"Lysa Fen\", \"PRIEST\", \"asked\" },\n",
-   "a passer-by is listed over somebody who asked", QUEUE)
+   "a passer-by is listed over somebody who asked", 'the others waiting are in the order they are offered, and a moment picked stays')
 TWICE = "a tab of one card does not say its name twice"
-_m(WPAGE, "\treturn sub ~= nil and UI.Plain(UI.SubLabel(sub)) == UI.Plain(SectionText(sec))\n", "\treturn false\n",
-   "the tab's name again on its one card", TWICE)
-_m(WPAGE, "\treturn sub ~= nil and UI.Plain(UI.SubLabel(sub)) == UI.Plain(SectionText(sec))\n", "\treturn sub ~= nil\n",
-   "every card on the page loses its title", TWICE)
 FRAME = "Frame round the icon is greyed on Minimal's painting, and live where it draws one"
 _m(LOOK, "\t\t\t\t\treturn dress and dress.Wanted ~= nil and dress:Wanted(p) or false\n", "\t\t\t\t\treturn false\n",
    "Frame round the icon is live on the painted Minimal", FRAME)

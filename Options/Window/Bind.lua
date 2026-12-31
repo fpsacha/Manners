@@ -120,7 +120,7 @@ end
 -- grey it uses is a step lighter here, one grey, held to 4.5:1 on its ground and
 -- lighter than a greyed-out row, and its yellow and its white are the window's
 -- ink: gold is for selection. Red and green stay as they are.
-local HINT, INK = "|cffb3aa99", "|cfff3ede1"
+local HINT, INK = "|cffd5c7b9", "|cfff4eadb"
 local INKS = {
 	["808080"] = HINT, ["888888"] = HINT, ["999999"] = HINT, ["9d9d9d"] = HINT, ["a0a0a0"] = HINT,
 	ffd100 = INK, ffffff = INK,

@@ -105,11 +105,10 @@ end
 
 -- ------------------------------------------------------------ the sidebar
 do
-	local scenario = "third-window: a module waiting for its reload says Reload under its name, not across it"
+	local scenario = "third-window: a module waiting for its reload says Reload beside the switch behind the page's name"
 	with(scenario, { page = "services" }, function(ns, UI)
-		local b = UI.side.buttons.services
-		local sw = b.moduleSwitch
-		local before = b:GetHeight()
+		local sw = UI.header.module
+		if sw.state:IsShown() then fail(scenario, "Reload is said with nothing waiting") end
 		sw:Click()
 		UI.Refresh()
 		if not sw.pending then
@@ -117,14 +116,11 @@ do
 			return
 		end
 		local at = last(sw.state)
-		if not sw.state:IsShown() or sw.state:GetText() ~= ns.L["Reload"] then fail(scenario, "the row does not say Reload") end
-		if not (at and at[2] == b.name and at[3] == "BOTTOMLEFT") then
-			fail(scenario, "Reload is not under the page's name")
-		end
-		if b:GetHeight() <= before then fail(scenario, "the row has no room for its second line: " .. b:GetHeight()) end
+		if not sw.state:IsShown() or sw.state:GetText() ~= ns.L["Reload"] then fail(scenario, "the head does not say Reload") end
+		if not (at and at[1] == "LEFT" and at[2] == sw and at[3] == "RIGHT") then fail(scenario, "Reload is not beside the switch") end
 		sw:Click()
 		UI.Refresh()
-		if sw.state:IsShown() or b:GetHeight() ~= before then fail(scenario, "the row stays tall once nothing waits") end
+		if sw.state:IsShown() then fail(scenario, "it is still said once nothing waits") end
 	end)
 end
 
@@ -133,19 +129,16 @@ do
 	with(scenario, { page = "services" }, function(ns, UI)
 		Mock.inCombat = true
 		UI.Refresh()
-		local seen = 0
-		for id, b in pairs(UI.side.buttons) do
-			local sw = b.moduleSwitch
-			if sw and not sw:IsEnabled() then
-				seen = seen + 1
-				if sw._motionWhileOff ~= true then fail(scenario, id .. "'s greyed switch runs no OnEnter") end
-				local lines, add = {}, GameTooltip.AddLine
-				GameTooltip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
-				sw:GetScript("OnEnter")(sw)
-				GameTooltip.AddLine = add
-				if not table.concat(lines, "\n"):find(ns.L["Available after the fight."], 1, true) then
-					fail(scenario, id .. "'s switch says only " .. table.concat(lines, " / "))
-				end
+		local seen, sw = 0, UI.header.module
+		if sw:IsShown() and not sw:IsEnabled() then
+			seen = 1
+			if sw._motionWhileOff ~= true then fail(scenario, "the greyed switch runs no OnEnter") end
+			local lines, add = {}, GameTooltip.AddLine
+			GameTooltip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
+			sw:GetScript("OnEnter")(sw)
+			GameTooltip.AddLine = add
+			if not table.concat(lines, "\n"):find(ns.L["Available after the fight."], 1, true) then
+				fail(scenario, "the switch says only " .. table.concat(lines, " / "))
 			end
 		end
 		if seen == 0 then fail(scenario, "SKIPPED -- no module switch is greyed in a fight") end
@@ -158,28 +151,27 @@ do
 		local opened
 		_G.ChatFrame_OpenChat = nil
 		_G.ChatFrameUtil = { OpenChat = function(text) opened = text end }
-		UI.AuthorClicked("LeftButton")
+		ns.WindowWidgets.AuthorClicked("LeftButton")
 		if opened ~= "/w " .. ns.AUTHOR .. " " then fail(scenario, "the chat box holds " .. tostring(opened)) end
 		opened = nil
 		_G.ChatFrameUtil = nil
 		_G.ChatFrame_OpenChat = function(text) opened = text end
-		UI.AuthorClicked("LeftButton")
+		ns.WindowWidgets.AuthorClicked("LeftButton")
 		if opened == nil then fail(scenario, "a client with the old name alone opens nothing") end
 	end)
 end
 
 do
-	local scenario = "third-window: every tab over a page has a name"
+	local scenario = "third-window: every link over a page has a name"
 	for _, class in ipairs({ "PRIEST", "WARLOCK", "SHAMAN", "MAGE", "HUNTER", "ROGUE" }) do
 		with(scenario, { class = class, page = "general" }, function(ns, UI)
 			for _, group in ipairs(ns.WindowLayout.groups) do
 				for _, id in ipairs(group) do
 					if UI.PageVisible(id) then
 						ns.OpenOptions(id)
-						-- Over the page, or in the short list where it is its section's only one.
-						for _, chip in ipairs(UI.SubsInList(id) and UI.side.subs or UI.subbar.chips) do
-							if chip:IsShown() and plain(chip.label:GetText()):gsub("%s", "") == "" then
-								fail(scenario, class .. ": a tab on " .. id .. " has no name")
+						for _, link in ipairs(UI.header.jumps.links) do
+							if link:IsShown() and plain(link.label:GetText()):gsub("%s", "") == "" then
+								fail(scenario, class .. ": a link on " .. id .. " has no name")
 							end
 						end
 					end
@@ -190,16 +182,12 @@ do
 end
 
 do
-	local scenario = "third-window: People's tab for whom to skip is called so"
+	local scenario = "third-window: People's part for whom to skip is called so"
 	with(scenario, { page = "people" }, function(ns, UI)
-		local names = {}
-		for _, sub in ipairs(UI.SubsShown("people")) do names[UI.SubLabel(sub)] = sub end
-		local skip = names[ns.L["Players to skip"]]
-		if not skip then fail(scenario, "no tab is called Players to skip") return end
-		UI.ShowSub("people", skip.key)
-		if not UI.RowShown("who.skipPvP") or not UI.RowShown("advanced.skipSeconds") then
-			fail(scenario, "the tab does not hold the PvP switch and the right-click's length")
-		end
+		UI.ShowPart("people", "people.skip")
+		if not UI.RowShown("who.skipPvP") then fail(scenario, "the part does not hold the PvP switch") end
+		local w = UI.Where("who.skipPvP")
+		if UI.Plain(UI.SectionText(w.sec)) ~= ns.L["Players to skip"] then fail(scenario, "it is called " .. tostring(UI.SectionText(w.sec))) end
 	end)
 	-- A class with nobody to buff has the right-click with its own buffs, and no People.
 	with(scenario, { class = "HUNTER", page = "self" }, function(ns, UI)
@@ -395,51 +383,40 @@ do
 end
 
 do
-	local scenario = "third-window: What I changed is put away by a second press, a click on the page and Escape"
+	local scenario = "third-window: What I changed has the page, and goes with Escape or a page chosen"
 	with(scenario, { page = "people" }, function(ns, UI)
 		ns.db.profile.timing.skipSeconds = 95
 		UI.State().open["people.skip"] = true
 		ns.RefreshOptionsDisplay()
 		local results, f = UI.search.results, UI.frame
+		-- The foot's button shows the changed ones of this page, and over them the way to all.
 		press(UI.footer.changed)
+		local all = UI.view.everything
+		if not (all and all:IsShown()) then fail(scenario, "no way to what I changed on every page") return end
+		press(all)
 		if not results:IsShown() then fail(scenario, "What I changed opened nothing") return end
-		press(UI.footer.changed)
-		if results:IsShown() then fail(scenario, "a second press leaves the list over the page") end
-		-- A click beside it: the plain button laid over the page, under the list.
-		press(UI.footer.changed)
-		local cover
-		for _, kid in ipairs(f._kids or {}) do
-			local at = kid.GetScript and kid:GetScript("OnClick") and kid:IsShown() and kid:GetFrameLevel() == results:GetFrameLevel() - 1
-			if at then cover = kid end
-		end
-		if not cover then
-			fail(scenario, "nothing over the page takes the click")
-		else
-			cover:Click()
-			if results:IsShown() then fail(scenario, "a click on the page leaves the list") end
-			if cover:IsShown() then fail(scenario, "the page takes no click once the list is gone") end
-		end
-		press(UI.footer.changed)
+		if UI.view.scroll:IsShown() then fail(scenario, "the page is drawn under the list") end
+		if UI.header.title:GetText() ~= ns.L["What I changed"] then fail(scenario, "the head says " .. tostring(UI.header.title:GetText())) end
+		if UI.footer.reset:IsShown() or UI.footer.changed:IsShown() then fail(scenario, "the foot offers a page's buttons under the list") end
 		local down = f:GetScript("OnKeyDown")
 		down(f, "ESCAPE")
 		if results:IsShown() then fail(scenario, "Escape leaves the list") end
 		if not f:IsShown() then fail(scenario, "Escape shut the window") end
 		if f._propagate ~= false then fail(scenario, "Escape went on to the game too, which shuts the window") end
+		if not UI.view.scroll:IsShown() then fail(scenario, "the page did not come back") end
 		down(f, "ESCAPE")
-		if f._propagate ~= true then fail(scenario, "Escape is held back with no list to put away") end
+		if UI.changedOnly then fail(scenario, "a second Escape leaves the page with its changed settings alone") end
+		down(f, "ESCAPE")
+		if f._propagate ~= true then fail(scenario, "Escape is held back with nothing to put away") end
 		-- In a fight the window takes no key at all, so Escape is the game's.
-		press(UI.footer.changed)
+		UI.ShowChanged()
 		Mock.inCombat = true
 		local was = f._propagate
 		down(f, "ESCAPE")
 		if f._propagate ~= was or not results:IsShown() then fail(scenario, "Escape was taken in a fight") end
 		Mock.inCombat = false
-		-- Words typed over it make another list: the button opens its own again.
-		type_(UI, "sound")
-		press(UI.footer.changed)
-		if not (results:IsShown() and UI.search.changed) then
-			fail(scenario, "over a typed search What I changed only shut the list")
-		end
+		UI.ShowPage("people")
+		if results:IsShown() then fail(scenario, "the page pressed in the rail stays under the list") end
 	end)
 end
 
@@ -458,7 +435,7 @@ do
 			fail(scenario, "simple view does not find the switch under the search box")
 		else
 			UI.Choose(found[1].ref)
-			local wash = UI.side.view.frame.flashWash
+			local wash = UI.rail.view.frame.flashWash
 			if not (wash and wash:IsShown()) then fail(scenario, "the simple view's switch is not lit") end
 			if ns.MenuView() == "simple" then fail(scenario, "finding the simple view turned it on") end
 		end
@@ -492,6 +469,9 @@ do
 		finds("gamepad", "general.bindKey")
 		finds("defaults", "reset")
 		finds("discord", "links")
+		UI.Choose({ header = "links" })
+		if UI.page ~= "diagnostics" or not UI.RowShown("diagnostics.aboutNote") then fail(scenario, "the links found lead nowhere") end
+		ns.OpenOptions("people")
 		-- Found, the page's reset is lit and never pressed.
 		local asked
 		local W = ns.WindowWidgets
@@ -622,17 +602,17 @@ for _, locale in ipairs({ false, "deDE" }) do
 end
 
 do
-	local scenario = "third-window: a row that folds switches has the game's arrow, by its whole path"
+	local scenario = "third-window: a row that folds switches has the window's caret, to the right while shut"
 	with(scenario, { class = "HUNTER", page = "pet", tree = true }, function(ns, UI)
 		local seen = 0
 		for _, sec in ipairs(UI.Model("pet").sections) do
 			for _, e in ipairs(sec.entries) do
 				if e.row and e.row.chevron and e.kind == "submenu" then
 					seen = seen + 1
-					local file = e.row.chevron:GetTexture()
-					if file ~= "Interface\\ChatFrame\\ChatFrameExpandArrow" then
-						fail(scenario, tostring(e.path) .. "'s arrow is the file " .. tostring(file))
-					end
+					if e.row.chevron.glyph ~= "right" then fail(scenario, tostring(e.path) .. "'s caret is " .. tostring(e.row.chevron.glyph)) end
+					UI.State().open[ns.WindowWidgets.SubKey(e.path)] = true
+					e.row:Refresh()
+					if e.row.chevron.glyph ~= "caret" then fail(scenario, tostring(e.path) .. " open, its caret is " .. tostring(e.row.chevron.glyph)) end
 				end
 			end
 		end
@@ -641,7 +621,7 @@ do
 end
 
 do
-	local scenario = "third-window: the mark of a changed setting is level with its words, clear of the panel's edge"
+	local scenario = "third-window: the ribbon of a changed setting is level with its words, in a gutter of its own"
 	with(scenario, { page = "people" }, function(ns, UI)
 		ns.db.profile.filters.skipSameClass = not UI.DefaultOf("who.skipSameClass", UI.Item("who.skipSameClass"))
 		ns.db.profile.timing.skipSeconds = 95
@@ -651,12 +631,11 @@ do
 		if not (row.mark and row.mark:IsShown()) then fail(scenario, "SKIPPED -- the switch is not marked") return end
 		local at = last(row.mark)
 		local x, y = at[4], at[5]
-		if at[1] ~= "CENTER" or math.abs(-y - row.hit:GetHeight() / 2) > 1 then
-			fail(scenario, ("the mark is %s down a switch %d high"):format(tostring(-y), row.hit:GetHeight()))
+		if at[1] ~= "LEFT" or math.abs(-y - row.hit:GetHeight() / 2) > 1 then
+			fail(scenario, ("the ribbon is %s down a switch %d high"):format(tostring(-y), row.hit:GetHeight()))
 		end
-		-- The panel's edge is 10 left of the rows (WindowPage.lua, CARD_PAD).
-		if x + row.mark:GetWidth() / 2 > 0 then fail(scenario, "the reset mark overlaps the toggle") end
-		if not (x < 0 and x > -10) then fail(scenario, "the mark is " .. tostring(x) .. " from the row, over the panel's edge") end
+		if x + row.mark:GetWidth() > -3 then fail(scenario, "the ribbon stands against the words") end
+		if x < -20 then fail(scenario, "the ribbon is " .. tostring(x) .. " from the row") end
 		-- A slider's words are level with it, or on its first line in a narrow column.
 		local slider = UI.RowFor("advanced.skipSeconds")
 		local own = slider.mark and last(slider.mark)
@@ -686,8 +665,7 @@ do
 	with(scenario, { page = "appearance" }, function(ns, UI)
 		local Stage = ns.WindowStage
 		ns.db.profile.sound.enabled = false
-		local sub = UI.Where("appearance.soundEnabled").sec.sub
-		UI.ShowSub("appearance", sub and sub.key)
+		UI.ShowPart("appearance", "appearance.attention")
 		Stage.PlayAlert()
 		local function note()
 			local found
@@ -713,7 +691,7 @@ do
 		Stage.PlayAlert()
 		ns.OpenOptions("people")
 		ns.OpenOptions("appearance")
-		UI.ShowSub("appearance", sub and sub.key)
+		UI.ShowPart("appearance", "appearance.attention")
 		if (note() or "") ~= "" then fail(scenario, "the page opened again still says " .. tostring(note())) end
 	end)
 end
@@ -804,6 +782,8 @@ do
 end
 
 -- ------------------------------------------------------------ names in Cyrillic
+-- The window's own face; Friz Quadrata, which the prompt is set in here; and its Cyrillic cut.
+local FACE = "Interface\\AddOns\\Manners\\Fonts\\Alegreya.ttf"
 local FRIZ, FRIZ_CYR = "Fonts\\FRIZQT__.TTF", "Fonts\\FRIZQT___CYR.TTF"
 local ANNA = "\208\144\208\189\208\189\208\176"
 
@@ -811,7 +791,7 @@ do
 	local scenario = "third-window: a name in Cyrillic is written in letters wherever the window writes a name"
 	with(scenario, { page = "people", locale = "frFR" }, function(ns, UI)
 		local W, Page = ns.WindowWidgets, ns.OptionsPage
-		if W.FontPath() ~= FRIZ then fail(scenario, "SKIPPED -- the client's font is " .. tostring(W.FontPath())) return end
+		if W.FontPath() ~= FACE then fail(scenario, "SKIPPED -- the client's font is " .. tostring(W.FontPath())) return end
 		local function face(fs) return (fs:GetFont()) end
 		-- The never-offer list.
 		ns.WindowBind.Commit(UI.Item("who.neverAdd"), ANNA)
@@ -826,7 +806,7 @@ do
 			fail(scenario, "SKIPPED -- the two names are not in the list")
 		else
 			if face(cyr.text) ~= FRIZ_CYR then fail(scenario, "the never-offer list draws it in " .. tostring(face(cyr.text))) end
-			if face(latin.text) ~= FRIZ then fail(scenario, "a Latin name in the list is drawn in " .. tostring(face(latin.text))) end
+			if face(latin.text) ~= FACE then fail(scenario, "a Latin name in the list is drawn in " .. tostring(face(latin.text))) end
 		end
 		-- Home's card, in the font the prompt is set in, and a page's line that names somebody.
 		LibStub("LibSharedMedia-3.0"):Register("font", "Friz", FRIZ)
@@ -853,19 +833,14 @@ do
 		card:Refresh()
 		UI.Refresh()
 		note:Refresh()
-		if face(card.box.lines.name) ~= FRIZ or face(note.text) ~= FRIZ then fail(scenario, "the next Latin name keeps the Cyrillic cut") end
+		if face(card.box.lines.name) ~= FRIZ or face(note.text) ~= FACE then fail(scenario, "the next Latin name keeps the Cyrillic cut") end
 		Page.PromptNow, Page.RightNow = real, now
-		-- A profile named so: at the top, on its page, in its list, and in
-		-- what is asked before it goes. The sidebar has no row that writes it.
+		-- A profile named so: on its page, in its list, and in
+		-- what is asked before it goes.
 		ns.db.GetCurrentProfile = function() return ANNA end
 		ns.OpenOptions("profiles", true)
 		UI.Refresh()
 		local pick = UI.RowFor("profiles.choose")
-		if face(UI.header.who) ~= FRIZ_CYR then fail(scenario, "the top of the window draws the profile in " .. tostring(face(UI.header.who))) end
-		if UI.side.buttons.profiles:IsShown() then fail(scenario, "the sidebar has a row for the one page of Profiles") end
-		if UI.side.state:IsShown() and (UI.side.state:GetText() or ""):find(ANNA, 1, true) and face(UI.side.state) ~= FRIZ_CYR then
-			fail(scenario, "the sidebar draws the profile in " .. tostring(face(UI.side.state)))
-		end
 		local current = UI.RowFor("profiles.current")
 		if not (current and (current.text:GetText() or ""):find(ANNA, 1, true)) then
 			fail(scenario, "SKIPPED -- the page says " .. tostring(current and current.text:GetText()))
@@ -894,7 +869,7 @@ do
 				else
 					for i, name in ipairs(names) do
 						local text = list.buttons[i].text
-						local want = name == ANNA and FRIZ_CYR or FRIZ
+						local want = name == ANNA and FRIZ_CYR or FACE
 						if text:GetText() ~= name or face(text) ~= want then
 							fail(scenario, ("the open list draws %s in %s"):format(tostring(text:GetText()), tostring(face(text))))
 						end
@@ -953,10 +928,6 @@ do
 	with(scenario, { page = "general" }, function(ns, UI)
 		ns.SetMenuView("simple")
 		ns.OpenOptions("diagnostics", true)
-		-- A part of its own in the short list, there in the simple view.
-		for _, sub in ipairs(UI.side.subs) do
-			if sub:IsShown() and sub.key == "diagnostics.report" then press(sub) break end
-		end
 		local row = UI.RowFor("diagnostics.fullReport")
 		if not (row and row.run and UI.RowShown("diagnostics.fullReport")) then
 			fail(scenario, "the simple view has no Run a full check-up")

@@ -8,7 +8,7 @@
 --
 -- Read at load, before SetupOptions has built the model, so nothing here may
 -- touch ns.optionsTable or ns.db; the icons that need the character are
--- functions the window calls when it draws the sidebar.
+-- functions the window calls when it draws the rail.
 --
 -- A page is { title = L[...], blurb = L[...] (the line under its title: what the
 -- page is for, 120 characters at most), icon, sections }.
@@ -72,24 +72,10 @@
 -- section the setting belongs to; grep HOME). A section with nothing to show
 -- is not drawn.
 --
--- A page of many sections names its sub-divisions in `subpages`: a list of
--- entries, each a list of section keys of that page that go together, with
--- an optional `title = L[...]` (else the label is the title of its first
--- section shown). Eight at most (Prompt look has eight): neighbouring small sections share one. The
--- sidebar lists them under the open page, All first, while two or more have
--- something to show (WindowPage.lua, UI.SubsShown); one chosen draws only its
--- sections, at the top of the page with their folds open, and a section no
--- entry names (the line a page opens with) is drawn with every one. A page
--- marked `noAll = true` (Look, Combat) has no All: it opens on its first tab,
--- and every one of its sections must sit in exactly one tab. Nothing
--- moves between pages: they are only a way to look at one. A page marked
+-- A long page has a link in the head for every section with a title (WindowChrome.lua,
+-- PaintJumps); nothing is said of it here. A page marked
 -- `brief = true` on a gallery draws no line
--- under each look's name. `noHead = true` (Prompt look, whose stage is its head) draws no title
--- or line over its sections; its title and blurb still name it in the sidebar
--- and the search. `whole = <a part's first key>` (Fight): that part is drawn over the
--- list's room too, with a head of its own among its sections (WindowPage.lua,
--- UI.WholePart); a section's `close` stands nearer to the next, and `foot` at the foot of
--- the window while the page is shorter than it.
+-- under each look's name. A section's `close` stands nearer to the next.
 --
 -- `units` names the sliders whose box shows a unit (WidgetsEntry.lua,
 -- RangeText and RangeParse): path -> { kind = "seconds" | "minutes" |
@@ -417,8 +403,7 @@ ns.WindowLayout = {
 		simple = "general.simpleView",
 		more = "general.simpleMore",
 	},
-	-- `about`: who makes Manners, under the build on every page.
-	footer = { reset = "advanced.resetAdvanced", build = "diagnostics.buildNote", about = "diagnostics.aboutNote" },
+	footer = { reset = "advanced.resetAdvanced" },
 
 	-- The sidebar, top to bottom; a hairline between groups. Page ids are the
 	-- old tab keys (bug reports and ns.OptionsTab() name them), plus people, which
@@ -445,14 +430,7 @@ ns.WindowLayout = {
 		{ key = "profiles", title = L["Profiles"], icon = ICONS.profiles, pages = { "profiles" }, foot = true },
 		{ key = "help", title = L["Help"], icon = ICONS.diagnostics, pages = { "diagnostics" }, foot = true },
 	},
-	-- The example beside each page's title (WidgetsPictures.lua): what the page decides, as it
-	-- is set. Prompt look has its stage there instead, Home the prompt itself, People and
-	-- Extras their cards, Achievements its standing; Help shows nothing.
-	scenes = {
-		who = "who", quiet = "quiet", click = "click", self = "self", combat = "combat", services = "give",
-		pet = OwnClass() == "HUNTER" and "pet" or "play", profiles = "profiles",
-	},
-	-- The line under a page's name in the short list: how it is set now. A path is a
+	-- The word under a section's name in the rail: how its first page is set now. A path is a
 	-- dropdown's, read as it reads on its page; a function answers the words, nil for none.
 	states = {
 		people = function()
@@ -462,7 +440,8 @@ ns.WindowLayout = {
 			if sources.owed then on[#on + 1] = L["Buffed me"] end
 			if sources.group then on[#on + 1] = L["My group"] end
 			if sources.strangers and not ns.OnlyReachesGroup() then on[#on + 1] = L["Passers-by"] end
-			if #on == 3 then return L["Everyone near me"] end
+			if #on == 3 then return L["All near me"] end
+			if #on == 1 and sources.owed then return L["Only who buffs me"] end
 			return #on > 0 and table.concat(on, ", ") or L["Nobody"]
 		end,
 		who = "who.choice",
@@ -491,11 +470,46 @@ ns.WindowLayout = {
 			return on > 0 and L["Rules on: %d"]:format(on) or L["Never"]
 		end,
 		appearance = function() return (ns.Looks.Card(ns.db.profile.prompt.style)) end,
-		click = "general.quickVoice",
+		-- What is said, when somebody buffs you and when you buff somebody.
+		click = function()
+			local p = ns.db.profile
+			local line = p.speech.enabled == true and ns.OptionsPage.HasClassBuffs()
+			if p.prompt.thankEmote == true then return line and L["Emote and a line"] or L["Only an emote"] end
+			if line then return L["Only a line"] end
+			return p.prompt.thankWhisper == true and L["A whisper"] or L["Silent"]
+		end,
+		-- Who is on the prompt now, and nothing while nobody is.
+		general = function()
+			local now = ns.OptionsPage.PromptNow()
+			if now.kind ~= "entry" or now.entry.reason == "self" then return nil end
+			-- The first name; and it alone where the words have no room.
+			local who = tostring(now.who):match("^%S+") or now.who
+			return L["%s is waiting"]:format(who), who
+		end,
+		-- How many of your own are watched for.
+		self = function()
+			if not (ns.ModuleActive("mybuffs") and ns.OffersSelf()) then return L["Nothing picked yet"], L["%d reminders"]:format(0) end
+			local on = 0
+			for _, family in ipairs(ns.GetOwnFamilies() or {}) do
+				local item = ns.WindowBind.Item("who.own_" .. family.key)
+				if item and not ns.WindowBind.Hidden(item) and ns.OwnPick(family) ~= "off" then on = on + 1 end
+			end
+			if on == 0 then return L["Nothing picked yet"], L["%d reminders"]:format(0) end
+			return on == 1 and L["1 reminder"] or L["%d reminders"]:format(on)
+		end,
+		-- How many of the extras are on, of those this character has.
+		extras = function()
+			local on, all = 0, 0
+			for _, id in ipairs(ns.WindowUI.SectionListed(ns.WindowUI.SectionOf("extras"))) do
+				if id ~= "extras" then all, on = all + 1, on + (ns.WindowUI.ModuleOff(id) and 0 or 1) end
+			end
+			return all > 0 and L["%d of %d on"]:format(on, all) or nil
+		end,
 		profiles = function() return ns.db.GetCurrentProfile and ns.db:GetCurrentProfile() or nil end,
 		combat = function()
 			local on = ns.OptionsPage.CardsOn()
-			return on > 0 and L["Cards on: %d"]:format(on) or L["Nothing picked yet"]
+			if on > 0 then return L["Cards on: %d"]:format(on) end
+			return L["Nothing picked yet"], L["Cards on: %d"]:format(0)
 		end,
 	},
 	-- A page that is gone, and the page that has its controls now: what asks
@@ -546,6 +560,8 @@ ns.WindowLayout = {
 			blurb = L["Who the prompt is on, its key, the favour ledger and chat messages."],
 			blurbNow = function() return ns.OptionsPage.PressLine() end,
 			icon = ICONS.general,
+			noCaption = true,
+			-- Every part but the looks is a fold: a link in the head opens the one it leads to.
 			noCaption = true,
 			sections = {
 				-- A new profile's two questions (Start.lua, Quick.Asking), before
@@ -746,11 +762,6 @@ ns.WindowLayout = {
 					"advanced.scanInterval",
 				} },
 			},
-			-- One page, read in one go; two parts for the class with a long list of buffs.
-			subpages = ManyBuffs() and {
-				{ "who.cast", "who.orderClass", "who.order", "who.topUps" },
-				{ "who.beyond", "who.castFine", "who.timing", title = L["Everything else"] },
-			} or nil,
 		},
 
 		-- Who gets your buffs, who comes first, and who is left alone: the old
@@ -884,20 +895,12 @@ ns.WindowLayout = {
 					"who.selfFirst",
 				} },
 			},
-			subpages = {
-				{ "people.sources", "people.favours", title = L["Who I buff"] },
-				{ "people.group", "people.groupBuffs", title = L["My group"] },
-				{ "people.passers" },
-				{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },
-				{ "people.first" },
-			},
 			-- The few of the simple view stand on one page.
-			simpleWhole = true,
 		},
 
 		-- Where and when Manners offers nothing: the place rules, a battleground
 		-- beside them, what you are busy with, and low mana. Four short cards and a
-		-- row, read in one go: no sub-divisions. What only says nothing or
+		-- row, read in one go. What only says nothing or
 		-- thanks nobody in a place is on Words and emotes, and your own buffs'
 		-- places are on My own buffs, each with the switch it goes with.
 		quiet = {
@@ -1040,11 +1043,6 @@ ns.WindowLayout = {
 					{ "who.askNow", buttons = true },
 				} },
 			},
-			subpages = {
-				{ "click.speech" },
-				{ "click.said", "click.lines" },
-				{ "click.asking" },
-			},
 		},
 
 		-- Everything that changes when a fight starts, together: what the
@@ -1133,21 +1131,16 @@ ns.WindowLayout = {
 			title = L["Prompt look"],
 			blurb = L["Pick a look, then adjust it. The preview shows every change."],
 			icon = ICONS.appearance,
-			-- No title or line over the page: the stage pinned over the
-			-- tabs is its head, and the gallery starts under them. The title and
-			-- the line stay here for the sidebar, the search and its words.
-			noHead = true,
 			sections = {
-				-- The studio: a sample of the prompt stays pinned over the tabs
-				-- (WidgetsStage.lua), and eight tabs follow, each section in one.
-				-- Look: the gallery first, with no heading of its own, across the
+				-- The studio: a sample of the prompt stands over the rows
+				-- (WidgetsStage.lua). The gallery first, across the
 				-- page's whole width (spans): Use my class's look on each
 				-- character over it, then every look at once, shelf by shelf
 				-- (WidgetsTheme.lua, `dense`), a look tried on the prompt and named
 				-- on the stage under the pointer. Under it, what goes for whichever
 				-- look is worn (Earlier art and its line only for a look that has
 				-- one, the gryphons under it, only for Glass's).
-				{ key = "appearance.themes", items = {
+				{ key = "appearance.themes", title = L["Look"], items = {
 					"appearance.classLook",
 					{ "appearance.style", widget = "themes", dense = true },
 				} },
@@ -1159,7 +1152,7 @@ ns.WindowLayout = {
 				} },
 				-- Colour: the marker's colours by reason and what they are now, then
 				-- the panel's.
-				{ key = "appearance.colour", title = L["The colours"], items = {
+				{ key = "appearance.colour", title = L["The colours"], fold = true, items = {
 					"appearance.accentByReason",
 					-- With Colour marker, whatever else shows: Marker colour
 					-- follows on a row of its own while Colour marker by
@@ -1170,7 +1163,7 @@ ns.WindowLayout = {
 					"appearance.accentDead",
 					{ "appearance.legend", widget = "legend" },
 				} },
-				{ key = "appearance.panel", title = L["Panel"], items = {
+				{ key = "appearance.panel", title = L["Panel"], fold = true, items = {
 					"appearance.bgColor",
 				} },
 				-- Text and words: the writing, then what it says.
@@ -1213,34 +1206,34 @@ ns.WindowLayout = {
 					{ "appearance.showCooldown", indent = true },
 				} },
 				-- The key, and its chip for a look that draws one.
-				{ key = "appearance.keycapSec", title = L["Key"], items = {
+				{ key = "appearance.keycapSec", title = L["Key"], fold = true, items = {
 					-- Which it is, and the way to it: the key itself is set on Home.
 					{ "appearance.keyStatus", buttons = true },
 					{ "appearance.keyOpen", buttons = true },
 					"appearance.keycap",
 				} },
 				-- The consumables button goes by another setting, so it stands apart.
-				{ key = "appearance.supplies", title = L["Consumables button"], items = {
+				{ key = "appearance.supplies", title = L["Consumables button"], fold = true, items = {
 					"appearance.suppliesSize",
 				} },
 				-- Size and place. Where: the ready-made places, the same on a small
 				-- map, and the numbers. Move is on the stage over the tabs, in view
 				-- all the time, so it is not drawn here again (see unplaced).
-				{ key = "appearance.where", title = L["On your screen"], items = {
+				{ key = "appearance.where", title = L["On your screen"], fold = true, items = {
 					"appearance.posPreset",
 					{ "appearance.screenMap", widget = "placemap" },
 					{ "advanced.x", widget = "number", pair = true },
 					{ "advanced.y", widget = "number" },
 					"appearance.moveInEditMode",
 				} },
-				{ key = "appearance.size", title = L["Size"], items = {
+				{ key = "appearance.size", title = L["Size"], fold = true, items = {
 					{ "appearance.scale", pair = true },
 					"appearance.alpha",
 					{ "appearance.width", pair = true },
 					"appearance.height",
 				} },
 				-- Alerts: the flash, the sound, and a way to try them on the sample.
-				{ key = "appearance.attention", title = L["Alerts"], items = {
+				{ key = "appearance.attention", title = L["Alerts"], fold = true, items = {
 					"appearance.flashStyle",
 					"appearance.effects",
 					"appearance.soundEnabled",
@@ -1251,7 +1244,7 @@ ns.WindowLayout = {
 				} },
 				-- The names waiting after the first, out of the icon's fold: the
 				-- clickable list is a feature people look for, not a fine-tune.
-				{ key = "appearance.queue", title = L["Waiting list"], items = {
+				{ key = "appearance.queue", title = L["Waiting list"], fold = true, items = {
 					"appearance.showCount",
 					"appearance.showQueue",
 					{ "appearance.queueRows", indent = true },
@@ -1265,17 +1258,6 @@ ns.WindowLayout = {
 			},
 			-- Eight tabs, no All; each section in exactly one. The folds
 			-- (fold = true) draw open, with no caption, inside a tab.
-			noAll = true,
-			subpages = {
-				{ "appearance.themes", "appearance.lookOwn", title = L["Look"] },
-				{ "appearance.colour", "appearance.panel", title = L["Colour"] },
-				{ "appearance.text", "appearance.wording", title = L["Text on the prompt"] },
-				{ "appearance.icon", "appearance.keycapSec", "appearance.supplies", title = L["Icon and key"] },
-				{ "appearance.where", "appearance.size", title = L["Size and place"] },
-				{ "appearance.attention", title = L["Alerts"] },
-				{ "appearance.queue", title = L["Waiting list"] },
-				{ "appearance.hover", title = L["Tooltip"] },
-			},
 		},
 
 		profiles = {
@@ -1342,11 +1324,6 @@ ns.WindowLayout = {
 					"profiles.sharePaste",
 				} },
 			},
-			-- Which profile, and sharing one as text; the manager's lead goes with each.
-			subpages = {
-				{ "profiles.pick", "profiles.start", "profiles.auto" },
-				{ "profiles.share" },
-			},
 		},
 
 		diagnostics = {
@@ -1372,34 +1349,29 @@ ns.WindowLayout = {
 					{ composite = "diagbuffs", shownByNotes = true, ids = { "diagnostics.diag", "diagnostics.leadDiag" } },
 					{ "diagnostics.proximityDiag", widget = "diagruler" },
 				} },
-				{ key = "diagnostics.errors", items = {
+				{ key = "diagnostics.errors", title = function()
+					local n = #ns.errors
+					return n > 0 and (L["Errors"] .. " " .. n) or L["Errors"]
+				end, items = {
 					-- Keep the tab while there is nothing, or something, to say.
 					{ "diagnostics.errorList", widget = "diagerrors", standIn = true },
 					{ "diagnostics.noErrors", widget = "diagclean", standIn = true },
 					{ "diagnostics.allErrors", buttons = true },
 				} },
 				-- The report: Full check-up or Short summary over one box.
-				{ key = "diagnostics.report", items = {
+				{ key = "diagnostics.report", title = L["The report"], items = {
 					{ composite = "diagseg", ids = { "diagnostics.fullReport", "diagnostics.copyReport" } },
 					"diagnostics.report",
 					"diagnostics.reportHint",
 				} },
-				{ key = "diagnostics.tools", items = {
+				{ key = "diagnostics.tools", title = L["Tools"], items = {
+					-- Who makes Manners, its version and where it is on the web.
+					{ composite = "about", shownByNotes = true, ids = { "diagnostics.aboutNote", "diagnostics.buildNote" } },
 					{ "general.setupHelp", buttons = true },
 					{ "diagnostics.launchCheck", buttons = true },
 					"diagnostics.selftest",
 					"diagnostics.debugClicks",
 				} },
-			},
-			noAll = true,
-			subpages = {
-				{ "diagnostics.now", "diagnostics.see", title = L["Check-up"] },
-				{ "diagnostics.errors", title = function()
-					local n = #ns.errors
-					return n > 0 and (L["Errors"] .. " " .. n) or L["Errors"]
-				end },
-				{ "diagnostics.report", title = L["The report"] },
-				{ "diagnostics.tools", title = L["Tools"] },
 			},
 		},
 	},
@@ -1461,6 +1433,8 @@ ns.WindowLayout = {
 			-- press on it must not turn the simple view off.
 			["diagnostics.reportBug"] = true, ["diagnostics.fullReport"] = true,
 			["diagnostics.report"] = true, ["diagnostics.reportHint"] = true,
+			-- Whose addon it is, its version and its links.
+			["diagnostics.aboutNote"] = true, ["diagnostics.buildNote"] = true,
 		},
 	},
 

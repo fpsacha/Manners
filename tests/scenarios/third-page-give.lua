@@ -73,12 +73,11 @@ local function note(UI, path)
 	return row and row.text and tostring(row.text:GetText() or "") or nil
 end
 
--- The tabs over the open page.
+-- The headings of the open page, in order.
 local function tabs(UI)
 	local out = {}
-	if not UI.subbar.frame:IsShown() then return "" end
-	for _, b in ipairs(UI.subbar.chips) do
-		if b:IsShown() then out[#out + 1] = tostring(b.label:GetText()) end
+	for _, sec in ipairs(UI.Model(UI.page).sections) do
+		if sec.visible and (sec.def.title or sec.headerItem) then out[#out + 1] = UI.Plain(UI.SectionText(sec)) end
 	end
 	return table.concat(out, ", ")
 end
@@ -94,23 +93,23 @@ end
 
 -- ================================================================ People
 
--- The switches about whom to skip stood behind a tab called "After a
--- right-click". The never-offer list is with them, and all a hunter has there.
+-- The switches about whom to skip once stood under "After a
+-- right-click". The never-offer list is all a hunter has of them.
 do
-	local scenario = P .. "the tab with the skip switches is called Players to skip"
+	local scenario = P .. "the part with the skip switches is called Players to skip"
 	window(scenario, "PALADIN", "people", {}, function(_, UI)
 		local bar = tabs(UI)
-		if bar ~= "All, Who I buff, My group, Passers-by, Players to skip, Who comes first" then
-			fail(scenario, "a paladin's tabs read: " .. bar)
+		if bar ~= "My party and raid, Group buffs, Passers-by, Never buff these people, After a right-click, Players to skip, Returning favours, Who comes first" then
+			fail(scenario, "a paladin's parts read: " .. bar)
 		end
 	end)
 	window(scenario, "HUNTER", "people", { before = function(ns) ns.db.profile.sources.ask = true end }, function(_, UI)
 		local bar = tabs(UI)
-		if bar:find("After a right-click", 1, true) or not bar:find("Players to skip", 1, true) then
-			fail(scenario, "a hunter, with a never-offer list, has the tabs: " .. bar)
+		if not bar:find("Never buff these people", 1, true) then
+			fail(scenario, "a hunter, with a never-offer list, has the parts: " .. bar)
 		end
-		UI.ShowSub("people", "people.never")
-		if not UI.RowShown("who.neverAdd") then fail(scenario, "a hunter's Players to skip has no never-offer list") end
+		UI.ShowPart("people", "people.never")
+		if not UI.RowShown("who.neverAdd") then fail(scenario, "a hunter has no never-offer list") end
 		if UI.RowShown("who.skipPvP") then fail(scenario, "a hunter is shown a skip switch nothing of his goes by") end
 	end)
 end

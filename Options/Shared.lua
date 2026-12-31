@@ -693,7 +693,7 @@ Page.Warn = {
 }
 
 -- The same warnings one by one, under the control that says each: the
--- sidebar marks the sub-division that holds it (WindowChrome.lua), only while
+-- rail's red dot says it in its tip (WindowRail.lua, UI.Warnings), only while
 -- its page's dot above shows, so the two never point at different things.
 Page.WarnAt = {
 	["who.emptyWarning"] = function() return HasClassBuffs() and NoSources() end,

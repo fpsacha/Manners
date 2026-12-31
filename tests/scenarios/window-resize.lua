@@ -56,34 +56,33 @@ do
 			fail(scenario, ("a new window is %s x %s, not 1100 x 720"):format(tostring(f:GetWidth()), tostring(f:GetHeight())))
 		end
 		local path = "when.hideMounted"
-		-- The page's room with the sub-divisions bar's (fewer rows of chips
-		-- in a wider window).
-		local function Room() return UI.view.height + (UI.subbar.height or 0) end
+		-- The page's room, with the links over a page too long for it.
+		local function Room() return UI.HEIGHT - UI.header.base - UI.FOOTER end
 		local before, tall = rowWidth(UI, path), Room()
-		-- 1140 wide is still one column (tests/scenarios/menu.lua has the
+		-- 1120 wide is still one column (tests/scenarios/menu.lua has the
 		-- columns a wider window flows into), so the row has all of it.
-		UI.SetWindowSize(1140, 800)
-		if not near(f:GetWidth(), 1140) or not near(f:GetHeight(), 800) then
-			fail(scenario, ("set to 1140 x 800 it is %s x %s"):format(tostring(f:GetWidth()), tostring(f:GetHeight())))
+		UI.SetWindowSize(1120, 800)
+		if not near(f:GetWidth(), 1120) or not near(f:GetHeight(), 800) then
+			fail(scenario, ("set to 1120 x 800 it is %s x %s"):format(tostring(f:GetWidth()), tostring(f:GetHeight())))
 		end
-		if UI.WIDTH ~= 1140 or UI.HEIGHT ~= 800 then fail(scenario, "the window's own size reads " .. UI.WIDTH .. " x " .. UI.HEIGHT) end
+		if UI.WIDTH ~= 1120 or UI.HEIGHT ~= 800 then fail(scenario, "the window's own size reads " .. UI.WIDTH .. " x " .. UI.HEIGHT) end
 		local after = rowWidth(UI, path)
-		if before and not (after and near(after - before, 40)) then
-			fail(scenario, ("a row laid out at %s before is %s after, not 40 wider"):format(tostring(before), tostring(after)))
+		if before and not (after and near(after - before, 20)) then
+			fail(scenario, ("a row laid out at %s before is %s after, not 20 wider"):format(tostring(before), tostring(after)))
 		end
-		if not near(UI.view.child:GetWidth(), 1140 - UI.SIDEBAR - 13) then fail(scenario, "the scrolled page is as narrow as before") end
+		if not near(UI.view.child:GetWidth(), 1120 - UI.SIDEBAR - 4) then fail(scenario, "the scrolled page is as narrow as before") end
 		-- And between two paints, while the grip is dragged.
 		f:SetSize(1160, 800)
 		UI.Resized()
 		f:SetSize(1180, 800)
 		UI.Resized()
-		if not near(UI.view.child:GetWidth(), 1180 - UI.SIDEBAR - 13) then fail(scenario, "dragged, the scrolled page is as narrow as before") end
-		UI.SetWindowSize(1140, 800)
+		if not near(UI.view.child:GetWidth(), 1180 - UI.SIDEBAR - 4) then fail(scenario, "dragged, the scrolled page is as narrow as before") end
+		UI.SetWindowSize(1120, 800)
 		if not near(Room() - tall, 80) then
 			fail(scenario, ("the page's room went from %s to %s"):format(tostring(tall), tostring(Room())))
 		end
 		local saved = Mock.sv.global and Mock.sv.global.window
-		if not (saved and saved.w == 1140 and saved.h == 800) then fail(scenario, "the size is not kept in the window's state") end
+		if not (saved and saved.w == 1120 and saved.h == 800) then fail(scenario, "the size is not kept in the window's state") end
 		if Mock.sv.profile.window ~= nil then fail(scenario, "the window's size went into the profile") end
 	end)
 end

@@ -200,11 +200,6 @@ local layout = {
 					"who.ownSpell6", "who.ownSpell7", "who.ownSpell8", "who.ownSpell9", "who.ownSpell10",
 				} },
 			},
-			subpages = {
-				{ "self.myself", "self.when" },
-				{ "self.weapons", "self.items", "self.use", title = L["Food and weapons"] },
-				{ "self.custom" },
-			},
 		}
 for _, section in ipairs(layout.sections) do section.icon = SECTION_ICONS[section.key] end
 
@@ -237,7 +232,6 @@ do
 		end
 		layout.sections[#layout.sections + 1] = { key = "self.timing", title = L["Timing and retries"], fold = true,
 			icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", items = { "advanced.retryCooldown", "advanced.scanInterval" } }
-		layout.subpages[1][#layout.subpages[1] + 1] = "self.timing"
 	end
 	-- Their own switch is not on the simple view's short list, and they are nothing alone.
 	if ns.WindowLayout and ns.WindowLayout.gives == false then
@@ -251,14 +245,11 @@ do
 				if mine[type(item) == "table" and item[1] or item] then table.remove(section.items, i) end
 			end
 		end
-		-- A section left with nothing goes, from the parts that name it too.
+		-- A section left with nothing goes.
 		for k = #page.sections, 1, -1 do
 			local section = page.sections[k]
 			if #section.items == 0 and not section.home then
 				table.remove(page.sections, k)
-				for _, part in ipairs(page.subpages or {}) do
-					for i = #part, 1, -1 do if part[i] == section.key then table.remove(part, i) end end
-				end
 			end
 		end
 	end

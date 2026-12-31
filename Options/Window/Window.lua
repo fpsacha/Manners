@@ -1,8 +1,9 @@
 -- Manners -- options window: the frame (MannersOptions), its state, opening
 -- and shutting it, the scrolling content area, the preview and the peek.
 --
--- The header, strip, sidebar and footer are WindowChrome.lua's, the pages
--- WindowPage.lua's and the search box WindowSearch.lua's; they share this
+-- The timber and the cloth are WindowHall.lua's, the head, the strip and the foot
+-- WindowChrome.lua's, the rail WindowRail.lua's, the pages
+-- WindowPage.lua's and the search WindowSearch.lua's; they share this
 -- table. Everything here is plain frames, so the window opens, moves and
 -- shuts in a fight like any other.
 
@@ -14,52 +15,36 @@ ns.WindowUI = UI
 
 -- At UI scale 1 a 1280x720 screen is 1365 x 768 units, which leaves room
 -- above and below, and where the screen is smaller than that (the game's UI scale
--- turned up, a 4:3 screen) the window is drawn smaller (UI.FitScale); inside, the header, footer and sidebar are fixed and the
--- content scrolls. The window can be made bigger by the grip in its corner
+-- turned up, a 4:3 screen) the window is drawn smaller (UI.FitScale); inside, the head, the foot and the rail are fixed and the
+-- page scrolls. The window can be made bigger by the grip in its corner
 -- (more of a page at once): UI.WIDTH and UI.HEIGHT are then its size as it
 -- stands, never less than the usual one (UI.MIN_W, UI.MIN_H).
 UI.WIDTH, UI.HEIGHT = 1100, 720
 UI.MIN_W, UI.MIN_H = UI.WIDTH, UI.HEIGHT
--- The rail of icons, the short list beside it, and the two together.
-UI.RAIL, UI.LIST = 86, 204
-UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, UI.RAIL + UI.LIST
--- The sidebar's one inset, for everything in it, over it and under it; and the lit
--- row's, which goes round it like a frame.
-UI.RAIL_IN, UI.RAIL_ROW_IN = 16, 8
+-- The rail's width, and how tall the head (with its links, where the page has them) and the foot
+-- (with the strip) stand now: set by each paint from the measures of the window's size
+-- (WindowHall.lua, UI.Measures).
+UI.SIDEBAR, UI.HEADER, UI.FOOTER = 208, 102, 42
 UI.ICON = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 
--- The window's own colours (.agents/context/DESIGN.md): a warm near-black
--- ground, a darker rail, ink and two greys for words, one gold for the
--- selection, an on state and the one primary action.
+-- The window's own colours (.agents/context/DESIGN.md), as the shared theme gives them.
+local function Of(name, alpha)
+	local c = ns.WindowWidgets.Theme[name]
+	return { c[1], c[2], c[3], alpha or c[4] or 1 }
+end
 local C = {
-	win = { 0.055, 0.078, 0.133, 1 },
-	headTop = { 0.039, 0.059, 0.102, 1 },
-	headBottom = { 0.039, 0.059, 0.102, 1 },
-	side = { 0.039, 0.059, 0.102, 1 },
-	content = { 0.055, 0.078, 0.133, 1 },
-	-- The rail of icons, a step darker than the list beside it.
-	rail = { 0.024, 0.039, 0.071, 1 },
-	edge = { 0.125, 0.165, 0.247, 1 },
-	line = { 0.125, 0.165, 0.247, 1 },
-	faint = { 0.125, 0.165, 0.247, 0 },
-	gold = { 0.941, 0.761, 0.341, 1 },
-	goldSoft = { 0.941, 0.761, 0.341, 1 },
-	goldRule = { 0.125, 0.165, 0.247, 1 },
-	ink = { 0.953, 0.929, 0.882, 1 },
-	nav = { 0.820, 0.780, 0.710, 1 },
-	hint = { 0.702, 0.667, 0.600, 1 },
-	red = { 1, 0.5, 0.5, 1 },
-	dot = { 1, 0.29, 0.227, 1 },
-	strip = { 0.941, 0.761, 0.341, 0.07 },
-	stripEdge = { 0.941, 0.761, 0.341, 0.30 },
-	select = { 0.941, 0.761, 0.341, 0.14 },
-	hover = { 1, 1, 1, 0.07 },
-	-- A panel: a well a little darker than the page, so its words keep their
-	-- contrast, under a head as light as the page.
-	card = { 1, 1, 1, 0.035 },
-	cardHead = { 1, 1, 1, 0.035 },
-	field = { 0.118, 0.157, 0.243, 1 },
-	fieldEdge = { 0.200, 0.247, 0.357, 1 },
+	line = Of("rule"),
+	gold = Of("gold", 1),
+	ink = Of("ink", 1),
+	nav = Of("inkSoft", 1),
+	hint = Of("hint", 1),
+	onCloth = Of("onCloth", 1),
+	onClothSoft = Of("onClothSoft", 1),
+	red = Of("red", 1),
+	dot = Of("dot", 1),
+	hover = Of("hover"),
+	field = Of("field", 1),
+	fieldEdge = Of("fieldEdge", 1),
 }
 UI.C = C
 
@@ -73,8 +58,7 @@ function UI.Solid(parent, layer, colour, sub)
 	return t
 end
 
--- A round dot with a soft glow, as the mock-up draws the sidebar's red dot and
--- a fold's gold one: the client's round portrait mask, tinted, over two
+-- A round dot with a soft glow, the rail's red one: the client's round portrait mask, tinted, over two
 -- larger and fainter copies of itself, the glow falling away in steps. A
 -- frame, so they show, hide and move as one.
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -106,16 +90,8 @@ function UI.Gradient(tex, orientation, from, to)
 	tex:SetVertexColor(to[1], to[2], to[3], to[4] or 1)
 end
 
--- Friz Quadrata in Latin clients, and whatever the client's own normal font is
--- elsewhere: a Korean or Chinese client's Friz has no glyphs for its language.
-function UI.FontPath()
-	local font = GameFontNormal
-	if font and font.GetFont then
-		local path = font:GetFont()
-		if type(path) == "string" then return path end
-	end
-	return STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-end
+-- The window's face, or the client's own where ours has no letters for its language.
+function UI.FontPath() return ns.WindowWidgets.FontPath() end
 
 -- The size DESIGN.md gives a font object (GameFontHighlight is a label, 16),
 -- or nil for one it says nothing of.
@@ -138,6 +114,7 @@ function UI.Text(parent, font, colour, layer)
 		local size = UI.SizeOf(font)
 		if size then fs:SetFont(UI.FontPath(), size, "") end
 	end
+	ns.WindowWidgets.Shadowed(fs)
 	if colour then fs:SetTextColor(colour[1], colour[2], colour[3], colour[4] or 1) end
 	fs:SetJustifyH("LEFT")
 	return fs
@@ -389,72 +366,51 @@ function UI.LookOpened()
 end
 
 ---------------------------------------------------------------------------
--- body: the sidebar and the content area, under the strip
+-- body: the page's own area, between the head and the foot
 ---------------------------------------------------------------------------
 
--- The top of the sidebar and the content follow the strip's height; the
--- content's also the sub-divisions bar's over it (`below`, WindowChrome.lua).
-local function PlaceBody(top, below)
-	local f = UI.frame
-	local side, view = UI.side, UI.view
-	side.frame:ClearAllPoints()
-	-- The rail starts under the header whatever the strip over the page says.
-	side.frame:SetPoint("TOPLEFT", f, "TOPLEFT", UI.RAIL, -UI.HEADER)
-	side.frame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", UI.RAIL, UI.FOOTER)
-	side.frame:SetWidth(UI.LIST)
-	side.frame:SetShown(UI.SIDEBAR > UI.RAIL)
-	UI.rail.frame:ClearAllPoints()
-	UI.rail.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -UI.HEADER)
-	UI.rail.frame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, UI.FOOTER)
-	top = top + (below or 0)
+-- The bar stands 9 in from the window's edge, clear of the line round it.
+local BAR_W, BAR_IN = 5, 9
+
+local function PlaceBody()
+	local f, view = UI.frame, UI.view
+	local top = UI.HEADER
 	view.scroll:ClearAllPoints()
-	view.scroll:SetPoint("TOPLEFT", f, "TOPLEFT", UI.SIDEBAR + 1, -top)
-	view.scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, UI.FOOTER)
+	view.scroll:SetPoint("TOPLEFT", f, "TOPLEFT", UI.SIDEBAR, -top)
+	view.scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, UI.FOOTER)
+	view.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 4)
 	view.bar:ClearAllPoints()
-	view.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -(top + 4))
-	view.bar:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, UI.FOOTER + 4)
+	view.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -BAR_IN, -(top + 10))
+	view.bar:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -BAR_IN, UI.FOOTER + 6)
 	ns.WindowWidgets.PlaceThumb(view.bar)
 	view.top = top
 	view.height = UI.HEIGHT - top - UI.FOOTER
 end
 
 local function BuildBody(f)
-	UI.BuildRail(f)
-	local side = { buttons = {} }
-	UI.side = side
-	side.frame = CreateFrame("Frame", nil, f)
-	local bg = UI.Solid(side.frame, "BACKGROUND", C.side)
-	bg:SetAllPoints()
-	local edge = UI.Solid(side.frame, "BORDER", C.line)
-	edge:SetPoint("TOPRIGHT")
-	edge:SetPoint("BOTTOMRIGHT")
-	edge:SetWidth(1)
-
+	local W = ns.WindowWidgets
 	local view = {}
 	UI.view = view
 	view.scroll = CreateFrame("ScrollFrame", nil, f)
-	local back = UI.Solid(view.scroll, "BACKGROUND", C.content)
-	back:SetAllPoints()
 	view.scroll:EnableMouseWheel(true)
 	view.scroll:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) UI.WheelBy(-(delta or 0) * 48) end))
 	view.child = CreateFrame("Frame", nil, view.scroll)
-	view.child:SetSize(UI.WIDTH - UI.SIDEBAR - 13, 1)
+	view.child:SetSize(UI.WIDTH - UI.SIDEBAR - 4, 1)
 	view.scroll:SetScrollChild(view.child)
 
 	-- A slim bar: a faint track and a light thumb. A plain frame dragged by the
 	-- cursor in Lua (Widgets.lua's DragBar), so a drag scrolls the way it moves
 	-- on every page.
 	view.bar = CreateFrame("Frame", nil, f)
-	view.bar:SetWidth(6)
-	local track = UI.Solid(view.bar, "BACKGROUND", C.faint)
-	track:SetAllPoints()
-	view.thumb = ns.WindowWidgets.Solid(view.bar, "ARTWORK", nil, ns.WindowWidgets.Theme.barThumb)
-	view.thumb:SetSize(6, 40)
-	ns.WindowWidgets.DragBar(view.bar, view.thumb, function() return view.scrollY or 0, view.range or 0 end, UI.ScrollTo, 6, 4)
+	view.bar:SetWidth(BAR_W)
+	W.Solid(view.bar, "BACKGROUND", nil, W.Theme.barTrack):SetAllPoints()
+	view.thumb = W.Solid(view.bar, "ARTWORK", nil, W.Theme.barThumb)
+	view.thumb:SetSize(BAR_W, 40)
+	W.DragBar(view.bar, view.thumb, function() return view.scrollY or 0, view.range or 0 end, UI.ScrollTo, 6, 6)
 	view.bar:EnableMouseWheel(true)
 	view.bar:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) UI.WheelBy(-(delta or 0) * 48) end))
 	view.scrollY, view.range, view.height = 0, 0, UI.HEIGHT - UI.HEADER - UI.FOOTER
-	PlaceBody(UI.HEADER)
+	PlaceBody()
 end
 
 -- The scroll position, kept within what there is to scroll.
@@ -512,12 +468,13 @@ end
 -- After a page has been laid out: how far it scrolls, and the bar to match.
 function UI.SetContentHeight(height)
 	local view = UI.view
+	view.content = height
 	view.child:SetHeight(math.max(height, view.height))
 	view.range = math.max(0, height - view.height)
 	view.scroll:UpdateScrollChildRect()
-	view.bar:SetShown(view.range > 0)
+	view.bar:SetShown(view.range > 0 and not UI.Searching())
 	if view.range > 0 then
-		local track = view.height - 8
+		local track = view.height - 16
 		view.thumb:SetHeight(math.max(24, math.floor(track * view.height / height)))
 	end
 	UI.ScrollTo(view.scrollY)
@@ -625,7 +582,6 @@ function UI.Resized(final)
 	local w, h = tonumber(f:GetWidth()) or 0, tonumber(f:GetHeight()) or 0
 	if w < 1 or h < 1 then return end
 	UI.WIDTH, UI.HEIGHT = math.floor(w + 0.5), math.floor(h + 0.5)
-	UI.view.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 13)
 	local now = GetTime()
 	if final or now - sizedAt >= 0.1 then
 		-- Only a paint counts: sized while it is hidden, as it opens, nothing was drawn.
@@ -686,7 +642,7 @@ end
 local function LetGrip()
 	if not UI.sizing then return end
 	UI.sizing = false
-	UI.grip.face:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	UI.grip.face:SetAlpha(0.7)
 	UI.Dropped()
 	UI.SetWindowSize(UI.frame:GetWidth(), UI.frame:GetHeight())
 end
@@ -694,26 +650,22 @@ end
 local function BuildGrip(f)
 	if f.SetResizable then f:SetResizable(true) end
 	Bounds(f)
-	-- Over the page, in the corner below the footer's Close.
+	-- Over the foot, in the window's corner.
 	local grip = CreateFrame("Button", nil, f)
 	UI.grip = grip
 	grip:SetSize(16, 16)
-	grip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
+	grip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -9, 8)
 	grip:SetFrameLevel(f:GetFrameLevel() + 40)
-	-- The chat frame's own grabber: up, held (while dragging) and lit on hover.
-	local GRAB = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
-	local face = grip:CreateTexture(nil, "ARTWORK")
+	-- Three strokes across the corner, lit under the pointer and while it is held.
+	local face = ns.WindowWidgets.Glyph(grip, "grip", 16, ns.WindowWidgets.Theme.hint)
 	face:SetAllPoints()
-	face:SetTexture(GRAB .. "Up")
+	face:SetAlpha(0.7)
 	grip.face = face
-	local lit = grip:CreateTexture(nil, "HIGHLIGHT")
-	lit:SetAllPoints()
-	lit:SetTexture(GRAB .. "Highlight")
 	grip:RegisterForClicks("RightButtonUp")
 	grip:SetScript("OnMouseDown", UI.Guarded(function(_, button)
 		if button ~= "LeftButton" then return end
 		UI.sizing = true
-		face:SetTexture(GRAB .. "Down")
+		face:SetAlpha(1)
 		f:StartSizing("BOTTOMRIGHT")
 	end))
 	grip:SetScript("OnMouseUp", UI.Guarded(function(_, button)
@@ -721,12 +673,16 @@ local function BuildGrip(f)
 	end))
 	grip:SetScript("OnClick", UI.Guarded(function() UI.SetWindowSize(UI.MIN_W, UI.MIN_H) end))
 	grip:SetScript("OnEnter", function(self)
+		face:SetAlpha(1)
 		GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
 		GameTooltip:SetText(L["Drag to resize the window."], 1, 1, 1)
 		GameTooltip:AddLine(L["Right-click: back to its usual size."], nil, nil, nil, true)
 		GameTooltip:Show()
 	end)
-	grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	grip:SetScript("OnLeave", function()
+		face:SetAlpha(UI.sizing and 1 or 0.7)
+		GameTooltip:Hide()
+	end)
 	f:SetScript("OnSizeChanged", UI.Guarded(function() UI.Resized(not UI.sizing) end))
 end
 
@@ -789,6 +745,7 @@ local function Hidden()
 	UI.session.stoppedPreview = false
 	UI.EndPeek()
 	if UI.CloseResults then UI.CloseResults() end
+	UI.changedOnly = nil
 	ns.WindowSearch.Forget()
 	ns.WindowWidgets.HideTip()
 	GameTooltip:Hide()
@@ -815,23 +772,13 @@ function UI.Build()
 	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "MannersOptions") end
 	UI.ctx.Window = f
 
-	local body = UI.Solid(f, "BACKGROUND", C.win, -8)
-	body:SetAllPoints()
-	-- The border: four textures, no backdrop.
-	for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
-		{ "TOPLEFT", "BOTTOMLEFT", 1, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 } }) do
-		local t = UI.Solid(f, "BORDER", C.edge, 2)
-		t:SetPoint(side[1])
-		t:SetPoint(side[2])
-		if side[3] == 1 then t:SetWidth(1) else t:SetHeight(1) end
-	end
-
-	UI.BuildHeader(f)
-	UI.BuildStrip(f)
+	UI.BuildHall(f)
+	UI.BuildHeader()
 	BuildBody(f)
-	UI.BuildSubBar(f)
-	UI.BuildSidebar()
+	UI.BuildRail(f)
+	UI.BuildResults(f)
 	UI.BuildFooter(f)
+	UI.BuildStrip(UI.footer.frame)
 	UI.BuildFindKey(f)
 	BuildGrip(f)
 	f:SetScript("OnHide", UI.Guarded(Hidden))
@@ -915,7 +862,7 @@ function UI.ShowPage(id)
 	-- this page, not draw the old one's rows back over it.
 	UI.page = id
 	UI.State().page = id
-	if was ~= id then UI.view.scrollY, UI.leadSought = 0, nil end
+	if was ~= id then UI.view.scrollY, UI.leadSought, UI.changedOnly = 0, nil, nil end
 	if was and was ~= id then UI.HidePage(was) end
 	-- ...and ends when its page is left.
 	UI.Refresh()
@@ -934,18 +881,22 @@ end
 -- Diagnostics' verdict.
 local RIGHT_NOW_PAGES = { general = true, who = true, people = true, when = true, quiet = true, diagnostics = true }
 
--- The short list's room goes to the page while the section has nothing to list.
-function UI.FitList()
-	UI.SIDEBAR = UI.RAIL + (UI.ListShown() and UI.LIST or 0)
-	UI.view.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 13)
+-- How long the page is, and which of its parts have something to show, is known once it is
+-- laid: the links down it come or go with that, and the head with them. No row is read again.
+local function Rehead()
+	if not UI.JumpsStale() then return end
+	UI.PaintHeader()
+	PlaceBody()
+	UI.SetContentHeight(UI.view.content)
 end
 
 -- Everything on screen from the values as they stand. Re-entered from a
 -- repaint a model function asks for while this one runs: that one is
 -- dropped, since this one is reading the same values.
 local function PaintAll()
-	UI.FitList()
-	UI.PaintSidebar()
+	local m = UI.Measures()
+	UI.SIDEBAR = m.rail
+	UI.PaintRail()
 	-- The page in view lost its last control (a profile switched, a spell
 	-- unlearned): the window moves to one that has some.
 	if not (UI.visiblePages or {})[UI.page] then
@@ -957,33 +908,16 @@ local function PaintAll()
 			UI.State().page = to
 			UI.view.scrollY = 0
 			if was then UI.HidePage(was) end
-			UI.FitList()
-			UI.PaintSidebar()
+			UI.PaintRail()
 		end
 	end
+	UI.FOOTER = m.foot + UI.PaintStrip()
 	UI.PaintHeader()
-	local top = UI.HEADER + UI.PaintStrip()
-	UI.FitSidebar(UI.HEADER)
-	PlaceBody(top, UI.PaintSubBar(top))
+	PlaceBody()
 	UI.PaintPage()
-	-- The page's paint judged which of its sub-divisions have something to
-	-- show; the bar over it lists them, so when that changed the bar is
-	-- painted again and the page placed under it (its rows not read again).
-	if UI.SubsStale() then
-		-- A page never painted before did not say it has parts: the list gets its room now,
-		-- and the page is laid out again beside it.
-		local room = UI.SIDEBAR
-		UI.FitList()
-		local wider = UI.SIDEBAR ~= room
-		-- In the short list where the page is its section's only one.
-		if UI.SubsInList(UI.page) then
-			UI.PaintSidebar()
-			UI.FitSidebar(UI.HEADER)
-		end
-		PlaceBody(top, UI.PaintSubBar(top))
-		if wider then UI.PaintPage() else UI.PaintPage("layout") end
-	end
+	Rehead()
 	UI.PaintFooter()
+	UI.LayHall()
 	-- What the page's Right now line was painted from (see below).
 	UI.rightNowPainted = RIGHT_NOW_PAGES[UI.page] and UI.NowKey() or nil
 end
@@ -1012,10 +946,10 @@ function UI.Relayout() PlaceAgain("layout") end
 -- rows the last paint showed: no rule of the model asked, no value read, no
 -- row built. What a drag of the grip costs a frame.
 function UI.Reflow()
-	local view = UI.view
-	-- The page's room follows the window's height between two full paints.
-	if view and view.top then view.height = UI.HEIGHT - view.top - UI.FOOTER end
+	-- The page's room follows the window's size between two full paints.
+	if UI.view then PlaceBody() end
 	PlaceAgain("reflow")
+	if UI.view and UI.page then Rehead() end
 end
 
 -- After the spellbook changes (Core.lua probes it again on SPELLS_CHANGED,

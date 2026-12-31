@@ -112,8 +112,7 @@ local SLOT_TYPES = {
 	["header.enabled"] = "toggle",
 	["header.snooze"] = "execute",
 	["header.snoozeTip"] = "description", ["strip.lock"] = "execute", ["strip.combat"] = "description",
-	foldCaption = "description", ["footer.reset"] = "execute", ["footer.build"] = "description",
-	["footer.about"] = "description",
+	foldCaption = "description", ["footer.reset"] = "execute",
 	-- The simple view's own controls (Layout.lua, `menu`).
 	["menu.simple"] = "toggle", ["menu.offer"] = "description", ["menu.try"] = "execute",
 	["menu.dismiss"] = "execute", ["menu.more"] = "execute", ["menu.everything"] = "execute",
@@ -144,8 +143,6 @@ local function Collect(layout, problem)
 	use(layout.foldCaption, "the fold caption", "foldCaption")
 	local footer = layout.footer or {}
 	use(footer.reset, "the footer", "footer.reset")
-	use(footer.build, "the footer", "footer.build")
-	use(footer.about, "the footer", "footer.about")
 	local menu = layout.menu or {}
 	for _, slot in ipairs({ "simple", "more" }) do
 		use(menu[slot], "the simple view", "menu." .. slot)
@@ -244,7 +241,9 @@ local function CheckShape(layout, problem, kinds)
 				keys[section.key] = where
 			end
 			if section.header ~= nil and section.title ~= nil then problem(where .. " has both a header and a title") end
-			if section.title ~= nil and (type(section.title) ~= "string" or section.title == "") then
+			local title = section.title
+			if type(title) == "function" then title = title() end
+			if title ~= nil and (type(title) ~= "string" or title == "") then
 				problem(where .. " has an empty title")
 			end
 			-- A home waits for the settings its comment names (Layout.lua's

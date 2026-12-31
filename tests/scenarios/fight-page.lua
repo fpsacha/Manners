@@ -65,21 +65,18 @@ local function tileOf(UI, key)
 end
 
 do
-	local scenario = P .. "the cards take the whole width under a head of their own, and the two other parts are a button away and back"
+	local scenario = P .. "the cards lead the page, and the two other parts stand under them, a button away"
 	with(scenario, {}, function(ns, UI)
-		if UI.side.frame:IsShown() or UI.SIDEBAR ~= UI.RAIL then fail(scenario, "the short list stands beside the cards") end
-		local m = UI.Model("combat")
-		if m.title:IsShown() then fail(scenario, "the page's own title is drawn over the cards' head") end
-		if row(UI, "On").title:GetText() ~= ns.L["Fight"] then fail(scenario, "the head reads " .. tostring(row(UI, "On").title:GetText())) end
-		local go = row(UI, "Prompt"):PartOf("appearance.combatActionPrompt")
-		go:Click()
-		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the button does not lead to the buff prompt in a fight") end
-		if not UI.side.frame:IsShown() or not m.title:IsShown() then fail(scenario, "that part has no short list or no title") end
-		if UI.RowShown("appearance.combatActionPlace") then fail(scenario, "the cards are drawn there too") end
-		local back = UI.side.subs[1]
-		if not (back and back:IsShown() and back.name:GetText() == ns.L["Fight cards"]) then fail(scenario, "the list has no way back") return end
-		back:Click()
-		if not UI.RowShown("appearance.combatActionPlace") or UI.side.frame:IsShown() then fail(scenario, "the way back does not lead back") end
+		if UI.header.title:GetText() ~= ns.L["Fight"] then fail(scenario, "the head reads " .. tostring(UI.header.title:GetText())) end
+		if UI.header.line:GetText() ~= ns.L["A card lights up when you need it. Click it to cast."] then fail(scenario, "the line reads " .. tostring(UI.header.line:GetText())) end
+		local e = UI.Where("appearance.combatActionFrame").e
+		local rota = UI.Where("appearance.hideInFight")
+		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the buff prompt in a fight is not on the page") return end
+		if rota.e.y <= e.y then fail(scenario, "it stands over the cards") end
+		UI.ScrollTo(0)
+		row(UI, "Prompt"):PartOf("appearance.combatActionPrompt"):Click()
+		if (UI.view.scrollY or 0) <= 0 then fail(scenario, "the button does not lead to it") end
+		if not UI.RowShown("appearance.combatActionPlace") then fail(scenario, "the cards went as it was looked at") end
 	end)
 end
 
@@ -121,7 +118,7 @@ do
 		UI.Refresh()
 		if not UI.RowShown("general.modulesCombatReload") then fail(scenario, "nothing says a reload finishes it") end
 		if UI.RowShown("appearance.combatActionPlace") then fail(scenario, "the cards' settings stay on the page") end
-		if not UI.side.frame:IsShown() then fail(scenario, "the list with the module's switch is not there") end
+		if not (UI.header.module:IsShown() and UI.header.module.pending) then fail(scenario, "the module's switch behind the name does not wait") end
 		ns.WindowBind.Run(UI.Item("general.modulesCombatCancel"))
 		if not UI.RowShown("appearance.combatActionPlace") then fail(scenario, "taken back, the cards do not come back") end
 	end)
@@ -341,13 +338,12 @@ do
 end
 
 do
-	local scenario = P .. "sixteen tiles stand on the page without scrolling, and the last line at its foot"
+	local scenario = P .. "sixteen tiles take no more than four lines of three, and the last line stands under them"
 	with(scenario, { on = 40 }, function(ns, UI)
 		local n = #row(UI, "Status").shown
 		if n < 9 then fail(scenario, "SKIPPED -- " .. n .. " tiles") return end
-		if (UI.view.range or 0) > 0 then fail(scenario, n .. " tiles scroll by " .. UI.view.range) end
-		local e = UI.Where("appearance.combatActionFrame").e
-		if math.abs(e.y + e.h - (UI.view.height - 12)) > 1 then fail(scenario, "the last line ends at " .. (e.y + e.h) .. " of " .. UI.view.height) end
+		local e, tiles = UI.Where("appearance.combatActionFrame").e, UI.Where("appearance.combatActionStatus").e
+		if e.y < tiles.y + tiles.h or e.y > tiles.y + tiles.h + 24 then fail(scenario, ("the last line starts at %d, the tiles end at %d"):format(e.y, tiles.y + tiles.h)) end
 		-- More of them than the page has lines for: lower, so sixteen still fit.
 		local r = row(UI, "Status")
 		while #r.shown < 16 do r.shown[#r.shown + 1] = r.shown[1] end
@@ -357,9 +353,8 @@ do
 end
 
 do
-	local scenario = P .. "the search lands on the tile it found, and the simple view keeps the whole part"
+	local scenario = P .. "the search lands on the tile it found, and the simple view keeps the cards"
 	with(scenario, { view = "simple" }, function(ns, UI)
-		if not UI.WholePart("combat") then fail(scenario, "the simple view draws it beside a list") end
 		local tile = row(UI, "Status").shown[3]
 		local path = tile.entry.item.path
 		ns.OpenOptions("general")
@@ -384,7 +379,7 @@ do
 		ns.OpenOptions("general")
 		if m.row.news then fail(scenario, "it would be said again") end
 		ns.OpenOptions("combat")
-		if head.line:GetText() ~= ns.L["A card lights up when you need it. Click it to cast."] then fail(scenario, "the usual line does not come back") end
+		if (head.line:GetText() or "") ~= "" then fail(scenario, "it is still there: " .. head.line:GetText()) end
 	end)
 end
 

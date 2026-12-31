@@ -165,12 +165,13 @@ own animation, picked from a gallery of cards.
 
 ## The options window
 
-Icons at the left: *Home*; *Buffing* (People, Buffs I give, When I hold back); *Myself* (My own
+At the left: *Home*; *Buffing* (People, Buffs I give, When I hold back); *Myself* (My own
 buffs, and a hunter's Pets); *The prompt* (Prompt look); *Words* (Words and emotes); *Fight* (In a
-fight); *Extras* (Services, My companion, Achievements); and at the foot *Profiles* and *Help*
-(Diagnostics). A short list beside them names the pages, or the parts of a page that stands alone, with how each is
-set under its name, and has the switch of an optional module: *Fight*, *Myself* and the three
-extras. The search box, *Simple view* and *Snooze* are in the title bar on every page. Search also knows the old page names.
+fight); *Extras* (Services, My companion, Achievements); and at the foot *Profiles*, *Help*
+(Diagnostics) and *Simple view*. Under each name stands how it is set, and the pages of the one you are in are listed below
+it. An optional module has its switch behind the page's name. A long page has links to its parts at the top. A small
+red ribbon marks each setting you changed: point at it to see what it was and to *Reset* it, or press *Show the
+changed* at the foot. The search box is on every page. Search also knows the old page names.
 
 Press **Ctrl+F** to search. Use the up and down arrows and **Enter** to open a setting. Go back to the search box to pick up where you left off. For longer lists, use *Back* and *Next* or the mouse wheel. The wheel works in *What I changed* too.
 

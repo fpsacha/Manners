@@ -238,11 +238,12 @@ do
 				for _, sec in ipairs(page.sections or {}) do if sec.key then open[sec.key] = true end end
 			end
 		end }, function(_, UI)
-			if case[3] then UI.ShowSub(case[2], case[3]) end
+			if case[3] then UI.ShowPart(case[2], case[3]) end
 			local left, from
 			rows(UI, function(e)
 				local first, last = control(e)
-				if not first then return end
+				-- (A long name stands over its box in half a row.)
+				if not first or e.kind == "input" and not e.row.lined then return end
 				seen[e.kind] = true
 				local _, edge = FT.span(last, "x")
 				local rowLeft, rowRight = FT.span(e.row.frame, "x")
@@ -276,12 +277,10 @@ end
 
 do
 	local scenario = P .. "in a narrow column a slider and a dropdown start at one place"
-	-- No part of a page has two such sections side by side now: the two other parts of
-	-- Fight are put in one, in columns, with the row's place and size among their rows.
+	-- The two other parts of Fight stand in columns, with the row's place and size among the
+	-- rows of the first.
 	with(scenario, { page = "combat", class = "HUNTER", screen = { 2100, 1180 }, before = function(ns)
 		local layout = ns.WindowLayout
-		layout.pages.combat.subpages[2] = { "combat.rota", "combat.buttons", title = "Both" }
-		table.remove(layout.pages.combat.subpages, 3)
 		for _, section in ipairs(layout.pages.combat.sections) do
 			if section.key == "combat.rota" then
 				table.insert(section.items, 1, "appearance.combatActionPlace")
@@ -289,8 +288,8 @@ do
 			end
 		end
 	end }, function(_, UI)
-		UI.SetWindowSize(1320, 800)
-		UI.ShowSub("combat", "combat.rota")
+		UI.SetWindowSize(1130, 800)
+		UI.ShowPart("combat", "combat.rota")
 		local first, kinds, compared = {}, {}, 0
 		rows(UI, function(e, sec)
 			if not (e.kind == "select" or e.kind == "range") or not e.row.lined or e.layout.pair then return end
@@ -386,7 +385,7 @@ end
 do
 	local scenario = P .. "two rows side by side share one height, however many lines the words of one take"
 	with(scenario, { page = "appearance" }, function(_, UI)
-		UI.ShowSub("appearance", "appearance.colour")
+		UI.ShowPart("appearance", "appearance.colour")
 		local pair = {}
 		rows(UI, function(e) if e.layout.pair or (pair[1] and not pair[2]) then pair[#pair + 1] = e end end)
 		local a, b = pair[1], pair[2]
@@ -397,111 +396,109 @@ end
 
 -- ------------------------------------------------------------------ heads
 do
-	local scenario = P .. "a fold's head is the head of any other section, with its arrow at the right"
+	local scenario = P .. "a fold is a row as wide as its column, its caret at the right after what is said of it"
 	with(scenario, { page = "who", class = "PRIEST" }, function(_, UI)
 		local fold, open
 		for _, sec in ipairs(UI.Model("who").sections) do
 			if sec.visible and sec.button and sec.button:IsShown() and sec.iconTex then fold = fold or sec end
-			if sec.visible and not sec.fold and sec.title and sec.title:IsShown() and sec.iconTex then open = open or sec end
+			if sec.visible and not sec.fold and sec.title and sec.title:IsShown() then open = open or sec end
 		end
 		if not (fold and open) then fail(scenario, "SKIPPED -- not both kinds of head on the page") return end
 		local b = fold.button
-		for _, pair in ipairs({ { b.icon, open.icon, "icon" }, { b.label, open.title, "title" } }) do
-			local x, want = FT.span(pair[1], "x"), FT.span(pair[2], "x")
-			if not near(x, want) then fail(scenario, ("a fold's %s is at %s, another's at %s"):format(pair[3], tostring(x), tostring(want))) end
-		end
+		if not near((FT.span(b, "x")), (FT.span(open.title, "x"))) then fail(scenario, "a fold does not start where a heading does") end
 		local _, size = b.label:GetFont()
-		local _, want = open.title:GetFont()
-		if size ~= want then fail(scenario, "a fold's title is " .. tostring(size) .. ", another's " .. tostring(want)) end
+		if size ~= 17 then fail(scenario, "a fold's name is " .. tostring(size)) end
 		local arrow = FT.span(b.chevron, "x")
 		local _, summary = FT.span(b.summary, "x")
-		if not (arrow and summary and arrow > summary) then fail(scenario, "the arrow is not after the words at the right") end
+		if not (arrow and summary and arrow > summary) then fail(scenario, "the caret is not after the words at the right") end
 		local _, titleEnd = FT.span(b.label, "x")
 		local words = FT.span(b.summary, "x")
-		if titleEnd > words then fail(scenario, "a fold's title runs into what is said at its right") end
+		if titleEnd > words then fail(scenario, "a fold's name runs into what is said at its right") end
 	end)
 end
 
 do
-	local scenario = P .. "the title stands at one height on every page with a scene, and at one on the rest"
+	local scenario = P .. "the name and its line stand at one height on every page"
 	with(scenario, { class = "PRIEST" }, function(_, UI)
-		local seen = {}
+		local name, line, from
 		for _, group in ipairs(UI.Layout().groups) do
 			for _, id in ipairs(group) do
 				UI.ShowPage(id)
-				local m = UI.Model(id)
-				if UI.page == id and m.title:IsShown() then
-					local y = m.title.points[#m.title.points][5]
-					local scene = UI.Layout().scenes[id] ~= nil
-					local at, from = (seen[scene] or {})[1], (seen[scene] or {})[2]
-					if at and y ~= at then fail(scenario, ("%s's title is %s down, %s's %s"):format(id, -y, from, -at)) end
-					seen[scene] = { y, id }
+				if UI.page == id then
+					local lo, hi = FT.span(UI.header.title, "y")
+					local _, top = FT.span(UI.header.line, "y")
+					local middle = (lo + hi) / 2
+					if name and not (near(middle, name) and near(top, line)) then
+						fail(scenario, ("%s's name is at %s and its line at %s, %s's at %s and %s"):format(id, middle, top, from, name, line))
+					end
+					name, line, from = middle, top, id
 				end
 			end
 		end
-		if not (seen[true] and seen[false]) then fail(scenario, "SKIPPED -- no page has a title") end
+		if not name then fail(scenario, "SKIPPED -- no page has a name") end
 	end)
 end
 
 -- ------------------------------------------------------------------ round the page
 do
-	local scenario = P .. "the sidebar has one inset and one right edge, and is not squeezed at the usual size"
+	local scenario = P .. "the rail has one left edge for its words and one for its icons, and room for its live words at the usual size"
 	with(scenario, { class = "PRIEST" }, function(ns, UI)
-		local side = UI.side
-		local rail, railEnd = FT.span(side.frame, "x")
-		local function inset(region, what)
-			local x = FT.span(region, "x")
-			if not near(x - rail, 16) then fail(scenario, ("%s starts %s in"):format(what, tostring(x - rail))) end
-		end
-		local function ends(region, what)
-			local _, x = FT.span(region, "x")
-			if not near(railEnd - x, 16) then fail(scenario, ("%s ends %s from the edge"):format(what, tostring(railEnd - x))) end
-		end
-		local listed = 0
 		-- (Every page there is: the mock has no pet journal.)
 		ns.WindowLayout.useless = {}
+		local listed = 0
 		for _, page in ipairs({ "people", "extras" }) do
-		UI.ShowPage(page)
-		inset(side.title, "the section's name")
-		for id, b in pairs(side.buttons) do
-			if b:IsShown() then
-				listed = listed + 1
-				inset(b.icon, id .. "'s icon")
-				if b.icon:GetWidth() ~= 20 then fail(scenario, id .. "'s icon is " .. tostring(b.icon:GetWidth())) end
-				if b.compact then fail(scenario, id .. " is drawn squeezed") end
-				if b.moduleSwitch then ends(b.moduleSwitch.track, id .. "'s switch") end
+			UI.ShowPage(page)
+			local words = FT.span(UI.rail.buttons.home.name, "x")
+			local icons = FT.span(UI.rail.buttons.home.icon, "x")
+			for key, b in pairs(UI.rail.buttons) do
+				if b:IsShown() then
+					listed = listed + 1
+					if not near(FT.span(b.name, "x"), words) then fail(scenario, key .. "'s name does not start where Home's does") end
+					local lo, hi = FT.span(b.icon, "x")
+					local first, last = FT.span(UI.rail.buttons.home.icon, "x")
+					if not near((lo + hi) / 2, (first + last) / 2) then fail(scenario, key .. "'s icon is not under Home's") end
+				end
 			end
+			for _, b in ipairs(UI.rail.kids) do
+				if b:IsShown() then
+					listed = listed + 1
+					if not near(FT.span(b.name, "x"), words) then fail(scenario, b.id .. "'s name does not start where the sections' do") end
+				end
+			end
+			if not UI.rail.buttons.buffing.sub:IsShown() then fail(scenario, "no live word under Buffing on " .. page) end
+			if icons < 14 then fail(scenario, "the icons stand " .. icons .. " in") end
 		end
-		end
-		if listed < 7 then fail(scenario, "SKIPPED -- only " .. listed .. " pages listed") end
+		if listed < 14 then fail(scenario, "SKIPPED -- only " .. listed .. " rows") end
 	end)
 end
 
 do
-	local scenario = P .. "the footer's line stands after the reset, and stays there from page to page"
-	with(scenario, { page = "who" }, function(_, UI)
-		local before = FT.span(UI.footer.about, "x")
-		local room = UI.FooterRoom()
-		UI.ShowPage("profiles")
-		if UI.footer.reset:IsShown() then fail(scenario, "SKIPPED -- Profiles has a reset") return end
-		if not near(FT.span(UI.footer.about, "x"), before) then fail(scenario, "the line moves when the page has no reset") end
-		local l, r = FT.span(UI.footer.mid, "x")
-		local _, reset = FT.span(UI.footer.reset, "x")
-		if l < reset then fail(scenario, "the line's room begins under Reset this page") end
-		if room > r - l then fail(scenario, ("the line is given %s in a room of %s"):format(tostring(room), tostring(r - l))) end
+	local scenario = P .. "the foot's words begin at the page's left edge, one after another, and none lies on another"
+	with(scenario, { page = "who" }, function(ns, UI)
+		local foot = UI.footer
+		local edge = FT.span(UI.header.title, "x")
+		if foot.changed:IsShown() then fail(scenario, "nothing is changed, and the button is there") end
+		if not near(FT.span(foot.reset, "x"), edge) then fail(scenario, "alone, the reset does not start at the page's edge") end
+		ns.WindowBind.Commit(UI.Item("when.whenBuffed"), "refresh")
+		ns.RefreshOptionsDisplay()
+		local x, last = FT.span(foot.changed, "x")
+		if not (foot.changed:IsShown() and near(x, edge)) then fail(scenario, "the button of what was changed is not at the page's edge") return end
+		local from, to = FT.span(foot.reset, "x")
+		local news = FT.span(foot.news, "x")
+		if from <= last then fail(scenario, "the reset lies on the button") end
+		if foot.news:IsShown() and news <= to then fail(scenario, "what is new lies on the reset") end
 	end)
 end
 
 do
-	local scenario = P .. "the tabs' bar reaches the window's edge, and the scroll bar lights up and is easy to catch"
+	local scenario = P .. "the hem reaches the window's edge, and the scroll bar lights up and is easy to catch"
 	with(scenario, { page = "people", class = "PRIEST" }, function(_, UI, W)
-		local _, bar = FT.span(UI.subbar.frame, "x")
+		local _, bar = FT.span(UI.hall.cloth.hem, "x")
 		local _, edge = FT.span(UI.frame, "x")
-		if not UI.subbar.frame:IsShown() then fail(scenario, "SKIPPED -- no tabs on People") return end
-		if edge - bar > 1.5 then fail(scenario, "the bar stops " .. tostring(edge - bar) .. " short of the edge") end
+		if edge - bar > 4.5 then fail(scenario, "the hem stops " .. tostring(edge - bar) .. " short of the edge") end
 		local view, T = UI.view, W.Theme
 		local insets = view.bar._ft.hitInsets or {}
-		if (insets[1] or 0) > -6 or (insets[2] or 0) > -4 then fail(scenario, "the bar takes the mouse on its 6 px alone") end
+		if (insets[1] or 0) > -6 or (insets[2] or 0) > -6 then fail(scenario, "the bar takes the mouse on its 5 px alone") end
 		local function colour(want)
 			local c = view.thumb._vertexColor or view.thumb._color or {}
 			return near(c[1], want[1], 0.01)
@@ -519,11 +516,11 @@ end
 
 -- ------------------------------------------------------------------ buttons
 do
-	local scenario = P .. "a button is 28 high on a page and 32 in the title bar, whatever the page"
+	local scenario = P .. "a button is 32 high, on a page and in the head, whatever the page"
 	with(scenario, { class = "HUNTER", page = "general" }, function(_, UI)
 		local h = UI.header
-		for what, b in pairs({ X = h.close, Snooze = h.snooze, ["Find a setting"] = UI.search.box }) do
-			if b:GetHeight() ~= 32 then fail(scenario, what .. " is " .. tostring(b:GetHeight()) .. " high") end
+		for what, b in pairs({ X = { h.close, 30 }, Snooze = { h.snooze, 32 }, ["Find a setting"] = { UI.search.box, 30 } }) do
+			if b[1]:GetHeight() ~= b[2] then fail(scenario, what .. " is " .. tostring(b[1]:GetHeight()) .. " high") end
 		end
 		local seen = 0
 		for _, group in ipairs(UI.Layout().groups) do
@@ -534,9 +531,9 @@ do
 						local row = e.row
 						for _, key in ipairs({ "button", "allOn", "allOff", "run", "select", "full", "short", "bug", "setKey" }) do
 							local b = row[key]
-							if type(b) == "table" and b.edges and b:IsShown() then
+							if type(b) == "table" and b.plate and b:IsShown() then
 								seen = seen + 1
-								if b:GetHeight() ~= 28 then fail(scenario, ("%s's %s is %s high"):format(e.path, key, tostring(b:GetHeight()))) end
+								if b:GetHeight() ~= 32 then fail(scenario, ("%s's %s is %s high"):format(e.path, key, tostring(b:GetHeight()))) end
 							end
 						end
 					end)
@@ -548,13 +545,12 @@ do
 end
 
 do
-	local scenario = P .. "the half of the report in view is outlined, not the solid gold of the button to press"
+	local scenario = P .. "the half of the report in view is amber, not the gold of the button to press"
 	with(scenario, { page = "diagnostics" }, function(_, UI, W)
-		UI.ShowSub("diagnostics", "diagnostics.report")
+		UI.ShowPart("diagnostics", "diagnostics.report")
 		local seg = UI.RowFor("diagnostics.copyReport")
 		if not (seg and seg.full) then fail(scenario, "SKIPPED -- no report to pick") return end
-		local gold = W.Theme.gold
-		local function solid(b) return near((b.face._vertexColor or b.face._color or {})[1], gold[1], 0.01) end
+		local function solid(b) return b.plate.file == "Gold" end
 		if solid(seg.full) then fail(scenario, "Full check-up is solid gold") end
 		if not seg.full.wash:IsShown() or seg.short.wash:IsShown() then fail(scenario, "the half in view is not marked") end
 		if not solid(seg.run) then fail(scenario, "Run a full check-up is not the gold one") end

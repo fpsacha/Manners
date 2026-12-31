@@ -433,7 +433,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		type = "execute", order = 32.5044, name = L["The buff prompt in a fight"],
 		desc = L["What the buff prompt and its key do once a fight starts, and the fight buttons: your cure, breaking free, Mend Pet."],
 		hidden = function() return Off() or ns.OptionsFallback() end,
-		func = function() ns.WindowUI.ShowSub("combat", "combat.rota") end,
+		func = function() ns.WindowUI.ShowPart("combat", "combat.rota") end,
 	}
 	-- And to the buttons a fight brings up beside the cards, where this character has any.
 	local BUTTONS = { breakFree = L["Break free"], cureFight = L["Cures"], mendInFight = ns.SpellNameFor(136),
@@ -450,7 +450,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		type = "execute", order = 32.5045, name = L["Fight buttons"],
 		desc = function() return L["You have: %s."]:format(table.concat(Buttons(), ", ")) end,
 		hidden = function() return Off() or ns.OptionsFallback() or #Buttons() == 0 end,
-		func = function() ns.WindowUI.ShowSub("combat", "combat.buttons") end,
+		func = function() ns.WindowUI.ShowPart("combat", "combat.buttons") end,
 	}
 	-- Why Move is greyed, on its tip and beside it (Window/Layout.lua).
 	function Page.NoCardToMove()
@@ -773,10 +773,9 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	if Page.ForgetPageMap then Page.ForgetPageMap() end
 end)
 
--- The Fight page. Its first part takes the whole width and is drawn by FightPage.lua, four
--- composites of the options above; the button on its last line leads to the two others,
--- what the buff prompt does in a fight and the buttons beside it, which have the short
--- list with the way back. Every control keeps its "appearance." path, so its saved
+-- The Fight page. Its first part is drawn by FightPage.lua, four
+-- composites of the options above; under it stand
+-- what the buff prompt does in a fight and the buttons beside it. Every control keeps its "appearance." path, so its saved
 -- setting and a search for it are unchanged.
 do
 	local function Paths(...)
@@ -787,14 +786,13 @@ do
 	local HEAD = Paths("On", "News")
 	local ROW = Paths("OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Size", "Gap", "PerLine", "OneRow", "Tidy", "Back", "Move", "Try")
 	local LINE = Paths("Frame", "Words", "ClickCasts", "Sound")
-	local cards = { "combat.head", "combat.switch", "combat.row", "combat.tiles", "combat.line", title = L["Fight cards"] }
 	local sections = {
 		{ key = "combat.head", close = true, items = { { composite = "fighthead", ids = HEAD } } },
 		-- The module's own switch, with its state and its reload: while it is off, or changed.
 		ns.WindowLayout.ModuleLead("combat"),
 		{ key = "combat.row", close = true, items = { { composite = "fightrow", ids = ROW } } },
 		{ key = "combat.tiles", close = true, items = { { composite = "fighttiles", ids = TILE_PATHS, actions = ACTIONS } } },
-		{ key = "combat.line", foot = true, items = { { composite = "fightline", ids = LINE } } },
+		{ key = "combat.line", items = { { composite = "fightline", ids = LINE } } },
 	}
 	-- Everything In a fight held comes here, so every choice about a fight is on
 	-- one page (and In a fight, left with nothing, leaves the sidebar): what the
@@ -821,17 +819,9 @@ do
 		return { type = "group", name = L["Combat"], args = {} }
 	end, {
 		title = L["In a fight"],
-		blurb = L["Cards for the actions you pick, and what the buff prompt does once a fight starts."],
+		blurb = L["A card lights up when you need it. Click it to cast."],
 		icon = "Interface\\Icons\\Ability_DualWield",
 		sections = sections,
-		whole = "combat.head",
-		subpages = {
-			cards,
-			{ "combat.rota", title = L["The buff prompt"] },
-			{ "combat.buttons", title = L["Fight buttons"] },
-		},
-		-- No All: every section sits in exactly one part.
-		noAll = true,
 	}, "modules")
 	local layout = ns.WindowLayout
 	if layout then

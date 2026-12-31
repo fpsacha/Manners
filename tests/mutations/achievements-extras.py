@@ -105,8 +105,6 @@ _x(STANDING, "\tA.SetView(\"account\", false)\n", "", "the page opens on all cha
 _x(BOARD, "if tier > 0 and tier > (out[id] and out[id].tier or A.TierOf(st, def)) then", "if tier > 0 then",
    "what you earned yourself is told as another's", _ALL)
 _x(BOARD, "\tif not A.session.account then return out end\n", "", "a card names other characters unasked", _ALL)
-_x(STANDING, "row.many = #everybody > 1 and not row.short", "row.many = #everybody > 1",
-   "All characters stands over this one's journal", _ALL)
 _x(STANDING, "row.many = #everybody > 1", "row.many = #everybody > 0", "one character alone is offered All characters", _ALL)
 
 # --------------------------------------------------------- the hints that warm

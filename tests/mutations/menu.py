@@ -17,10 +17,10 @@ mutate(PAGE,
        expect="menu: a window dragged wide flows a page's sections into two columns", script=S)
 
 mutate(PAGE,
-       "local COLUMN_GAP, MIN_COLUMN, MAX_COLUMN, MAX_COLUMNS = 28, 420, 760, 3\n",
-       "local COLUMN_GAP, MIN_COLUMN, MAX_COLUMN, MAX_COLUMNS = 28, 420, 760, 2\n",
-       "menu: never a third column",
-       expect="1740 wide has room for 2 columns, not 3", script=S)
+       'local MIN_COLUMN, MAX_COLUMN, MAX_COLUMNS = 420, 760, 2',
+       'local MIN_COLUMN, MAX_COLUMN, MAX_COLUMNS = 360, 760, 3',
+       'menu: a third column',
+       expect='1740 wide has room for 3 columns, not 2', script=S)
 
 mutate(PAGE,
        "\t\tlocal ox, oy = (c - 1) * (width + COLUMN_GAP), y\n",
@@ -85,10 +85,10 @@ mutate(WINDOW,
        expect="a row was read again while the grip was held", script=S)
 
 mutate(WINDOW,
-       "\tif view and view.top then view.height = UI.HEIGHT - view.top - UI.FOOTER end\n",
-       "",
+       '\tif UI.view then PlaceBody() end\n',
+       '',
        "menu: the page's room waits for the next full paint while the grip is dragged",
-       expect="the page's room is", script=S)
+       expect='a drag re-flows the page at every change of size', script=S)
 
 # ------------------------------------------------ fields that grow
 
@@ -196,7 +196,7 @@ mutate(LAYOUT,
        "\t\t\t\t{ key = \"appearance.panel2\", title = L[\"Panel\"], items = {\n"
        "\t\t\t\t\t{ \"appearance.width\", pair = true },\n",
        "menu: Look's Width and Height apart from its Scale",
-       expect="appearance.width is not in the Size card, open", script=S)
+       expect='appearance.width is not in Size', script=S)
 mutate(PAGE,
        "function UI.Differs(path, item)\n",
        "function UI.Differs(path, item)\n\tif path == \"appearance.width\" then return false end\n",
@@ -261,14 +261,14 @@ mutate(PAGE,
        expect="menu: the simple view draws only the essentials", script=S)
 
 mutate(PAGE,
-       "\tif m.leavesOut and not whole then y = PaintChrome(more, y, mode) else HideSection(more) end\n",
-       "",
+       '\tif m.leavesOut and not alone then y = PaintChrome(more, y, mode) else HideSection(more) end\n',
+       '\tHideSection(more)\n',
        "menu: the simple view never says more is in the full view",
        expect="does not say more is in the full view", script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       'layout.pages[id] and UI.PageListed(id)\n',
-       'layout.pages[id] and UI.PageVisible(id)\n',
+mutate('Options/Window/WindowRail.lua',
+       'UI.visiblePages[id] = layout.pages[id] and UI.PageListed(id) and true or nil',
+       'UI.visiblePages[id] = layout.pages[id] and UI.PageVisible(id) and true or nil',
        'menu: a page with nothing on the short list stays in the sidebar',
        expect='is in the sidebar of the simple view', script=S)
 
@@ -278,17 +278,17 @@ mutate(PAGE,
        "menu: search lands on a setting the simple view does not draw",
        expect="menu: search finds a setting the simple view leaves out", script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       '\t\tside.view = ns.WindowWidgets.Build("toggle", header.frame, side.viewItem)\n',
-       '\t\tside.view = nil\n\t\tif true then return end\n',
+mutate('Options/Window/WindowRail.lua',
+       '\t\trail.view = W.Build("toggle", rail.frame, rail.viewItem)\n\t\trail.view.compact = true\n',
+       '',
        'menu: no Simple view switch in the window',
-       expect='no Simple view switch in the title bar', script=S)
+       expect='no Simple view switch in the rail', script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       '\trow.frame:SetPoint("TOPLEFT", h, "TOPLEFT", right - w,',
-       '\trow.frame:SetPoint("TOPLEFT", h, "TOPLEFT", right,',
-       "menu: the Simple view switch lies under Snooze",
-       expect="the Simple view switch is not drawn between the search box and Snooze", script=S)
+mutate('Options/Window/WindowRail.lua',
+       '23, 3 + (m.view - h) / 2)',
+       '23, 90 + (m.view - h) / 2)',
+       'menu: the Simple view switch lies on Help',
+       expect='the Simple view switch is not drawn under Help', script=S)
 
 mutate("Options/Window/Layout.lua",
        "\t\t\t\t\tkeep[path] = true\n",

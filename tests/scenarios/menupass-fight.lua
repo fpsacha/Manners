@@ -246,28 +246,28 @@ do
 	end)
 end
 
--- ------------------------------------------------------------------ the sidebar
-local function fits(scenario, ns, UI, label)
-	local side = UI.side
-	-- The rail's room: the window's height less the header and the footer (the
-	-- strip is over the page only, and the rail's frame is anchored to those).
-	local room = UI.HEIGHT - UI.HEADER - UI.FOOTER
-	local compact = false
-	for id, b in pairs(side.buttons) do
-		if b:IsShown() then
-			if b.compact then compact = true end
-			local _, _, _, _, y = b:GetPoint()
-			local bottom = -(y or 0) + b:GetHeight()
-			if bottom > room then
-				fail(scenario, ("%s: the %s button ends at %s, below the sidebar's %s"):format(label, id, tostring(bottom), tostring(room)))
+-- ------------------------------------------------------------------ the rail
+-- Every row of the rail inside it, over the foot's own, and no word of it cut.
+local function fits(scenario, UI, label)
+	local rail = UI.rail
+	if (rail.range or 0) > 0 then fail(scenario, ("%s: the rail scrolls by %d"):format(label, rail.range)) end
+	local room = rail.inner:GetHeight()
+	for _, list in ipairs({ rail.buttons, rail.kids }) do
+		for _, b in pairs(list) do
+			if b:IsShown() and b:GetParent() == rail.inner then
+				local _, _, _, _, y = b:GetPoint()
+				local bottom = -(y or 0) + b:GetHeight()
+				if bottom > room + 0.5 then fail(scenario, ("%s: %s ends at %s, the room at %s"):format(label, tostring(b.name:GetText()), tostring(bottom), tostring(room))) end
+			end
+			if b:IsShown() and b.sub ~= b.name and b.sub:IsShown() and UI.TextWidth(b.sub) > b.sub:GetWidth() then
+				fail(scenario, ("%s: the live word %s is cut"):format(label, b.sub:GetText()))
 			end
 		end
 	end
-	return compact
 end
 
 do
-	local scenario = "menupass-fight: the sidebar fits at the smallest window"
+	local scenario = "menupass-fight: the rail fits the smallest window, with its live words"
 	for _, case in ipairs({
 		{ "enUS PRIEST", { locale = "enUS" } },
 		{ "deDE PRIEST", { locale = "deDE" } },
@@ -275,49 +275,39 @@ do
 		{ "deDE HUNTER", { class = "HUNTER", race = "Orc", locale = "deDE" } },
 	}) do
 		with(scenario, case[2], function(ns, UI)
-			ns.OpenOptions("fight")
 			UI.SetWindowSize(UI.MIN_W, UI.MIN_H)
-			-- The strip at its tallest: a snooze running, and a fight, on a page
-			-- with a combat line.
-			ns.StartSnooze(30)
-			Mock.inCombat = true
-			ns.RefreshOptionsDisplay()
-			fits(scenario, ns, UI, case[1])
-			Mock.inCombat = false
-			ns.StopSnooze(true)
-			ns.RefreshOptionsDisplay()
-			fits(scenario, ns, UI, case[1] .. " after")
+			for _, page in ipairs({ "fight", "people", "extras" }) do
+				ns.OpenOptions(page)
+				-- The foot at its deepest: a snooze running, and a fight.
+				ns.StartSnooze(30)
+				Mock.inCombat = true
+				ns.RefreshOptionsDisplay()
+				fits(scenario, UI, case[1] .. " " .. page)
+				Mock.inCombat = false
+				ns.StopSnooze(true)
+				ns.RefreshOptionsDisplay()
+				fits(scenario, UI, case[1] .. " " .. page .. " after")
+				if ns.caps.hasClassBuffs and not UI.rail.buttons.buffing.sub:IsShown() then fail(scenario, case[1] .. ": no live word under Buffing") end
+			end
 		end)
 	end
 end
 
--- Too little room for the pages at their usual size: the buttons are laid out
--- smaller, and back to the usual size once there is room again.
+-- Too low for its rows: the live words go first, then it scrolls, and all is back with the room.
 do
-	local scenario = "menupass-fight: the sidebar fits when the room runs short"
+	local scenario = "menupass-fight: a rail with too little room gives up its live words, then scrolls"
 	with(scenario, nil, function(ns, UI)
 		ns.OpenOptions("who")
+		local b, was = UI.rail.buttons.buffing, UI.HEIGHT
+		local pitch = UI.rail.pitch
+		UI.HEIGHT = was - 90
 		ns.RefreshOptionsDisplay()
-		local normal = UI.side.bottom
-		if not normal then
-			fail(scenario, "the usual window has no sidebar height")
-			return
-		end
-		local normalCompact = fits(scenario, ns, UI, "usual size")
-		local was = UI.HEIGHT
-		UI.HEIGHT = UI.HEADER + UI.FOOTER + normal - 12
-		ns.RefreshOptionsDisplay()
-		if not fits(scenario, ns, UI, "short of room") then
-			fail(scenario, "with 12 less than the pages need they were not laid out smaller")
-		end
-		if not normalCompact and UI.side.bottom >= normal then
-			fail(scenario, "the compact list is no shorter")
-		end
+		if b.sub:IsShown() then fail(scenario, "90 lower, the live words are still there") end
+		if (UI.rail.range or 0) <= 0 then fail(scenario, "90 lower, it does not scroll") end
+		if UI.rail.pitch < 42 then fail(scenario, "its rows stand " .. UI.rail.pitch .. " apart") end
 		UI.HEIGHT = was
 		ns.RefreshOptionsDisplay()
-		if fits(scenario, ns, UI, "room again") ~= normalCompact then
-			fail(scenario, "the sidebar did not restore the usual page list")
-		end
+		if not b.sub:IsShown() or UI.rail.pitch ~= pitch then fail(scenario, "with the room back it is not as it was") end
 	end)
 end
 

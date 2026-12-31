@@ -387,8 +387,7 @@ local function Options()
 		set = function(_, value) SetView("sort", value) end,
 	}
 	args.achievementStanding = { type = "description", order = 0, fontSize = "medium",
-		name = function() return L["Your standing"] end,
-		hidden = function() return A.OverSettings ~= nil and A.OverSettings() end }
+		name = function() return L["Your standing"] end }
 	args.achievementNotification = {
 		type = "select", name = L["Achievement notification"], order = 101, width = "full",
 		values = { none = L["None"], banner = L["Banner"], chat = L["One line in chat"] },
@@ -561,26 +560,26 @@ api:RegisterOptionsPage("achievements", function()
 	return { type = "group", name = L["Achievements"], args = args }
 end, {
 	title = L["Achievements"],
+	noCaption = true,
 	blurb = L["Quiet rewards for good manners: returning favours, helping passers-by, answering and thanking."],
 	-- In the interface files of all five clients, which the rest are not.
 	icon = "Interface\\Icons\\INV_Misc_Ribbon_01",
-	-- Where you stand is drawn over every tab but the settings (Standing.lua); the
-	-- tabs are the board, the journal, the statistics and the settings.
+	-- Where you stand (Standing.lua), then the board, the journal, the statistics and the settings.
 	sections = {
 		{ key = "achievements.standing", items = {
 			{ "achievements.achievementStanding", widget = "achievementStanding" },
 		} },
-		{ key = "achievements.board", items = {
+		{ key = "achievements.board", title = L["Achievements"], items = {
 			{ composite = "achievementBoard", ids = { "achievements.achievementBoard", "achievements.achievementSort",
 				"achievements.achievementSearch" } },
 		} },
-		{ key = "achievements.journal", items = {
+		{ key = "achievements.journal", title = L["Journal"], items = {
 			{ "achievements.achievementJournal", widget = "achievementJournal" },
 		} },
-		{ key = "achievements.stats", items = {
+		{ key = "achievements.stats", title = L["Statistics"], items = {
 			{ "achievements.achievementStats", widget = "achievementStats" },
 		} },
-		{ key = "achievements.notifications", title = L["When you reach a goal"],
+		{ key = "achievements.notifications", title = L["When you reach a goal"], fold = true,
 			icon = SECTION_ICONS["achievements.notifications"], items = {
 			"achievements.achievementNotification",
 			"achievements.achievementHold",
@@ -590,35 +589,25 @@ end, {
 			{ "achievements.achievementMove", buttons = true },
 			{ "achievements.achievementMoveBack", buttons = true },
 		} },
-		{ key = "achievements.strip", title = L["Pinned goals"],
+		{ key = "achievements.strip", title = L["Pinned goals"], fold = true,
 			icon = SECTION_ICONS["achievements.strip"], items = {
 			"achievements.achievementStrip",
 			"achievements.achievementStripNone",
 			{ "achievements.achievementStripMove", buttons = true },
 			{ "achievements.achievementStripMoveBack", buttons = true },
 		} },
-		{ key = "achievements.extras", title = L["On this page"],
+		{ key = "achievements.extras", title = L["On this page"], fold = true,
 			icon = SECTION_ICONS["achievements.extras"], items = {
 			"achievements.achievementWeekly",
 			"achievements.achievementSecret",
 		} },
-		{ key = "achievements.character", title = L["This character"],
+		{ key = "achievements.character", title = L["This character"], fold = true,
 			icon = SECTION_ICONS["achievements.character"], items = {
 			"achievements.achievementResetHelp",
 			{ "achievements.achievementReset", buttons = true },
 			{ "achievements.achievementUndoNote", buttons = true },
 			{ "achievements.achievementUndo", buttons = true },
 		} },
-	},
-	noAll = true,
-	-- The switch's line says the page's name; the room over it is the cards'.
-	noHead = true,
-	subpages = {
-		{ "achievements.board", title = L["Achievements"] },
-		{ "achievements.journal", title = L["Journal"] },
-		{ "achievements.stats", title = L["Statistics"] },
-		{ "achievements.notifications", "achievements.strip", "achievements.extras", "achievements.character",
-			title = L["Settings"] },
 	},
 }, "modules")
 do
@@ -670,6 +659,6 @@ function A.Open(def)
 	if def and A.GoTo then
 		A.GoTo(def)
 	elseif UI and UI.Shown() then
-		UI.ShowSub("achievements", "achievements.board")
+		UI.ShowPart("achievements", "achievements.board")
 	end
 end

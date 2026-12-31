@@ -103,7 +103,7 @@ local PLACED = {
 		{ "advanced.reasonRefresh", folded = true }, { "advanced.reasonUnknown", folded = true },
 		-- Exact position sits with Size and place (the mock-up's LOOK_TAB_KEYS),
 		-- after the reason boxes in the page's order.
-		{ "advanced.x" }, { "advanced.y" },
+		{ "advanced.x", folded = true }, { "advanced.y", folded = true },
 	},
 }
 

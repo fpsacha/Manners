@@ -14,29 +14,10 @@ CHROME = "Options/Window/WindowChrome.lua"
 CHOICE = "Options/Window/WidgetsChoice.lua"
 
 # --- the tabs
-mutate(LAYOUT, "{ \"appearance.hover\", title = L[\"Tooltip\"] },",
-       "{ \"appearance.hover\", title = L[\"Hover\"] },",
-       "look-studio: the last tab is not called Tooltip",
-       expect=P + "eight tabs, each with its own controls, in the mock-up's order", script=S)
 
-mutate(LAYOUT,
-       "\t\t\t\t{ \"appearance.colour\", \"appearance.panel\", title = L[\"Colour\"] },\n"
-       "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", title = L[\"Text on the prompt\"] },\n",
-       "\t\t\t\t{ \"appearance.colour\", title = L[\"Colour\"] },\n"
-       "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", \"appearance.panel\", title = L[\"Text on the prompt\"] },\n",
-       "look-studio: the panel colour is on the Text tab",
-       expect=P + "eight tabs, each with its own controls, in the mock-up's order", script=S)
 
 # --- the stage over the tabs
-mutate(CHROME, "\telseif stage then\n\t\tstage.Hide()\n",
-       "\telseif stage then\n\t\t-- kept\n",
-       "look-studio: the stage stays over the other pages",
-       expect=P + "the stage is pinned over the page and its parts are in the short list, on Prompt look alone", script=S)
 
-mutate(CHROME, "\t\tlocal x, y = BAR_LEFT, BAR_PAD + pre\n",
-       "\t\tlocal x, y = BAR_LEFT, BAR_PAD\n",
-       "look-studio: the tabs start under the top of the stage",
-       expect=P + "the stage is pinned over the page and its parts are in the short list, on Prompt look alone", script=S)
 
 # --- the sample
 mutate(STAGE, "\tlocal showSub = p.showSub ~= false\n",
@@ -81,9 +62,6 @@ mutate("Options/Window/WidgetsTheme.lua", "\tW.Apply(row, card.key)\nend\n", "en
        "look-studio: a click in the gallery wears nothing",
        expect=P + "no arrows on the stage; a gallery click commits", script=S)
 
-mutate(CHROME, "\t\t\t\tsplit:Show()\n", "",
-       "look-studio: no hairline after the first tab",
-       expect=P + "the stage is pinned over the page and its parts are in the short list, on Prompt look alone", script=S)
 
 mutate(STAGE, "\treturn t ~= nil and t.p == p and t.key == (p and p.style) and not t.own\n",
        "\treturn false\n",
@@ -172,3 +150,12 @@ mutate(CHOICE, "\t\t\tif IsFontPick(row) then\n",
        "\t\t\tif false then\n",
        "look-studio: the Font list is in the window's own face",
        expect=P + "the Font list shows each font in its own face", script=S)
+
+IN = "look-studio: every part of The prompt holds its own controls, one under another in one order"
+mutate("Options/Window/Layout.lua", '\t\t\t\t\t"appearance.bgColor",\n', "",
+       "look-studio: the panel's colour is nowhere", expect=IN, script="runscenarios.py")
+SAMPLE = "look-studio: the sample stands over the page's rows and goes with them, on The prompt alone"
+mutate("Options/Window/WindowPage.lua", "\t\ty = y + h + SECTION_GAP\n\telseif stage then\n", "\telseif stage then\n",
+       "look-studio: the rows run under the sample", expect=SAMPLE, script="runscenarios.py")
+mutate("Options/Window/WindowPage.lua", "\telseif stage then\n\t\tstage.Hide()\n", "",
+       "look-studio: the sample stays over the other pages", expect=SAMPLE, script="runscenarios.py")

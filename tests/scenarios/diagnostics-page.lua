@@ -56,55 +56,53 @@ end
 
 -- ------------------------------------------------------------------ the tabs
 do
-	local scenario = P .. "four tabs in the mock-up's order, the hero over every one" -- over the first, Check-up, since
-	with(scenario, "MAGE", function(ns, UI, hero)
-		local page = ns.WindowLayout.pages.diagnostics
-		if page.noAll ~= true then fail(scenario, "Diagnostics has an All tab") end
-		local want = { ns.L["Check-up"], ns.L["Errors"], ns.L["The report"], ns.L["Tools"] }
-		local shown = UI.SubsShown("diagnostics")
-		if #shown ~= 4 then
-			fail(scenario, "Diagnostics has " .. #shown .. " tabs")
-			return
+	local scenario = P .. "the verdict first, then what Manners sees, the errors, the report and the tools, on one page"
+	with(scenario, "MAGE", function(ns, UI)
+		if not (UI.RowShown("diagnostics.holdDiag") and UI.RowShown("diagnostics.reportBug")) then
+			fail(scenario, "no verdict or no bug button over the page")
 		end
-		for i, sub in ipairs(shown) do
-			if UI.SubLabel(sub) ~= want[i] then fail(scenario, "tab " .. i .. " is " .. tostring(UI.SubLabel(sub))) end
-			UI.ShowSub("diagnostics", sub.key)
-			-- The first part's own: the others do not repeat it.
-			if UI.RowShown("diagnostics.holdDiag") ~= (i == 1) then
-				fail(scenario, "the hero is " .. (i == 1 and "not over tab " or "over tab ") .. i)
-			end
-			if UI.RowShown("diagnostics.reportBug") ~= (i == 1) then
-				fail(scenario, "tab " .. i .. (i == 1 and " has no bug button" or " has the bug button"))
-			end
+		local order = { "diagnostics.now", "diagnostics.see", "diagnostics.errors", "diagnostics.report", "diagnostics.tools" }
+		local at = {}
+		for i, key in ipairs(order) do at[key] = i end
+		local last = 0
+		for _, sec in ipairs(UI.Model("diagnostics").sections) do
+			if not sec.visible then fail(scenario, sec.key .. " is not on the page")
+			elseif (at[sec.key] or 0) <= last then fail(scenario, sec.key .. " is out of its place")
+			else last = at[sec.key] end
+		end
+		-- Named as the bug window and the notes name it.
+		for _, sec in ipairs(UI.Model("diagnostics").sections) do
+			if sec.key == "diagnostics.report" and UI.SectionText(sec) ~= ns.L["The report"] then fail(scenario, "the report is headed " .. UI.SectionText(sec)) end
 		end
 		-- Where each old control went.
-		local tabOf = {
-			["diagnostics.holdDiag"] = 1, ["diagnostics.reportBug"] = 1, ["diagnostics.markNow"] = 1, ["diagnostics.markKey"] = 1,
-			["diagnostics.facts"] = 1, ["diagnostics.diag"] = 1, ["diagnostics.leadDiag"] = 1, ["diagnostics.proximityDiag"] = 1,
-			["diagnostics.errorList"] = 2, ["diagnostics.noErrors"] = 2, ["diagnostics.allErrors"] = 2,
-			["diagnostics.fullReport"] = 3, ["diagnostics.copyReport"] = 3, ["diagnostics.report"] = 3, ["diagnostics.reportHint"] = 3,
-			["general.setupHelp"] = 4, ["diagnostics.launchCheck"] = 4, ["diagnostics.selftest"] = 4, ["diagnostics.debugClicks"] = 4,
+		local partOf = {
+			["diagnostics.holdDiag"] = "now", ["diagnostics.reportBug"] = "now", ["diagnostics.markNow"] = "now", ["diagnostics.markKey"] = "now",
+			["diagnostics.facts"] = "see", ["diagnostics.diag"] = "see", ["diagnostics.leadDiag"] = "see", ["diagnostics.proximityDiag"] = "see",
+			["diagnostics.errorList"] = "errors", ["diagnostics.noErrors"] = "errors", ["diagnostics.allErrors"] = "errors",
+			["diagnostics.fullReport"] = "report", ["diagnostics.copyReport"] = "report", ["diagnostics.report"] = "report", ["diagnostics.reportHint"] = "report",
+			["general.setupHelp"] = "tools", ["diagnostics.launchCheck"] = "tools", ["diagnostics.selftest"] = "tools", ["diagnostics.debugClicks"] = "tools",
 		}
-		for path, n in pairs(tabOf) do
+		for path, part in pairs(partOf) do
 			local w = UI.Where(path)
-			if not (w and w.sec.sub == shown[n]) then fail(scenario, path .. " is not on tab " .. n) end
+			if not (w and w.sec.key == "diagnostics." .. part) then fail(scenario, path .. " is not among the " .. part) end
 		end
 	end)
 end
 
 do
-	local scenario = P .. "the Errors tab says how many have happened"
+	local scenario = P .. "the errors' heading says how many have happened"
 	with(scenario, "MAGE", function(ns, UI)
 		local function label()
-			local shown = UI.SubsShown("diagnostics")
-			return UI.SubLabel(shown[2])
+			for _, sec in ipairs(UI.Model("diagnostics").sections) do
+				if sec.key == "diagnostics.errors" then return sec.title:GetText() end
+			end
 		end
-		if label() ~= ns.L["Errors"] then fail(scenario, "no errors and the tab reads " .. label()) end
+		if label() ~= ns.L["Errors"] then fail(scenario, "no errors and it reads " .. label()) end
 		for _ = 1, 3 do ns.Guard("diag test", error, "the same thing", 0) end
 		ns.Guard("diag test two", error, "another thing", 0)
 		for _, e in ipairs(ns.errors) do e.expected = true end
 		ns.RefreshOptionsDisplay()
-		if label() ~= ns.L["Errors"] .. " 4" then fail(scenario, "four errors and the tab reads " .. label()) end
+		if label() ~= ns.L["Errors"] .. " 4" then fail(scenario, "four errors and it reads " .. label()) end
 	end)
 end
 
@@ -331,9 +329,8 @@ do
 end
 
 do
-	local scenario = P .. "a class with nothing to give still has its tab, with the reason"
+	local scenario = P .. "a class with nothing to give still has its part, with the reason"
 	with(scenario, "ROGUE", function(ns, UI)
-		if #UI.SubsShown("diagnostics") ~= 4 then fail(scenario, "the rogue has " .. #UI.SubsShown("diagnostics") .. " tabs") end
 		if not UI.RowShown("diagnostics.noDiag") then fail(scenario, "the reason is not drawn") end
 		if UI.RowShown("diagnostics.diag") then fail(scenario, "a table for nothing") end
 		if UI.RowShown("diagnostics.proximityDiag") then fail(scenario, "a rogue is shown how passers-by are measured") end
@@ -369,7 +366,7 @@ end
 do
 	local scenario = P .. "errors are listed with their count, the oldest first, or the page says there are none"
 	with(scenario, "MAGE", function(ns, UI)
-		UI.ShowSub("diagnostics", "diagnostics.errors")
+		UI.ShowPart("diagnostics", "diagnostics.errors")
 		if not UI.RowShown("diagnostics.noErrors") or UI.RowShown("diagnostics.errorList") then
 			fail(scenario, "with no errors the page does not say so")
 		end
@@ -395,7 +392,7 @@ end
 do
 	local scenario = P .. "the report: Full check-up until it is run, Short summary on a press, and Select all"
 	with(scenario, "MAGE", function(ns, UI)
-		UI.ShowSub("diagnostics", "diagnostics.report")
+		UI.ShowPart("diagnostics", "diagnostics.report")
 		local seg = UI.RowFor("diagnostics.copyReport")
 		if UI.RowShown("diagnostics.report") then fail(scenario, "a box before any report was asked for") end
 		if not (text(UI.RowFor("diagnostics.reportHint").text) or ""):find(ns.L["Run a full check-up"], 1, true) then

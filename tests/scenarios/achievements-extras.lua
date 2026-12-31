@@ -506,14 +506,6 @@ do
 			if not fields[key] then fail(scenario, "reading wrote " .. key .. " to another character") end
 		end
 		if warrior.version ~= 2 then fail(scenario, "reading brought another character's record up to date") end
-		-- The journal tells of this character alone: so does what stands over it.
-		local tabs = UI.SubsShown("achievements")
-		UI.ShowSub("achievements", tabs[2].key)
-		if stand.switches[2]:IsShown() or stand.characters[1]:IsShown() or not stand.rank:IsShown() then
-			fail(scenario, "over the journal stand all the characters")
-		end
-		UI.ShowSub("achievements", tabs[1].key)
-		if not stand.account then fail(scenario, "the board forgot All characters") end
 		-- Left and come back to, the page is this character's again.
 		UI.ShowPage("general")
 		Mock.runTimers(0)

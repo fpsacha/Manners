@@ -352,6 +352,9 @@ function Mock.reset()
 	-- is cut in it; LSM:Register("font", "Wide", Mock.WIDE_FONT) offers it.
 	Mock.WIDE_FONT = "Fonts\\Wide.ttf"
 	Mock.wideFonts = { [Mock.WIDE_FONT] = 1.25 }
+	-- The options window's own two are narrower: measured off the files (Fonts/).
+	Mock.wideFonts["Interface\\AddOns\\Manners\\Fonts\\Alegreya.ttf"] = 0.84
+	Mock.wideFonts["Interface\\AddOns\\Manners\\Fonts\\IMFellEnglish.ttf"] = 0.86
 	-- Whether CheckInteractDistance answers about a stranger. Guarded because
 	-- Mock.setInteract is declared further down this file, beside the function
 	-- it switches, and reset runs once while the file is still loading.

@@ -254,7 +254,7 @@ do
 	local scenario = P .. "the pinned goals switched on with nothing pinned say so under the switch"
 	with(scenario, "PRIEST", function(ns, A)
 		local _, _, UI = opened(ns)
-		UI.ShowSub("achievements", SETTINGS)
+		UI.ShowPart("achievements", "achievements.strip")
 		local function note()
 			ns.RefreshOptionsDisplay()
 			return UI.RowShown("achievements.achievementStripNone")
@@ -283,7 +283,7 @@ do
 	}) do
 		with(scenario, "PRIEST", function(ns, A)
 			local _, _, UI = opened(ns)
-			UI.ShowSub("achievements", SETTINGS)
+			UI.ShowPart("achievements", "achievements.strip")
 			A.TogglePin(A.BY_ID.returns)
 			H.findOption(ns.optionsTable, "achievementStrip").set(nil, true)
 			ns.RefreshOptionsDisplay()
@@ -308,20 +308,20 @@ end
 ---------------------------------------------------------------------------
 
 do
-	local scenario = P .. "a click on a notice of no one goal opens the page at where you stand"
+	local scenario = P .. "a click on a notice of no one goal opens the page at the board under where you stand"
 	with(scenario, "PRIEST", function(ns, A, db)
 		db.notification = "banner"
 		local stand, _, UI = opened(ns)
-		UI.ShowSub("achievements", SETTINGS)
+		UI.ShowPart("achievements", SETTINGS)
 		ns.CloseOptions()
 		A.AnnounceRank(3)
 		Mock.runTimers(0)
 		local b = A.BannerPlace.frame()
 		if not b:IsShown() then fail(scenario, "SKIPPED -- no banner") return end
 		b:GetScript("OnMouseUp")(b, "LeftButton")
-		local sub = UI.SubInView("achievements")
-		if not UI.Shown() or (sub and sub.key) ~= BOARD or not stand.rank:IsVisible() then
-			fail(scenario, "the click opens " .. tostring(sub and sub.key))
+		local e, view = UI.Where("achievements.achievementBoard").e, UI.view
+		if not UI.Shown() or not stand.rank:IsVisible() or e.y - view.scrollY > 60 or e.y < view.scrollY then
+			fail(scenario, ("the click opens %s, the board %s down"):format(tostring(UI.page), tostring(e.y - view.scrollY)))
 		end
 	end)
 end
@@ -415,10 +415,10 @@ do
 		for i = 1, A.SEAL_WEEKS do st.weeksKept[season.weeks[i]] = true end
 		local stand, _, UI = opened(ns)
 		if not (stand.seals[1] and stand.seals[1]:IsShown()) then fail(scenario, "SKIPPED -- no seal on the page") return end
-		UI.ShowSub("achievements", SETTINGS)
+		UI.ShowPart("achievements", SETTINGS)
 		H.findOption(ns.optionsTable, "achievementWeekly").set(nil, false)
 		Mock.runTimers(0)
-		UI.ShowSub("achievements", BOARD)
+		UI.ShowPart("achievements", BOARD)
 		if stand.weekTitle:IsShown() then fail(scenario, "SKIPPED -- the weekly goals are still on") end
 		if stand.seals[1]:IsShown() then fail(scenario, "a seal floats over Earned lately") end
 	end)

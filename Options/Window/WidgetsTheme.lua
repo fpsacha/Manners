@@ -885,7 +885,7 @@ local function PaintTabs(row)
 		-- Every look at once: no tab.
 		if row.dense then b.shown = false end
 		b:SetShown(b.shown)
-		b.label:SetText(("%s  |cffb3aa99%d|r"):format(TabTitle(tab), n))
+		b.label:SetText(("%s  |cffd5c7b9%d|r"):format(TabTitle(tab), n))
 		b.hover = b.hover and b:IsMouseOver() or false
 		TabLook(b)
 	end
@@ -956,7 +956,7 @@ local function PlaceHead(row, cat, y, width)
 		row.heads[cat] = head
 	end
 	-- A shelf's own name, For my class's on a dense gallery; how many cards it holds.
-	head.text:SetText(("%s  |cffb3aa99%d|r"):format(TabTitle(cat), (row.shelfCounts or row.counts)[cat] or 0))
+	head.text:SetText(("%s  |cffd5c7b9%d|r"):format(TabTitle(cat), (row.shelfCounts or row.counts)[cat] or 0))
 	head:ClearAllPoints()
 	head:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
 	head:SetSize(width, HEAD_H)

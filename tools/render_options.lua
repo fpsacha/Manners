@@ -853,26 +853,38 @@ function AFTER.modal(ns, win, _, notes)
 	notes[#notes + 1] = "modal: no reset on this page, the box opened directly"
 end
 
--- One sub-division of the page chosen, as a click on its chip in the bar over
--- the page chooses it (Layout.lua, `subpages`): the argument is its key, the
--- first section it names ("who.myself").
+-- The page at one of its parts, as a link in its head leads there: the argument is the
+-- section's key ("who.beyond").
 function AFTER.sub(ns, _, key, notes)
 	local UI = ns.WindowUI
-	assert(UI and UI.subbar, "this tree has no sub-divisions bar")
-	local chip
-	for _, b in ipairs(UI.subbar.chips) do
-		if b.key == key and b:IsShown() then chip = b end
+	UI.ShowPart(UI.page, key)
+	notes[#notes + 1] = "sub: at " .. tostring(key)
+end
+
+-- The author's own window, 1291 x 1161 units, on a screen that holds it; and a wide one.
+local function Sized(name, w, h)
+	BEFORE[name] = function()
+		Mock.screenWidth, Mock.screenHeight = w + 120, h + 80
+		FT.screen = { width = w + 120, height = h + 80 }
 	end
-	if chip then
-		chip:GetScript("OnClick")(chip, "LeftButton", false)
-	else
-		-- In the short list, where the page's parts are its section's own.
-		local shown
-		for _, sub in ipairs(UI.SubsShown(UI.page)) do shown = shown or sub.key == key end
-		assert(shown, "no sub-division " .. tostring(key) .. " on this page")
-		UI.ShowSub(UI.page, key)
+	AFTER[name] = function(ns) ns.WindowUI.SetWindowSize(w, h) end
+end
+Sized("owner", 1291, 1161)
+Sized("hall", 1700, 1000)
+
+-- A few settings changed, and the page showing those alone, as the foot's button does.
+function AFTER.changed(ns)
+	local UI = ns.WindowUI
+	local n = 0
+	for _, sec in ipairs(UI.Model(UI.page).sections) do
+		for _, e in ipairs(sec.entries) do
+			if e.kind == "toggle" and e.shown and not UI.Disabled(e.item) and n < 4 and not e.path:find("modules") then
+				ns.WindowBind.Commit(e.item, ns.WindowBind.Value(e.item) ~= true)
+				n = n + 1
+			end
+		end
 	end
-	notes[#notes + 1] = "sub: " .. tostring(key) .. " chosen"
+	UI.ShowChangedHere(true)
 end
 
 function AFTER.search(ns, win, text)
@@ -944,12 +956,9 @@ function R.page(page, spec)
 		win = R.small or win
 		frames(win, R.settle or 1)
 	end)
-	local tabs = {}
-	for _, sub in ipairs(ok and ns.WindowUI.SubsShown(page) or {}) do tabs[#tabs + 1] = sub.key end
 	return {
 		tree = FT.snapshot(UIParent),
 		window = win and win._serial,
-		tabs = tabs,
 		page = ns.OptionsTab and ns.OptionsTab() or nil,
 		requested = page,
 		failed = not ok and tostring(err) or nil,

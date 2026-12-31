@@ -27,7 +27,7 @@ local SIDE = PAD - OUT
 -- the setting it names is the bright part of it.
 local function PutLine(fs, text, plain)
 	text = text or ""
-	fs:SetText((text:gsub("|cffffd100", "|cfff3ede1")))
+	fs:SetText((text:gsub("|cffffd100", "|cfff4eadb")))
 	W.TextColour(fs, text:find("|cffffd100", 1, true) and T.inkSoft or plain)
 end
 
@@ -235,14 +235,14 @@ KIND.nextsteps = {
 			r.name:SetText(step.name)
 			r.line = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
 			r.button = W.Button(row.frame, step.button, function() step.go() end)
-			W.ButtonLabel(r.button, step.button, 28)
+			W.ButtonLabel(r.button, step.button)
 			row.lines[i] = r
 		end
 		row.away = W.Button(row.frame, L["Hide this list"], function()
 			ns.db.global.nextSteps = nil
 			ns.WindowUI.Refresh()
 		end)
-		W.ButtonLabel(row.away, L["Hide this list"], 28)
+		W.ButtonLabel(row.away, L["Hide this list"])
 	end,
 	Refresh = function(row)
 		local n = 0

@@ -64,6 +64,11 @@ local function shut(ns)
 	if onHide then onHide(f) end
 end
 
+local function last(r)
+	local p = r.points or {}
+	return p[#p]
+end
+
 local function press(button)
 	local onClick = button and button:GetScript("OnClick")
 	if onClick then onClick(button, "LeftButton", false) end
@@ -655,28 +660,25 @@ do
 				elseif shown(UI.footer.reset) ~= want[id] then
 					fail(scenario, ("the reset button is %s on %s"):format(shown(UI.footer.reset) and "shown" or "hidden", id))
 				else
-					-- The square buttons have no words: their place is the same on
-					-- every page, first at the left, the reset after them.
-					local points = UI.footer.changed.points or {}
-					local at = points[#points]
-					if not at or at[2] ~= UI.footer.frame or at[4] ~= 16 then
-						fail(scenario, "What I changed is not first in the footer on " .. id)
-					end
-					local reset = (UI.footer.reset.points or {})[1]
-					if want[id] and not (reset and reset[2] == UI.footer.frame and reset[4] == 16 + 3 * (28 + 8)) then
-						fail(scenario, "Reset this page lies over the square buttons on " .. id)
+					-- With nothing changed on the page there is no button for it, and the reset stands
+					-- at the page's own left edge.
+					local reset = last(UI.footer.reset)
+					if want[id] and not UI.footer.changed:IsShown() and not (reset and reset[2] == UI.footer.frame and reset[4] == UI.Measures().x) then
+						fail(scenario, "Reset this page is not at the page's edge on " .. id)
 					end
 				end
 			end
 		end
 		ns.Prompt:ExitTest()
 
-		-- Links: the footer's square button opens the links to copy, each box
+		-- Links: a button on Help opens the links to copy, each box
 		-- holding its own and putting it back when typed over.
-		if not UI.footer.links then
-			fail(scenario, "the footer has no Links button")
+		ns.OpenOptions("diagnostics")
+		local about = UI.RowFor("diagnostics.aboutNote")
+		if not (about and UI.RowShown("diagnostics.aboutNote")) then
+			fail(scenario, "Help has no way to the links")
 		else
-			press(UI.footer.links)
+			press(about.links)
 			local links = ns.Links and ns.Links.Window()
 			if not (links and links:IsShown()) then
 				fail(scenario, "Links does not open its window")
@@ -790,10 +792,10 @@ do
 		if f:GetAlpha() ~= 1 then fail(scenario, "1.6 s after the change the window is still at " .. f:GetAlpha()) end
 		-- Leaving Look inside the 1.5 s: the page it opens on is not see-through.
 		B.Commit(item(ns, "appearance.showSub"), true)
-		press(UI.side.buttons.who)
+		UI.ShowPage("who")
 		settle(0.3)
 		if f:GetAlpha() ~= 1 then fail(scenario, "leaving Look inside the 1.5 s left the next page at " .. f:GetAlpha()) end
-		press(UI.side.buttons.appearance)
+		UI.ShowPage("appearance")
 		Mock.advance(1.6)
 		B.Commit(item(ns, "who.friends"), false)
 		Mock.advance(1.6)
@@ -948,7 +950,7 @@ end
 -- The results hang under the search box, 380 wide, and the first, which Enter
 -- takes, has a gold edge.
 do
-	local scenario = "window: search results hang under the box, the first marked"
+	local scenario = "window: search results take the page, the first marked"
 	with(scenario, {}, function(ns, UI)
 		ns.OpenOptions("general")
 		ns.Prompt:ExitTest()
@@ -960,11 +962,11 @@ do
 			fail(scenario, "SKIPPED -- \"sound\" found fewer than two results")
 			return
 		end
-		local at = panel.points[#panel.points]
-		if not (at and at[2] == box and at[3] == "BOTTOMLEFT") then fail(scenario, "the results do not hang from the search box") end
-		if panel._width ~= 480 then fail(scenario, "the results are " .. tostring(panel._width) .. " wide") end
+		if UI.view.scroll:IsShown() or UI.view.bar:IsShown() then fail(scenario, "the page or its bar is drawn beside the results") end
+		if UI.search.buttons[1]:GetWidth() ~= UI.PageWidth() then fail(scenario, "a result is " .. tostring(UI.search.buttons[1]:GetWidth()) .. " wide") end
+		if UI.header.title:GetText() ~= ns.L["Find a setting"] then fail(scenario, "the head says " .. tostring(UI.header.title:GetText())) end
 		local first, second = UI.search.buttons[1], UI.search.buttons[2]
-		if not (first.mark and first.mark:IsShown() and first:IsShown()) then fail(scenario, "the first result has no gold edge") end
+		if not (first.mark and first.mark:IsShown() and first:IsShown()) then fail(scenario, "the first result is not marked") end
 		if second.mark:IsShown() then fail(scenario, "the second result is marked as the one Enter takes") end
 	end)
 end

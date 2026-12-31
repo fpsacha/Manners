@@ -50,13 +50,8 @@ about), `needs` (the switches it belongs to when more than one) and `lines` (a t
 fewest and most rows). A page's heading and kicker may be functions, `blurbNow` answering
 `""` draws no line, a fold's summary may answer a second, shorter text, and a dropdown may
 stand in `columns` and wear an icon through its definition's `icon`. One marked `simpleOpen = true` is drawn open under its title
-in the simple view (Services: one switch each there). A page of more than three titled sections
-(but `quiet`, four short cards read in one go) names its sub-divisions in `subpages` (lists of its section keys, seven at
-most, an optional `title`; `tests/scenarios/subpages.lua` holds the shape):
-a section named in none (the line a page opens with) is drawn with each. A page
-marked `noAll = true` (Look, and Combat as it registers itself) has no All chip:
-it opens on its first tab, every section sits in exactly one tab, and
-`UI.SubInView` falls back to the first tab for a nil or stale choice. A page's `whole` (Fight) names the part drawn over the short list's room, with a head of its own (`UI.WholePart`); its button leads to the other parts, which have the list. They live
+in the simple view (Services: one switch each there). A page is one long page: its titled
+sections are the links in its head while it scrolls, and `UI.ShowPart` leads to one by its key. They live
 in the layout, not the AceConfig definition, which rejects unknown keys.
 
 The pages, by the rail's sections (page ids; titles in brackets): `general`
@@ -65,7 +60,7 @@ comes first, who is skipped, the never-offer list), `who` (Buffs I give), `when`
 `quiet` (When I hold back); The prompt: `appearance` (Prompt look), `click` (Words
 and emotes); Myself: `self` (My own buffs); Fight: `combat` (In a fight); Extras: `extras`,
 `services`, `pet` (Pets), `achievements`; and Help at the foot: `diagnostics`, `profiles`.
-An optional module's row in the short list has its switch. Every module page exists
+An optional module's switch stands behind its page's name. Every module page exists
 whether the module is loaded or not and leads with the module's own controls
 (`ModuleLead`: its switch, state, Cancel change and Reload now, never reloading by
 itself); a loaded module's own layout replaces the page's body

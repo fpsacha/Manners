@@ -22,15 +22,10 @@ mutate("Options/Window/WindowRail.lua",
        'menu-rail: a section forgets the page it was left on',
        expect='menu-rail: a press opens the section', script=S)
 
-mutate("Options/Window/Window.lua",
-       '\t\t\tUI.PaintSidebar()\n\t\t\tUI.FitSidebar(UI.HEADER)\n\t\tend\n\t\tPlaceBody(top, UI.PaintSubBar(top))\n',
-       '\t\tend\n\t\tPlaceBody(top, UI.PaintSubBar(top))\n',
-       'menu-rail: the list has no rows until something repaints',
-       expect="menu-rail: a page's own divisions are in the list the first time", script=S)
 
 mutate("Options/Window/WindowRail.lua",
-       '\t\t\tb.icon:SetDesaturated(off)\n',
-       '\t\t\tb.icon:SetDesaturated(false)\n',
+       '\tb.icon:SetDesaturated(off)\n',
+       '\tb.icon:SetDesaturated(false)\n',
        'menu-rail: a module that is off keeps its colours in the rail',
        expect='menu-rail: a module that is off is grey', script=S)
 
@@ -40,23 +35,18 @@ mutate("Options/Window/WindowPage.lua",
        "menu-rail: off for good, a module's page has no switch",
        expect='menu-overhaul: disabled modules keep their descriptions visible', script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       '\tns.WindowPictures.Grey(view.scene, UI.ModuleOff(m.id))\n',
-       '',
-       "menu-rail: a module that is off keeps its scene's colours",
-       expect='menu-rail: a module that is off is grey', script=S)
 
 mutate("Options/Window/WindowRail.lua",
        'gsub("%s*%b()", "")',
        'gsub("%%", "%%%%")',
        'menu-rail: the brackets of a choice stand in the list',
-       expect='menu-rail: the list says how each page is set', script=S)
+       expect='menu-rail: the live words say how a section is set, and follow a change', script=S)
 
 mutate("Options/Window/Layout.lua",
-       'if #on == 3 then return L["Everyone near me"] end',
-       'if #on >= 2 then return L["Everyone near me"] end',
+       'if #on == 3 then return L["All near me"]',
+       'if #on >= 2 then return L["All near me"]',
        'menu-rail: the list says everyone with passers-by off',
-       expect='menu-rail: the list says how each page is set', script=S)
+       expect='menu-rail: the live words say how a section is set, and follow a change', script=S)
 
 mutate("Options/Window/WidgetsCards.lua",
        '\t\t\tcard:SetShown(shown)\n',
@@ -77,7 +67,7 @@ mutate("Options/Window/WidgetsCards.lua",
        expect="menu-rail: a module's card says when a reload waits", script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\tif lead and not any and not lead.visible then\n",
-       "\tif false then\n",
+       '\tif lead and not any and not lead.visible and not alone then\n',
+       '\tif false then\n',
        "menu-rail: a module's page is empty for a class it has nothing for",
        expect="menu-rail: a module with nothing for the class still says what it is", script=S)

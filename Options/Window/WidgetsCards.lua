@@ -15,7 +15,7 @@ local function Bind() return ns.WindowBind end
 
 -- The words stand under the picture; every card is as tall as the one with the most to say.
 local GAP, WIDEST, FOOT = 16, 360, 13
-local GROUND, OVER = { T.panel[1] * 1.5, T.panel[2] * 1.5, T.panel[3] * 1.5, 1 }, { T.panel[1] * 1.9, T.panel[2] * 1.9, T.panel[3] * 1.9, 1 }
+local GROUND, OVER = { 0.106, 0.067, 0.078, 1 }, { 0.176, 0.118, 0.133, 1 }
 
 local function IsOn(card) return Bind().Value(card.item) == true end
 
@@ -36,12 +36,11 @@ local function Card(row, item, picture)
 	card.art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
 	card.picture = picture
 	card.name = W.Text(card, T.fonts.large, T.ink)
-	card.name:SetFont(T.display, 17, "")
+	card.name:SetFont(T.display, T.cardSize, "")
 	W.Wrapping(card.name)
 	card.line = W.Text(card, T.fonts.small, T.hint)
 	W.Wrapping(card.line)
 	card.box = W.Switch(card)
-	card.box.word:Hide()
 	card:SetScript("OnClick", function(self) ns.Guard("options card", Clicked, self) end)
 	card:SetScript("OnEnter", function(self) if not self.off then W.Colour(self.ground, OVER) end end)
 	card:SetScript("OnLeave", function(self) W.Colour(self.ground, GROUND) end)
@@ -116,5 +115,10 @@ KIND.cards = {
 			card.box:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -(tall + 4))
 		end
 		return h
+	end,
+	Part = function(row, path)
+		for _, card in ipairs(row.shown or row.cards) do
+			if card.item.path == path then return card, 0 end
+		end
 	end,
 }

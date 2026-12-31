@@ -1,6 +1,5 @@
--- Manners -- options window: the look studio. Prompt look keeps a stage pinned
--- over its tabs (Stage.Paint, drawn by WindowChrome.lua's sub-divisions bar
--- above the chips), and three small widgets of the tabs below it.
+-- Manners -- options window: the look studio. The prompt keeps a sample
+-- over its rows (Stage.Paint, called by WindowPage.lua's PaintLead), and three small widgets of the parts below it.
 --
 -- THE STAGE is a sample of the prompt in the look worn and the settings as they
 -- stand, redrawn at every paint of the window and at every look tried under
@@ -43,7 +42,7 @@ local function Bind() return ns.WindowBind end
 local function P() return ns.db and ns.db.profile and ns.db.profile.prompt end
 
 -- The page's margin either side, the stage's padding, and the sample's room.
-local MARGIN, PAD = 28, 8
+local MARGIN, PAD = 0, 8
 local CHIP_H, GAP, JOINED = T.control, T.gap, T.joined
 -- A look card's picture: its width at scale 1, and the least the sample is drawn at.
 local SAMPLE_W, SAMPLE_MIN = 300, 120
@@ -63,7 +62,6 @@ local RING_ROUND, RING_AT = "Interface\\AddOns\\Manners\\Textures\\Ring", 0.765
 -- how far it is taken towards that.
 local PLAIN_REASON, REASON_SHARE = { 0.86, 0.80, 0.68 }, 0.6
 -- The room the tooltip is given beside the sample on its own tab.
-local TIP_ROOM = 170
 local ROW_H = 17
 -- The words under the well: the name's line, then two of description.
 local INFO_H = 48
@@ -110,30 +108,18 @@ local stage
 -- small pieces
 ---------------------------------------------------------------------------
 
--- A flat button: the dark field in a light edge; chosen, a gold edge and words.
+-- A button on the window's plate; chosen, a dull amber.
 local ChipLook = W.ChipLook
 
 local function Chip(parent, onClick)
 	local b = CreateFrame("Button", nil, parent)
 	b:RegisterForClicks("LeftButtonUp")
-	b.fill = W.Solid(b, "BACKGROUND", -1, T.field)
-	b.fill:SetAllPoints(b)
-	W.ChipWash(b, 0)
-	b.edges = W.Border(b, T.btnEdge)
-	W.Solid(b, "HIGHLIGHT", nil, { 1, 1, 1, 0.08 }):SetAllPoints(b)
+	W.ChipWash(b)
 	b.label = W.Text(b, T.fonts.small, T.ink)
 	b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
 	b.label:SetJustifyH("CENTER")
 	b.label:SetWordWrap(false)
 	b:SetScript("OnClick", function(self) ns.Guard("options look", onClick, self) end)
-	b:SetScript("OnEnter", function(self)
-		self.hovered = true
-		ChipLook(self)
-	end)
-	b:SetScript("OnLeave", function(self)
-		self.hovered = false
-		ChipLook(self)
-	end)
 	b:SetScript("OnEnable", ChipLook)
 	b:SetScript("OnDisable", ChipLook)
 	return b
@@ -682,26 +668,9 @@ local function Trying()
 end
 
 local function SituationClicked(b)
-	-- Picked, so it stays when the Waiting list tab is left.
-	state.before = nil
 	if state.situation == b.id then return end
 	state.situation = b.id
 	UI().Refresh()
-end
-
--- The Waiting list tab opens on Others waiting, the one moment its settings show in;
--- the moment shown before comes back with the next tab.
-local function FollowTab()
-	local sub = UI().SubInView("appearance")
-	local tab = sub and sub.key
-	if tab == state.tab then return end
-	local was = state.tab
-	state.tab = tab
-	if tab == "appearance.queue" then
-		state.before, state.situation = state.situation, "queue"
-	elseif was == "appearance.queue" and state.before then
-		state.situation, state.before = state.before, nil
-	end
 end
 
 local function Press(path)
@@ -719,12 +688,6 @@ local function Make(bar)
 	s.pic = MakePicture(s.well)
 	s.list = CreateFrame("Frame", nil, s.well)
 	s.list.rows = {}
-	-- The tooltip on the sample, drawn beside it on the Tooltip tab.
-	s.tip = CreateFrame("Frame", nil, s.well)
-	W.Solid(s.tip, "BACKGROUND", -1, { 0.04, 0.04, 0.06, 0.92 }):SetAllPoints(s.tip)
-	W.Border(s.tip, T.fieldEdge)
-	s.tip.lines = {}
-	s.tip:Hide()
 	-- The words under the sample: Wearing and the name on one line.
 	s.eyebrow = W.Text(s, T.fonts.normalSmall, T.hint)
 	s.eyebrow:SetWordWrap(false)
@@ -760,60 +723,6 @@ local function Make(bar)
 	s.pic:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	s:SetScript("OnHide", function() Stage.StopFlash() end)
 	return s
-end
-
--- The tooltip's box beside a sample `pw` wide in a well `room` wide: its lines, in the
--- mode chosen, wrapped in the room there is. Beside the prompt it stands next to the
--- sample; where the game shows tooltips, at the right end. Answers how tall it is, so
--- that the well is made to hold it (nothing on the other tabs).
-local function PaintTip(s, room, pw)
-	local tip = s.tip
-	if not Stage.OnTooltipTab() then
-		tip:Hide()
-		return 0
-	end
-	local lines = Stage.TipLines() or { { L["No tooltip on the prompt."], nil, 0.7, 0.7, 0.7 } }
-	local most = math.max(60, math.floor((room - pw) / 2) - 10 - PAD)
-	local width = 0
-	for i, ln in ipairs(lines) do
-		local fs = tip.lines[i]
-		if not fs then
-			fs = W.Wrapping(W.Text(tip, T.fonts.small, T.ink))
-			fs:SetJustifyH("LEFT")
-			tip.lines[i] = fs
-		end
-		local text = ln[2] and (ln[1] .. "  " .. (ln[6] == 0.5 and "|cff808080" or "|cffcccccc") .. ln[2] .. "|r") or ln[1]
-		fs:SetText(text)
-		fs:SetTextColor(ln[3], ln[4], ln[5], 1)
-		fs:Show()
-		width = math.max(width, math.ceil(W.Measure(fs)) + 1)
-	end
-	for i = #lines + 1, #tip.lines do tip.lines[i]:Hide() end
-	width = math.min(most, width + 12)
-	local y = 4
-	for i = 1, #lines do
-		local fs = tip.lines[i]
-		fs:SetWidth(width - 12)
-		fs:ClearAllPoints()
-		fs:SetPoint("TOPLEFT", tip, "TOPLEFT", 6, -y)
-		y = y + math.ceil(W.TextHeight(fs)) + 2
-	end
-	local height = y + 2
-	tip:SetSize(width, height)
-	tip:ClearAllPoints()
-	if P().tooltipPosition == "game" then
-		tip:SetPoint("BOTTOMRIGHT", s.well, "BOTTOMRIGHT", -PAD, PAD)
-	else
-		tip:SetPoint("TOPLEFT", s.well, "TOPLEFT", math.ceil((room + pw) / 2) + 10, -PAD)
-	end
-	tip:Show()
-	return height
-end
-
--- Whether the tab in view is the Tooltip tab.
-function Stage.OnTooltipTab()
-	local sub = UI() and UI().SubInView and UI().SubInView("appearance")
-	return sub ~= nil and sub.key == "appearance.hover"
 end
 
 -- What the note Try it left was said about: the flash, the sound and the
@@ -856,8 +765,7 @@ local function Fill(s)
 	s.pic:SetPoint("TOP", s.well, "TOP", 0, -(PAD + math.max(0, math.floor((s.band - s.pic:GetHeight()) / 2))))
 	local note = trying and L["Trying on. Click the look to wear it."] or nil
 	if not note and held then note = L["Scale %s: drawn smaller to fit here"]:format(tostring(scale)) end
-	if not note and Stage.note and Stage.noteSub == (UI().SubInView("appearance") or {}).key
-		and Stage.noteKey == NoteKey() then note = Stage.note end
+	if not note and Stage.note and Stage.noteKey == NoteKey() then note = Stage.note end
 	s.note:SetText(note or "")
 end
 
@@ -903,7 +811,6 @@ function Stage.Paint(bar, width)
 	s:ClearAllPoints()
 	s:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
 	s:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, 0)
-	FollowTab()
 	local room = math.max(300, width - 2 * MARGIN)
 	-- The moment buttons and the two actions, measured first.
 	local moments = 0
@@ -923,14 +830,13 @@ function Stage.Paint(bar, width)
 	local right = math.max(moments, actions)
 	local sideBySide = room - right - 16 >= 220
 
-	-- The well: the sample alone in its middle, with room beside it for the tooltip on
-	-- its own tab.
-	s.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - (Stage.OnTooltipTab() and 2 * TIP_ROOM or 150))
+	-- The well: the sample alone in its middle.
+	s.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - 150)
 	Fill(s)
 	local pw = s.drawn or SAMPLE_W
 	FillList(s.list, math.max(SAMPLE_W, pw))
 	local listH = s.list.count * ROW_H
-	local wellH = math.max((s.band or 0) + (listH > 0 and listH + 6 or 0), PaintTip(s, room, pw)) + 2 * PAD
+	local wellH = (s.band or 0) + (listH > 0 and listH + 6 or 0) + 2 * PAD
 	-- Too little room beside a big sample: a line under it for the note, kept
 	-- whether or not one is written, so a look tried under the pointer fits.
 	s.room = room
@@ -1071,8 +977,7 @@ function Stage.PlayAlert()
 		said[#said + 1] = L["Sound: %s."]:format(tostring(snd.file or ""))
 	end
 	Stage.note = table.concat(said, " ")
-	local sub = UI().SubInView("appearance")
-	Stage.noteSub, Stage.noteKey = sub and sub.key, NoteKey()
+	Stage.noteKey = NoteKey()
 	if UI().Refresh then UI().Refresh() end
 	-- Refresh repainted the sample: the flash goes on over the new one.
 end

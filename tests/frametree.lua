@@ -219,7 +219,7 @@ local function measure(text, size, path)
 		inline = inline + tonumber(width)
 		return ""
 	end)
-	if FT.measure then return FT.measure(text, size) + inline end
+	if FT.measure then return FT.measure(text, size, path) + inline end
 	local chars = text:gsub("[\128-\191]", "")
 	return #chars * size * 0.5 * (path and Mock.wideFonts and Mock.wideFonts[path] or 1) + inline
 end
@@ -583,7 +583,7 @@ function FT.textLines(r)
 	if not width then
 		lines = explicitLines(text)
 	elseif FT.wrap then
-		lines = explicitLines(FT.wrap(text, width, size, r._ft and r._ft.nonSpaceWrap or false))
+		lines = explicitLines(FT.wrap(text, width, size, r._ft and r._ft.nonSpaceWrap or false, r._font and r._font.path))
 	else
 		lines = fallbackWrap(text, width, size)
 	end
@@ -618,7 +618,7 @@ function FT.editTextHeight(r)
 	if width <= 0 then
 		lines = explicitLines(text)
 	elseif FT.wrap then
-		lines = explicitLines(FT.wrap(text, width, size, false))
+		lines = explicitLines(FT.wrap(text, width, size, false, r._font and r._font.path))
 	else
 		lines = fallbackWrap(text, width, size)
 	end
@@ -629,7 +629,7 @@ end
 local function widestLine(r)
 	local size, widest = r._font and r._font.size or 12, 0
 	for _, line in ipairs(explicitLines(tostring(r._text or ""))) do
-		widest = math.max(widest, measure(line, size))
+		widest = math.max(widest, measure(line, size, r._font and r._font.path))
 	end
 	return widest
 end
@@ -1089,6 +1089,12 @@ function FT.widgetFields(r, ref, entry)
 	entry.orientation, entry.value = w.orientation, w.value
 	entry.minValue, entry.maxValue = w.min, w.max
 	entry.thumb, entry.thumbOf = ref(w.thumb), ref(w.thumbOf)
+	-- Every mask on a texture, and how a file goes on past its own edge.
+	entry.wrap = w.wrapH
+	for _, m in ipairs(w.masks or {}) do
+		entry.masks = entry.masks or {}
+		entry.masks[#entry.masks + 1] = ref(m)
+	end
 	return entry
 end
 

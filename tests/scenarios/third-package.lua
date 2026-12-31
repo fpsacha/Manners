@@ -110,7 +110,7 @@ do
 		ns.Prompt:ExitTest()
 		local api, UI = _G.MannersAPI, ns.WindowUI
 		ns.OpenOptions("pet")
-		local switch = UI.side.buttons.pet.moduleSwitch
+		local switch = UI.header.module
 		switch:GetScript("OnClick")(switch)
 		if api:SetModuleEnabled("pets", true) or asked.Manners_Pets or api:ModulePending("pets") then
 			fail(scenario, "turning on a module that is not there asked for a reload")

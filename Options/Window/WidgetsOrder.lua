@@ -31,7 +31,7 @@ local LIST_WIDTH, LINE, GAP, PAD = 520, 28, 2, 3
 local ARROW_WIDTH, ARROW_HEIGHT = 24, 20
 -- The window's gold at a strength the grey notes on it stay readable over: the
 -- renderer's contrast check holds every word to 4.5:1 on what is behind it.
-local WASH = { 1, 0.82, 0, 0.05 }
+local WASH = { T.gold[1], T.gold[2], T.gold[3], 0.05 }
 local FLASH_SECONDS = 0.6
 local UNKNOWN_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -69,7 +69,7 @@ end
 
 local function ArrowLook(b)
 	local on = b:IsEnabled() and true or false
-	W.Gradient(b.face, "VERTICAL", on and T.btnBottom or T.btnOffBottom, on and T.btnTop or T.btnOffTop)
+	b.plate:Tint(T.white, on and 1 or 0.5)
 	W.Colour(b.icon, on and T.gold or T.btnOffInk)
 	b.icon:SetDesaturated(not on)
 end
@@ -98,17 +98,14 @@ local function Tip(b)
 	GameTooltip:Show()
 end
 
-local function Arrow(line, file, step)
+local function Arrow(line, step)
 	local b = CreateFrame("Button", nil, line)
 	b:RegisterForClicks("LeftButtonUp")
 	b:SetSize(ARROW_WIDTH, ARROW_HEIGHT)
-	b.face = W.Solid(b, "BACKGROUND", 1)
-	b.face:SetAllPoints(b)
-	W.Border(b, T.btnEdge)
-	W.Solid(b, "HIGHLIGHT", nil, { 1, 1, 1, 0.12 }):SetAllPoints(b)
-	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetTexture(file)
-	b.icon:SetSize(12, 12)
+	b.plate = W.Plate(b, "Button")
+	W.HoverPlate(b)
+	b.icon = W.Glyph(b, "caret", 14)
+	if step < 0 then b.icon:SetTexCoord(0, 1 / 8, 1, 0) end
 	b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
 	b.line, b.step = line, step
 	b:SetScript("OnClick", function(self) ns.Guard("options order", Clicked, self) end)
@@ -163,9 +160,9 @@ local function Line(row, i)
 	line.icon:SetSize(20, 20)
 	line.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	line.icon:SetPoint("LEFT", line, "LEFT", 36, 0)
-	line.down = Arrow(line, "Interface\\Buttons\\Arrow-Down-Up", 1)
+	line.down = Arrow(line, 1)
 	line.down:SetPoint("RIGHT", line, "RIGHT", -6, 0)
-	line.up = Arrow(line, "Interface\\Buttons\\Arrow-Up-Up", -1)
+	line.up = Arrow(line, -1)
 	line.up:SetPoint("RIGHT", line.down, "LEFT", -4, 0)
 	line.text = W.Text(line, T.fonts.label, T.white)
 	line.text:SetWordWrap(false)

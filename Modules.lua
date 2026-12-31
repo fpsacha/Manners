@@ -344,8 +344,7 @@ function api:RegisterOptionsPage(id, build, layout, sidebarGroup)
 	if type(id) ~= "string" or id == "" or type(build) ~= "function"
 		or type(layout) ~= "table" then return false end
 	-- Every module page leads with the module's own switch and state
-	-- (Layout.lua, ModuleLead), whatever the module's own sections are; a page
-	-- of tabs that has no All keeps it in its first. One that places it itself keeps it there.
+	-- (Layout.lua, ModuleLead), whatever the module's own sections are. One that places it itself keeps it there.
 	local make = ns.WindowLayout and ns.WindowLayout.ModuleLead
 	local lead = type(make) == "function" and make(id) or nil
 	local placed = false
@@ -354,8 +353,6 @@ function api:RegisterOptionsPage(id, build, layout, sidebarGroup)
 	end
 	if lead and not placed and type(layout.sections) == "table" and layout.sections[1] then
 		table.insert(layout.sections, 1, lead)
-		local first = layout.noAll and type(layout.subpages) == "table" and layout.subpages[1]
-		if first then table.insert(first, 2, lead.key) end
 	end
 	local page = options[id]
 	if page then page.build, page.layout = build, layout

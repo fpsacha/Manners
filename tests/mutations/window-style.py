@@ -17,59 +17,54 @@ RESET = "window-style: a page's reset names what it puts back"
 RESULT = "window-style: a search result naming a spell of yours wears its icon"
 GREYS = "window-style: the model's quiet grey and yellow are the window's lighter grey and ink"
 
-mutate("Options/Window/Window.lua",
-       "\twin = { 0.055, 0.078, 0.133, 1 },\n",
-       "\twin = { 0.059, 0.059, 0.075, 0.97 },\n",
+mutate('Options/Window/Widgets.lua',
+       '\tpanel = { 0.141, 0.102, 0.114, 1 },',
+       '\tpanel = { 0.055, 0.078, 0.133, 1 },',
        "window-style: the old blue-black ground",
-       expect=COLOURS, script=S)
+       expect="window-style: the window wears the design's colours: warm timber, one gold, a dull amber for on", script=S)
 
 mutate("Options/Window/Widgets.lua",
-       "\tgold = { 0.941, 0.761, 0.341 },\n\tgoldSoft",
-       "\tgold = { 1, 0.82, 0 },\n\tgoldSoft",
+       '\tgold = { 0.925, 0.741, 0.471 },\n\tgoldSoft',
+       '\tgold = { 1, 0.82, 0 },\n\tgoldSoft',
        "window-style: the widgets' gold is Blizzard yellow again",
-       expect=COLOURS, script=S)
+       expect="window-style: the window wears the design's colours: warm timber, one gold, a dull amber for on", script=S)
 
-mutate("Options/Window/Window.lua",
-       "UI.ICON = \"Interface\\\\AddOns\\\\Manners\\\\Textures\\\\Manners64\"\n",
-       "UI.ICON = \"Interface\\\\AddOns\\\\Manners\\\\Textures\\\\Manners64\"\nUI.Dress = {}\n",
-       "window-style: the gilt decoration comes back",
-       expect=COLOURS, script=S)
 
-mutate("Options/Window/Window.lua",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, UI.RAIL + UI.LIST\n",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 44, 40, UI.RAIL + UI.LIST\n",
-       "window-style: the header is 44 high",
-       expect=FRAME, script=S)
+mutate('Options/Window/WindowHall.lua',
+       'rail = 208, head = 102,',
+       'rail = 208, head = 92,',
+       'window-style: the head is 92 high',
+       expect='window-style: the frame is 1100 x 720 with a rail of 208', script=S)
 
-mutate("Options/Window/Window.lua",
-       "UI.RAIL, UI.LIST = 86, 204\n",
-       "UI.RAIL, UI.LIST = 86, 176\n",
-       "window-style: the short list is 176 wide",
-       expect=FRAME, script=S)
+mutate('Options/Window/WindowHall.lua',
+       'rail = 208, head = 102,',
+       'rail = 176, head = 102,',
+       'window-style: the rail is 176 wide',
+       expect='window-style: the frame is 1100 x 720 with a rail of 208', script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "local PAD_LEFT, PAD_RIGHT, PAD_TOP, PAD_BOTTOM = 28, 28, 18, 28\n",
-       "local PAD_LEFT, PAD_RIGHT, PAD_TOP, PAD_BOTTOM = 18, 28, 18, 28\n",
+mutate('Options/Window/WindowHall.lua',
+       'foot = 42, x = 24,',
+       'foot = 42, x = 18,',
        "window-style: the page's left inset is 18",
-       expect=FRAME, script=S)
+       expect='window-style: the frame is 1100 x 720 with a rail of 208', script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "\tm.title:SetFont(ns.WindowWidgets.Theme.display, 32, \"\")\n",
-       "\tm.title:SetFont(ns.WindowWidgets.Theme.display, 20, \"\")\n",
+mutate('Options/Window/WindowHall.lua',
+       '\ttitle = 36,',
+       '\ttitle = 20,',
        "window-style: the page title is 20",
-       expect=TYPE, script=S)
+       expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\tsec.title = UI.Text(child, GameFontNormalLarge, C.ink)\n",
-       "\tsec.title = UI.Text(child, GameFontNormal, C.ink)\n",
-       "window-style: a section title is 14",
-       expect=TYPE, script=S)
+       'Theme.display, ns.WindowWidgets.Theme.sizes.GameFontNormalLarge, "")',
+       'Theme.display, 17, "")',
+       'window-style: a heading is 17',
+       expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
 
 mutate("Options/Window/Widgets.lua",
-       "\t\tGameFontNormalLarge = 18, GameFontNormal = 14, GameFontHighlight = 14, GameFontDisable = 14,\n",
-       "\t\tGameFontNormalLarge = 18, GameFontNormal = 14, GameFontHighlight = 12, GameFontDisable = 14,\n",
+       'GameFontNormal = 17, GameFontHighlight = 17,',
+       'GameFontNormal = 17, GameFontHighlight = 14,',
        "window-style: a label is 12",
-       expect=TYPE, script=S)
+       expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
 
 mutate("Options/Window/Widgets.lua",
        "\t\tlocal h = math.max(row.compact and 28 or ROW_MIN, textH + 14)\n",
@@ -77,11 +72,6 @@ mutate("Options/Window/Widgets.lua",
        "window-style: a switch row is 24 high",
        expect=SWITCH, script=S)
 
-mutate("Options/Window/Widgets.lua",
-       "\tbox.word:SetText(on and ns.L[\"On\"] or ns.L[\"Off\"])\n",
-       "\tbox.word:SetText(\"\")\n",
-       "window-style: a switch says neither On nor Off",
-       expect=SWITCH, script=S)
 
 mutate("Options/Window/Widgets.lua",
        "\t\trow.box = W.Switch(hit)\n\t\trow.box:SetPoint(\"RIGHT\", hit, \"RIGHT\", 0, 0)\n",
@@ -89,23 +79,18 @@ mutate("Options/Window/Widgets.lua",
        "window-style: a switch's track at the left of its words",
        expect=SWITCH, script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       "(name .. \" \\194\\183 \")",
-       "(name .. \" - \")",
-       "window-style: the class and the profile parted by a dash",
-       expect=HEADER, script=S)
 
-mutate("Options/Window/Widgets.lua",
-       "\t\trow.box.word:SetShown(not row.wordless)\n",
-       "\t\trow.box.word:SetShown(true)\n",
-       "window-style: the master switch says On twice",
-       expect=HEADER, script=S)
+mutate('Options/Window/WindowChrome.lua',
+       '\t\t\tright = right - w - 18\n\t\tend\n\tend\n\n\tlocal anySnooze',
+       '\t\tend\n\tend\n\n\tlocal anySnooze',
+       'window-style: Snooze lies on the master switch',
+       expect='window-style: the head has Snooze, the master switch and the cross at its right', script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       "\tlocal height = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))\n",
-       "\tlocal height = math.max(compact and 20 or 22, text + (compact and 4 or 4))\n",
-       "window-style: a rail row is 22 high",
-       expect=RAIL, script=S)
+mutate('Options/Window/WindowHall.lua',
+       'nav = 180,\n\ticon = 36, kid = 24,',
+       'nav = 180,\n\ticon = 36, kid = 20,',
+       'window-style: a page in the rail is 20 high',
+       expect='window-style: every row of the rail is a target 24 high at least', script=S)
 
 mutate("Options/Window/WindowPage.lua",
        "\tb.summary:SetText(summary)\n",
@@ -114,14 +99,14 @@ mutate("Options/Window/WindowPage.lua",
        expect=FOLD, script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\tb.label = UI.Text(b, GameFontNormalLarge, C.ink)\n",
-       "\tb.label = UI.Text(b, GameFontNormalLarge, C.gold)\n",
+       '\tb.label = UI.Text(b, GameFontHighlight, C.ink)\n',
+       '\tb.label = UI.Text(b, GameFontHighlight, C.gold)\n',
        "window-style: a fold's title in gold",
        expect=FOLD, script=S)
 
 mutate("Options/Window/WindowSearch.lua",
-       "\t\tif take then UI.FocusSearch() elseif shut then UI.CloseResults() end\n",
-       "\t\tif shut then UI.CloseResults() end\n",
+       '\t\tif take then UI.FocusSearch() elseif shut and',
+       '\t\tif shut and',
        "window-style: Ctrl F does nothing",
        expect=CTRLF, script=S)
 
@@ -188,11 +173,6 @@ mutate("Options/Window/WindowPage.lua",
        "window-style: a dropdown is as wide as its own choices only",
        expect="window-style: the dropdowns of one section share a width, so their left edges line up", script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "\t\tcard.face:SetPoint(\"TOPLEFT\", card, \"TOPLEFT\", 0, -FOLD_H)\n\t\tcard:Show()\n",
-       "\t\tcard.face:SetPoint(\"TOPLEFT\", card, \"TOPLEFT\", 0, -FOLD_H)\n",
-       "window-style: a fold's panel is never shown",
-       expect="window-style: a fold stands on a panel from its row to under its last row", script=S)
 
 mutate("Options/Window/Widgets.lua",
        "\tif painted and was ~= on and box.track:IsVisible() then\n",

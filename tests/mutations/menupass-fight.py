@@ -23,11 +23,11 @@ mutate("Options/Window/Layout.lua",
        "menupass-fight: the Will of the Forsaken switch is on Look's attention section too",
        expect="menupass-fight: everything about a fight", script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       "\tif bottom and bottom > room then\n",
-       "\tif false then\n",
-       "menupass-fight: the sidebar never goes compact",
-       expect="menupass-fight: the sidebar fits", script=S)
+mutate('Options/Window/WindowRail.lua',
+       'local worded = pitch >= PITCH_LEAST',
+       'local worded = true',
+       'menupass-fight: the live words stay in a rail too low for them',
+       expect='menupass-fight: a rail with too little room gives up its live words, then scrolls', script=S)
 
 mutate("Options/Look.lua",
        "\t\t\t\thidden = function() return not InCombatLockdown() or not (ns.WindowUI and ns.WindowUI.Shown and ns.WindowUI.Shown()) end,\n",

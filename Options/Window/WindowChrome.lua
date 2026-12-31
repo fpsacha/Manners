@@ -1,6 +1,8 @@
--- Manners -- options window: the frame's own parts around the page. The
--- header (icon and title, Snooze, the
--- master switch, the X), the status strip, the sidebar's page list and the footer.
+-- Manners -- options window: what stands round the page. On the cloth over it: the page's name
+-- and its line, the switch of a page that is a module, the links that lead down a long page,
+-- and at the right Snooze, the master switch and the cross. Under it the foot: the status
+-- strip, how many settings of the page were changed, its reset, and what is new. The cloth
+-- itself is WindowHall.lua's, the rail beside it WindowRail.lua's.
 
 local _, ns = ...
 local L = ns.L
@@ -23,13 +25,11 @@ local STRIP_KINDS = { off = true, broken = true, unlocked = true, snoozed = true
 local PLATES_BUTTON = "general.startShowPlates"
 local PLATES_SAID_ON = { general = true, people = true }
 
--- Snooze's chevron, saying it opens a menu: the dropdowns' own arrow, with 6
--- between it and the words.
-local CHEVRON, CHEVRON_ROOM = 12, 16
+-- Snooze's caret, saying it opens a menu, and the room it takes beside the words.
+local CHEVRON_ROOM = 18
 
 ---------------------------------------------------------------------------
--- header: icon and title, Snooze, the
--- switch, the X (Show the prompt and Move are Home's)
+-- the head: the page's name, Snooze, the switch, the cross
 ---------------------------------------------------------------------------
 
 local header = {}
@@ -78,11 +78,10 @@ local function FlashStep(frame, elapsed)
 end
 
 function UI.FlashHeader(key)
-	-- The simple view's switch in the sidebar and the footer's two buttons are
+	-- The simple view's switch in the rail and the foot's reset are
 	-- found the same way, and only lit: the reset is the player's to press.
 	local target = key == "enabled" and header.enabled or key == "snooze" and header.snooze
-		or key == "simple" and UI.side.view or key == "reset" and UI.footer.reset
-		or key == "links" and UI.footer.links or nil
+		or key == "simple" and UI.rail.view or key == "reset" and UI.footer.reset or nil
 	local frame = target and (target.frame or target)
 	if not frame or not frame.CreateTexture then return end
 	if not frame.flashWash then
@@ -131,63 +130,247 @@ local function SnoozeTip(button)
 	GameTooltip:Show()
 end
 
--- How high the title bar's buttons are.
+-- How high the head's buttons are.
 local HEAD_H = ns.WindowWidgets.Theme.controlHead
 
-function UI.BuildHeader(f)
+---------------------------------------------------------------------------
+-- a page that is an optional module's has the module's switch right behind its name
+---------------------------------------------------------------------------
+
+-- Whether a module's change waits for a reload.
+function UI.ModuleWaits(id)
+	local module, api = (UI.Layout().modules or {})[id], _G.MannersAPI
+	return module ~= nil and api ~= nil and api:ModulePending(module.id) == true
+end
+
+-- The same switch as in the page's own first section (Layout.lua, ModuleLead): it asks for the
+-- change and marks Reload pending and never reloads by itself. While a change
+-- waits, a press takes it back; a loaded module waits for a fight to end.
+local function ModuleTip(sw)
+	local page = UI.Layout().pages[sw.page]
+	local name = page and page.title or sw.page
+	GameTooltip:SetOwner(sw, "ANCHOR_RIGHT")
+	local item = UI.Item(sw.switch)
+	if sw.pending then
+		GameTooltip:AddLine(L["Undo: %s changes at the next reload"]:format(name), 1, 1, 1, true)
+	elseif sw.on then
+		GameTooltip:AddLine(L["Turn off %s"]:format(name), 1, 1, 1, true)
+	else
+		GameTooltip:AddLine(L["Turn on %s"]:format(name), 1, 1, 1, true)
+	end
+	if item and UI.Disabled(item) then
+		GameTooltip:AddLine(ns.ModuleMissing(sw.module) or L["Available after the fight."], 0.8, 0.8, 0.8, true)
+	end
+	GameTooltip:Show()
+end
+
+local function ModuleSwitch(h)
+	local W = ns.WindowWidgets
+	local sw = CreateFrame("Button", nil, h)
+	sw:SetSize(W.SWITCH_W, W.SWITCH_H)
+	sw:SetHitRectInsets(-6, -6, -8, -8)
+	-- Greyed out in a fight, it still says so under the mouse.
+	W.TipsWhileOff(sw)
+	sw.box = W.Switch(sw)
+	sw.box:SetPoint("CENTER", sw, "CENTER", 0, 0)
+	-- "Reload" beside it while a change waits.
+	sw.state = W.Text(sw, W.Theme.fonts.small, W.Theme.onCloth)
+	sw.state:SetPoint("LEFT", sw, "RIGHT", 8, 0)
+	sw.state:SetText(L["Reload"])
+	sw:SetScript("OnClick", UI.Guarded(function(self)
+		local api, B = _G.MannersAPI, ns.WindowBind
+		local item = UI.Item(self.switch)
+		if not (api and item) or UI.Disabled(item) then return end
+		if api:ModulePending(self.module) then
+			api:CancelModuleChange(self.module)
+		else
+			B.Commit(item, B.Value(item) ~= true)
+		end
+		UI.Refresh()
+	end))
+	sw:SetScript("OnEnter", UI.Guarded(function(self) ModuleTip(self) end))
+	sw:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	sw:Hide()
+	return sw
+end
+
+-- As it stands for the open page; answers the room it takes behind the name, 0 for a page of
+-- the core's own.
+local function PaintModuleSwitch()
+	local sw = header.module
+	local module = (UI.Layout().modules or {})[UI.page]
+	local item = module and UI.Item(module.switch)
+	sw:SetShown(item ~= nil and not UI.Searching())
+	if not sw:IsShown() then return 0 end
+	local api, B = _G.MannersAPI, ns.WindowBind
+	sw.page, sw.switch, sw.module = UI.page, module.switch, module.id
+	sw.on = B.Value(item) == true
+	sw.pending = api ~= nil and api:ModulePending(sw.module) == true
+	local disabled = UI.Disabled(item) or false
+	ns.WindowWidgets.SwitchLook(sw.box, sw.on, disabled)
+	sw.state:SetShown(sw.pending)
+	sw:SetEnabled(not disabled)
+	return 16 + sw:GetWidth() + (sw.pending and 8 + math.ceil(UI.TextWidth(sw.state)) or 0)
+end
+
+---------------------------------------------------------------------------
+-- the links down a long page
+---------------------------------------------------------------------------
+
+-- An arrow, then every heading of the page in its own words and order. A click scrolls there
+-- and washes the heading: nothing is hidden and nothing is selected. Too many for the row, they
+-- go sideways, by the wheel or the caret at its end.
+local LINK_GAP = 20
+
+local function JumpLink(i)
+	local jumps = header.jumps
+	local b = jumps.links[i]
+	if b then return b end
+	local W = ns.WindowWidgets
+	local T = W.Theme
+	b = CreateFrame("Button", nil, jumps)
+	b:RegisterForClicks("LeftButtonUp")
+	b.label = W.Text(b, T.fonts.small, T.onClothSoft)
+	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+	b.label:SetWordWrap(false)
+	b.line = W.Solid(b, "ARTWORK", nil, { T.onClothSoft[1], T.onClothSoft[2], T.onClothSoft[3], 0.34 })
+	b.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+	b.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+	b.line:SetHeight(1)
+	b:SetScript("OnClick", UI.Guarded(function(self) UI.JumpTo(self.section) end))
+	b:SetScript("OnEnter", function(self) W.TextColour(self.label, T.onCloth) end)
+	b:SetScript("OnLeave", function(self) W.TextColour(self.label, T.onClothSoft) end)
+	jumps.links[i] = b
+	return b
+end
+
+-- The links from the `at`-th on, as many as have room: none is ever cut.
+local function Shift(by)
+	local jumps = header.jumps
+	local room, count = jumps.room or 0, jumps.count or 0
+	-- The last ones all in view is as far as it goes.
+	local last, w = count, 0
+	for i = count, 1, -1 do
+		w = w + jumps.links[i]:GetWidth() + (i < count and LINK_GAP or 0)
+		if w <= room then last = i end
+	end
+	jumps.at = math.max(1, math.min((jumps.at or 1) + by, last))
+	local x, more = 0, false
+	for i = 1, count do
+		local b = jumps.links[i]
+		local fits = i >= jumps.at and not more and x + b:GetWidth() <= room
+		b:SetShown(fits)
+		if fits then
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", jumps, "TOPLEFT", 20 + x, 0)
+			x = x + b:GetWidth() + LINK_GAP
+		elseif i >= jumps.at then
+			more = true
+		end
+	end
+	jumps.more:SetShown(more)
+	jumps.back:SetShown(jumps.at > 1)
+	jumps.arrow:SetShown(jumps.at == 1)
+end
+
+local function BuildJumps(h)
+	local W = ns.WindowWidgets
+	local jumps = CreateFrame("Frame", nil, h)
+	header.jumps = jumps
+	jumps.links = {}
+	jumps:SetHeight(20)
+	jumps.arrow = W.Glyph(jumps, "down", 16)
+	jumps.arrow:SetPoint("LEFT", jumps, "LEFT", -3, 0)
+	local function Caret(name, by)
+		local b = CreateFrame("Button", nil, jumps)
+		b:SetSize(18, 20)
+		b:SetHitRectInsets(-4, -4, -6, -6)
+		b.sign = W.Glyph(b, "right", 16)
+		if by < 0 then b.sign:SetTexCoord(2 / 8, 1 / 8, 0, 1) end
+		b.sign:SetPoint("CENTER", b, "CENTER", 0, 0)
+		b:SetScript("OnClick", UI.Guarded(function() Shift(by * 2) end))
+		jumps[name] = b
+		return b
+	end
+	Caret("more", 1):SetPoint("RIGHT", jumps, "RIGHT", 0, 0)
+	-- In the arrow's place once the row was moved.
+	Caret("back", -1):SetPoint("LEFT", jumps, "LEFT", -4, 0)
+	jumps:EnableMouseWheel(true)
+	jumps:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) Shift((delta or 0) > 0 and -1 or 1) end))
+	jumps:Hide()
+end
+
+-- The headings of the page in view, where it has two or more and would not fit the window
+-- under a head without them.
+local function Headings()
+	local view = UI.view
+	if UI.page == "general" or UI.Searching() or UI.changedOnly
+		or (view.content or 0) <= UI.HEIGHT - (header.base or UI.HEADER) - UI.FOOTER then return {} end
+	local out = {}
+	for _, sec in ipairs(UI.Model(UI.page).sections) do
+		if sec.visible and (sec.def.title or sec.headerItem) then out[#out + 1] = sec end
+	end
+	return #out > 1 and out or {}
+end
+
+local function Signature(list)
+	local s = tostring(UI.page)
+	for _, sec in ipairs(list) do s = s .. "," .. sec.key .. "=" .. UI.SectionText(sec) end
+	return s
+end
+
+-- Whether the links painted are no longer the page's: asked once the page is laid, which is
+-- what says how long it is and which of its parts are there.
+function UI.JumpsStale() return Signature(Headings()) ~= header.jumps.sig end
+
+local function PaintJumps(m)
+	local jumps, list = header.jumps, Headings()
+	local shown = #list > 0
+	if jumps.page ~= UI.page then jumps.page, jumps.at = UI.page, 1 end
+	jumps.sig = Signature(list)
+	jumps:SetShown(shown)
+	UI.HEADER = header.base + (shown and m.jumps or 0)
+	for i = #list + 1, #jumps.links do
+		jumps.links[i]:Hide()
+	end
+	if not shown then return end
+	local width = UI.PageWidth()
+	jumps:SetWidth(width)
+	jumps:ClearAllPoints()
+	jumps:SetPoint("TOPLEFT", header.frame, "TOPLEFT", m.x, -(UI.HEADER - m.jumps - 1))
+	for i, sec in ipairs(list) do
+		local b = JumpLink(i)
+		b.section = sec
+		b.label:SetText(UI.Plain(UI.SectionText(sec)))
+		b:SetSize(math.ceil(UI.TextWidth(b.label)) + 1, 19)
+	end
+	-- Less the arrow at one end and the caret at the other.
+	jumps.count, jumps.room = #list, width - 20 - 24
+	Shift(0)
+end
+
+---------------------------------------------------------------------------
+-- built, and painted
+---------------------------------------------------------------------------
+
+function UI.BuildHeader()
 	local W, layout = ns.WindowWidgets, UI.Layout().header
-	local h = CreateFrame("Frame", nil, f)
-	h:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	h:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	h:SetHeight(UI.HEADER)
-	h:EnableMouse(true)
-	h:RegisterForDrag("LeftButton")
-	h:SetScript("OnDragStart", function() f:StartMoving() end)
-	h:SetScript("OnDragStop", UI.Guarded(function() UI.Dropped() end))
+	local T = W.Theme
+	local h = UI.hall.cloth
 	header.frame = h
+	header.title = W.Text(h, T.fonts.large, T.onCloth)
+	header.title:SetWordWrap(false)
+	header.title:SetShadowOffset(0, -2)
+	header.line = W.Wrapping(W.Text(h, T.fonts.label, T.onClothSoft))
+	header.module = ModuleSwitch(h)
+	BuildJumps(h)
 
-	local band = UI.Solid(h, "BACKGROUND", C.headTop)
-	band:SetAllPoints()
-	local rule = UI.Solid(h, "BORDER", C.edge)
-	rule:SetPoint("BOTTOMLEFT")
-	rule:SetPoint("BOTTOMRIGHT")
-	rule:SetHeight(1)
-
-	local icon = h:CreateTexture(nil, "ARTWORK")
-	icon:SetTexture(UI.ICON)
-	icon:SetSize(34, 34)
-	icon:SetPoint("LEFT", h, "LEFT", 16, 0)
-	-- The addon's name, which is not translated.
-	local title = UI.Text(h, 22, C.ink)
-	title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
-	title:SetText("Manners")
-	header.title = title
-	header.whoX = 16 + 34 + 10 + math.ceil(UI.TextWidth(title)) + 14 + 1 + 14
-	-- A hairline, then the class and the profile it plays on: "<Class> · <Profile>".
-	local sep = UI.Solid(h, "ARTWORK", C.edge)
-	sep:SetSize(1, 26)
-	sep:SetPoint("LEFT", title, "RIGHT", 14, 0)
-	header.sep = sep
-	local who = h:CreateTexture(nil, "ARTWORK")
-	who:SetSize(24, 24)
-	who:SetPoint("LEFT", sep, "RIGHT", 14, 0)
-	header.classIcon = who
-	local whoText = UI.Text(h, GameFontHighlightSmall, C.nav)
-	whoText:SetPoint("LEFT", sep, "RIGHT", 14, 0)
-	whoText:SetWordWrap(false)
-	header.who = whoText
-
-	-- The X hides this window, not the header it sits on.
-	local close = W.Button(h, "X", function() f:Hide() end)
-	close:SetSize(HEAD_H, HEAD_H)
-	close:SetPoint("RIGHT", h, "RIGHT", -12, 0)
-	header.close = close
+	header.close = W.CloseButton(h, HEAD_H - 2, function() UI.frame:Hide() end)
 
 	header.enabledItem = UI.Item(layout.enabled)
 	if header.enabledItem then
 		header.enabled = W.Build("toggle", h, header.enabledItem)
 		header.enabled.compact = true
-		header.enabled.wordless = true
 		header.enabled:Refresh()
 	end
 
@@ -200,68 +383,45 @@ function UI.BuildHeader(f)
 	local snooze = W.Button(h, L["Snooze"], UI.Guarded(SnoozeClicked))
 	snooze:HookScript("OnEnter", UI.Guarded(SnoozeTip))
 	snooze:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	snooze.chevron = snooze:CreateTexture(nil, "ARTWORK")
-	snooze.chevron:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
-	snooze.chevron:SetSize(CHEVRON, CHEVRON)
-	snooze.chevron:SetPoint("RIGHT", snooze, "RIGHT", -11, -2)
-	snooze.chevron:SetVertexColor(C.nav[1], C.nav[2], C.nav[3], 1)
-	-- The words centred in what the chevron leaves.
-	if snooze.label then
-		snooze.label:ClearAllPoints()
-		snooze.label:SetPoint("CENTER", snooze, "CENTER", -CHEVRON_ROOM / 2, 0)
-	end
+	snooze.chevron = W.Glyph(snooze, "caret", 16)
+	snooze.chevron:SetPoint("RIGHT", snooze, "RIGHT", -10, 0)
+	-- The words in what the caret leaves.
+	snooze.labelX = -CHEVRON_ROOM / 2
+	snooze.label:ClearAllPoints()
+	snooze.label:SetPoint("CENTER", snooze, "CENTER", snooze.labelX, 0)
 	header.snooze = snooze
 end
 
--- The class and the profile in use: "<Class> · <Profile>", with the class's
--- own icon before it.
-local function PaintWho()
-	local class = ns.PlayerClass and ns.PlayerClass()
-	local names = _G.LOCALIZED_CLASS_NAMES_MALE or _G.LOCALIZED_CLASS_NAMES_FEMALE or {}
-	local name = class and names[class] or (type(UnitClass) == "function" and (UnitClass("player"))) or ""
-	local profile = ns.db and ns.db.GetCurrentProfile and ns.db:GetCurrentProfile()
-	local text = name
-	if type(profile) == "string" and profile ~= "" then text = (name ~= "" and (name .. " \194\183 ") or "") .. profile end
-	ns.WindowWidgets.SetName(header.who, text)
-	local coords = class and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[class]
-	if coords then
-		header.classIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CharacterCreate-Classes")
-		header.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-		header.classIcon:Show()
-		header.who:ClearAllPoints()
-		header.who:SetPoint("LEFT", header.classIcon, "RIGHT", 8, 0)
-	else
-		header.classIcon:Hide()
-		header.who:ClearAllPoints()
-		header.who:SetPoint("LEFT", header.sep, "RIGHT", 14, 0)
-	end
+-- What the page is called: the word pressed in the rail, and a page under a section with the
+-- section's before it, a step quieter.
+function UI.PageHeading()
+	if UI.Searching() then return UI.search.changed and L["What I changed"] or L["Find a setting"] end
+	local page = UI.Layout().pages[UI.page]
+	local heading = page.heading
+	if type(heading) == "function" then heading = heading() end
+	if heading then return heading end
+	local sec = UI.SectionOf(UI.page)
+	if not sec then return page.title or "" end
+	if #UI.SectionPages(sec) == 1 then return sec.title end
+	return L["%s: %s"]:format(sec.title, "|cfffff5e4" .. (page.title or "") .. "|r"), true
 end
 
--- The search box's least and most width, and the most the profile's name takes.
-local SEARCH_MIN, SEARCH_MAX, WHO_MAX = 170, 320, 150
-
--- The simple view's switch (Layout.lua, `menu`), beside Snooze on every page: the model's
--- control, drawn and run as the window runs any. Answers the x its left side leaves.
-local function PlaceView(h, right)
-	local row, item = UI.side.view, UI.side.viewItem
-	if not row then return right end
-	local shown = not UI.Hidden(item)
-	row.frame:SetShown(shown)
-	if not shown then return right end
-	row.Refresh(row)
-	local w = math.min(220, math.ceil(row.NaturalWidth(row) or 130) + 4)
-	local height = row.Layout(row, w) or 28
-	row.frame:ClearAllPoints()
-	row.frame:SetPoint("TOPLEFT", h, "TOPLEFT", right - w, -math.floor((UI.HEADER - height) / 2))
-	row.frame:SetSize(w, height)
-	return right - w - 18
+-- The line under it: what the page is for, or by a function what it says now ("" for none).
+local function PageLine()
+	if UI.Searching() then return "" end
+	local page = UI.Layout().pages[UI.page]
+	if page.blurbNow then return page.blurbNow() or "" end
+	return page.blurb or ""
 end
 
--- Placed from the right edge in: the X, the switch, Snooze, Simple view, the search.
-function UI.PaintHeader()
-	local B = ns.WindowBind
-	PaintWho()
-	local h, right = header.frame, UI.WIDTH - 12 - HEAD_H - 18
+-- The controls at the right, placed from the edge in: the cross, the switch, Snooze. Answers
+-- where they begin.
+local function PlaceControls(m)
+	local h, right = header.frame, UI.WIDTH - m.rail - 20
+	local middle = -(m.titleY + 10)
+	header.close:ClearAllPoints()
+	header.close:SetPoint("RIGHT", h, "TOPLEFT", right, middle)
+	right = right - header.close:GetWidth() - 14
 	local switch = header.enabled
 	if switch then
 		local item = header.enabledItem
@@ -272,7 +432,7 @@ function UI.PaintHeader()
 			local w = math.min(300, math.ceil(switch.NaturalWidth(switch) or 160) + 4)
 			local height = switch.Layout(switch, w) or 28
 			switch.frame:ClearAllPoints()
-			switch.frame:SetPoint("TOPLEFT", h, "TOPLEFT", right - w, -math.floor((UI.HEADER - height) / 2))
+			switch.frame:SetPoint("RIGHT", h, "TOPLEFT", right, middle)
 			switch.frame:SetSize(w, height)
 			right = right - w - 18
 		end
@@ -291,24 +451,53 @@ function UI.PaintHeader()
 		local w = math.ceil(UI.Measure(header.snoozeLabel, GameFontHighlight)) + 28 + CHEVRON_ROOM
 		snooze:SetSize(w, HEAD_H)
 		snooze:ClearAllPoints()
-		snooze:SetPoint("TOPLEFT", h, "TOPLEFT", right - w, -(UI.HEADER - HEAD_H) / 2)
+		snooze:SetPoint("RIGHT", h, "TOPLEFT", right, middle)
 		right = right - w - 18
 	end
-	right = PlaceView(h, right)
-	-- The search box: from the page's own left edge, or where the profile's name ends.
-	local words = header.classIcon:IsShown() and header.whoX + 32 or header.whoX
-	local left = UI.RAIL + UI.LIST + 28
-	header.who:SetWidth(math.max(40, math.min(WHO_MAX, math.ceil(UI.TextWidth(header.who)) + 2)))
-	left = math.max(left, words + header.who:GetWidth() + 18)
-	-- No room for both: the name goes, never the box.
-	local fits = right - left >= SEARCH_MIN
-	header.who:SetShown(fits)
-	if not fits then
-		left = math.min(left, words)
-		header.classIcon:Hide()
+	return right
+end
+
+-- The name in the largest size it fits at beside the controls, whatever the language.
+local NAME_LEAST = 24
+
+-- Sets how tall the head is (UI.HEADER). Painted before the page, and again after it where the
+-- links down the page changed with it (UI.JumpsStale).
+function UI.PaintHeader()
+	local W = ns.WindowWidgets
+	local T = W.Theme
+	local m = UI.Measures()
+	local right = PlaceControls(m)
+	local title, line = header.title, header.line
+	local words, under = UI.PageHeading()
+	W.TextColour(title, under and T.onClothSoft or T.onCloth)
+	local face = T.display
+	title:SetFont(face, m.title, "")
+	-- A profile, or a player, may be named in letters the face has not.
+	title.nameBase = nil
+	W.SetName(title, words)
+	local behind = PaintModuleSwitch()
+	local size, room = m.title, right - m.x - behind - 16
+	local wide = W.Measure(title)
+	if wide > room then
+		size = math.max(NAME_LEAST, math.floor(size * room / wide))
+		title:SetFont((title:GetFont()), size, "")
+		wide = W.Measure(title)
 	end
-	header.sep:SetShown(fits)
-	UI.PlaceSearch(h, left, math.min(SEARCH_MAX, right - left), (UI.HEADER - HEAD_H) / 2)
+	title:ClearAllPoints()
+	-- By its middle, so a smaller name stands on the same line.
+	title:SetPoint("LEFT", header.frame, "TOPLEFT", m.x, -(m.titleY + m.title / 2))
+	header.module:ClearAllPoints()
+	header.module:SetPoint("LEFT", header.frame, "TOPLEFT", m.x + math.ceil(wide) + 16, -(m.titleY + m.title / 2 + 2))
+
+	line:SetFont(W.FontPath(), m.line, "")
+	line.nameBase = nil
+	W.SetName(line, PageLine())
+	line:SetWidth(UI.PageWidth())
+	line:ClearAllPoints()
+	line:SetPoint("TOPLEFT", header.frame, "TOPLEFT", m.x + 1, -(m.titleY + m.title + 7))
+	-- One line, and the head a line deeper where the language needs a second.
+	header.base = m.head + (UI.TextHeight(line, m.line) > m.line * 1.6 and math.ceil(m.line * 1.15) or 0)
+	PaintJumps(m)
 end
 
 ---------------------------------------------------------------------------
@@ -323,13 +512,9 @@ local SIDE_H = ns.WindowWidgets.Theme.control
 function UI.BuildStrip(f)
 	local W = ns.WindowWidgets
 	local s = CreateFrame("Frame", nil, f)
-	-- Over the page only: the rail beside it keeps its whole height.
-	s:SetPoint("TOPLEFT", f, "TOPLEFT", UI.SIDEBAR + 1, -UI.HEADER)
-	s:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -UI.HEADER)
+	-- At the top of the foot, over the page's own words there.
 	s:SetHeight(1)
-	local band = UI.Solid(s, "BACKGROUND", C.strip)
-	band:SetAllPoints()
-	local rule = UI.Solid(s, "BORDER", C.stripEdge)
+	local rule = UI.Solid(s, "BORDER", C.line)
 	rule:SetPoint("BOTTOMLEFT")
 	rule:SetPoint("BOTTOMRIGHT")
 	rule:SetHeight(1)
@@ -407,7 +592,6 @@ function UI.OnScreen(path)
 	if not needs or UI.Hidden(needs) then return false end
 	if UI.HiddenBySimple(path) then return false end
 	local w = UI.Where(path)
-	-- In the sub-division in view too, where a fold is drawn open.
 	return not w or UI.SectionOpen(w.sec)
 end
 
@@ -426,10 +610,11 @@ end
 -- Lays the strip out and answers its height: none at all when nothing needs
 -- saying.
 function UI.PaintStrip()
-	-- Its right edge is the page's own, the scroll bar's 13 and the page's 28 in.
-	local s, width = strip, UI.WIDTH - UI.SIDEBAR - 1 - 28 - 41
-	-- From where the page begins: the short list comes and goes with the part in view.
-	s.frame:SetPoint("TOPLEFT", UI.frame, "TOPLEFT", UI.SIDEBAR + 1, -UI.HEADER)
+	local s, m = strip, UI.Measures()
+	local width = UI.PageWidth()
+	s.frame:ClearAllPoints()
+	s.frame:SetPoint("TOPLEFT", UI.footer.frame, "TOPLEFT", m.x, 0)
+	s.frame:SetWidth(width)
 	local line, _, g, _, kind = StateLine()
 	local home = HomeSaysIt()
 	local lockShown = strip.lockItem ~= nil and not UI.Hidden(strip.lockItem) and not (home and home.action == "lock")
@@ -462,7 +647,7 @@ function UI.PaintStrip()
 			-- The launcher's colours are its tooltip's. Here the words are the
 			-- window's softer ink with the switch they name in the brighter one,
 			-- and only a fault has a colour.
-			s.line1:SetText((line:gsub("|cffffd100", "|cfff3ede1")))
+			s.line1:SetText((line:gsub("|cffffd100", "|cfff4eadb")))
 			local ink = g <= 0.5 and C.red or C.nav
 			s.line1:SetTextColor(ink[1], ink[2], ink[3], 1)
 			lineH = UI.TextHeight(s.line1)
@@ -470,7 +655,7 @@ function UI.PaintStrip()
 			-- than the button sits level with its middle.
 			local drop = side and math.max(0, math.floor((SIDE_H - lineH) / 2)) or 0
 			s.line1:ClearAllPoints()
-			s.line1:SetPoint("TOPLEFT", s.frame, "TOPLEFT", 28, -(y + drop))
+			s.line1:SetPoint("TOPLEFT", s.frame, "TOPLEFT", 0, -(y + drop))
 			s.line1:Show()
 		else
 			s.line1:Hide()
@@ -478,7 +663,7 @@ function UI.PaintStrip()
 		if side then
 			side:SetSize(sideWidth, SIDE_H)
 			side:ClearAllPoints()
-			side:SetPoint("TOPRIGHT", s.frame, "TOPRIGHT", -41, -(y + math.max(0, (lineH - SIDE_H) / 2)))
+			side:SetPoint("TOPRIGHT", s.frame, "TOPRIGHT", 0, -(y + math.max(0, (lineH - SIDE_H) / 2)))
 			lineH = math.max(lineH, SIDE_H)
 		end
 		y = y + lineH + 3
@@ -490,7 +675,7 @@ function UI.PaintStrip()
 		s.line2:SetText(combat)
 		s.line2:SetTextColor(C.nav[1], C.nav[2], C.nav[3], 1)
 		s.line2:ClearAllPoints()
-		s.line2:SetPoint("TOPLEFT", s.frame, "TOPLEFT", 28, -y)
+		s.line2:SetPoint("TOPLEFT", s.frame, "TOPLEFT", 0, -y)
 		s.line2:Show()
 		y = y + UI.TextHeight(s.line2) + 3
 	else
@@ -505,875 +690,107 @@ function UI.PaintStrip()
 end
 
 ---------------------------------------------------------------------------
--- the sub-divisions bar: the open page's second level (Layout.lua,
--- `subpages`), pinned over the page so it never scrolls away. Under the
--- strip and beside the sidebar; none for a page without sub-divisions.
----------------------------------------------------------------------------
-
-local subbar = { chips = {} }
-UI.subbar = subbar
--- A tab's height and padding, the gaps between tabs and rows, and the bar's
--- margins: its first tab in line with the page's own left edge, the tabs
--- standing on the bar's bottom rule.
-local CHIP_H, CHIP_PAD, CHIP_GAP, ROW_GAP, BAR_PAD, BAR_LEFT = 30, 12, 4, 4, 6, 28 - 12
--- The hairline after Prompt look's first tab: its height, and the room either side.
-local SPLIT_H, SPLIT_GAP = 18, 12
--- The page whose first tab stands apart from the others.
-local SPLIT_PAGE = "appearance"
-local WHITE = { 1, 1, 1 }
--- A tab at rest is its words alone, in the rail's grey, with a faint wash
--- under the pointer. The one in view is in gold over a gold line that lies on
--- the bar's rule: words and one line, no boxes.
-local TAB_TOP = { 0.165, 0.153, 0.133 }
-local TAB_EDGE = { 0.286, 0.263, 0.216 }
-local TAB_HOVER = { 1, 1, 1, 0.07 }
-
-function UI.BuildSubBar(f)
-	local bar = CreateFrame("Frame", nil, f)
-	bar:SetHeight(1)
-	local band = UI.Solid(bar, "BACKGROUND", C.side)
-	band:SetAllPoints()
-	local rule = UI.Solid(bar, "BORDER", TAB_EDGE)
-	rule:SetPoint("BOTTOMLEFT")
-	rule:SetPoint("BOTTOMRIGHT")
-	rule:SetHeight(1)
-	-- The wheel over the bar scrolls the page under it, as over the page.
-	bar:EnableMouseWheel(true)
-	bar:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) UI.WheelBy(-(delta or 0) * 48) end))
-	-- On Prompt look, a hairline between the first tab (the looks) and the rest
-	-- (what to adjust): a rule like a section's, no tab and no words.
-	subbar.split = UI.Solid(bar, "ARTWORK", C.faint)
-	subbar.split:SetSize(1, SPLIT_H)
-	subbar.split:Hide()
-	bar:Hide()
-	subbar.frame = bar
-	subbar.height = 0
-end
-
-local function Edge(b, layer)
-	local t = b:CreateTexture(nil, layer or "BORDER")
-	t:SetTexture("Interface\\Buttons\\WHITE8X8")
-	return t
-end
-
-local function TabLook(b)
-	local on, hover = b.on, b.hovered
-	b.left:Hide()
-	b.right:Hide()
-	b.top:Hide()
-	b.face:Hide()
-	b.mark:SetShown(on)
-	b.hover:SetShown(hover and not on)
-	local c = on and C.gold or (hover and WHITE or C.nav)
-	b.label:SetTextColor(c[1], c[2], c[3], 1)
-end
-
--- A tab, made the first time the bar needs one more. `key` nil is All.
-local function Chip(i)
-	local b = CreateFrame("Button", nil, subbar.frame)
-	b:SetHeight(CHIP_H)
-	b.face = b:CreateTexture(nil, "BACKGROUND")
-	b.face:SetTexture("Interface\\Buttons\\WHITE8X8")
-	b.face:SetVertexColor(TAB_TOP[1], TAB_TOP[2], TAB_TOP[3], 1)
-	b.face:SetAllPoints()
-	b.hover = UI.Solid(b, "ARTWORK", TAB_HOVER)
-	b.hover:SetAllPoints()
-	b.hover:Hide()
-	b.top, b.left, b.right = Edge(b), Edge(b), Edge(b)
-	b.top:SetPoint("TOPLEFT")
-	b.top:SetPoint("TOPRIGHT")
-	b.top:SetHeight(1)
-	-- The one in view: a gold line along its foot, on the bar's rule.
-	b.mark = UI.Solid(b, "OVERLAY", C.gold)
-	b.mark:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", CHIP_PAD - 4, 0)
-	b.mark:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -(CHIP_PAD - 4), 0)
-	b.mark:SetHeight(2)
-	b.left:SetPoint("TOPLEFT")
-	b.left:SetPoint("BOTTOMLEFT")
-	b.left:SetWidth(1)
-	b.right:SetPoint("TOPRIGHT")
-	b.right:SetPoint("BOTTOMRIGHT")
-	b.right:SetWidth(1)
-	b.label = UI.Text(b, GameFontHighlight, C.nav)
-	b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
-	b.label:SetWordWrap(false)
-	b.dot = UI.Dot(b, C.dot)
-	b.dot:SetPoint("CENTER", b, "TOPRIGHT", -4, -5)
-	b:SetScript("OnClick", UI.Guarded(function(self) UI.ShowSub(self.page, self.key) end))
-	b:SetScript("OnEnter", function(self) self.hovered = true TabLook(self) end)
-	b:SetScript("OnLeave", function(self) self.hovered = false TabLook(self) end)
-	subbar.chips[i] = b
-	return b
-end
-
--- Which sub-divisions hold a warning shown now: Page.WarnAt's, each where the
--- layout places the note that says it, while the page has its red dot.
-local function SubWarnings(id)
-	local out = {}
-	local at = ns.OptionsPage.WarnAt
-	if type(at) ~= "table" or not UI.PageWarned(id) then return out end
-	for path, fn in pairs(at) do
-		local w = UI.Where(path)
-		if w and w.page == id and w.sec.sub then
-			local ok, on = pcall(fn)
-			if not ok then
-				ns.Guard("options red dot " .. path, error, on, 0)
-			elseif on then
-				out[w.sec.sub] = true
-			end
-		end
-	end
-	return out
-end
-
--- What the bar shows, in one string: the page, the sub-divisions listed and
--- the one in view. A paint of the page that changes it paints the bar again.
-local function Signature(id)
-	local current = UI.SubInView(id)
-	local s = tostring(id) .. ":" .. tostring(current and current.key)
-	for _, sub in ipairs(UI.SubsShown(id)) do s = s .. "," .. sub.key end
-	return s
-end
-
-function UI.SubsStale()
-	return subbar.sig ~= Signature(UI.page)
-end
-
--- One chip at x, y: its label, marked when it is in view. Answers its width.
-local function PaintChip(b, label, selected, warned, x, y)
-	b.label:SetText(label)
-	b.on = selected
-	local w = math.ceil(UI.TextWidth(b.label, 12)) + 2 * CHIP_PAD
-	b:SetWidth(w)
-	-- The tab in view reaches one pixel down, over the bar's rule.
-	b:SetHeight(selected and CHIP_H + 1 or CHIP_H)
-	b:SetFrameLevel(subbar.frame:GetFrameLevel() + (selected and 3 or 2))
-	TabLook(b)
-	b.dot:SetShown(warned)
-	b:ClearAllPoints()
-	b:SetPoint("TOPLEFT", subbar.frame, "TOPLEFT", x, -y)
-	b:Show()
-	return w
-end
-
--- Lays the bar out at the top of the content area, `top` down the window:
--- All, then each sub-division with something to show, left to right and onto
--- another row where the width runs out. Answers its height, 0 when hidden.
-function UI.PaintSubBar(top)
-	local bar, id = subbar.frame, UI.page
-	-- In the short list where the page is its section's only one (UI.SubsInList).
-	local subs = id and not UI.SubsInList(id) and UI.SubsShown(id) or {}
-	subbar.sig = Signature(id)
-	local used, height = 0, 0
-	local split = subbar.split
-	split:Hide()
-	-- Prompt look keeps its stage over the tabs (WidgetsStage.lua): the bar
-	-- begins with it, and the tabs stand under.
-	local stage = ns.WindowStage
-	local pre = 0
-	local width = UI.WIDTH - UI.SIDEBAR - 13
-	if id == "appearance" and stage and (UI.visiblePages or {})[id] then
-		pre = stage.Paint(bar, width)
-	elseif stage then
-		stage.Hide()
-	end
-	if #subs > 0 then
-		local current, warned = UI.SubInView(id), SubWarnings(id)
-		local right = UI.WIDTH - UI.SIDEBAR - 1 - 28 - BAR_PAD
-		local x, y = BAR_LEFT, BAR_PAD + pre
-		local function Add(key, label, selected, dot)
-			used = used + 1
-			local b = subbar.chips[used] or Chip(used)
-			b.page, b.key = id, key
-			local w = PaintChip(b, label, selected, dot, x, y)
-			-- Too wide for what is left of the row: the next row.
-			if x > BAR_LEFT and x + w > right then
-				x, y = BAR_LEFT, y + CHIP_H + ROW_GAP
-				b:ClearAllPoints()
-				b:SetPoint("TOPLEFT", bar, "TOPLEFT", x, -y)
-			end
-			x = x + w + CHIP_GAP
-		end
-		if not UI.NoAll(id) then Add(nil, L["All"], current == nil, false) end
-		for i, sub in ipairs(subs) do
-			Add(sub.key, UI.Plain(UI.SubLabel(sub)), current == sub, warned[sub] == true)
-			-- The hairline after the first tab: between it and the second.
-			if i == 1 and id == SPLIT_PAGE and #subs > 1 and used == 1 then
-				local sx = x - CHIP_GAP + SPLIT_GAP
-				split:ClearAllPoints()
-				split:SetPoint("TOPLEFT", bar, "TOPLEFT", sx, -(y + (CHIP_H - SPLIT_H) / 2))
-				split:Show()
-				x = sx + 1 + SPLIT_GAP
-			end
-		end
-		height = y + CHIP_H + 1
-	else
-		height = pre
-	end
-	if height > 0 then
-		bar:ClearAllPoints()
-		bar:SetPoint("TOPLEFT", UI.frame, "TOPLEFT", UI.SIDEBAR + 1, -top)
-		bar:SetPoint("TOPRIGHT", UI.frame, "TOPRIGHT", -1, -top)
-		bar:SetHeight(height)
-	end
-	bar:SetShown(height > 0)
-	for k = used + 1, #subbar.chips do subbar.chips[k]:Hide() end
-	subbar.height = height
-	return height
-end
-
----------------------------------------------------------------------------
--- sidebar: the search box, then the pages in their groups
----------------------------------------------------------------------------
-
--- Profiles' second line: the profile's name, cut to fit, with "Current
--- Profile: <name>" as its tooltip.
-local function ProfileName()
-	local db = ns.db
-	if not (db and db.GetCurrentProfile) then return nil end
-	local name = db:GetCurrentProfile()
-	return type(name) == "string" and name or nil
-end
-
-local function PageTip(button)
-	-- A line cut short in the list is whole in the tip.
-	if button.state and button.id ~= "profiles" and UI.Measure(button.state, GameFontDisableSmall) > button.sub:GetWidth() then
-		GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(button.state, 1, 1, 1, true)
-		GameTooltip:Show()
-	end
-	if button.id ~= "profiles" then return end
-	local item = UI.Item("profiles.current")
-	local text = item and ns.WindowBind.Text(item, "name")
-	if not text then return end
-	GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-	GameTooltip:AddLine(text, 1, 1, 1, true)
-	GameTooltip:Show()
-end
-
--- Whether a module's change waits for a reload.
-function UI.ModuleWaits(id)
-	local module, api = (UI.Layout().modules or {})[id], _G.MannersAPI
-	return module ~= nil and api ~= nil and api:ModulePending(module.id) == true
-end
-
--- An optional module's row carries its own switch at the right (Layout.lua,
--- `modules`): the same switch as on the module's page, which asks for the
--- change and marks Reload pending and never reloads by itself. While a change
--- waits, a press takes it back; a loaded module waits for a fight to end.
-local function ModuleTip(sw)
-	local page = UI.Layout().pages[sw.page]
-	local name = page and page.title or sw.page
-	GameTooltip:SetOwner(sw, "ANCHOR_RIGHT")
-	local item = UI.Item(sw.switch)
-	if sw.pending then
-		GameTooltip:AddLine(L["Undo: %s changes at the next reload"]:format(name), 1, 1, 1, true)
-	elseif sw.on then
-		GameTooltip:AddLine(L["Turn off %s"]:format(name), 1, 1, 1, true)
-	else
-		GameTooltip:AddLine(L["Turn on %s"]:format(name), 1, 1, 1, true)
-	end
-	if item and UI.Disabled(item) then
-		GameTooltip:AddLine(ns.ModuleMissing(sw.module) or L["Available after the fight."], 0.8, 0.8, 0.8, true)
-	end
-	GameTooltip:Show()
-end
-
-local function ModuleSwitch(b, id, module)
-	local W = ns.WindowWidgets
-	local sw = CreateFrame("Button", nil, b)
-	sw.page, sw.switch, sw.module = id, module.switch, module.id
-	sw:SetSize(36, 20)
-	sw:SetHitRectInsets(-6, -6, -4, -4)
-	sw:SetPoint("RIGHT", b, "RIGHT", -8, 0)
-	-- Greyed out in a fight, it still says so under the mouse.
-	W.TipsWhileOff(sw)
-	-- The labelled switch of the rest of the window; its word is "Reload"
-	-- while a change waits, under the page's name (PaintPageButton), and
-	-- nothing otherwise (the track says the state).
-	sw.box = W.Switch(sw)
-	sw.box:SetPoint("RIGHT", sw, "RIGHT", 0, 0)
-	sw.track, sw.state = sw.box.track, sw.box.word
-	sw:SetScript("OnClick", UI.Guarded(function(self)
-		local api, B = _G.MannersAPI, ns.WindowBind
-		local item = UI.Item(self.switch)
-		if not (api and item) or UI.Disabled(item) then return end
-		if api:ModulePending(self.module) then
-			api:CancelModuleChange(self.module)
-		else
-			B.Commit(item, B.Value(item) ~= true)
-		end
-		UI.Refresh()
-	end))
-	sw:SetScript("OnEnter", UI.Guarded(function(self) ModuleTip(self) end))
-	sw:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	b.moduleSwitch = sw
-	return sw
-end
-
--- The switch as it stands: on is gold, off is a plain track, and a change that
--- waits for the reload says so (a quiet label, in full ink).
-local function PaintModuleSwitch(b)
-	local sw = b.moduleSwitch
-	local api = _G.MannersAPI
-	local item = UI.Item(sw.switch)
-	local B = ns.WindowBind
-	sw.on = item ~= nil and B.Value(item) == true
-	sw.pending = api ~= nil and api:ModulePending(sw.module) == true
-	local disabled = item ~= nil and UI.Disabled(item) or false
-	ns.WindowWidgets.SwitchLook(sw.box, sw.on, disabled)
-	sw.state:SetText(L["Reload"])
-	sw.state:SetShown(sw.pending)
-	sw.track:SetAlpha(sw.pending and 0.7 or (disabled and 0.5 or 1))
-	sw:SetEnabled(not disabled)
-end
-
--- A rail row is at least 29 high, the whole row the target; the open page
--- has the gold wash and bar, a quiet hover otherwise.
-local RAIL_ROW = 29
--- Where in a row its icon and its name start: the icon at the sidebar's one inset.
-local ICON_X, NAME_X = UI.RAIL_IN - UI.RAIL_ROW_IN, 36
-
-local function PageButton(id)
-	local side = UI.side
-	local b = CreateFrame("Button", nil, side.frame)
-	b.id = id
-	b:SetWidth(UI.LIST - 16)
-	b.hover = UI.Solid(b, "BACKGROUND", C.hover)
-	b.hover:SetAllPoints()
-	b.hover:Hide()
-	-- The open page's wash: gold by its bar, falling away to the right.
-	b.lit = UI.Solid(b, "BACKGROUND", C.field)
-	b.lit:SetAllPoints()
-	b.lit:Hide()
-	b.selected = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-	b.selected:SetAllPoints()
-	UI.Gradient(b.selected, "HORIZONTAL", { C.gold[1], C.gold[2], C.gold[3], 0.26 }, { C.gold[1], C.gold[2], C.gold[3], 0.05 })
-	b.bar = UI.Solid(b, "ARTWORK", C.gold)
-	b.bar:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-	b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
-	b.bar:SetWidth(3)
-	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetSize(20, 20)
-	b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", ICON_X, -5)
-	b.name = UI.Text(b, GameFontHighlightSmall, C.nav)
-	b.name:SetWidth(UI.LIST - 16 - 40 - 8)
-	b.name:SetPoint("TOPLEFT", b, "TOPLEFT", NAME_X, -6)
-	b.sub = UI.Text(b, GameFontDisableSmall, C.hint)
-	b.sub:SetWidth(UI.LIST - 16 - NAME_X - 2)
-	b.sub:SetWordWrap(false)
-	b.dot = UI.Dot(b, C.dot)
-	b.dot:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -12)
-	local module = (UI.Layout().modules or {})[id]
-	if module then
-		ModuleSwitch(b, id, module)
-		-- The name leaves room for the switch.
-		b.name:SetWidth(UI.LIST - 16 - NAME_X - 8 - 44)
-	end
-	b:SetScript("OnClick", UI.Guarded(function() UI.ShowPage(id) end))
-	b:SetScript("OnEnter", UI.Guarded(function(self)
-		self.hover:Show()
-		PageTip(self)
-	end))
-	b:SetScript("OnLeave", function(self)
-		self.hover:Hide()
-		GameTooltip:Hide()
-	end)
-	side.buttons[id] = b
-	return b
-end
-
--- The wheel over the rail, while it has more than it shows.
-local function RailWheel(_, delta)
-	local side = UI.side
-	if (side.range or 0) <= 0 then return end
-	side.scrollY = math.max(0, math.min((side.scrollY or 0) - (delta or 0) * 40, side.range))
-	UI.Refresh()
-end
-
-function UI.BuildSidebar()
-	local side, layout = UI.side, UI.Layout()
-	if side.frame.SetClipsChildren then side.frame:SetClipsChildren(true) end
-	-- The room over the section's name.
-	side.top = 14
-	UI.BuildSearch(header.frame)
-	side.frame:EnableMouseWheel(true)
-	side.frame:SetScript("OnMouseWheel", UI.Guarded(RailWheel))
-	side.viewItem = UI.Item((layout.menu or {}).simple)
-	if side.viewItem then
-		side.view = ns.WindowWidgets.Build("toggle", header.frame, side.viewItem)
-		side.view.compact = true
-		-- The track says the state, as the module switches' do.
-		side.view.wordless = true
-	end
-	side.subs = {}
-	side.title = UI.Text(side.frame, 20, C.gold)
-	side.title:SetFont(ns.WindowWidgets.Theme.display, 20, "")
-	side.title:SetWordWrap(false)
-	side.title:SetWidth(UI.LIST - 2 * UI.RAIL_IN)
-	side.state = UI.Text(side.frame, GameFontDisableSmall, C.hint)
-	side.state:SetWordWrap(false)
-	side.state:SetWidth(UI.LIST - 2 * UI.RAIL_IN)
-	for _, group in ipairs(layout.groups) do
-		for _, id in ipairs(group) do PageButton(id) end
-	end
-end
-
--- Whether a page has anything for this character, and its red dot.
-local function Warned(id)
-	local warn = ns.OptionsPage.Warn
-	local fn = type(warn) == "table" and warn[id]
-	if type(fn) ~= "function" then return false end
-	local ok, on = pcall(fn)
-	if not ok then
-		ns.Guard("options red dot " .. id, error, on, 0)
-		return false
-	end
-	return on and true or false
-end
-UI.PageWarned = Warned
-
--- `compact`: the sidebar did not fit at its normal size (UI.PaintSidebar), so
--- how it is set is left out and a name of two lines has less air round it. The icon keeps its size.
-local function PaintPageButton(b, page, y, compact)
-	local icon = page.icon
-	if type(icon) == "function" then icon = icon() end
-	b.icon:SetTexture(icon or UI.ICON)
-	-- A game icon has a border of its own baked in: cropped, as the game's
-	-- own buttons crop it. The addon's own art fills its square.
-	if type(icon) == "string" and icon:find("^Interface\\Icons\\") then
-		b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	else
-		b.icon:SetTexCoord(0, 1, 0, 1)
-	end
-	b.name:SetText(page.title or b.id)
-	-- The one page of its section: the row is the module's switch, and says how it stands.
-	if b.lead then
-		local item = UI.Item(b.moduleSwitch.switch)
-		b.name:SetText(item and ns.WindowBind.Value(item) == true and L["Turned on"] or L["Turned off"])
-	end
-	b.icon:SetShown(not b.lead)
-	local selected = b.id == UI.page and not b.lead
-	b.lit:SetShown(b.lead == true)
-	b.selected:SetShown(selected)
-	b.bar:SetShown(selected)
-	-- The open page reads in ink, the others a step down; its second line (the
-	-- profile's name) keeps its own grey.
-	local c = selected and C.ink or C.nav
-	b.name:SetTextColor(c[1], c[2], c[3], 1)
-	b.sub:SetTextColor(C.hint[1], C.hint[2], C.hint[3], 1)
-	b.dot:SetShown(Warned(b.id))
-	if b.moduleSwitch then PaintModuleSwitch(b) end
-	b.compact = compact or nil
-	b.icon:ClearAllPoints()
-	b.name:ClearAllPoints()
-	local text = math.ceil(UI.TextHeight(b.name))
-	local height = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
-	-- Under the name, how the page is set (UI.PageState); a module's row has its switch.
-	local waiting = b.moduleSwitch and b.moduleSwitch.pending
-	local profile = b.id == "profiles" and ProfileName() or not compact and (b.lead or not b.moduleSwitch) and not (b.lead and UI.ModuleOff(b.id)) and UI.PageState(b.id) or nil
-	b.state = not waiting and profile or nil
-	if profile then
-		ns.WindowWidgets.SetName(b.sub, profile)
-		-- Clear of a module's switch at the right of the row.
-		b.sub:SetWidth(UI.LIST - 16 - (b.lead and 12 + 50 or NAME_X + 2))
-		b.sub:Show()
-		height = height + math.ceil(UI.TextHeight(b.sub, 13)) + 1
-	else
-		b.sub:Hide()
-	end
-	-- "Reload" on a line of its own under the name, as the profile's is: beside
-	-- the switch it was written across the end of a long name.
-	local waits = b.moduleSwitch and b.moduleSwitch.pending and b.moduleSwitch.state or nil
-	local lines = waits and text + math.ceil(UI.TextHeight(waits, 13)) or text
-	if waits then height = math.max(height, lines + (compact and 6 or 8)) end
-	-- The icon and the name centred on the row's first line.
-	local first = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
-	b.icon:SetPoint("LEFT", b, "TOPLEFT", ICON_X, -first / 2)
-	b.name:SetPoint("LEFT", b, "TOPLEFT", b.lead and 12 or NAME_X, -first / 2)
-	if profile then
-		b.sub:ClearAllPoints()
-		b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
-	end
-	if waits then
-		-- The two lines together in the middle of the row, level with the switch.
-		b.icon:ClearAllPoints()
-		b.icon:SetPoint("LEFT", b, "LEFT", ICON_X, 0)
-		b.name:ClearAllPoints()
-		b.name:SetPoint("TOPLEFT", b, "TOPLEFT", b.lead and 12 or NAME_X, -math.floor((height - lines) / 2))
-		waits:ClearAllPoints()
-		waits:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, 0)
-	end
-	b:SetHeight(height)
-	b:ClearAllPoints()
-	b:SetPoint("TOPLEFT", UI.side.frame, "TOPLEFT", UI.RAIL_ROW_IN, -(y - (UI.side.scrollY or 0)))
-	b:Show()
-	return height
-end
-
--- A row of the short list for a sub-division of the section's one page, made the first
--- time the list needs one more. `key` nil is All.
-local function SubRow(side, i)
-	local b = side.subs[i]
-	if b then return b end
-	b = CreateFrame("Button", nil, side.frame)
-	b:SetSize(UI.LIST - 16, RAIL_ROW)
-	b.hover = UI.Solid(b, "BACKGROUND", C.hover)
-	b.hover:SetAllPoints()
-	b.hover:Hide()
-	b.wash = UI.Solid(b, "BACKGROUND", { C.gold[1], C.gold[2], C.gold[3], 0.18 })
-	b.wash:SetAllPoints()
-	b.bar = UI.Solid(b, "ARTWORK", C.gold)
-	b.bar:SetPoint("TOPLEFT")
-	b.bar:SetPoint("BOTTOMLEFT")
-	b.bar:SetWidth(3)
-	b.name = UI.Text(b, GameFontHighlightSmall, C.nav)
-	b.name:SetPoint("LEFT", b, "LEFT", 12, 0)
-	b.name:SetWidth(UI.LIST - 16 - 24)
-	-- By the names a tab has over a page: the same thing in the other place.
-	b.label, b.mark = b.name, b.bar
-	b.dot = UI.Dot(b, C.dot)
-	b.dot:SetPoint("RIGHT", b, "RIGHT", -6, 0)
-	b:SetScript("OnClick", UI.Guarded(function(self) UI.ShowSub(self.page, self.key) end))
-	b:SetScript("OnEnter", function(self) self.hover:Show() end)
-	b:SetScript("OnLeave", function(self) self.hover:Hide() end)
-	side.subs[i] = b
-	return b
-end
-
--- Whether a page's sub-divisions are in the short list, not in tabs over it: the page
--- is its section's only one, so the list has nothing else to name.
-function UI.SubsInList(id)
-	local sec = UI.SectionOf(id)
-	return sec ~= nil and #UI.SectionPages(sec) == 1
-end
-
-local function LaySubs(side, id, y)
-	local used = 0
-	local subs = UI.SubsShown(id)
-	if #subs > 0 then
-		local current, warned = UI.SubInView(id), SubWarnings(id)
-		local function Add(key, label, selected, dot)
-			used = used + 1
-			local b = SubRow(side, used)
-			b.page, b.key = id, key
-			b.name:SetText(label)
-			b.wash:SetShown(selected)
-			b.bar:SetShown(selected)
-			local c = selected and C.ink or C.nav
-			b.name:SetTextColor(c[1], c[2], c[3], 1)
-			b.dot:SetShown(dot)
-			local h = math.max(RAIL_ROW, math.ceil(UI.TextHeight(b.name)) + 10)
-			b:SetHeight(h)
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_ROW_IN, -(y - (side.scrollY or 0)))
-			b:Show()
-			y = y + h + 1
-		end
-		if not UI.NoAll(id) then Add(nil, L["All"], current == nil, false) end
-		for _, sub in ipairs(subs) do Add(sub.key, UI.Plain(UI.SubLabel(sub)), current == sub, warned[sub] == true) end
-	end
-	for i = used + 1, #side.subs do side.subs[i]:Hide() end
-	return y
-end
-
--- The short list of the section in view: its name, then its pages, each a row with its
--- module's switch where it has one; or, where it is a single page, that module's switch
--- and the page's own sub-divisions. Answers the y under the last row.
-local function LaySidebar(side, layout, compact)
-	local y = side.top
-	UI.visiblePages = {}
-	for _, group in ipairs(layout.groups) do
-		for _, id in ipairs(group) do
-			local listed = layout.pages[id] and UI.PageListed(id)
-			UI.visiblePages[id] = listed and true or nil
-			if side.buttons[id] then side.buttons[id]:Hide() end
-		end
-	end
-	local sec = UI.SectionOf(UI.page)
-	if not sec then return y end
-	side.title:SetText(sec.title)
-	side.title:ClearAllPoints()
-	side.title:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -(y - (side.scrollY or 0)))
-	y = y + math.ceil(UI.TextHeight(side.title, 20)) + 8
-	local listed = UI.SectionListed(sec)
-	local alone = UI.SubsInList(UI.page)
-	-- A page whose parts are the list has no row of its own to say how it is set.
-	local state = alone and not (layout.modules or {})[UI.page] and #UI.SubsShown(UI.page) > 0 and UI.PageState(UI.page) or nil
-	side.state:SetShown(state ~= nil)
-	if state then
-		ns.WindowWidgets.SetName(side.state, state)
-		side.state:ClearAllPoints()
-		side.state:SetPoint("TOPLEFT", side.title, "BOTTOMLEFT", 0, -1)
-		y = y + 12
-	end
-	for _, id in ipairs(listed) do
-		local b = side.buttons[id]
-		b.lead = alone and b.moduleSwitch ~= nil
-		if not alone or b.lead then y = y + PaintPageButton(b, layout.pages[id], y, compact) + (b.lead and 8 or 1) end
-	end
-	return LaySubs(side, alone and listed[1] or nil, y)
-end
-
--- Pages with no control for this character leave the sidebar; a hairline
--- separates the groups that still have one. Laid out at the usual size, and
--- its bottom kept for UI.FitSidebar.
-function UI.PaintSidebar()
-	local side = UI.side
-	side.bottom = LaySidebar(side, UI.Layout(), false) - 1
-	UI.PaintRail()
-end
-
--- The sidebar does not scroll, so a list that runs past the room under the
--- strip (a long strip above it, a longer language, the smallest window) is
--- laid out again smaller. Asked after the strip is painted, which is what
--- decides the room (`top`: the sidebar's top edge); only on that paint,
--- nothing per frame.
-function UI.FitSidebar(top)
-	local side = UI.side
-	-- A few pixels kept free: a font that draws a little taller than it
-	-- measures must not push the last page under the footer.
-	local room = UI.HEIGHT - UI.FOOTER - top - 8
-	local bottom = side.bottom
-	if bottom and bottom > room then
-		bottom = LaySidebar(side, UI.Layout(), true) - 1
-	end
-	-- What still does not fit scrolls, by the wheel (the rail scrolls by itself, DESIGN.md).
-	side.bottom = bottom
-	side.range = math.max(0, (bottom or 0) - room)
-	local was = side.scrollY or 0
-	side.scrollY = math.max(0, math.min(was, side.range))
-	if side.range > 0 and side.scrollY ~= was or side.scrollY > 0 then
-		LaySidebar(side, UI.Layout(), true)
-	end
-end
-
----------------------------------------------------------------------------
--- footer: the per-page reset, who makes Manners, the build at the right, Close
+-- the foot: how many settings of this page were changed, its reset, what is new
 ---------------------------------------------------------------------------
 
 local footer = {}
 UI.footer = footer
--- Between a button and what stands in the middle; the size who makes Manners
--- is written at (the author asked for it larger and easier to see than the
--- hint it was, 1.11.25); the smallest it is set to fit.
-local FOOT_GAP, FOOT_ABOUT, FOOT_SMALLEST = 8, 14, 7
+
+-- Words that are pressed and stand on no plate; `c` their colour at rest.
+local function Words(parent, text, c, press)
+	local W = ns.WindowWidgets
+	local b = CreateFrame("Button", nil, parent)
+	b:RegisterForClicks("LeftButtonUp")
+	b:SetHitRectInsets(-6, -6, -4, -4)
+	b.colour = c
+	b.label = W.Text(b, W.Theme.fonts.small, c)
+	b.label:SetWordWrap(false)
+	b.label:SetPoint("LEFT", b, "LEFT", 0, 0)
+	function b:Say(words, colour)
+		self.label:SetText(words)
+		self.colour = colour or self.colour
+		W.TextColour(self.label, self:IsEnabled() and self.colour or W.Theme.dim)
+		self:SetSize(math.ceil(UI.TextWidth(self.label)) + 2, 24)
+	end
+	b:SetScript("OnClick", UI.Guarded(press))
+	b:SetScript("OnEnter", function(self) if self:IsEnabled() then W.TextColour(self.label, W.Theme.onCloth) end end)
+	b:SetScript("OnLeave", function(self) W.TextColour(self.label, self:IsEnabled() and self.colour or W.Theme.dim) end)
+	b:Say(text)
+	return b
+end
+UI.Words = Words
+
+-- The newest release's number, as its notes give it.
+local function Newest()
+	local news = type(ns.WhatsNew) == "table" and ns.WhatsNew[1]
+	return news and news.version or tostring(ns.BUILD or "")
+end
 
 function UI.BuildFooter(f)
 	local W, layout = ns.WindowWidgets, UI.Layout().footer
+	local T = W.Theme
 	local foot = CreateFrame("Frame", nil, f)
-	foot:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
 	foot:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-	foot:SetHeight(UI.FOOTER)
-	local rule = UI.Solid(foot, "BORDER", C.edge)
-	rule:SetPoint("TOPLEFT")
-	rule:SetPoint("TOPRIGHT")
-	rule:SetHeight(1)
+	foot:SetFrameLevel(f:GetFrameLevel() + 8)
+	foot:EnableMouse(true)
+	UI.FootGround(foot)
 	footer.frame = foot
+	-- Pressed, the page shows its changed settings alone; pressed again, or Escape, all of it.
+	footer.changed = W.Button(foot, "", UI.Guarded(function() UI.ShowChangedHere(UI.changedOnly ~= UI.page) end))
+	W.ChipWash(footer.changed)
+	footer.changed.ribbon = W.Picture(footer.changed, "ARTWORK", 1, "Ribbon")
+	footer.changed.ribbon:SetSize(9, 18)
+	footer.changed.ribbon:SetPoint("LEFT", footer.changed, "LEFT", 14, 0)
+	footer.changed.labelX = 9
 	footer.resetItem = UI.Item(layout.reset)
 	local label = footer.resetItem and ns.WindowBind.Text(footer.resetItem, "name") or ""
-	footer.reset = W.Button(foot, label, UI.Guarded(function()
+	footer.reset = Words(foot, label, T.inkSoft, function()
 		if footer.resetItem then ns.WindowBind.Run(footer.resetItem) end
-	end))
-	footer.reset:SetSize(math.ceil(UI.Measure(label, GameFontHighlight)) + 28, 28)
-	-- After the three square buttons, which have no words and so keep their places
-	-- on every page, those with no reset too.
-	footer.reset:SetPoint("LEFT", foot, "LEFT", UI.RAIL_IN + 3 * (28 + FOOT_GAP), 0)
-	-- Every setting that is not at its default, in the results panel.
-	-- A square button wearing the changed mark itself (the gold dot beside each
-	-- changed setting), its name in the tooltip: a worded button took the room
-	-- who makes Manners is written in, and the line shrank below the build.
-	local changedLabel = L["What I changed"]
-	-- A second press puts the list away again.
-	footer.changed = W.Button(foot, "", UI.Guarded(function()
-		if UI.search.changed and UI.search.results:IsShown() then UI.CloseResults() else UI.ShowChanged() end
-	end))
-	footer.changed.minWidth = 28
-	footer.changed:SetSize(28, 28)
-	footer.changed:SetPoint("LEFT", foot, "LEFT", UI.RAIL_IN, 0)
-	footer.changed.dot = UI.Dot(footer.changed, C.gold)
-	footer.changed.dot:SetPoint("CENTER", footer.changed, "CENTER", 0, 0)
-	footer.changed.tip = changedLabel
-	footer.changed:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:AddLine(changedLabel, 1, 1, 1)
-		GameTooltip:Show()
 	end)
-	footer.changed:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	-- Report a bug (Options/BugReport.lua): the Diagnostics mark, a square
-	-- button like the one before it.
-	local bugLabel = L["Report a bug"]
-	footer.bug = W.Button(foot, "", UI.Guarded(function() ns.BugReport.Show() end))
-	footer.bug.minWidth = 28
-	footer.bug:SetSize(28, 28)
-	footer.bug:SetPoint("LEFT", footer.changed, "RIGHT", FOOT_GAP, 0)
-	footer.bug.icon = footer.bug:CreateTexture(nil, "OVERLAY")
-	footer.bug.icon:SetTexture("Interface\\Icons\\INV_Misc_Spyglass_01")
-	footer.bug.icon:SetPoint("TOPLEFT", footer.bug, "TOPLEFT", 3, -3)
-	footer.bug.icon:SetPoint("BOTTOMRIGHT", footer.bug, "BOTTOMRIGHT", -3, 3)
-	footer.bug.tip = bugLabel
-	footer.bug:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:AddLine(bugLabel, 1, 1, 1)
-		GameTooltip:AddLine(L["A link to GitHub and the report to paste, in one window."], 0.8, 0.8, 0.8, true)
-		GameTooltip:Show()
+	-- What the newest release brought, on Home, in gold there until it was opened once.
+	footer.news = Words(foot, L["What is new in %s"]:format(Newest()), T.inkSoft, function()
+		UI.State().newsSeen = Newest()
+		UI.Reveal("general.newsHead1")
 	end)
-	footer.bug:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	-- Links (Options/Links.lua): Discord, CurseForge and GitHub to copy, a
-	-- square button like the two before it.
-	local linksLabel = L["Manners links"]
-	footer.links = W.Button(foot, "", UI.Guarded(function() ns.Links.Show() end))
-	footer.links.minWidth = 28
-	footer.links:SetSize(28, 28)
-	footer.links:SetPoint("LEFT", footer.bug, "RIGHT", FOOT_GAP, 0)
-	footer.links.icon = footer.links:CreateTexture(nil, "OVERLAY")
-	footer.links.icon:SetTexture("Interface\\Icons\\INV_Letter_15")
-	footer.links.icon:SetPoint("TOPLEFT", footer.links, "TOPLEFT", 3, -3)
-	footer.links.icon:SetPoint("BOTTOMRIGHT", footer.links, "BOTTOMRIGHT", -3, 3)
-	footer.links.tip = linksLabel
-	footer.links:HookScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:AddLine(linksLabel, 1, 1, 1)
-		GameTooltip:AddLine(L["Discord, CurseForge and GitHub, to copy."], 0.8, 0.8, 0.8, true)
-		GameTooltip:Show()
-	end)
-	footer.links:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	footer.buildItem = UI.Item(layout.build)
-	local closeLabel = CLOSE or ""
-	footer.close = W.Button(foot, closeLabel, function() f:Hide() end)
-	-- 64 at least: the Report a bug button beside the other square one took the room.
-	footer.close:SetSize(math.max(72, math.ceil(UI.Measure(closeLabel, GameFontHighlight)) + 28), 28)
-	-- Clear of the resize grip in the corner (Window.lua, BuildGrip).
-	footer.close:SetPoint("RIGHT", foot, "RIGHT", -24, 0)
-	-- Between the two buttons, on every page: who makes Manners, in the
-	-- window's own ink at a size to be read, in the middle of the room; and
-	-- the build, small and grey, at the right beside Close.
-	local mid = CreateFrame("Frame", nil, foot)
-	-- From where the reset ends whether the page has one or not: the line stays put.
-	mid:SetPoint("TOPLEFT", footer.reset, "TOPRIGHT", FOOT_GAP, 0)
-	mid:SetPoint("BOTTOMRIGHT", footer.close, "BOTTOMLEFT", -FOOT_GAP, 0)
-	footer.mid = mid
-	footer.build = UI.Text(mid, GameFontDisableSmall, C.hint)
-	footer.build:SetJustifyH("RIGHT")
-	footer.aboutItem = UI.Item(layout.about)
-	footer.about = UI.Text(mid, FOOT_ABOUT, C.ink)
-	footer.about:SetJustifyH("CENTER")
-	if footer.about.SetWordWrap then footer.about:SetWordWrap(false) end
-	footer.aboutFont = { footer.about:GetFont() }
-	-- The line is a way to reach the author, where the character it names can
-	-- be reached: on WoW Forever only. A left click opens a whisper to them in
-	-- the chat box (nothing is sent: the player writes and sends it), a right
-	-- click looks them up with /who. It asks for nothing, as the line itself
-	-- never does (tests/scenarios/about.lua).
-	if ns.Flavour and ns.Flavour.flavour == "camelot" then
-		local hit = CreateFrame("Button", nil, mid)
-		-- Over the name alone, placed in PaintFooter from the widths of the
-		-- words before it and of the name: a font string cannot say where one
-		-- of its words is. `measure` is never shown.
-		footer.measure = UI.Text(mid, FOOT_ABOUT, C.ink)
-		footer.measure:Hide()
-		hit:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-		hit:SetScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip:AddLine(tostring(ns.AUTHOR), C.gold[1], C.gold[2], C.gold[3])
-			GameTooltip:AddLine(L["Click to whisper."], 1, 1, 1)
-			GameTooltip:AddLine(L["Right-click to look them up."], 1, 1, 1)
-			GameTooltip:Show()
-		end)
-		hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
-		hit:SetScript("OnClick", UI.Guarded(function(_, button) UI.AuthorClicked(button) end))
-		footer.aboutHit = hit
-	end
-end
-
--- What a click on the footer's line does (see BuildFooter). The whisper goes
--- through the game's own chat box; the look-up through its /who.
-function UI.AuthorClicked(button)
-	local name = ns.AUTHOR
-	if type(name) ~= "string" or name == "" then return end
-	if button == "RightButton" then
-		local who = C_FriendList and C_FriendList.SendWho or _G.SendWho
-		if type(who) == "function" then who('n-"' .. name .. '"') end
-		return
-	end
-	-- The chat box's own opener; the old name of it is only there while the
-	-- client keeps its retired names (its loadDeprecationFallbacks).
-	local util = _G.ChatFrameUtil
-	local open = type(util) == "table" and util.OpenChat or _G.ChatFrame_OpenChat
-	if type(open) == "function" then open("/w " .. name .. " ") end
-end
-
--- How wide the build stands at the right of the footer, its gap included; 0
--- with no build written.
-local function BuildRoom()
-	local text = footer.build and footer.build:GetText()
-	if not text or text == "" then return 0 end
-	local _, size = footer.build:GetFont()
-	return math.ceil(UI.TextWidth(footer.build, size or 10)) + FOOT_GAP
-end
-
--- The room who makes Manners has: between the footer's buttons, whatever their
--- labels' language, less the build at the right.
-function UI.FooterRoom()
-	local reset, close = footer.reset:GetWidth() or 0, footer.close:GetWidth() or 0
-	-- The inset and the square buttons at the left; Close stands 24 in at the right.
-	local left = UI.RAIL_IN + 3 * (28 + FOOT_GAP)
-	return UI.WIDTH - left - reset - close - 24 - 2 * FOOT_GAP - 6 - BuildRoom()
 end
 
 -- The reset's own hidden rule answers for the page in view (ns.OptionsTab),
 -- and its tab's does not: Advanced is no page of the window.
 function UI.PaintFooter()
-	local B = ns.WindowBind
+	local m = UI.Measures()
+	local W = ns.WindowWidgets
+	local T = W.Theme
+	footer.frame:SetSize(UI.WIDTH - m.rail, UI.FOOTER)
+	local middle, x = m.foot / 2 + 1, m.x
+	local count = UI.Searching() and 0 or UI.PageChanges()
+	local changed = footer.changed
+	changed:SetShown(count > 0)
+	if count > 0 then
+		changed.chosen = UI.changedOnly == UI.page
+		local w = W.ButtonLabel(changed, count == 1 and L["Show the changed one"] or L["Show the %d changed"]:format(count)) + 16
+		changed:SetWidth(w)
+		changed.label:ClearAllPoints()
+		changed.label:SetPoint("CENTER", changed, "CENTER", changed.labelX, 0)
+		W.ButtonLook(changed)
+		changed:ClearAllPoints()
+		changed:SetPoint("LEFT", footer.frame, "BOTTOMLEFT", x, middle)
+		x = x + w + 20
+	end
 	local item = footer.resetItem
-	local shown = item ~= nil and not UI.OwnHidden(item)
+	local shown = item ~= nil and not UI.OwnHidden(item) and not UI.Searching()
 	footer.reset:SetShown(shown)
-	if item then footer.reset:SetEnabled(not UI.Disabled(item)) end
-	local build = footer.buildItem and B.Text(footer.buildItem, "name")
-	-- The number alone: the line beside it already names Manners, and the
-	-- room went to the Links button.
-	footer.build:SetText(build and (UI.Plain(build):gsub("^Manners%s+", "")) or "")
-	-- The build at the right, beside Close.
-	footer.build:ClearAllPoints()
-	footer.build:SetPoint("RIGHT", footer.mid, "RIGHT", 0, 0)
-	-- Who makes Manners, the name in gold as the line gives it. One line: a
-	-- language that needs more than the room is set smaller, never cut short.
-	-- The name is the one link in the line, in the window's gold.
-	local about = footer.aboutItem and B.Text(footer.aboutItem, "name", true) or ""
-	about = about:gsub("|cffffd100", "|cffefc66c")
-	local fs, font = footer.about, footer.aboutFont
-	local room = UI.FooterRoom()
-	if about ~= footer.aboutText or room ~= footer.aboutRoom then
-		footer.aboutText, footer.aboutRoom = about, room
-		local path, size, flags = font[1] or UI.FontPath(), font[2] or FOOT_ABOUT, font[3] or ""
-		if path then fs:SetFont(path, size, flags) end
-		fs:SetText(about)
-		local wide = UI.TextWidth(fs, size)
-		if path and wide > room then
-			fs:SetFont(path, math.max(FOOT_SMALLEST, math.floor(size * room / wide)), flags)
-		end
+	if shown then
+		footer.reset:SetEnabled(not UI.Disabled(item))
+		footer.reset:Say(ns.WindowBind.Text(item, "name") or "")
+		footer.reset:ClearAllPoints()
+		footer.reset:SetPoint("LEFT", footer.frame, "BOTTOMLEFT", x, middle)
+		x = x + footer.reset:GetWidth() + 24
 	end
-	-- In the middle of the room the build leaves, on the footer's own line.
-	fs:ClearAllPoints()
-	fs:SetPoint("CENTER", footer.mid, "CENTER", -BuildRoom() / 2, 0)
-	fs:SetShown(about ~= "")
-	-- The click area, over the author's name where the line has it.
-	local hit = footer.aboutHit
-	if hit then
-		local plainLine, name = UI.Plain(about), tostring(ns.AUTHOR or "")
-		local at = name ~= "" and plainLine:find(name, 1, true) or nil
-		if at then
-			local m = footer.measure
-			local path, size, flags = fs:GetFont()
-			if path then m:SetFont(path, size, flags or "") end
-			m:SetText(plainLine:sub(1, at - 1))
-			local before = at > 1 and UI.TextWidth(m, size) or 0
-			m:SetText(name)
-			local wide = UI.TextWidth(m, size)
-			hit:ClearAllPoints()
-			hit:SetPoint("LEFT", fs, "LEFT", before, 0)
-			hit:SetSize(math.max(1, wide), (size or FOOT_ABOUT) + 6)
-		end
-		hit:SetShown(at ~= nil)
-	end
+	local news = footer.news
+	local fresh = UI.page == "general" and UI.State().newsSeen ~= Newest()
+	news:Say(L["What is new in %s"]:format(Newest()), fresh and T.gold or T.inkSoft)
+	-- Where a long language leaves it no room it gives way: the notes are on Home.
+	news:SetShown(x + news:GetWidth() + 40 <= UI.WIDTH - m.rail)
+	news:ClearAllPoints()
+	news:SetPoint("RIGHT", footer.frame, "BOTTOMRIGHT", -36, middle)
 end

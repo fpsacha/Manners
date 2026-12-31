@@ -163,16 +163,16 @@ KIND.diaghero = {
 				click(b, "LeftButton")
 			end
 		end))
-		W.ButtonLabel(row.setKey, L["Set key"], 28)
+		W.ButtonLabel(row.setKey, L["Set key"])
 		-- Without a key, for what has just happened.
 		row.markNow = W.Button(f, parts.markNow and Bind().Text(parts.markNow, "name") or "", Pressed(function()
 			if parts.markNow then Bind().Run(parts.markNow) end
 		end))
-		W.ButtonLabel(row.markNow, row.markNow.label:GetText(), 28)
+		W.ButtonLabel(row.markNow, row.markNow.label:GetText())
 		row.bug = W.Button(f, L["Report a bug"], Pressed(function()
 			if parts.reportBug then Bind().Run(parts.reportBug) end
 		end))
-		W.ButtonLabel(row.bug, L["Report a bug"], 28)
+		W.ButtonLabel(row.bug, L["Report a bug"])
 	end,
 	Refresh = function(row)
 		local S = Page().DiagState()
@@ -294,11 +294,11 @@ KIND.diaghero = {
 				if s == row.markStep then
 					-- Left to right, and onto another line where the column runs out.
 					local x, line, left = 0, 0, hx + 34
-					control = 28
+					control = T.button
 					local function Beside(frame, w)
 						if x > 0 and x + w > text then
-							x, line = 0, line + 34
-							control = line + 28
+							x, line = 0, line + T.button + 6
+							control = line + T.button
 						end
 						frame:ClearAllPoints()
 						frame:SetPoint("TOPLEFT", f, "TOPLEFT", left + x, -(hy + 2 + h + line))
@@ -307,17 +307,17 @@ KIND.diaghero = {
 					if cap then
 						local kw = math.min(text, math.max(90, math.ceil(W.Measure(row.key.button.text)) + 24))
 						Beside(row.key.frame, kw)
-						row.key.frame:SetSize(kw, 28)
+						row.key.frame:SetSize(kw, T.button)
 						row.key.button:ClearAllPoints()
 						row.key.button:SetPoint("TOPLEFT", row.key.frame, "TOPLEFT", 0, 0)
-						row.key.button:SetSize(kw, 28)
+						row.key.button:SetSize(kw, T.button)
 					end
 					Beside(row.setKey, row.setKey:GetWidth())
 					if row.markNow:IsShown() then Beside(row.markNow, row.markNow:GetWidth()) end
 				else
 					row.bug:ClearAllPoints()
 					row.bug:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h))
-					control = 28
+					control = T.button
 				end
 				hy = hy + 2 + h + control + 12
 			end
@@ -773,8 +773,8 @@ KIND.diagseg = {
 			ShowAgain()
 		end))
 		-- The two halves of a choice: the chosen one is not a button to press.
-		W.ChipWash(row.full, 2)
-		W.ChipWash(row.short, 2)
+		W.ChipWash(row.full)
+		W.ChipWash(row.short)
 		row.tag = W.Text(f, T.fonts.normalSmall, T.hint)
 		row.tag:SetWordWrap(false)
 		row.select = W.Button(f, L["Select all"], Pressed(function()
@@ -833,6 +833,102 @@ KIND.diagseg = {
 			y = T.control
 		end
 		return y + 8
+	end,
+	Natural = function() return 420 end,
+}
+
+---------------------------------------------------------------------------
+-- who makes Manners, its version, and where it is on the web
+---------------------------------------------------------------------------
+
+-- What a click on the author's name does. The whisper goes through the game's own chat box,
+-- which the player writes and sends; the look-up through its /who.
+function ns.WindowWidgets.AuthorClicked(button)
+	local name = ns.AUTHOR
+	if type(name) ~= "string" or name == "" then return end
+	if button == "RightButton" then
+		local who = C_FriendList and C_FriendList.SendWho or _G.SendWho
+		if type(who) == "function" then who('n-"' .. name .. '"') end
+		return
+	end
+	-- The chat box's own opener; the old name of it is only there while the
+	-- client keeps its retired names (its loadDeprecationFallbacks).
+	local util = _G.ChatFrameUtil
+	local open = type(util) == "table" and util.OpenChat or _G.ChatFrame_OpenChat
+	if type(open) == "function" then open("/w " .. name .. " ") end
+end
+
+KIND.about = {
+	Build = function(row)
+		local f = row.frame
+		row.words = W.Wrapping(W.Text(f, T.fonts.label, T.ink))
+		row.words:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+		row.build = W.Text(f, T.fonts.small, T.hint)
+		row.links = W.Button(f, L["Manners links"], Pressed(function() ns.Links.Show() end))
+		row.links:HookScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine(L["Discord, CurseForge and GitHub, to copy."], 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		row.links:HookScript("OnLeave", function() GameTooltip:Hide() end)
+		row.parts = {}
+		for i, path in ipairs((row.item.layout or {}).ids or {}) do row.parts[i] = Bind().Item(path, {}, row.ctx) end
+		-- The author can be reached where the character the line names plays, on WoW Forever
+		-- only: a left click opens a whisper in the chat box (nothing is sent), a right click
+		-- looks them up. It asks for nothing, as the line itself never does
+		-- (tests/scenarios/about.lua).
+		if ns.Flavour and ns.Flavour.flavour == "camelot" then
+			-- Over the name alone, placed by the widths of the words before it and of the name:
+			-- a font string cannot say where one of its words is. `measure` is never shown.
+			row.measure = W.Text(f, T.fonts.label, T.ink)
+			row.measure:Hide()
+			local hit = CreateFrame("Button", nil, f)
+			hit:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+			hit:SetScript("OnEnter", function(self)
+				GameTooltip:SetOwner(self, "ANCHOR_TOP")
+				GameTooltip:AddLine(tostring(ns.AUTHOR), T.gold[1], T.gold[2], T.gold[3])
+				GameTooltip:AddLine(L["Click to whisper."], 1, 1, 1)
+				GameTooltip:AddLine(L["Right-click to look them up."], 1, 1, 1)
+				GameTooltip:Show()
+			end)
+			hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+			hit:SetScript("OnClick", function(_, button) ns.Guard("options author", W.AuthorClicked, button) end)
+			row.hit = hit
+		end
+	end,
+	Refresh = function(row)
+		local about, build = row.parts[1], row.parts[2]
+		-- The name is the one link in the line, in the window's gold.
+		row.words:SetText(((about and Bind().Text(about, "name", true) or ""):gsub("|cffffd100", "|cffecbd78")))
+		row.build:SetText(ns.WindowUI.Plain(build and Bind().Text(build, "name") or ""))
+	end,
+	Layout = function(row, width)
+		row.words:SetWidth(width)
+		local y = math.ceil(W.TextHeight(row.words)) + 6
+		row.build:ClearAllPoints()
+		row.build:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
+		y = y + math.ceil(W.TextHeight(row.build)) + 10
+		row.links:ClearAllPoints()
+		row.links:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
+		local hit, name = row.hit, tostring(ns.AUTHOR or "")
+		if hit then
+			local line = ns.WindowUI.Plain(row.words:GetText())
+			local at = name ~= "" and line:find(name, 1, true) or nil
+			local m = row.measure
+			local before = 0
+			if at and at > 1 then
+				m:SetText(line:sub(1, at - 1))
+				before = W.Measure(m)
+			end
+			m:SetText(name)
+			local wide = W.Measure(m)
+			-- On the line's first row, or nowhere: broken over two, the name has no one place.
+			hit:SetShown(at ~= nil and before + wide <= width)
+			hit:ClearAllPoints()
+			hit:SetPoint("TOPLEFT", row.frame, "TOPLEFT", before, 3)
+			hit:SetSize(math.max(1, wide), 24)
+		end
+		return y + T.button + 4
 	end,
 	Natural = function() return 420 end,
 }

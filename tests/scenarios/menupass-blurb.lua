@@ -49,7 +49,6 @@ local function with(scenario, class, body)
 		drive(scenario, ns)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
-		for id in pairs(ns.WindowUI.subOf) do ns.WindowUI.subOf[id] = nil end
 		body(ns, ns.WindowUI)
 		for _, e in ipairs(ns.errors or {}) do
 			fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
@@ -63,47 +62,27 @@ local function with(scenario, class, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
--- The blurb of the open page: shown, under the title, over the first section.
+-- The line of the open page: in the head, under the name, whole, and the page under the hem.
 local function check(scenario, ns, UI, what)
-	local m = UI.Model(UI.page)
-	-- Prompt look's head is its stage, pinned over the tabs (Layout.lua,
-	-- `noHead`): no title or line drawn on the page, which keeps its blurb
-	-- for the sidebar and the search.
-	if m.page.noHead then
-		if m.title:IsShown() or m.blurb:IsShown() then
-			fail(scenario, what .. ": a title or line drawn over a page whose head is pinned over it")
-		end
-		return
-	end
-	-- Fight's cards have a head of their own, drawn over the whole width: its title and its line.
-	if UI.WholePart(UI.page) then
-		local head = UI.RowFor("appearance.combatActionOn")
-		if m.title:IsShown() or m.blurb:IsShown() then fail(scenario, what .. ": two heads") end
-		if not (head and head.frame:IsShown() and (head.title:GetText() or "") ~= "" and (head.line:GetText() or "") ~= "") then
-			fail(scenario, what .. ": its own head says nothing")
-		end
-		return
-	end
-	-- Home's line says what the next press does (blurbNow): nothing on the
-	-- prompt, no line, and nothing drawn where it was.
+	local head, line = UI.header, UI.header.line
+	local text = line:GetText() or ""
+	-- Home's line says what the next press does (blurbNow): nothing on the prompt, no line.
 	if UI.page == "general" and ns.OptionsPage.PressLine() == "" then
-		if m.blurb:IsShown() then fail(scenario, what .. ": a line under the title with nothing to say: " .. tostring(m.blurb:GetText())) end
+		if text ~= "" then fail(scenario, what .. ": a line with nothing to say: " .. text) end
 		return
 	end
-	local text = m.blurb and m.blurb:GetText()
-	if not (m.blurb and m.blurb:IsShown() and text and text ~= "") then
-		fail(scenario, what .. ": no line under the title")
-		return
+	if text == "" then fail(scenario, what .. ": no line under the name") return end
+	local _, titleBottom = span(UI, head.title)
+	local lineTop, lineBottom = span(UI, line)
+	if not (titleBottom and lineTop) then fail(scenario, what .. ": the name or the line has no place") return end
+	if lineTop < titleBottom - 0.5 then
+		fail(scenario, ("%s: the line (%s) starts inside the name (ends %s)"):format(what, tostring(lineTop), tostring(titleBottom)))
 	end
-	local _, titleBottom = span(UI, m.title)
-	local blurbTop, blurbBottom = span(UI, m.blurb)
-	if not (titleBottom and blurbTop) then fail(scenario, what .. ": the title or the line has no place") return end
-	if blurbTop < titleBottom - 0.5 then
-		fail(scenario, ("%s: the line (%s) starts inside the title (ends %s)"):format(what, tostring(blurbTop), tostring(titleBottom)))
-	end
+	local jumps = head.jumps:IsShown() and span(UI, head.jumps) or UI.HEADER - 11
+	if lineBottom > jumps + 0.5 then fail(scenario, ("%s: the line (%s) runs into what is under it (%s)"):format(what, tostring(lineBottom), tostring(jumps))) end
 	local first = firstTop(UI)
-	if first and first < blurbBottom - 0.5 then
-		fail(scenario, ("%s: the first section (%s) starts over the end of the line (%s)"):format(what, tostring(first), tostring(blurbBottom)))
+	if UI.view.top ~= UI.HEADER or first and first < 0 then
+		fail(scenario, ("%s: the page (%s, %s) starts over the hem (%s)"):format(what, tostring(UI.view.top), tostring(first), tostring(UI.HEADER)))
 	end
 end
 
@@ -136,23 +115,16 @@ do
 				for _, id in ipairs(ids) do
 					ns.OpenOptions(id)
 					check(scenario, ns, UI, class .. " " .. id .. " in the " .. view .. " view")
-					-- One sub-division, where the page has them.
-					local subs = UI.SubsShown(id)
-					if #subs > 1 then
-						UI.ShowSub(id, subs[#subs])
-						check(scenario, ns, UI, class .. " " .. id .. " in a sub-division, " .. view .. " view")
-						UI.ShowSub(id, nil)
-					end
 				end
 			end
 			ns.SetMenuView("full")
 		end)
 	end
-	-- A page put away takes its line with it.
+	-- The next page's line takes its place.
 	with(scenario, "MAGE", function(ns, UI)
 		ns.OpenOptions("who")
-		local m = UI.Model("who")
+		local was = UI.header.line:GetText()
 		ns.OpenOptions("quiet")
-		if UI.page ~= "quiet" or m.blurb:IsShown() then fail(scenario, "Buffs I give's line is still drawn on When I hold back") end
+		if UI.page ~= "quiet" or UI.header.line:GetText() == was then fail(scenario, "Buffs I give's line is still over When I hold back") end
 	end)
 end

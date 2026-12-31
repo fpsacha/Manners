@@ -21,7 +21,7 @@ ns.FirstSetup = FS
 local WIDE, HIGH, FOOT, IN = 900, 580, 64, 44
 local GOLD = { T.gold[1], T.gold[2], T.gold[3], 1 }
 -- A card's ground, and one under the pointer or picked.
-local GROUND, LIFTED = { T.panel[1] * 1.5, T.panel[2] * 1.5, T.panel[3] * 1.5, 1 }, { T.panel[1] * 1.9, T.panel[2] * 1.9, T.panel[3] * 1.9, 1 }
+local GROUND, LIFTED = { 0.106, 0.067, 0.078, 1 }, { 0.176, 0.118, 0.133, 1 }
 local GREEN = { 0.45, 0.86, 0.45, 1 }
 
 local window
@@ -85,8 +85,8 @@ local function Pick(parent, picture, onPick)
 	card.ground = W.Solid(card, "BACKGROUND", 0, GROUND)
 	card.ground:SetAllPoints(card)
 	if picture then card.art, card.picture = ns.WindowPictures.New(card), picture end
-	card.name = Words(card, 17, T.ink, T.display)
-	card.line = Words(card, 13, T.inkSoft)
+	card.name = Words(card, T.cardSize, T.ink, T.display)
+	card.line = Words(card, 16, T.inkSoft)
 	if card.line.SetSpacing then card.line:SetSpacing(1) end
 	card.edges = W.Border(card, T.fieldEdge, "OVERLAY")
 	local within = CreateFrame("Frame", nil, card)
@@ -95,8 +95,8 @@ local function Pick(parent, picture, onPick)
 	card.inner = W.Border(within, GOLD, "OVERLAY")
 	card.chip = CreateFrame("Frame", nil, card)
 	card.chip:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
-	W.Solid(card.chip, "BACKGROUND", 3, { 0.024, 0.039, 0.071, 0.88 }):SetAllPoints(card.chip)
-	card.tag = Words(card.chip, 12, GOLD)
+	W.Solid(card.chip, "BACKGROUND", 3, { 0.055, 0.035, 0.039, 0.88 }):SetAllPoints(card.chip)
+	card.tag = Words(card.chip, 15.5, GOLD)
 	card.tag:SetPoint("CENTER", card.chip, "CENTER", 0, 0)
 	card.tag:SetWordWrap(false)
 	card:SetScript("OnClick", function(self) ns.Guard("first setup", onPick, self) end)
@@ -116,7 +116,6 @@ end
 -- name, which keeps its whole line (LayPick).
 local function Switched(card)
 	card.switch = W.Switch(card)
-	card.switch.word:SetShadowColor(0, 0, 0, 1)
 end
 
 function FS.Look(card)
@@ -175,10 +174,10 @@ end
 local function PaintScene(page) page.scene:Draw(page.sceneName, page.sceneWide) end
 
 local function Heading(page, title, line, width)
-	page.title = Words(page, 30, T.gold, T.display)
+	page.title = Words(page, 30, T.heading, T.display)
 	At(page.title, IN, 34, width or 620)
 	page.title:SetText(title)
-	page.line = Words(page, 15, T.inkSoft)
+	page.line = Words(page, 17, T.inkSoft)
 	page.line:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -8)
 	page.line:SetWidth(width or 620)
 	page.line:SetText(line or "")
@@ -226,15 +225,15 @@ Step("welcome", {
 		page.brand = Words(page, 20, T.ink, T.display)
 		page.brand:SetPoint("LEFT", page.mark, "RIGHT", 10, 0)
 		page.brand:SetText("Manners")
-		page.title = Words(page, 30, T.gold, T.display)
+		page.title = Words(page, 30, T.heading, T.display)
 		At(page.title, IN, 88, 420)
 		page.title:SetText(L["Somebody buffs you."] .. "\n" .. L["One press buffs them back."])
-		page.line = Words(page, 15, T.ink)
+		page.line = Words(page, 17, T.ink)
 		page.line:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -16)
 		page.line:SetWidth(350)
 		page.line:SetText(L["Manners puts a small button on your screen when somebody needs your buff. You press it and your character casts. It never casts by itself."])
 		page.pic = Sample(page)
-		page.under = Words(page, 13, T.inkSoft)
+		page.under = Words(page, 16, T.inkSoft)
 	end,
 	Paint = function(page)
 		PaintScene(page)
@@ -360,8 +359,8 @@ Step("key", {
 			page.row = W.Build("keybinding", page.box, item)
 			page.row.divides = false
 		end
-		page.state = Words(page.box, 14, T.inkSoft)
-		page.free = Words(page.box, 13, T.hint)
+		page.state = Words(page.box, 17, T.inkSoft)
+		page.free = Words(page.box, 16, T.hint)
 		page.free:SetText(L["Keys you are not using:"])
 		page.keys = {}
 		for i = 1, 4 do
@@ -610,7 +609,7 @@ Step("place", {
 			local b = W.Button(page, preset.name, function(self) ns.ApplyPositionPreset(self.key) FS.Paint() end)
 			b.key = preset.key
 			W.ButtonLabel(b, preset.name, 34)
-			W.ChipWash(b, 3)
+			W.ChipWash(b)
 			page.spots[i] = b
 		end
 		page.drag = W.Button(page, L["Drag it myself"], function() FS.Drag() end)
@@ -675,7 +674,7 @@ Step("ready", {
 		Heading(page, L["You are ready"], nil, 400)
 		page.rows = {}
 		for i = 1, 6 do
-			local r = Words(page, 14, T.ink)
+			local r = Words(page, 17, T.ink)
 			r:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -12 - (i - 1) * 24)
 			r:SetWidth(350)
 			r:SetWordWrap(false)
@@ -694,14 +693,14 @@ Step("ready", {
 		page.done:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
 		page.done:SetSize(72, 72)
 		page.done:SetPoint("LEFT", page.try, "LEFT", 150, 0)
-		page.say = Words(page.try, 20, T.gold, T.display)
-		page.hint = Words(page.try, 14, T.inkSoft)
+		page.say = Words(page.try, 20, T.heading, T.display)
+		page.hint = Words(page.try, 16, T.inkSoft)
 	end,
 	Paint = function(page)
 		PaintScene(page)
 		local q, p = Quick(), Prof()
 		local key = ns.Setup.Key()
-		local function row(i, what, value) page.rows[i]:SetText("|cffb3aa99" .. what .. "|r  " .. value) end
+		local function row(i, what, value) page.rows[i]:SetText("|cffd5c7b9" .. what .. "|r  " .. value) end
 		if Alone() then
 			local on = {}
 			for _, def in ipairs(ForMe()) do
@@ -834,7 +833,7 @@ local function Build()
 	window:Hide()
 	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "MannersFirstSetup") end
 	W.Solid(window, "BACKGROUND", -6, T.panel):SetAllPoints(window)
-	W.Border(window, T.fieldEdge)
+	W.Border(window, T.edgeHi)
 	FS.window = window
 
 	local foot = CreateFrame("Frame", nil, window)
@@ -867,8 +866,7 @@ local function Build()
 		dot:SetPoint("LEFT", window.back, "RIGHT", 22 + (i - 1) * 24, 0)
 		window.dots[i] = dot
 	end
-	window.close = W.Button(window, "X", function() window:Hide() end)
-	window.close:SetSize(28, 28)
+	window.close = W.CloseButton(window, 28, function() window:Hide() end)
 	window.close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -12)
 	window.close:SetFrameLevel(window:GetFrameLevel() + 14)
 

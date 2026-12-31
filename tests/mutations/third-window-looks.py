@@ -61,8 +61,8 @@ mutate(CHOICE, "\t\tswatch:SetPoint(\"RIGHT\", hit, \"RIGHT\", 0, 0)\n", "\t\tsw
 mutate(WIDGETS, "\tlocal base = math.max(width, row.column or 0)\n", "\tlocal base = width\n",
        P + "an indented field starts a step to the right", expect=LINE, script=S)
 COLUMN = P + "in a narrow column a slider and a dropdown start at one place"
-mutate(PAGE, "math.max(widest[tag] or 0, e.row.fieldNeed or 0)", "math.max(widest[tag] or 0, e.kind ~= \"range\" and e.row.fieldNeed or 0)",
-       P + "the dropdowns are not told what a slider needs", expect=COLUMN, script=S)
+mutate(PAGE, '\t\t\twidest[tag] = math.max(widest[tag] or 0, e.row.fieldNeed or 0)\n', '\t\t\twidest[tag] = math.max(widest[tag] or 0, e.kind ~= "range" and e.row.fieldNeed or 0)\n',
+       'third-window-looks: the dropdowns are not told what a slider needs', expect=COLUMN, script=S)
 mutate(ENTRY, "\t\trow.low:SetShown(line == nil)\n", "\t\trow.low:SetShown(true)\n",
        P + "the rail's ends are written over the row under it",
        expect=P + "words too long for one line stand over their control", script=S)
@@ -83,45 +83,42 @@ mutate(PAGE, "\t\t\te.row.divides = lines[e.y + e.h] == true\n", "\t\t\te.row.di
 
 # ------------------------------------------------ heads
 HEAD = P + "a fold's head is the head of any other section"
-mutate(PAGE, "\tb.label = UI.Text(b, GameFontNormalLarge, C.ink)\n", "\tb.label = UI.Text(b, GameFontNormal, C.ink)\n",
-       P + "a fold's title is smaller than another section's", expect=HEAD, script=S)
-mutate(PAGE, "\tb.chevron:SetPoint(\"RIGHT\", b, \"RIGHT\", -8, 0)\n", "\tb.chevron:SetPoint(\"LEFT\", b, \"LEFT\", 6, 0)\n",
-       P + "a fold's arrow lies on its icon", expect=HEAD, script=S)
-mutate(PAGE, "\ty = y + UI.TextHeight(m.title, 24) + 8\n",
-       "\tif m.id == \"profiles\" then m.title:SetPoint(\"TOPLEFT\", UI.view.child, \"TOPLEFT\", PAD_LEFT, -y - 16) end\n"
-       "\ty = y + UI.TextHeight(m.title, 24) + 8\n",
-       P + "a title jumps from page to page", expect=P + "the title stands at one height on every page", script=S)
+mutate(PAGE, '\tb.label = UI.Text(b, GameFontHighlight, C.ink)\n', '\tb.label = UI.Text(b, GameFontDisableSmall, C.ink)\n',
+       "third-window-looks: a fold's name in small letters", expect='third-window-looks: a fold is a row as wide as its column, its caret at the right after what is said of it', script=S)
+mutate(PAGE, '\tb.chevron:SetPoint("RIGHT", b, "RIGHT", -2, 0)\n', '\tb.chevron:SetPoint("LEFT", b, "LEFT", 6, 0)\n',
+       P + "a fold's arrow lies on its icon", expect='third-window-looks: a fold is a row as wide as its column, its caret at the right after what is said of it', script=S)
+mutate('Options/Window/WindowChrome.lua', '\ttitle:SetPoint("LEFT", header.frame, "TOPLEFT", m.x, -(m.titleY + m.title / 2))\n',
+       '\ttitle:SetPoint("LEFT", header.frame, "TOPLEFT", m.x, -(m.titleY + (UI.page == "profiles" and 16 or 0) + m.title / 2))\n',
+       P + "a title jumps from page to page", expect='third-window-looks: the name and its line stand at one height on every page', script=S)
 
 # ------------------------------------------------ round the page
 RAIL = P + "the sidebar has one inset and one right edge"
-mutate(CHROME, "local ICON_X, NAME_X = UI.RAIL_IN - UI.RAIL_ROW_IN, 36\n", "local ICON_X, NAME_X = 10, 36\n",
-       P + "the icons stand two in from everything else", expect=RAIL, script=S)
-mutate(CHROME, "\tside.title:SetPoint(\"TOPLEFT\", side.frame, \"TOPLEFT\", UI.RAIL_IN,", "\tside.title:SetPoint(\"TOPLEFT\", side.frame, \"TOPLEFT\", UI.RAIL_IN + 2,",
-       P + "the section's name is two off the pages", expect=RAIL, script=S)
-mutate(CHROME, "\tif bottom and bottom > room then\n", "\tif bottom then\n",
-       P + "the usual window's sidebar is squeezed", expect=RAIL, script=S)
-mutate(CHROME, "\tmid:SetPoint(\"TOPLEFT\", footer.reset, \"TOPRIGHT\", FOOT_GAP, 0)\n",
-       "\tmid:SetPoint(\"TOPLEFT\", footer.links, \"TOPRIGHT\", FOOT_GAP, 0)\n",
-       P + "the footer's line is laid over the reset",
-       expect=P + "the footer's line stands after the reset", script=S)
+mutate('Options/Window/WindowRail.lua', '23 + (m.icon - size) / 2, 0)', '23, 0)',
+       "third-window-looks: the foot's icons stand two in from the others", expect='third-window-looks: the rail has one left edge for its words and one for its icons, and room for its live words at the usual size', script=S)
+mutate('Options/Window/WindowRail.lua', '\tb:SetPoint("TOPLEFT", rail.inner, "TOPLEFT", left, -y)\n', '\tb:SetPoint("TOPLEFT", rail.inner, "TOPLEFT", left + 2, -y)\n',
+       "third-window-looks: a page's name is two off its section's", expect='third-window-looks: the rail has one left edge for its words and one for its icons, and room for its live words at the usual size', script=S)
+mutate('Options/Window/WindowRail.lua', 'local PITCH_LEAST, PITCH_MOST = 48, 81', 'local PITCH_LEAST, PITCH_MOST = 50, 81',
+       "third-window-looks: the usual window's rail is too low for its live words", expect='third-window-looks: the rail has one left edge for its words and one for its icons, and room for its live words at the usual size', script=S)
+mutate(CHROME, '\t\tx = x + w + 20\n',
+       '',
+       "third-window-looks: the foot's words are laid over the button",
+       expect="third-window-looks: the foot's words begin at the page's left edge, one after another, and none lies on another", script=S)
 EDGE = P + "the tabs' bar reaches the window's edge"
-mutate(CHROME, "\"TOPRIGHT\", -1, -top)\n\t\tbar:SetHeight(height)\n", "\"TOPRIGHT\", -12, -top)\n\t\tbar:SetHeight(height)\n",
-       P + "a notch at the end of the tabs", expect=EDGE, script=S)
-mutate(WINDOW, "view.range or 0 end, UI.ScrollTo, 6, 4)\n", "view.range or 0 end, UI.ScrollTo)\n",
-       P + "the scroll bar is six pixels to the mouse", expect=EDGE, script=S)
+mutate(WINDOW, 'view.range or 0 end, UI.ScrollTo, 6, 6)\n', 'view.range or 0 end, UI.ScrollTo)\n',
+       'third-window-looks: the scroll bar is five wide to the mouse', expect="third-window-looks: the hem reaches the window's edge, and the scroll bar lights up and is easy to catch", script=S)
 mutate(WIDGETS, "\tColour(bar._thumb, (bar._hot or bar._grab) and T.inkSoft or T.barThumb)\n",
        "\tColour(bar._thumb, bar._hot and T.inkSoft or T.barThumb)\n",
-       P + "a thumb held goes dark", expect=EDGE, script=S)
+       P + "a thumb held goes dark", expect="third-window-looks: the hem reaches the window's edge, and the scroll bar lights up and is easy to catch", script=S)
 
 # ------------------------------------------------ buttons
 HIGH = P + "a button is 28 high on a page and 32 in the title bar"
-mutate(WIDGETS, "\tb:SetSize(w, b.height or T.control)\n", "\tb:SetSize(w, b.height or 30)\n",
-       P + "a button of a height of its own", expect=HIGH, script=S)
-mutate(CHROME, "\tclose:SetSize(HEAD_H, HEAD_H)\n", "\tclose:SetSize(34, 34)\n",
-       P + "the X is higher than Snooze", expect=HIGH, script=S)
+mutate(WIDGETS, '\tb:SetSize(w, b.height or T.button)\n', '\tb:SetSize(w, b.height or 30)\n',
+       P + "a button of a height of its own", expect='third-window-looks: a button is 32 high, on a page and in the head, whatever the page', script=S)
+mutate(CHROME, 'W.CloseButton(h, HEAD_H - 2,', 'W.CloseButton(h, HEAD_H + 2,',
+       P + "the X is higher than Snooze", expect='third-window-looks: a button is 32 high, on a page and in the head, whatever the page', script=S)
 HALF = P + "the half of the report in view is outlined"
-mutate("Options/Window/WidgetsDiag.lua", "\t\tW.ChipWash(row.full, 2)\n", "\t\trow.full.primary = true\n\t\trow.full.wash = nil\n",
-       P + "Full check-up is a gold button that does nothing", expect=HALF, script=S)
+mutate("Options/Window/WidgetsDiag.lua", '\t\tW.ChipWash(row.full)\n', '\t\trow.full.primary = true\n',
+       P + "Full check-up is a gold button that does nothing", expect='third-window-looks: the half of the report in view is amber, not the gold of the button to press', script=S)
 
 # ------------------------------------------------ the greys
 mutate("Options/Window/Bind.lua", "[\"888888\"] = HINT, ", "",

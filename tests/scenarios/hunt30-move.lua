@@ -294,7 +294,7 @@ end
 -- open, and the page draws it nowhere else: neither it nor Lock position, which is
 -- the same lock. The places lead Size and place, the map of them after the list.
 do
-	local scenario = "hunt30-move: Move stands over Look's tabs, once, and the places lead Size and place"
+	local scenario = "hunt30-move: Move stands under Look's sample, once, and the places lead Size and place"
 	with(scenario, "MAGE", function(ns, UI)
 		local list, sections = H.pagePaths(ns, "appearance")
 		list = list or {}
@@ -312,11 +312,8 @@ do
 		end
 		ns.OpenOptions("appearance", true)
 		local stage = ns.WindowStage.Frame()
-		for _, sub in ipairs(UI.SubsShown("appearance")) do
-			UI.ShowSub("appearance", sub.key)
-			if not (stage:IsShown() and stage.move:IsShown() and stage.move:IsEnabled()) then
-				fail(scenario, "no Move over the tab " .. sub.key)
-			end
+		if not (stage:IsShown() and stage.move:IsShown() and stage.move:IsEnabled()) then
+			fail(scenario, "no Move under the sample")
 		end
 		if label(stage.move) ~= "Move" then fail(scenario, "the button reads " .. tostring(label(stage.move))) end
 

@@ -13,22 +13,7 @@ TRY = "Modules/Combat/TryIt.lua"
 PAGE = "Options/Window/WindowPage.lua"
 
 WHOLE = P + "the cards take the whole width under a head of their own"
-mutate("Options/Window/WindowRail.lua",
-       "\tif UI.WholePart(UI.page) then return false end\n",
-       "",
-       P + "the short list stands beside the cards",
-       expect=WHOLE, script=S)
-mutate(PAGE,
-       "\treturn sub == nil or sub.key == page.whole\n",
-       "\treturn true\n",
-       P + "the other parts have no list to lead back",
-       expect=WHOLE, script=S)
 SWITCH = P + "the module turned off, its own switch and reload take the place of the cards"
-mutate(PAGE,
-       "if not (page and page.whole) or UI.ModuleOff(id) then return false end",
-       "if not (page and page.whole) then return false end",
-       P + "turned off, the page has no list with the module's switch",
-       expect=SWITCH, script=S)
 mutate(DRAWN,
        "\t\t\tif not W.Off(self.part) then W.Apply(self.part, not (Bind().Value(self.part.item) == true)) end\n",
        "",
@@ -134,12 +119,7 @@ mutate(DRAWN,
        "if lines * (high + TILE_GAP) <= room then h = high end",
        "h = high",
        P + "sixteen tiles run off the page",
-       expect=FITS, script=S)
-mutate(OPTIONS,
-       "key = \"combat.line\", foot = true,",
-       "key = \"combat.line\",",
-       P + "the last line hangs in the middle of the page",
-       expect=FITS, script=S)
+       expect='fight-page: sixteen tiles take no more than four lines of three, and the last line stands under them', script=S)
 mutate("Options/Window/WindowSearch.lua",
        "row.Flash(row, ref.path) end",
        "row.Flash(row) end",

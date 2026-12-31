@@ -232,7 +232,6 @@ do
 		if st.log[#st.log].seal ~= now.season then fail(scenario, "the journal does not have the seal") return end
 		ns.OpenOptions("achievements", true)
 		local UI = ns.WindowUI
-		local subs = UI.SubsShown("achievements")
 		local stand = UI.RowFor("achievements.achievementStanding")
 		if stand.sealCount ~= 1 or not stand.seals[1]:IsShown() or stand.seals[1].shield.metal ~= "ShieldGold" then
 			fail(scenario, "no seal on the week's line")
@@ -241,11 +240,11 @@ do
 			fail(scenario, "the week kept reads " .. tostring(stand.weekNote:GetText()))
 		end
 		if stand.week[1].count:GetText() ~= "3 / 3" then fail(scenario, "three days of thanks read " .. tostring(stand.week[1].count:GetText())) end
-		UI.ShowSub("achievements", subs[2].key)
+		UI.ShowPart("achievements", "achievements.journal")
 		local journal = UI.RowFor("achievements.achievementJournal")
 		local function name(i) return tostring(journal.lines[i].name:GetText()) end
 		if name(1) ~= "Winter 2026" or name(2) ~= "This week's three" then fail(scenario, "the journal's last lines are " .. name(1) .. ", " .. name(2)) end
-		UI.ShowSub("achievements", subs[3].key)
+		UI.ShowPart("achievements", "achievements.stats")
 		local stats = UI.RowFor("achievements.achievementStats")
 		local line, kept = stats.seasons[1], 0
 		for _, cell in ipairs(line.cells) do if cell.fill:IsShown() then kept = kept + 1 end end

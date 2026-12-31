@@ -180,7 +180,7 @@ KIND.achievementJournal = {
 -- the statistics
 ---------------------------------------------------------------------------
 
-local STAT_H, HEAD_H, FIGURE_W = 30, 40, 62
+local STAT_H, HEAD_H, FIGURE_W = 30, 40, 76
 local BLOCK_GAP, STATS_MAX, TWO_COLUMNS = 34, 1180, 760
 local REGULARS = 5
 

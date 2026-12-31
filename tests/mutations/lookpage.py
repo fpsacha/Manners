@@ -141,13 +141,7 @@ STAGE = "Options/Window/WidgetsStage.lua"
 PAGE = "Options/Window/WindowPage.lua"
 CHROME = "Options/Window/WindowChrome.lua"
 
-mutate(LAYOUT, "\t\t\tnoHead = true,\n", "",
-       "lookpage: Prompt look draws its title over the gallery",
-       expect="lookpage: gallery first", script=S)
 
-mutate(PAGE, "\tif m.page.noHead or whole then\n", "\tif whole then\n",
-       "lookpage: noHead is not read",
-       expect="lookpage: gallery first", script=S)
 
 mutate(T, "\t\tif row.dense then b.shown = false end\n", "",
        "lookpage: the dense gallery keeps its tabs",
@@ -171,8 +165,8 @@ mutate(STAGE, "\ts.desc:SetText(W.Trim(line))\n", "\ts.desc:SetText(\"\")\n",
        "lookpage: the stage writes no line for the look",
        expect="lookpage: the stage names the look under the pointer", script=S)
 
-mutate(STAGE, "(Stage.OnTooltipTab() and 2 * TIP_ROOM or 150))\n",
-       "(Stage.OnTooltipTab() and 2 * TIP_ROOM or 210))\n",
+mutate(STAGE, 'room - 2 * PAD - 150)',
+       'room - 2 * PAD - 210)',
        "lookpage: the sample still leaves room for the arrows",
        expect="lookpage: no arrows", script=S)
 
@@ -185,15 +179,11 @@ mutate(STAGE, "(s.textW or SAMPLE_W) - eyeW - 6)))\n", "(s.textW or SAMPLE_W))))
        "lookpage: a long name pushes the line past its room",
        expect="lookpage: one name line", script=S)
 
-mutate(CHROME, "\t\t\tif i == 1 and id == SPLIT_PAGE and #subs > 1 and used == 1 then\n",
-       "\t\t\tif i == 1 and #subs > 1 and used == 1 then\n",
-       "lookpage: the hairline on every page with tabs",
-       expect="lookpage: the split", script=S)
 
-mutate(LAYOUT, "\t\t\t\t{ \"appearance.themes\", \"appearance.lookOwn\", title = L[\"Look\"] },\n",
-       "\t\t\t\t{ \"appearance.lookOwn\", title = L[\"Look\"] },\n",
-       "lookpage: the gallery on no tab",
-       expect="lookpage: search lands", script=S)
+mutate(LAYOUT, '{ key = "appearance.themes", title = L["Look"], items = {',
+       '{ key = "appearance.themes", title = L["Look"], items = {}, was = {',
+       'lookpage: the gallery is on no part',
+       expect='lookpage: gallery first', script=S)
 
 mutate(STAGE, "\t\ts.note:SetWidth(gutter)\n",
        "\t\ts.note:SetWidth(math.max(60, room - 2 * (PAD + 8)))\n",

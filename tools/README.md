@@ -949,7 +949,7 @@ python tools/render_options.py --pages combat --state learned --state cards plai
 python tools/render_options.py --pages achievements --state record 0.5 pick pin=raid   # somebody half way; a choice of the board's
                                                                  # Look with a look chosen, Earlier art on, a picker tab
 python tools/render_options.py --check                           # exit 1 on any fault
-python tools/render_options.py --check --tabs --state record 0.5  # every tab of every page, not only the one it opens on
+python tools/render_options.py --check --state owner            # the author's window, 1291 x 1161; `--state hall` is 1700 x 1000
 python tools/render_options.py --demo                            # prove the drawing and the checks
 ```
 
@@ -991,9 +991,11 @@ and can be given more than once:
 | `banner SIZE` | the achievements' notice over the window, a second in: `small`, `large`, or `rank` for a new rank's |
 | `small NAME` | one of the small windows drawn in the options window's place: `bug` (Report a bug as it opens), `made` (its report made), `fight` (asked for in a fight), `links`, `names` (the ledger's Copy names) |
 | `strip` | three pinned achievements on screen, over the window's middle |
-| `search WORDS` | the words typed into the search box in the title bar, after the 0.15 s wait |
+| `search WORDS` | the words typed into the search box in the rail, after the 0.15 s wait |
 | `next-results` | click Next after a search with more than eight matches. Repeat to advance again |
-| `sub KEY` | the page's sub-division KEY (its first section's key, `who.myself`) chosen as a click on its chip in the bar over the page chooses it |
+| `sub KEY` | the page at the part with that key (`who.beyond`), as a link in its head leads there |
+| `owner`, `hall` | the window at 1291 x 1161 and at 1700 x 1000 |
+| `changed` | a few switches turned, and the page with its changed settings alone |
 
 Before the picture is taken, every shown frame of the window gets a second of
 `OnUpdate` with the clock and the timers moving, as the client would give it,
@@ -1419,6 +1421,13 @@ The 15 files of `Textures/Move/`, the move screen's: the light, its pool and the
 with its thin line and grain, the outline with its halo, inside and corners, the side's handle, the toolbar's beak, four small
 pictures and the arrows by the pointer. Worked out from distances, two texels to a unit, white and tinted by `Mover.STYLE` (`Prompt/MoveStyle.lua`): a colour is
 changed there, a radius in `SHAPE` here. The same bytes each time (`tests/scenarios/hunt35-effects.lua`). `--out DIR`.
+
+## make_menu_textures.py
+
+The 30 files of `Textures/Menu/` the options window is dressed in: the cloth with its damask, the timber's grain, the banner and the
+ribbon with their stitches and masks, the plates of buttons, fields and cards, the switch, the outline with its hollowed corners, the
+signs (`Glyphs`) and the mark. Plain shapes worked out from distances, two texels to a unit; most are white and tinted by
+`W.Theme`. The discs beside them are older. The same bytes each time (`tests/scenarios/hunt35-effects.lua`). `--out DIR`.
 
 ## make_glass_textures.py
 

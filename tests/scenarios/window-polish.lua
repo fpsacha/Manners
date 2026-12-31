@@ -170,7 +170,7 @@ do
 			fail(scenario, "SKIPPED -- typing sound found nothing")
 			return
 		end
-		press(UI.side.buttons.who)
+		UI.ShowPage("who")
 		if UI.page ~= "who" then fail(scenario, "the sidebar did not open Who to buff") end
 		if shown(results) then fail(scenario, "the results stayed over the page chosen from the sidebar") end
 		if box:HasFocus() then fail(scenario, "the search box kept the keyboard") end
@@ -179,7 +179,7 @@ do
 		-- Typing not yet settled when the page is chosen: the search waiting on
 		-- it does not open the results over the new page afterwards.
 		Mock.type(box, "whisper")
-		press(UI.side.buttons.people)
+		UI.ShowPage("people")
 		Mock.runTimers(0.3)
 		if shown(results) then fail(scenario, "a search still waiting opened over the page chosen") end
 	end)
@@ -202,9 +202,9 @@ do
 		-- The picker open for a Look colour, then another page chosen with it up.
 		press(row.hit)
 		if UI.PeekTarget() ~= 0.25 then fail(scenario, "the colour picker on Look did not fade the window") end
-		press(UI.side.buttons.who)
+		UI.ShowPage("who")
 		if UI.PeekTarget() ~= 1 then fail(scenario, "with the picker left up behind Who to buff, the window stays faded") end
-		press(UI.side.buttons.appearance)
+		UI.ShowPage("appearance")
 		if UI.PeekTarget() ~= 0.25 then fail(scenario, "back on Look with the picker still up, the window did not fade") end
 		Mock.closeColour(true)
 		if UI.PeekTarget() ~= 1 then fail(scenario, "shutting the picker left the window faded") end
@@ -263,8 +263,7 @@ do
 		if opened ~= 0 or not shown(ns.OptionsWindow) then fail(scenario, "the old dialog opened") end
 		-- The next paint asks again; the throw may have been the open page's own.
 		UI.Refresh()
-		-- The switch is on Diagnostics' Tools tab; the page opens on the first.
-		if UI.ShowSub then UI.ShowSub("diagnostics", "diagnostics.tools") end
+		UI.ShowPart("diagnostics", "diagnostics.tools")
 		if UI.page ~= "diagnostics" or not UI.RowShown("diagnostics.debugClicks") then
 			fail(scenario, "once the rule answered again, its control did not come back")
 		end
@@ -359,18 +358,18 @@ do
 			fail(scenario, "SKIPPED -- unlocked, the strip shows no line and Lock it")
 		end
 
-		-- A section title's rule runs under the title, across its column.
+		-- A heading's hairline runs on from its words.
 		ns.OpenOptions("people")
 		ns.Prompt:ExitTest()
 		local w = UI.Where("who.share")
 		local sec = w and w.sec
 		if sec and sec.title and sec.rule and shown(sec.rule) then
-			-- Its first point, the left end.
+			-- From the end of its words to the end of its column, on their line.
 			local first = sec.rule.points and sec.rule.points[1] or {}
-			local point, x, y = first[1], first[4] or 0, first[5] or 0
+			local x, y = first[4] or 0, first[5] or 0
 			local _, _, _, tx, ty = anchor(sec.title)
-			if x > tx + 0.5 or -y < -ty + UI.TextHeight(sec.title) then
-				fail(scenario, ("the rule starts at %s %d,%d, not under the title across its column"):format(tostring(point), x, -y))
+			if x < tx + UI.TextWidth(sec.title) or math.abs(y - ty) > 6 then
+				fail(scenario, ("the hairline starts at %d,%d, the heading at %d,%d"):format(x, y, tx, ty))
 			end
 		else
 			fail(scenario, "SKIPPED -- My party and raid has no title")

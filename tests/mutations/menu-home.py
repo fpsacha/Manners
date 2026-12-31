@@ -91,8 +91,8 @@ mutate("Options/Window/WindowPage.lua",
 # Reset on a fold's head: always there; on a click that is the whole page's;
 # and a minimap button that does not follow.
 mutate("Options/Window/WindowPage.lua",
-       "\t\tb.reset:SetShown(changed)\n",
-       "\t\tb.reset:SetShown(true)\n",
+       '\t\tb.reset:SetShown(changed > 0)\n',
+       '\t\tb.reset:SetShown(true)\n',
        "menu-home: Reset offered with nothing changed",
        expect=RESET, script=S)
 

@@ -62,15 +62,17 @@ end
 
 local NO = "LeaveItem"
 
+-- A picture drawn on a frame of its own, as a part that is off or a card draws it.
+local function drawn(ns, name)
+	local pic = ns.WindowPictures.New(CreateFrame("Frame", nil, UIParent))
+	pic:Draw(name, 340)
+	return pic
+end
+
 do
-	local scenario = P .. "every page and card names one there is, and none stays behind on a page without one"
+	local scenario = P .. "every card names one there is"
 	with(scenario, "MAGE", function(ns, UI)
 		local layout = ns.WindowLayout
-		for id, name in pairs(layout.scenes) do
-			if not layout.pages[id] then fail(scenario, "a picture for no page: " .. id) end
-			if not ns.WindowPictures.Has(name) then fail(scenario, id .. " asks for " .. name) end
-			if ns.WindowPictures.IsCard(name) then fail(scenario, id .. " wears the card's picture " .. name .. " beside its title") end
-		end
 		for _, id in ipairs({ "people", "extras" }) do
 			for _, sec in ipairs(layout.pages[id].sections) do
 				for _, item in ipairs(sec.items) do
@@ -80,24 +82,17 @@ do
 				end
 			end
 		end
-		for _, id in ipairs({ "people", "appearance", "achievements" }) do
-			ns.OpenOptions("quiet")
-			if not UI.view.scene:IsShown() then fail(scenario, "When I hold back has none") end
-			ns.OpenOptions(id)
-			if UI.page == id and UI.view.scene:IsShown() then fail(scenario, id .. " keeps the one of the page before") end
-		end
 	end)
 end
 
 do
 	local scenario = P .. "When I hold back crosses out what is held back, as it is set"
 	with(scenario, "MAGE", function(ns, UI)
-		ns.OpenOptions("quiet")
-		local pic = UI.view.scene
+		local pic = drawn(ns, "quiet")
 		if count(pic, NO) ~= 0 then fail(scenario, ("with no rule on: %d crosses"):format(count(pic, NO))) end
 		ns.WindowBind.Commit(UI.Item("when.hideMounted"), true)
 		ns.WindowBind.Commit(UI.Item("who.quietInTowns"), true)
-		UI.Refresh()
+		pic = drawn(ns, "quiet")
 		if count(pic, NO) ~= 2 then fail(scenario, ("with two rules on: %d crosses"):format(count(pic, NO))) end
 	end)
 end
@@ -108,39 +103,36 @@ do
 		local item = UI.Item("who.relevantOnly")
 		if not item or UI.Hidden(item) then return end -- another client's Intellect is for everybody
 		ns.WindowBind.Commit(item, true)
-		ns.OpenOptions("who")
-		if count(UI.view.scene, NO) ~= 1 then fail(scenario, "the warrior is given one") end
+		if count(drawn(ns, "who"), NO) ~= 1 then fail(scenario, "the warrior is given one") end
 		ns.WindowBind.Commit(item, false)
-		UI.Refresh()
-		if count(UI.view.scene, NO) ~= 0 then fail(scenario, "with the rule off the warrior is still turned down") end
+		if count(drawn(ns, "who"), NO) ~= 0 then fail(scenario, "with the rule off the warrior is still turned down") end
 	end)
 end
 
 do
 	local scenario = P .. "Words says what is said, and strikes it out in silence"
 	with(scenario, "MAGE", function(ns, UI)
-		ns.OpenOptions("click")
-		local pic = UI.view.scene
+		local pic = drawn(ns, "click")
 		if count(pic, NO) ~= 1 then fail(scenario, "silent, nothing is struck out") end
 		ns.WindowBind.Commit(UI.Item("click.thankEmote"), true)
-		UI.Refresh()
+		pic = drawn(ns, "click")
 		if words(pic) ~= "/thank" or count(pic, NO) ~= 0 then fail(scenario, "with the /thank on it says " .. words(pic)) end
 		ns.WindowBind.Commit(UI.Item("click.enabled"), true)
-		UI.Refresh()
+		pic = drawn(ns, "click")
 		if not words(pic):find("Anna", 1, true) then fail(scenario, "with a line on it says " .. words(pic)) end
 		-- The player's own line, not the set's.
 		ns.db.profile.speech.presetChoice, ns.db.profile.speech.phrases = "custom", "\nWell met, {name}!\nAnother"
-		UI.Refresh()
+		pic = drawn(ns, "click")
 		if words(pic) ~= "Well met, Anna!" then fail(scenario, "with a line of my own it says " .. words(pic)) end
 		local sp = ns.db.profile.speech
 		sp.buffTags, sp.phrases = true, "[Other] Wrong.\n[" .. ns.BuffName(ns.ResolveBuff(true)) .. "] Hello, {class}."
-		UI.Refresh()
+		pic = drawn(ns, "click")
 		if words(pic) ~= "Hello, priest." then fail(scenario, "tagged bubble says " .. words(pic)) end
 		sp.channel, sp.phrases = "WHISPER", "Hello my friend!"
-		UI.Refresh()
+		pic = drawn(ns, "click")
 		if words(pic) ~= "Hello my friend!" then fail(scenario, "whisper bubble says " .. words(pic)) end
 		sp.phrases = "[Other] Wrong."
-		UI.Refresh()
+		pic = drawn(ns, "click")
 		if words(pic) ~= "..." then fail(scenario, "a mismatched line says " .. words(pic)) end
 	end)
 end
@@ -239,36 +231,14 @@ do
 end
 
 do
-	local scenario = P .. "a page's title and its line keep clear of the picture"
-	for _, class in ipairs({ "MAGE", "HUNTER", "WARLOCK" }) do
-		with(scenario, class, function(ns, UI)
-			for id in pairs(ns.WindowLayout.scenes) do
-				ns.OpenOptions(id)
-				local pic = UI.view.scene
-				if UI.page == id and pic and pic:IsShown() then
-					local m = UI.Model(id)
-					local x = pic.kit.left * pic.kit.k
-					local start = 28 + (UI.WIDTH - UI.SIDEBAR - 13 - 2 * 28) - pic:GetWidth() + x
-					for what, fs in pairs({ title = m.title, line = m.blurb }) do
-						if 28 + fs:GetWidth() > start then
-							fail(scenario, ("%s's %s runs to %d, the picture starts at %d (%s)"):format(id, what, 28 + fs:GetWidth(), start, class))
-						end
-					end
-				end
-			end
-		end)
-	end
-end
-
-do
 	local scenario = P .. "drawn again and again, a picture makes nothing new"
 	with(scenario, "MAGE", function(ns, UI)
-		ns.OpenOptions("who")
-		local pool = UI.view.scene.kit.pool
-		for _ = 1, 3 do for id in pairs(ns.WindowLayout.scenes) do ns.OpenOptions(id) end end
+		local pic = drawn(ns, "who")
+		local pool, names = pic.kit.pool, { "who", "quiet", "click", "self", "combat", "give", "play", "profiles" }
+		for _ = 1, 3 do for _, name in ipairs(names) do pic:Draw(name, 340) end end
 		local before = 0
 		for _, p in pairs(pool) do before = before + #p end
-		for _ = 1, 5 do for id in pairs(ns.WindowLayout.scenes) do ns.OpenOptions(id) end end
+		for _ = 1, 5 do for _, name in ipairs(names) do pic:Draw(name, 340) end end
 		local after = 0
 		for _, p in pairs(pool) do after = after + #p end
 		if after ~= before then fail(scenario, ("%d pieces became %d"):format(before, after)) end

@@ -70,11 +70,11 @@ local function with(scenario, opts, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
--- A row on the page as it stands, whichever of its tabs holds it.
+-- A row on the page as it stands, whichever of its parts holds it.
 local function drawn(UI, path)
 	local w = UI.Where(path)
 	if not w then return false end
-	if w.sec.sub then UI.ShowSub(w.page, w.sec.sub.key) end
+	UI.ShowPart(w.page, w.sec.key)
 	return UI.RowShown(path)
 end
 
@@ -425,8 +425,10 @@ do
 		if not has(tip, "For enemies") then fail(scenario, "the card's tooltip reads " .. tostring(tip)) end
 		local go = UI.RowFor("appearance.combatActionPrompt"):PartOf("appearance.combatActionPrompt")
 		if not go:IsShown() then fail(scenario, "no button to the rest of the fight") return end
+		UI.ScrollTo(0)
 		go:Click()
+		if UI.view.scrollY <= 0 then fail(scenario, "the button leads nowhere") end
 		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the button does not lead to the prompt in a fight") end
-		if not (UI.side.frame:IsShown() and drawn(UI, "appearance.cureFight")) then fail(scenario, "the cure's switch is not in the list beside it") end
+		if not drawn(UI, "appearance.cureFight") then fail(scenario, "the cure's switch is not on the page") end
 	end)
 end

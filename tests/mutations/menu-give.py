@@ -124,9 +124,9 @@ mutate("Modules/Pets/Options.lua", "name = L[\"How often moments come with my co
        "name = L[\"How often moments come with my pet\"],",
        "menu-give: a companion's moments read as the pet's", expect=LABELS, script=S)
 
-mutate("Modules/Combat/Options.lua", "\t\t\t{ \"combat.rota\", title = L[\"The buff prompt\"] },\n",
-       "\t\t\t{ \"combat.rota\", title = L[\"In a fight\"] },\n",
-       "menu-give: a tab named as its page", expect=LABELS, script=S)
+mutate("Modules/Combat/Options.lua", 'key = "combat.rota", title = L["The buff prompt in a fight"]',
+       'key = "combat.rota", title = L["In a fight"]',
+       'menu-give: a part named as its page', expect=LABELS, script=S)
 
 mutate(LAUNCHER, "ActOutOfCombat(moving.func))", "Act(moving.func))",
        "menu-give: the menu's Move does not say it waits for the fight's end", expect=MENU, script=S)

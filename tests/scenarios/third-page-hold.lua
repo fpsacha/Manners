@@ -168,9 +168,6 @@ do
 		local p = ns.db.profile
 		p.prompt.thankWhisper = true
 		ns.RefreshOptionsDisplay()
-		for _, sub in ipairs(UI.SubsShown("click")) do
-			if sub.key == "click.said" then fail(scenario, "the bar has A line when I buff") end
-		end
 		if UI.Where("click.enabled").sec.visible then fail(scenario, "the card about the line is drawn") end
 		local path = "click.thankFirstName"
 		if not UI.RowShown(path) or UI.Where(path).sec.key ~= "click.speech" then
@@ -303,7 +300,6 @@ do
 	local scenario = "third-page-hold: Top-ups and favours is read in one go, what counts before how long"
 	-- Top-ups stand on Buffs I give, which has no parts.
 	with(scenario, "MAGE", "who", function(_, UI)
-		if UI.subbar.frame:IsShown() or #UI.SubsShown("who") > 0 then fail(scenario, "the page has a row of sub-divisions") end
 		if not UI.RowShown("when.whenBuffed") then fail(scenario, "the choice about top-ups is not on it") end
 	end)
 	-- Favours are one fold on People, under the switch they belong to.

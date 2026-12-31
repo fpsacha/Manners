@@ -329,15 +329,15 @@ do
 			end
 			if not shown["Choice 25"] then fail(scenario, "the current choice is out of view") end
 			if not (list.up:IsShown() and list.down:IsShown()) then fail(scenario, "no arrows on a long list") end
-			if list.buttons[1].text:GetText() ~= "Choice 11" then
+			if list.buttons[1].text:GetText() ~= "Choice 19" then
 				fail(scenario, "it opened with " .. tostring(list.buttons[1].text:GetText()) .. " first")
 			end
 			press(list.up)
-			if list.buttons[1].text:GetText() ~= "Choice 1" then
+			if list.buttons[1].text:GetText() ~= "Choice 8" then
 				fail(scenario, "the up arrow left " .. tostring(list.buttons[1].text:GetText()) .. " first")
 			end
 			list.screen:GetScript("OnMouseWheel")(list.screen, -1)
-			if list.buttons[1].text:GetText() ~= "Choice 4" then
+			if list.buttons[1].text:GetText() ~= "Choice 11" then
 				fail(scenario, "the wheel left " .. tostring(list.buttons[1].text:GetText()) .. " first")
 			end
 			press(list.screen)

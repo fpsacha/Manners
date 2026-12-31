@@ -244,7 +244,7 @@ local function page(name, env, body)
 		if env.before then env.before(ns, p) end
 		ns.OpenOptions("appearance", true)
 		local stage = ns.WindowStage and ns.WindowStage.Frame()
-		if not stage then fail(scenario, "no stage over Prompt look's tabs") return end
+		if not stage then fail(scenario, "no sample over The prompt") return end
 		body(ns, p, scenario, ns.WindowUI, stage)
 	end)
 end
@@ -254,7 +254,7 @@ local function ask(v, ...) if type(v) == "function" then return v(...) end retur
 
 page("a colour the look does not take is greyed, with why, and never lost", {}, function(ns, p, scenario, UI)
 	local L = ns.L
-	UI.ShowSub("appearance", "appearance.colour")
+	UI.ShowPart("appearance", "appearance.panel")
 	local mine = { 0.8, 0.1, 0.1, 1 }
 	p.bgColor = { mine[1], mine[2], mine[3], mine[4] }
 	local function note(style, earlier)
@@ -281,7 +281,7 @@ end)
 
 page("Put the colour on offers a look's one place and None, and keeps what was picked", {}, function(ns, p, scenario, UI, stage)
 	local L = ns.L
-	UI.ShowSub("appearance", "appearance.colour")
+	UI.ShowPart("appearance", "appearance.colour")
 	local def = option(ns, "accentMode")
 	local function choices() return table.concat(ask(def.sorting), " ") end
 	p.style, p.accentMode = "priest", "stripe"
@@ -436,41 +436,7 @@ page("the preview shows the earlier art where the prompt puts the painting away"
 	if away < 6 then fail(scenario, "SKIPPED -- the painting is put away in only " .. away .. " cases") end
 end)
 
-for _, locale in ipairs({ "enUS", "deDE" }) do
-	page("the tooltip tab's sample stays in its box and its well (" .. locale .. ")", { locale = locale }, function(ns, p, scenario, UI, stage)
-		UI.ShowSub("appearance", "appearance.hover")
-		for _, mode in ipairs({ "full", "short", "shift", "off" }) do
-			for _, place in ipairs({ "beside", "game" }) do
-				for _, scale in ipairs({ 1, 3 }) do
-					p.tooltip, p.tooltipPosition, p.scale = mode, place, scale
-					ns.RefreshOptionsDisplay()
-					local at = ("%s, %s, scale %d"):format(mode, place, scale)
-					local tip, well = stage.tip, stage.well
-					local x0, x1 = FT.span(tip, "x")
-					local y0, y1 = FT.span(tip, "y")
-					local wx0, wx1 = FT.span(well, "x")
-					local wy0, wy1 = FT.span(well, "y")
-					local _, sample = FT.span(stage.pic, "x")
-					if not (tip:IsShown() and x0 and y0 and wx0 and wy0) then fail(scenario, at .. ": no tooltip drawn") return end
-					if x1 > wx1 or x0 < sample or y0 < wy0 or y1 > wy1 then
-						fail(scenario, ("%s: the box (%.0f-%.0f, %.0f-%.0f) is over the sample or out of the well (%.0f-%.0f, %.0f-%.0f)"):format(
-							at, x0, x1, y0, y1, wx0, wx1, wy0, wy1))
-					end
-					for i, fs in ipairs(tip.lines) do
-						if fs:IsShown() then
-							local lx0, lx1 = FT.span(fs, "x")
-							local ly0 = FT.span(fs, "y")
-							if lx0 < x0 or lx1 > x1 or ly0 < y0 then fail(scenario, ("%s: line %d leaves the box"):format(at, i)) end
-							if not fs._wordWrap then fail(scenario, ("%s: line %d is cut, not wrapped"):format(at, i)) end
-						end
-					end
-				end
-			end
-		end
-	end)
-end
-
-page("the Waiting list tab opens with others waiting, in the order they are offered", {}, function(ns, p, scenario, UI, stage)
+page("the others waiting are in the order they are offered, and a moment picked stays", {}, function(ns, p, scenario, UI, stage)
 	local state = ns.WindowStage.state
 	p.showQueue, p.queueRows = true, 5
 	local function pick(id)
@@ -478,9 +444,8 @@ page("the Waiting list tab opens with others waiting, in the order they are offe
 			if b.id == id then b:GetScript("OnClick")(b, "LeftButton") end
 		end
 	end
-	pick("group")
-	UI.ShowSub("appearance", "appearance.queue")
-	if state.situation ~= "queue" or not stage.list:IsShown() then fail(scenario, "the tab opens on " .. tostring(state.situation)) end
+	pick("queue")
+	if state.situation ~= "queue" or not stage.list:IsShown() then fail(scenario, "Others waiting shows " .. tostring(state.situation)) end
 	local rank = { asked = 1, group = 2, nearby = 3 }
 	local last = 0
 	for i = 1, 5 do
@@ -489,29 +454,11 @@ page("the Waiting list tab opens with others waiting, in the order they are offe
 		if rank[reason] < last then fail(scenario, ("row %d, %s, comes after somebody offered later"):format(i, why)) end
 		last = rank[reason]
 	end
-	UI.ShowSub("appearance", "appearance.colour")
-	if state.situation ~= "group" then fail(scenario, "left, the tab leaves the preview on " .. tostring(state.situation)) end
-	-- One picked on the tab stays.
-	UI.ShowSub("appearance", "appearance.queue")
 	pick("stranger")
-	UI.ShowSub("appearance", "appearance.colour")
-	if state.situation ~= "stranger" then fail(scenario, "a moment picked on the tab went back to " .. tostring(state.situation)) end
+	UI.ShowPart("appearance", "appearance.queue")
+	UI.ShowPart("appearance", "appearance.colour")
+	if state.situation ~= "stranger" then fail(scenario, "a moment picked went back to " .. tostring(state.situation)) end
 	pick("owed")
-end)
-
-page("a tab of one card does not say its name twice", {}, function(ns, _, scenario, UI)
-	for _, case in ipairs({ { "appearance.queue", true }, { "appearance.hover", true }, { "appearance.attention", true },
-		{ "appearance.colour", false }, { "appearance.where", false } }) do
-		UI.ShowSub("appearance", case[1])
-		local sec
-		for _, s in ipairs(UI.Model("appearance").sections) do
-			if s.key == case[1] then sec = s end
-		end
-		if not (sec and sec.title and sec.card and sec.card:IsShown()) then fail(scenario, "SKIPPED -- no card on " .. case[1]) return end
-		if sec.title:IsShown() == case[2] or sec.card.head:IsShown() == case[2] then
-			fail(scenario, ("%s: its card's title is %s"):format(case[1], sec.title:IsShown() and "drawn" or "not drawn"))
-		end
-	end
 end)
 
 page("Frame round the icon is greyed on Minimal's painting, and live where it draws one", {}, function(ns, p, scenario, UI)
@@ -519,7 +466,7 @@ page("Frame round the icon is greyed on Minimal's painting, and live where it dr
 	p.style = "minimal"
 	ns.RefreshOptionsDisplay()
 	if not def.disabled() then fail(scenario, "live on the painted Minimal, which has no bezel") end
-	UI.ShowSub("appearance", "appearance.icon")
+	UI.ShowPart("appearance", "appearance.icon")
 	local row = UI.RowFor("appearance.iconFrame")
 	if not (row.offNote and row.offNote:GetText() == ns.L["Only Glass and Framed draw this."]) then
 		fail(scenario, "it is greyed, saying " .. tostring(row.offNote and row.offNote:GetText()))

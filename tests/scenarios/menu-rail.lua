@@ -1,5 +1,5 @@
--- The options window's rail of icons, the short list beside it, and the picture cards
--- (WindowRail.lua, WindowChrome.lua, WidgetsCards.lua). The pictures: menu-pictures.lua.
+-- The options window's rail and the picture cards (WindowRail.lua, WidgetsCards.lua). The
+-- pictures: menu-pictures.lua; how the rail stands: window-hall.lua.
 --
 -- Called by scenarios.lua with the addon directory and its helpers.
 
@@ -33,14 +33,6 @@ local function with(scenario, class, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
-local function listed(UI)
-	local out = {}
-	for _, b in ipairs(UI.side.subs) do
-		if b:IsShown() then out[#out + 1] = b.name:GetText() end
-	end
-	return out
-end
-
 do
 	local scenario = "menu-rail: a press opens the section, on the page it was left on"
 	with(scenario, "MAGE", function(ns, UI)
@@ -54,7 +46,9 @@ do
 		ns.OpenOptions("quiet")
 		press("fight")
 		if UI.page ~= "combat" then fail(scenario, "Fight opened " .. tostring(UI.page)) end
-		if not (UI.rail.buttons.fight.bar:IsShown() and not UI.rail.buttons.buffing.bar:IsShown()) then
+		local ribbon = UI.rail.ribbon
+		local at = ribbon.points and ribbon.points[1]
+		if not (ribbon:IsShown() and at and at[2] == UI.rail.buttons.fight) then
 			fail(scenario, "the section in view is not the one marked")
 		end
 		press("buffing")
@@ -63,55 +57,41 @@ do
 end
 
 do
-	local scenario = "menu-rail: a page's own divisions are in the list the first time it opens"
-	with(scenario, "PRIEST", function(ns, UI)
-		-- The window's first opening starts the preview, which paints it twice.
-		ns.OpenOptions("general")
-		ns.Prompt:ExitTest()
-		ns.OpenOptions("self")
-		if #listed(UI) < 2 then fail(scenario, "My own buffs opened with " .. #listed(UI) .. " rows under its switch") end
-		ns.OpenOptions("people")
-		if #listed(UI) > 0 then fail(scenario, "People kept them") end
-	end)
-end
-
-do
-	local scenario = "menu-rail: a module that is off is grey in the rail and says so on its page"
+	local scenario = "menu-rail: a module that is off is grey in the rail, says Off there, and has its switch on its page"
 	with(scenario, "PRIEST", function(ns, UI)
 		ns.OpenOptions("combat")
 		local b = UI.rail.buttons.fight
 		if UI.RowShown("general.modulesCombat") then fail(scenario, "on, its page repeats the switch") end
-		if b.name:GetText() ~= "Fight" then fail(scenario, "on, the rail says " .. tostring(b.name:GetText())) end
+		if b.name:GetText() ~= "Fight" or b.sub:GetText() == "Off" then fail(scenario, "on, the rail says " .. tostring(b.sub:GetText())) end
 		_G.MannersAPI:SetModuleEnabled("combat", false)
 		UI.Refresh()
-		if b.name:GetText() ~= "Fight: off" or not b.icon:IsDesaturated() then
-			fail(scenario, "off, the rail says " .. tostring(b.name:GetText()))
+		if b.name:GetText() ~= "Fight" or b.sub:GetText() ~= "Off" or not b.icon:IsDesaturated() then
+			fail(scenario, "off, the rail says " .. tostring(b.sub:GetText()))
 		end
 		if not (UI.RowShown("general.modulesCombat") and UI.RowShown("general.modulesCombatReload")) then
 			fail(scenario, "off, its page has no switch or no Reload now")
-		end
-		if not UI.view.scene.grey then fail(scenario, "off, its scene keeps its colours") end
-		if UI.side.buttons.combat.name:GetText() ~= "Turned off" then
-			fail(scenario, "off, the list says " .. tostring(UI.side.buttons.combat.name:GetText()))
 		end
 	end)
 end
 
 do
-	local scenario = "menu-rail: the list says how each page is set, and follows a change"
+	local scenario = "menu-rail: the live words say how a section is set, and follow a change"
 	with(scenario, "MAGE", function(ns, UI)
 		local p = ns.db.profile
 		p.sources.owed, p.sources.group, p.sources.strangers = true, true, true
 		ns.OpenOptions("who")
-		local function says(id) return UI.side.buttons[id].sub:IsShown() and UI.side.buttons[id].sub:GetText() or nil end
+		local function says(id) return (UI.PageState(id)) end
 		local function want(id, text)
 			if says(id) ~= text then fail(scenario, ("%s says %s, not %s"):format(id, tostring(says(id)), text)) end
 		end
-		want("people", "Everyone near me")
+		want("people", "All near me")
+		local live = UI.rail.buttons.buffing.sub
+		if not live:IsShown() or live:GetText() ~= "All near me" then fail(scenario, "under Buffing stands " .. tostring(live:GetText())) end
 		want("quiet", "Never")
 		p.sources.strangers, p.filters.quietInTowns, p.filters.quietInInstances = false, true, true
 		UI.Refresh()
 		want("people", "Buffed me, My group")
+		if live:GetText() == "All near me" then fail(scenario, "Buffing still says All near me") end
 		want("quiet", "Rules on: 2")
 		p.sources.owed, p.sources.group = false, false
 		UI.Refresh()

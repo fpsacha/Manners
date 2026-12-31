@@ -59,8 +59,8 @@ do
 	session(scenario, path, function(ns, UI)
 		local row = UI.RowFor(path)
 		local at = UI.Where(path)
-		if not (row and row.rule and row.hit and at.sec.card and at.sec.card:IsShown()) then
-			fail(scenario, "SKIPPED -- " .. path .. " is not a switch in a panel")
+		if not (row and row.rule and row.hit and at.sec.title and at.sec.title:IsShown()) then
+			fail(scenario, "SKIPPED -- " .. path .. " is not a switch under a heading")
 			return
 		end
 		if shown(row.rule) then
@@ -90,8 +90,8 @@ do
 		local sources = ns.db.profile.sources
 		local row = UI.RowFor(path)
 		local at = UI.Where(path)
-		if not (row and row.rule and row.kind == "toggle" and at.sec.card and at.sec.card:IsShown()) then
-			fail(scenario, "SKIPPED -- " .. path .. " is not a switch in a panel")
+		if not (row and row.rule and row.kind == "toggle" and at.sec.title and at.sec.title:IsShown()) then
+			fail(scenario, "SKIPPED -- " .. path .. " is not a switch under a heading")
 			return
 		end
 		if row.off or shown(row.rule) then
@@ -120,52 +120,6 @@ do
 		-- On from the start: the row is never greyed before the first paint.
 		ns.db.profile.sources.self, ns.db.profile.ownBuffs.itemsInDungeons = true, false
 	end)
-end
-
--- ------------------------------------------------------------------ W3
--- The On or Off word beside a switch does not run over the switch's label,
--- in a language whose word is long (esES "Desactivado").
-do
-	local scenario = "window10-fix: a long On or Off word does not cover the switch's label"
-	local path = "who.quietTargets"
-	session(scenario, path, function(ns, UI)
-		local L = ns.L
-		local saved = rawget(L, "Off")
-		rawset(L, "Off", "Desactivado")
-		local okBody, err = pcall(function()
-			ns.RefreshOptionsDisplay()
-			row = UI.RowFor(path)
-			if not (row and row.box and row.box.word and row.label) then
-				fail(scenario, "SKIPPED -- " .. path .. " has no switch word")
-				return
-			end
-			if row.box.word:GetText() ~= "Desactivado" then
-				fail(scenario, "SKIPPED -- the switch reads " .. tostring(row.box.word:GetText()) .. ", not Off")
-				return
-			end
-			-- A narrow column (one column at the window's least width, or a
-			-- second column): the label wraps and its lines fill its box.
-			local width = 300
-			row:Layout(width)
-			local textW = ns.WindowWidgets and ns.WindowWidgets.Measure and ns.WindowWidgets.Measure(row.label)
-				or row.label:GetStringWidth()
-			local boxW = row.label:GetWidth()
-			if textW <= boxW then
-				fail(scenario, ("SKIPPED -- the label (%d px) does not wrap in its %d px box"):format(textW, boxW))
-				return
-			end
-			-- The label from the row's left (textX) to the end of its box; the word
-			-- grows leftward from 8 px left of the track, which ends at the row's right.
-			local labelRight = (row.textX or 0) + boxW
-			local wordLeft = width - row.box.track:GetWidth() - 8 - row.box.word:GetStringWidth()
-			if wordLeft < labelRight then
-				fail(scenario, ("in a %d px column the word Desactivado starts at %d, %d px inside the label's lines (which reach %d)")
-					:format(width, wordLeft, labelRight - wordLeft, labelRight))
-			end
-		end)
-		rawset(L, "Off", saved)
-		if not okBody then error(err, 0) end
-	end, held)
 end
 
 -- ------------------------------------------------------------------ W4

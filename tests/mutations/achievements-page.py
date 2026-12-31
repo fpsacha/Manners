@@ -41,16 +41,10 @@ def _p(file, old, new, label, expect):
 
 # ------------------------------------------------------------------ the tabs
 _p(MAIN, "\t\t\t{ \"achievements.achievementTest\", buttons = true },\n", "",
-   "the example button is on no tab", TABS)
-_p(MAIN, "	noAll = true,\n", "",
-   "Achievements has an All tab", TABS)
-_p(MAIN, '		{ "achievements.journal", title = L["Journal"] },\n', "",
-   "the journal has no tab of its own", TABS)
+   'the example button is nowhere', 'what a notification brings is drawn once there is one, and clearing can be undone once')
+_p(MAIN, '\t\t{ key = "achievements.journal", title = L["Journal"], items = {\n\t\t\t{ "achievements.achievementJournal", widget = "achievementJournal" },\n\t\t} },\n', '',
+   'the journal is not on the page', 'where you stand, then the board, the journal, the statistics and the settings, on one page')
 
-_p(STANDING, "row.short = (Tab() or BOARD_TAB) ~= BOARD_TAB", "row.short = false",
-   "where you stand takes half of every tab", TABS)
-_p(MAIN, "\t\thidden = function() return A.OverSettings ~= nil and A.OverSettings() end }", "\t\t}",
-   "where you stand is over the settings", TABS)
 
 # ------------------------------------------------------------ where you stand
 _p(STANDING, 'L["%s / %s points to %s"]:format(Art.Num(points), Art.Num(nextRank.at), nextRank.name)',
@@ -152,9 +146,6 @@ _p(MAIN, 'if kind == "all" or session.others then return kind end', 'if kind == 
    "Show them does not show the kind chosen", NONE)
 
 FIRST = P + "the first screen of the board has a whole row of cards"
-_p(MAIN, "	noHead = true,\n", "", "the page's title pushes the cards off the first screen", FIRST)
-_p(STANDING, "local GOAL_H, GOAL_GAP, GOAL_SHIELD = 36, 4, 28", "local GOAL_H, GOAL_GAP, GOAL_SHIELD = 56, 8, 36",
-   "where you stand pushes the cards off the first screen", FIRST)
 
 # --------------------------------------------------------------- the settings
 _p(MAIN, 'if metric ~= "medals" and value ~= 0 then return false end', "",

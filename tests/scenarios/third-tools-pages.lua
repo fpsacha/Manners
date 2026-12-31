@@ -332,20 +332,15 @@ do
 		if not (has(said(), "launch checks: ") and has(said(), "self-test: ")) then
 			fail(scenario, "nothing in chat after the half second: " .. said())
 		end
-		-- The box named by the page and the tab it is under.
-		local tabs = ns.WindowLayout.pages.diagnostics.subpages
+		-- The box named by the page and the heading it is under.
 		local under
-		for _, tab in ipairs(tabs or {}) do
-			for _, key in ipairs(tab) do
-				for _, sec in ipairs(ns.WindowLayout.pages.diagnostics.sections) do
-					for _, item in ipairs(sec.key == key and sec.items or {}) do
-						if item == "diagnostics.selftest" or type(item) == "table" and item[1] == "diagnostics.selftest" then under = tab.title end
-					end
-				end
+		for _, sec in ipairs(ns.WindowLayout.pages.diagnostics.sections) do
+			for _, item in ipairs(sec.items) do
+				if item == "diagnostics.selftest" or type(item) == "table" and item[1] == "diagnostics.selftest" then under = sec.title end
 			end
 		end
 		if not has(said(), "Diagnostics > " .. tostring(under) .. ",") then
-			fail(scenario, "the box is on the tab " .. tostring(under) .. ", chat says: " .. said())
+			fail(scenario, "the box is under " .. tostring(under) .. ", chat says: " .. said())
 		end
 		-- No window to show it in: the report itself.
 		local real = ns.ShowSelftestBox

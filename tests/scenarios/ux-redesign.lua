@@ -248,11 +248,11 @@ end
 -- 11: the clickable waiting list out of the icon's fold, in a section of its
 -- own above the folds; the fold keeps the icon and says so.
 do
-	local scenario = "ux-redesign: the waiting list has its own section above the folds"
+	local scenario = "ux-redesign: the waiting list has a part of its own"
 	session(scenario, { page = "appearance" }, function(ns, UI)
 		for _, path in ipairs({ "appearance.showCount", "appearance.showQueue", "appearance.queueRows", "appearance.clickRows" }) do
-			local page, sec, _, s = placed(UI, path)
-			if page ~= "appearance" or sec ~= "appearance.queue" or (s and s.fold) then
+			local page, sec = placed(UI, path)
+			if page ~= "appearance" or sec ~= "appearance.queue" then
 				fail(scenario, ("%s is in %s, not the Waiting list section"):format(path, tostring(sec)))
 			end
 		end
@@ -269,7 +269,7 @@ do
 		UI.Reveal("appearance.clickRows")
 		ns.RefreshOptionsDisplay()
 		if not UI.RowShown("appearance.clickRows") then
-			fail(scenario, "Click a name in the list is not drawn with every fold shut")
+			fail(scenario, "Click a name in the list is not drawn once it is found")
 		end
 	end)
 end
@@ -286,7 +286,7 @@ do
 		end
 		before(UI, scenario, "diagnostics.copyReport", "diagnostics.reportHint")
 		before(UI, scenario, "diagnostics.launchCheck", "diagnostics.debugClicks")
-		UI.ShowSub("diagnostics", "diagnostics.report")
+		UI.ShowPart("diagnostics", "diagnostics.report")
 		if not UI.RowShown("diagnostics.reportHint") then fail(scenario, "the hint is not drawn") end
 		local row = UI.RowFor("diagnostics.reportHint")
 		local text = row and row.text and row.text:GetText() or ""
@@ -449,8 +449,8 @@ do
 		local sections = ns.WindowLayout.pages.general.sections
 		if sections[1].key ~= "general.firstRun" then fail(scenario, "something stands over the questions: " .. sections[1].key) end
 		-- What the addon does is the line under the title then, said once.
-		if UI.Model("general").blurb:GetText() ~= ns.OptionsPage.HOW_IT_WORKS then
-			fail(scenario, "nothing over the questions says what Manners does: " .. tostring(UI.Model("general").blurb:GetText()))
+		if UI.header.line:GetText() ~= ns.OptionsPage.HOW_IT_WORKS then
+			fail(scenario, "nothing over the questions says what Manners does: " .. tostring(UI.header.line:GetText()))
 		end
 		if UI.RowShown("general.howItWorks") then fail(scenario, "what Manners does is said twice") end
 		UI.ShowPage("people")
@@ -568,7 +568,7 @@ do
 	session(scenario, { page = "general" }, function(ns, UI)
 		local row = UI.RowFor("general.bindStatus")
 		local text = row and row.text and row.text:GetText() or ""
-		if text:find("|cffff8080", 1, true) or not text:find("|cfff3ede1", 1, true) then
+		if text:find("|cffff8080", 1, true) or not text:find("|cfff4eadb", 1, true) then
 			fail(scenario, "the line under step 2 is not in ink: " .. text)
 		end
 		if ns.OptionsPage.Warn.general ~= nil then fail(scenario, "Start here still has a red dot for the key") end
@@ -826,11 +826,11 @@ do
 		ns.addon.HandleSlash = real
 		local text = table.concat(said, " / ")
 		if text ~= "selftest launch / welcome" then fail(scenario, "the buttons ran " .. text) end
-		UI.ShowSub("diagnostics", "diagnostics.tools")
+		UI.ShowPart("diagnostics", "diagnostics.tools")
 		if not UI.RowShown("diagnostics.launchCheck") then fail(scenario, "Check how Manners draws is not drawn") end
 		before(UI, scenario, "diagnostics.fullReport", "diagnostics.launchCheck")
 		-- Show every error, once there are any.
-		UI.ShowSub("diagnostics", "diagnostics.errors")
+		UI.ShowPart("diagnostics", "diagnostics.errors")
 		if UI.RowShown("diagnostics.allErrors") then fail(scenario, "Show every error with no errors") end
 		-- The section stays, with its notes, while the button is away.
 		if not UI.RowShown("diagnostics.noErrors") then fail(scenario, "Errors this session went with the button") end

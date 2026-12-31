@@ -1,6 +1,6 @@
 -- The line that says who makes Manners (Options/Diagnostics.lua, aboutNote):
--- in the middle of the options window's footer, larger than the build that
--- stands small at its right (the author's asking, 1.11.25), on every page, naming the
+-- the first line of Help's Tools in the options window, over the build and the button to
+-- where Manners is on the web (WidgetsDiag.lua, KIND.about), naming the
 -- author's character, and asking for nothing. Blizzard's add-on policy forbids an add-on to ask for donations in
 -- the game, gold included, so the line is a credit in every language and no
 -- word of it is a request.
@@ -24,7 +24,7 @@ local function slurp(path)
 end
 
 do
-	local scenario = "about: the window's footer says who makes Manners, and asks for nothing"
+	local scenario = "about: Help says who makes Manners, and asks for nothing"
 	Mock.reset()
 	local ns = load(scenario)
 	if ns then
@@ -37,66 +37,28 @@ do
 				fail(scenario, "the line does not name the author's character: " .. tostring(text))
 			end
 			if ns.AUTHOR ~= "Mort Defrette" then fail(scenario, "ns.AUTHOR is " .. tostring(ns.AUTHOR)) end
-			-- In the window's footer, whatever page is open, in one line that
-			-- fits between the footer's buttons and the build at the right.
-			for _, page in ipairs({ "general", "appearance", "diagnostics" }) do
-				ns.OpenOptions(page)
-				local UI = ns.WindowUI
-				local foot = UI and UI.footer
-				local shown = foot and foot.about and foot.about:IsShown() and foot.about:GetText()
-				if type(shown) ~= "string" or not shown:find("Mort Defrette", 1, true) then
-					fail(scenario, ("on %s the footer does not say who makes Manners: %s"):format(page, tostring(shown)))
-				elseif not (foot.build:GetText() or ""):find(tostring(ns.BUILD), 1, true) then
-					fail(scenario, "the footer lost the build: " .. tostring(foot.build:GetText()))
-				else
-					local _, size = foot.about:GetFont()
-					local wide = UI.TextWidth(foot.about, size)
-					if wide > UI.FooterRoom() + 0.5 then
-						fail(scenario, ("the line is %.0f wide in a footer with %.0f of room"):format(wide, UI.FooterRoom()))
-					end
-					-- The build at the right of the room between the buttons; the
-					-- line in the middle of what that leaves, on the same level,
-					-- and written larger than the build.
-					local bp = foot.build.points[#foot.build.points]
-					local ap = foot.about.points[#foot.about.points]
-					if not (bp[1] == "RIGHT" and bp[2] == foot.mid and bp[3] == "RIGHT") then
-						fail(scenario, ("the build is not at the right of the footer: %s to %s"):format(tostring(bp[1]), tostring(bp[3])))
-					end
-					if not (ap[1] == "CENTER" and ap[2] == foot.mid and (ap[4] or 0) < 0 and (ap[5] or 0) == 0) then
-						fail(scenario, ("the line is not in the middle of the room the build leaves: %s %s %s"):format(
-							tostring(ap[1]), tostring(ap[4]), tostring(ap[5])))
-					end
-					-- Written at 13 where it fits (the mock's widths run wide, so
-					-- here it may be set a point under), and larger than the build.
-					local _, small = foot.build:GetFont()
-					local base = foot.aboutFont and foot.aboutFont[2]
-					if not (base and base >= 13 and size and (not small or size > small)) then
-						fail(scenario, ("the line is no bigger than the build: %s (of %s) beside %s"):format(
-							tostring(size), tostring(base), tostring(small)))
-					end
-					if not shown:find("|cffefc66cMort Defrette|r", 1, true) then
-						fail(scenario, "the name is not in gold: " .. shown)
-					end
-				end
+			-- On Help, the line whole, however long the name in it.
+			ns.OpenOptions("diagnostics")
+			local UI = ns.WindowUI
+			local row = UI.RowFor("diagnostics.aboutNote")
+			local shown = row and UI.RowShown("diagnostics.aboutNote") and row.words:GetText()
+			if type(shown) ~= "string" or not shown:find("Mort Defrette", 1, true) then
+				fail(scenario, "Help does not say who makes Manners: " .. tostring(shown)) return
 			end
-			-- A language that needs more than the room is set smaller, never cut
-			-- short: the same line with a name four times as long.
-			do
-				local UI = ns.WindowUI
-				local author = ns.AUTHOR
-				ns.AUTHOR = ("Mort Defrette "):rep(4)
-				UI.PaintFooter()
-				local _, size = UI.footer.about:GetFont()
-				local wide = UI.TextWidth(UI.footer.about, size)
-				if wide > UI.FooterRoom() + 0.5 then
-					fail(scenario, ("a long line is %.0f wide in a footer with %.0f of room"):format(wide, UI.FooterRoom()))
-				end
-				if not (UI.footer.about:GetText() or ""):find("Forever", 1, true) then fail(scenario, "a long line lost its end") end
-				ns.AUTHOR = author
-				UI.PaintFooter()
-				local _, back = UI.footer.about:GetFont()
-				if back and size and not (back > size) then fail(scenario, ("the line stayed small once it fitted again: %s then %s"):format(tostring(size), tostring(back))) end
+			if not (row.build:GetText() or ""):find(tostring(ns.BUILD), 1, true) then
+				fail(scenario, "Help lost the build: " .. tostring(row.build:GetText()))
 			end
+			if not row.links:IsShown() then fail(scenario, "Help has no way to Manners' links") end
+			if not shown:find("|cffecbd78Mort Defrette|r", 1, true) then fail(scenario, "the name is not in gold: " .. shown) end
+			if row.hit and not row.hit:IsShown() then fail(scenario, "the name on the line takes no click") end
+			local author, one = ns.AUTHOR, row:Layout(600)
+			ns.AUTHOR = ("Mort Defrette "):rep(6)
+			row:Refresh()
+			local more = row:Layout(600)
+			if more <= one then fail(scenario, "a long line is not given a second one") end
+			if row.hit and row.hit:IsShown() then fail(scenario, "a name broken over two lines still takes a click in one place") end
+			ns.AUTHOR = author
+			row:Refresh()
 			if ns.OptionsWindow then ns.OptionsWindow:Hide() end
 			-- A credit, never a request, in English and in every translation.
 			local lines = { enUS = KEY }

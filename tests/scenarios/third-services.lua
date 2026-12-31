@@ -158,25 +158,6 @@ do
 	end)
 end
 
--- The tabs named one of the two or three services under them, and for three
--- classes of four the first had no name at all. Every fold is in view at once.
-do
-	local scenario = P .. "no class finds a nameless tab over the services"
-	for _, class in ipairs({ "MAGE", "WARLOCK", "PRIEST", "SHAMAN", "WARRIOR" }) do
-		for _, flavour in ipairs({ "camelot", "mainline" }) do
-			window(scenario, class, function(ns, UI)
-				if not UI.subbar.frame:IsShown() then return end
-				for _, chip in ipairs(UI.subbar.chips) do
-					if chip:IsShown() and (chip.label:GetText() or "") == "" then
-						fail(scenario, class .. " on " .. flavour .. " has a tab with no name")
-					end
-				end
-				fail(scenario, class .. " on " .. flavour .. " has tabs over a page of a few folds")
-			end, { flavour = flavour })
-		end
-	end
-end
-
 -- One switch for each of the two, and no third over them that said On while
 -- neither was offered. A profile that has the old one on keeps both.
 do

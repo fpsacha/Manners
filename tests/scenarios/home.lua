@@ -56,13 +56,12 @@ do
 		local layout = ns.WindowLayout
 		local page = layout.pages.general
 		local function head()
-			local m = UI.Model("general")
-			return tostring(text(m.title))
+			return tostring(text(UI.header.title))
 		end
 		if ns.QuickSetup.Asking() and head() ~= ns.L["Welcome to Manners"] then
 			fail(scenario, "asking, Home is headed " .. head())
 		end
-		if page.subpages then fail(scenario, "Home still has tabs over it") end
+		if UI.header.jumps:IsShown() then fail(scenario, "Home has links in its head") end
 		local keys = {}
 		for _, sec in ipairs(page.sections) do keys[#keys + 1] = sec.key end
 		if table.concat(keys, " ") ~= "general.firstRun general.now general.press general.next general.lead general.moduleChooser general.key general.ledger general.minimap general.support" then

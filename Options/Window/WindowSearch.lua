@@ -1,5 +1,5 @@
--- Manners -- options window: the search box in the title bar and its
--- results over the content. Matching and ranking are
+-- Manners -- options window: the search box under the banner and its
+-- results, which take the page. Matching and ranking are
 -- ns.WindowSearch's (Search.lua); this file asks the model what is on screen
 -- now, shows what was found and jumps to it.
 
@@ -9,10 +9,8 @@ local C = UI.C
 local L = ns.L
 
 local MAX_RESULTS, DELAY = 8, 0.15
--- Hung under the box, as in the game's own Settings window, narrow enough to
--- leave half of the page in view, and wide enough that "Turn on ... first"
--- keeps the whole name of the switch in every language.
-local RESULT_W, RESULT_H = 480, 50
+-- How high a result is: its name, and under it the way there.
+local RESULT_H = 54
 
 -- `at`: the result Enter takes, moved by the arrow keys and by the pointer.
 local search = { token = 0, found = {}, buttons = {}, at = 1 }
@@ -94,7 +92,7 @@ local function Add(out, item, sec, id, title)
 end
 
 -- What stands round the page and no page holds: the buttons at the top of the
--- window, the simple view's switch under this box and the footer's reset and
+-- window, the simple view's switch in the rail, the foot's reset, and Help's
 -- links. Found first, so "snooze" lands on the header's Snooze before the page's
 -- own lengths.
 local function HeaderEntries(out)
@@ -121,14 +119,14 @@ local function HeaderEntries(out)
 		Put(head.snoozeLabel or L["Snooze"], tip and Ask(B.Text, tip, "name"),
 			L["snooze pause break hide for a while longer later mute"], "snooze")
 	end
-	item = UI.side.viewItem
+	item = UI.rail.viewItem
 	if item and not UI.Hidden(item) then Put(Ask(B.Text, item, "name"), Ask(B.Text, item, "desc"), nil, "simple") end
 	local foot, below = UI.footer, L["Bottom of this window"]
 	item = foot.resetItem
 	if item and not UI.OwnHidden(item) then
 		Put(Ask(B.Text, item, "name"), nil, L["reset default defaults restore"], "reset", below)
 	end
-	Put(foot.links.tip, nil, L["discord curseforge github link"], "links", below)
+	Put(L["Manners links"], nil, L["discord curseforge github link"], "links", UI.Layout().pages.diagnostics.title)
 end
 
 -- The buttons of an order list, which the window draws as arrows on each of its
@@ -175,17 +173,25 @@ UI.SearchEntries = Entries
 ---------------------------------------------------------------------------
 
 local function Bad(on)
-	local colour = on and C.red or C.fieldEdge
-	for _, edge in ipairs(search.edges) do
-		edge:SetColorTexture(colour[1], colour[2], colour[3], colour[4] or 1)
-	end
+	ns.WindowWidgets.FieldLook(search.look, on and "bad" or search.box:HasFocus() and "focus" or nil)
 	search.bad = on and true or false
 end
 
+-- Whether what was found, or the list of what was changed, has the page.
+function UI.Searching() return search.results ~= nil and search.results:IsShown() == true end
+
+-- The head says what has the page, and the foot is the page's own.
+local function Swap(shown)
+	if not search.results or search.results:IsShown() == shown then return end
+	search.results:SetShown(shown)
+	UI.view.scroll:SetShown(not shown)
+	if UI.built and not UI.painting and UI.frame:IsShown() then UI.Refresh() end
+end
+
 function UI.CloseResults()
-	if search.results then search.results:Hide() end
 	search.found = {}
 	search.changed = nil
+	Swap(false)
 end
 
 -- Leaving search drops any search still waiting for typing to settle.
@@ -200,6 +206,8 @@ end
 -- Opens the page, its fold (kept open), scrolls to the row and flashes it.
 function UI.Choose(ref)
 	UI.LeaveSearch()
+	-- The links are on Help, beside who makes Manners.
+	if ref.header == "links" then ref = { path = "diagnostics.aboutNote" } end
 	if ref.header then
 		UI.FlashHeader(ref.header)
 		return nil
@@ -218,13 +226,13 @@ local function FillResult(b, hit)
 	b.ref = hit.ref
 	b.label:SetText(UI.Plain(hit.label))
 	local icon = ns.WindowWidgets.SpellIcon(UI.Plain(hit.label))
-	local x = icon and 40 or 8
+	local x = icon and 50 or 4
 	b.icon:SetShown(icon ~= nil)
 	if icon then b.icon:SetTexture(icon) end
 	b.label:ClearAllPoints()
-	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", x, -6)
-	b.label:SetWidth(RESULT_W - 16 - x)
-	b.where:SetWidth(RESULT_W - 16 - x)
+	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", x, -8)
+	b.label:SetWidth(b:GetWidth() - 8 - x)
+	b.where:SetWidth(b:GetWidth() - 8 - x)
 	local section = hit.section ~= "" and hit.section or nil
 	local where = UI.Plain(hit.page or "") .. (section and (" > " .. UI.Plain(section)) or "")
 	-- Hidden behind a switch: the result opens that switch, and says so in place
@@ -237,7 +245,7 @@ local function Cursor()
 	if type(GetCursorPosition) == "function" then return GetCursorPosition() end
 end
 
--- The result at `i` is the one Enter takes: a gold edge and the wash say so.
+-- The result at `i` is the one Enter takes: washed, with a small arrow at its end.
 local function PointAt(i)
 	search.at = i
 	search.x, search.y = Cursor()
@@ -266,6 +274,7 @@ local function ShowPage(index)
 	local list, panel = Matches(), search.results
 	local total = #list
 	local first = math.floor((index - 1) / MAX_RESULTS) * MAX_RESULTS + 1
+	UI.PlaceResults()
 	local count = math.min(MAX_RESULTS, total - first + 1)
 	search.first = first
 	for i, b in ipairs(search.buttons) do
@@ -283,12 +292,15 @@ local function ShowPage(index)
 	search.previous:SetShown(first > 1)
 	search.changedMore:SetShown(left > 0)
 	search.moreLine:SetShown(paged)
-	search.rule:SetShown(paged)
 	if paged then
 		search.moreLine:SetText(("%d - %d  /  %d"):format(first, first + count - 1, total))
 		local nextPage = search.changedMore
 		nextPage.label:SetText(search.changed and L["%d more"]:format(left) or L["Next"])
 		nextPage:SetWidth(math.max(110, math.ceil(ns.WindowWidgets.Measure(nextPage.label)) + 28))
+		search.previous:ClearAllPoints()
+		search.previous:SetPoint("TOPLEFT", panel, "TOPLEFT", search.x0, -(search.y0 + MAX_RESULTS * RESULT_H + 12))
+		nextPage:ClearAllPoints()
+		nextPage:SetPoint("TOPRIGHT", panel, "TOPLEFT", search.x0 + search.width, -(search.y0 + MAX_RESULTS * RESULT_H + 12))
 	end
 	search.noneLine:SetShown(total == 0)
 	if total == 0 then
@@ -297,8 +309,7 @@ local function ShowPage(index)
 		PointAt(index - first + 1)
 	end
 	Bad(total == 0 and not search.changed)
-	panel:SetHeight(total == 0 and RESULT_H or count * RESULT_H + 8 + (paged and 40 or 0))
-	panel:Show()
+	Swap(true)
 end
 
 local function TurnPage(by)
@@ -343,24 +354,28 @@ function UI.RunSearch()
 	ShowPage(index)
 end
 
--- The footer's What I changed: every setting shown now that is not at its
--- default, in the page order the window has, in the results panel. Built on
--- the click, never on a repaint.
-function UI.ShowChanged()
-	search.token = search.token + 1
-	search.pending = false
+-- Every setting shown now that is not at its default, in the page order the window has: what
+-- the foot counts on each page (UI.CountsChanged), of all of them.
+function UI.AllChanged()
 	local list = {}
 	for _, hit in ipairs(Entries(true)) do
 		-- The control's own path, whichever switch the result opens.
 		local own = hit.ref.via or hit.ref.path
 		local item = own and UI.Item(own)
-		if item and (UI.IsChanged(own, item) or UI.Differs(own, item)) then list[#list + 1] = hit end
+		if item and UI.CountsChanged(own, item) then list[#list + 1] = hit end
 	end
+	return list
+end
+
+-- What I changed: those, in the results' place. Built on the click.
+function UI.ShowChanged()
+	search.token = search.token + 1
+	search.pending = false
 	search.found = {}
-	search.changed = { list = list }
+	search.changed = { list = UI.AllChanged() }
 	search.resume = nil
 	ShowPage(1)
-	return list
+	return search.changed.list
 end
 
 -- 0.15 s after typing stops.
@@ -403,6 +418,8 @@ end
 -- take its place, and the list it found is there again.
 local function Focused(box)
 	search.placeholder:Hide()
+	search.chip:Hide()
+	ns.WindowWidgets.FieldLook(search.look, search.bad and "bad" or "focus")
 	box:HighlightText()
 	if (box:GetText() or ""):find("[^ \t\r\n]") then UI.RunSearch() end
 end
@@ -420,31 +437,31 @@ function UI.ClearSearch()
 end
 
 local function ResultButton(panel, i)
+	local W = ns.WindowWidgets
 	local b = CreateFrame("Button", nil, panel)
-	b:SetSize(RESULT_W - 8, RESULT_H)
-	b:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -(4 + (i - 1) * RESULT_H))
-	b.hover = UI.Solid(b, "BACKGROUND", C.hover)
+	b:SetHeight(RESULT_H)
+	b.hover = W.Solid(b, "BACKGROUND", nil, W.Theme.rowHover)
 	b.hover:SetAllPoints()
 	b.hover:Hide()
-	-- What Enter takes, said with a gold edge (PointAt).
-	b.mark = UI.Solid(b, "ARTWORK", C.gold)
-	b.mark:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-	b.mark:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
-	b.mark:SetWidth(2)
+	b.rule = W.Solid(b, "BORDER", nil, W.Theme.rule)
+	b.rule:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+	b.rule:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+	b.rule:SetHeight(1)
+	-- What Enter takes (PointAt).
+	b.mark = W.Glyph(b, "arrow", 16)
+	b.mark:SetPoint("RIGHT", b, "RIGHT", -8, 0)
 	b.mark:Hide()
 	-- The game's icon of a named spell, in front of its result.
 	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetSize(24, 24)
-	b.icon:SetPoint("LEFT", b, "LEFT", 8, 0)
+	b.icon:SetSize(36, 36)
+	b.icon:SetPoint("LEFT", b, "LEFT", 4, 0)
 	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	b.icon:Hide()
 	b.label = UI.Text(b, GameFontHighlight, C.ink)
-	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", 8, -6)
-	b.label:SetWidth(RESULT_W - 24)
+	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", 4, -8)
 	b.label:SetWordWrap(false)
 	b.where = UI.Text(b, GameFontDisableSmall, C.hint)
 	b.where:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -2)
-	b.where:SetWidth(RESULT_W - 24)
 	b.where:SetWordWrap(false)
 	b:SetScript("OnClick", UI.Guarded(ChooseResult))
 	-- One mark for the keys and the pointer: whichever moved it last.
@@ -456,98 +473,66 @@ local function ResultButton(panel, i)
 	return b
 end
 
-local function BuildResults()
-	local f = UI.frame
+-- Over the page's own area, on its ground.
+function UI.BuildResults(f)
 	local panel = CreateFrame("Frame", nil, f)
-	panel:SetSize(RESULT_W, RESULT_H)
-	panel:SetFrameLevel((f:GetFrameLevel() or 1) + 30)
+	panel:SetAllPoints(UI.view.scroll)
 	panel:EnableMouse(true)
-	-- Opaque: the page under it would read through even a 2% gap.
-	local bg = UI.Solid(panel, "BACKGROUND", C.side)
-	bg:SetAllPoints()
-	-- A darker ring outside the edge, the depth the mock-up's shadow gives.
-	for i, alpha in ipairs({ 0.6, 0.3 }) do
-		local shade = UI.Solid(panel, "BACKGROUND", { 0, 0, 0, alpha }, -i)
-		shade:SetPoint("TOPLEFT", panel, "TOPLEFT", -i, i)
-		shade:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", i, -i - 1)
-	end
-	for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", 0 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0 },
-		{ "TOPLEFT", "BOTTOMLEFT", 1 }, { "TOPRIGHT", "BOTTOMRIGHT", 1 } }) do
-		local t = UI.Solid(panel, "BORDER", C.fieldEdge)
-		t:SetPoint(side[1])
-		t:SetPoint(side[2])
-		if side[3] == 1 then t:SetWidth(1) else t:SetHeight(1) end
-	end
 	for i = 1, MAX_RESULTS do search.buttons[i] = ResultButton(panel, i) end
-	search.noneLine = UI.Text(panel, GameFontDisable, C.hint)
-	search.noneLine:SetPoint("LEFT", panel, "LEFT", 12, 0)
+	search.noneLine = UI.Text(panel, GameFontHighlight, C.hint)
 	search.noneLine:Hide()
-	-- Keep the controls below the last row, including a short final page.
 	local W = ns.WindowWidgets
 	search.previous = W.Button(panel, L["Back"], function() TurnPage(-1) end)
-	search.previous:SetSize(math.max(110, search.previous:GetWidth()), 28)
-	search.previous:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 8)
+	search.previous:SetWidth(math.max(110, search.previous:GetWidth()))
 	search.changedMore = W.Button(panel, L["Next"], function() TurnPage(1) end)
-	search.changedMore:SetHeight(28)
-	search.changedMore:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
 	search.moreLine = UI.Text(panel, GameFontHighlightSmall, C.hint)
-	search.moreLine:SetPoint("CENTER", panel, "BOTTOM", 0, 22)
-	search.rule = UI.Solid(panel, "ARTWORK", C.line)
-	search.rule:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 5, 42)
-	search.rule:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -5, 42)
-	search.rule:SetHeight(1)
+	search.moreLine:SetJustifyH("CENTER")
 	panel:EnableMouseWheel(true)
 	panel:SetScript("OnMouseWheel", UI.Guarded(function(_, delta)
 		if delta ~= 0 then TurnPage(delta > 0 and -1 or 1) end
 	end))
-	-- Under the box, over the open page.
-	panel:SetPoint("TOPLEFT", search.box, "BOTTOMLEFT", 0, -4)
 	panel:Hide()
-	-- A click on the page beside the list puts the list away, as a click beside
-	-- a dropdown's does: over the page and under the list, there while it is.
-	local cover = CreateFrame("Button", nil, f)
-	cover:SetAllPoints(UI.view.scroll)
-	cover:SetFrameLevel(panel:GetFrameLevel() - 1)
-	cover:SetScript("OnClick", UI.Guarded(UI.LeaveSearch))
-	cover:Hide()
-	panel:SetScript("OnShow", function() cover:Show() end)
-	panel:SetScript("OnHide", function() cover:Hide() end)
 	search.results = panel
 	UI.results = panel
 end
 
--- Built into the title bar.
+-- The rows at the page's own edges, whatever the window's size.
+function UI.PlaceResults()
+	local m, panel = UI.Measures(), search.results
+	search.x0, search.y0, search.width = m.x, 18, UI.PageWidth()
+	for i, b in ipairs(search.buttons) do
+		b:SetWidth(search.width)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -(18 + (i - 1) * RESULT_H))
+	end
+	search.noneLine:ClearAllPoints()
+	search.noneLine:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -26)
+	search.moreLine:ClearAllPoints()
+	search.moreLine:SetPoint("TOP", panel, "TOPLEFT", m.x + search.width / 2, -(18 + MAX_RESULTS * RESULT_H + 20))
+end
+
+-- The box over the rail.
 function UI.BuildSearch(parent)
+	local W = ns.WindowWidgets
 	local box = CreateFrame("EditBox", nil, parent)
-	box:SetSize(200, ns.WindowWidgets.Theme.controlHead)
+	box:SetSize(180, W.Theme.controlHead)
 	box:SetAutoFocus(false)
 	box:SetFontObject(GameFontHighlight)
 	-- The size of the words it stands in for.
-	box:SetFont(UI.FontPath(), UI.SizeOf(GameFontHighlight), "")
-	box:SetTextInsets(28, 52, 0, 0)
+	box:SetFont(UI.FontPath(), UI.SizeOf(GameFontHighlightSmall), "")
+	box:SetTextColor(C.ink[1], C.ink[2], C.ink[3], 1)
+	box:SetTextInsets(32, 8, 0, 0)
 	box:SetMaxLetters(60)
-	local bg = UI.Solid(box, "BACKGROUND", C.field)
-	bg:SetAllPoints()
-	search.edges = {}
-	for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", 0 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0 },
-		{ "TOPLEFT", "BOTTOMLEFT", 1 }, { "TOPRIGHT", "BOTTOMRIGHT", 1 } }) do
-		local t = UI.Solid(box, "BORDER", C.fieldEdge)
-		t:SetPoint(side[1])
-		t:SetPoint(side[2])
-		if side[3] == 1 then t:SetWidth(1) else t:SetHeight(1) end
-		search.edges[#search.edges + 1] = t
-	end
-	local icon = box:CreateTexture(nil, "ARTWORK")
-	icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
-	icon:SetSize(14, 14)
-	icon:SetPoint("LEFT", box, "LEFT", 8, -1)
-	icon:SetVertexColor(C.hint[1], C.hint[2], C.hint[3], 1)
-	search.placeholder = UI.Text(box, GameFontDisable, C.hint)
-	search.placeholder:SetPoint("LEFT", box, "LEFT", 28, 0)
+	search.look = W.Field(box)
+	local icon = W.Glyph(box, "lens", 18, W.Theme.hint)
+	icon:SetPoint("LEFT", box, "LEFT", 8, 0)
+	search.placeholder = UI.Text(box, GameFontHighlightSmall, C.hint)
+	search.placeholder:SetPoint("LEFT", box, "LEFT", 32, 0)
 	search.placeholder:SetText(L["Find a setting"])
-	-- The key that jumps here, as a small chip at the right (UI.BuildFindKey).
-	search.chip = UI.Text(box, GameFontDisableSmall, C.hint)
-	search.chip:SetPoint("RIGHT", box, "RIGHT", -8, 0)
+	-- The key that jumps here, at the right (UI.BuildFindKey).
+	search.chip = UI.Text(box, GameFontHighlightSmall, C.hint)
+	search.chip:SetAlpha(0.85)
+	search.chip:SetPoint("RIGHT", box, "RIGHT", -9, 0)
 	search.chip:SetText(L["Ctrl F"])
 	-- The client's own words where it has them; the classic clients do not.
 	search.none = type(SETTINGS_SEARCH_NOTHING_FOUND) == "string" and SETTINGS_SEARCH_NOTHING_FOUND
@@ -559,20 +544,23 @@ function UI.BuildSearch(parent)
 	box:SetScript("OnEditFocusGained", UI.Guarded(Focused))
 	box:SetScript("OnEditFocusLost", function(self)
 		self:HighlightText(0, 0)
-		search.placeholder:SetShown((self:GetText() or "") == "")
+		local empty = (self:GetText() or "") == ""
+		search.placeholder:SetShown(empty)
+		search.chip:SetShown(empty and search.fits == true)
+		W.FieldLook(search.look, search.bad and "bad" or nil)
 	end)
 	search.box = box
-	BuildResults()
 end
 
--- The box in the title bar (WindowChrome.lua, PaintHeader). The key's chip only where the
--- words and the chip both fit it (a longer language leaves the chip out).
-function UI.PlaceSearch(h, x, width, y)
+-- The box in the rail (WindowRail.lua). The key only where the
+-- words and it both fit (a longer language, and the smaller window, leave it out).
+function UI.PlaceSearch(parent, x, width, y, height)
 	local box = search.box
-	box:SetWidth(width)
+	box:SetSize(width, height)
 	box:ClearAllPoints()
-	box:SetPoint("TOPLEFT", h, "TOPLEFT", x, -y)
-	search.chip:SetShown(UI.TextWidth(search.placeholder, 16) + UI.TextWidth(search.chip, 13) + 4 <= width - 28 - 8)
+	box:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+	search.fits = UI.TextWidth(search.placeholder, 16) + UI.TextWidth(search.chip, 16) + 8 <= width - 32 - 9
+	search.chip:SetShown(search.fits and (box:GetText() or "") == "" and not box:HasFocus())
 end
 
 ---------------------------------------------------------------------------
@@ -582,7 +570,7 @@ end
 -- The window takes keys only while it is shown, and none of them away: every
 -- key goes on to the game (SetPropagateKeyboardInput) except Ctrl F, which
 -- puts the cursor in the search box, and Escape while the results lie over the
--- page, which puts those away and leaves the window open. Nothing is held while
+-- page, or the page shows its changed settings alone, which puts that away and leaves the window open. Nothing is held while
 -- the window is shut,
 -- and a key box (WidgetsChoice.lua) takes keys only while it waits, as before
 -- (GitHub issue 106).
@@ -616,10 +604,10 @@ function UI.BuildFindKey(f)
 		-- A question asked over the list is what Escape answers first.
 		local list = ns.WindowWidgets.choiceList
 		local drop = list and list.screen:IsShown()
-		local shut = key == "ESCAPE" and (drop or search.results:IsShown()) and not InputBusy()
+		local shut = key == "ESCAPE" and (drop or UI.Searching() or UI.changedOnly ~= nil) and not InputBusy()
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not (take or shut)) end
 		if shut and drop then ns.WindowWidgets.CloseList() return end
-		if take then UI.FocusSearch() elseif shut then UI.CloseResults() end
+		if take then UI.FocusSearch() elseif shut and UI.Searching() then UI.CloseResults() elseif shut then UI.ShowChangedHere(false) end
 	end
 	f:SetScript("OnKeyDown", function(self, key) ns.Guard("options find key", Keys, self, key) end)
 	-- After the script: some clients take a key script as asking for keys.

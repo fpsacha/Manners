@@ -16,11 +16,6 @@ mutate("Options/Window/WindowPage.lua",
        "window10: a note once made keeps the hairline",
        expect="with no note under it the panel's last switch now draws its hairline", script=S)
 
-mutate("Options/Window/Widgets.lua",
-       "\treturn math.max(SW_WORD, math.ceil(row.wordW) + 8)\n",
-       "\treturn SW_WORD\n",
-       "window10: a long word given no room",
-       expect="the word Desactivado starts at", script=S)
 
 mutate("Options/Window/Widgets.lua",
        "\t\tW.Tip(hit, row)\n\t\tW.RowWash(row, hit)\n",

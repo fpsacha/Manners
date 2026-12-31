@@ -5,7 +5,7 @@
 ### Highlights
 - **Your fight cards stand where you want them:** in a row, in groups or one by one, each as big as you like. Yours stay where you had them, with the same actions and limits.
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help*.
-- **A new options window.** *Home* previews your prompt. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples. Search knows the old names.
+- **A new options window,** a guest hall by candlelight. The menu at the left says how each part is set, a small ribbon marks what you changed, and one click puts it back. *Home* previews your prompt. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples. Search knows the old names.
 
 ### Fight cards
 - **One page for all of it.** Under *Fight*, click a tile to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.
@@ -22,7 +22,7 @@
 ### Options
 - **Use buff tags in my lines** under *Words* keeps a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` It turns on `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
 - **Every page from level one.** Set a key before learning a buff, and pick cards *Not learned yet*, ahead. Hunters have *Pets* under *Myself*, other classes *My companion*.
-- *Fight* and *Myself* have their own switches. Disabled modules appear in grey with *Reload now* and *Cancel change*. Search, *Simple view* and *Snooze* are in the title bar.
+- *Fight* and *Myself* have their own switches. Disabled modules appear in grey with *Reload now* and *Cancel change*. Search and *Simple view* are at the left, *Snooze* at the top.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* count the services you can offer with your current settings.
 - Setup asks before taking a used key and restores it when you clear the binding.
 

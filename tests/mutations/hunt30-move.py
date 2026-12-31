@@ -9,7 +9,7 @@ HEADER = "hunt30-move: Home's Move the prompt button unlocks, and is replaced by
 SCREEN = "hunt30-move: unlocking leaves the prompt on screen to drag, a preview out of its way"
 FIGHT = "hunt30-move: Move the prompt is refused in a fight, and says why"
 WORDS = "hunt30-move: Move the prompt says what /manners unlock says"
-LOOK = "hunt30-move: Move stands over Look's tabs, once, and the places lead Size and place"
+LOOK = "hunt30-move: Move stands under Look's sample, once, and the places lead Size and place"
 MODEL = "hunt30-move: the model has the control as an ordinary button, for a class with a prompt"
 NOPROMPT = "hunt30-move: a class with no prompt yet has the Move button too"
 SLASH = "hunt30-move: /manners move unlocks the prompt as /manners unlock does"
@@ -128,7 +128,7 @@ mutate("Options/Window/Layout.lua",
 mutate("Options/Window/WidgetsStage.lua",
        "\ts.move = Chip(s, function() Press(\"appearance.move\") end)\n",
        "\ts.move = Chip(s, function() end)\n",
-       "hunt30-move: the button over Look's tabs does nothing",
+       "hunt30-move: the button under Look's sample does nothing",
        expect=LOOK,
        script=S)
 

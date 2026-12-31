@@ -27,11 +27,11 @@ mutate("Modules.lua",
        "menu-overhaul: loaded module pages join Support",
        expect=N + "a module's state, Cancel change and Reload now lead its own page", script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       '\tside.title:SetText(sec.title)\n',
-       '\tside.title:SetText("")\n',
-       'menu-overhaul: the short list has no name over it',
-       expect='menu-overhaul: the short list is headed by its section', script=S)
+mutate('Options/Window/WindowChrome.lua',
+       '\tif #UI.SectionPages(sec) == 1 then return sec.title end\n',
+       '\tif #UI.SectionPages(sec) == 1 then return page.title end\n',
+       'menu-overhaul: a page is not named as the rail names it',
+       expect='menu-overhaul: a page is named as it is in the rail, one under a section with the section before it', script=S)
 
 mutate("Options/Window/Layout.lua",
        '\tlocal items = { base }\n',
@@ -51,8 +51,8 @@ mutate("Options/Window/Layout.lua",
        "menu-overhaul: what a module does comes after how it stands",
        expect=N + "a module's state, Cancel change and Reload now lead its own page", script=S)
 
-mutate("Options/Window/WindowRail.lua",
-       '\treturn #UI.SectionListed(sec) > 1 or',
-       '\treturn true or',
-       'menu-overhaul: Home has an empty list beside it',
-       expect='menu-overhaul: the short list is headed by its section, and shut on Home', script=S)
+mutate('Options/Window/WindowRail.lua',
+       '\treturn #listed > 1 and listed or {}\n',
+       '\treturn listed\n',
+       'menu-overhaul: a section of one page has a row under it',
+       expect='menu-overhaul: a page is named as it is in the rail, one under a section with the section before it', script=S)

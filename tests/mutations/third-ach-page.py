@@ -57,13 +57,10 @@ _t(MAIN, "return not Database().strip.shown or #Pinned(State()) > 0 end", "retur
    "the note stands under a switch that is off", _NOTE)
 _t(MAIN, "return not Database().strip.shown or #Pinned(State()) > 0 end", "return not Database().strip.shown end",
    "nothing is pinned, it says with a goal pinned", _NOTE)
-_t(STRIP, '\tif emptied then api:Guard("achievements repaint", ns.RefreshOptionsDisplay) end\n', "",
-   "the last pin goes and the page in view does not say so",
-   "the last pin gone while the switch is in view says so under it at once")
 
 # ------------------------------------------------ the notice
-_t(MAIN, '\t\tUI.ShowSub("achievements", "achievements.board")\n', "", "a new rank opens the settings",
-   "a click on a notice of no one goal opens the page at where you stand")
+_t(MAIN, '\t\tUI.ShowPart("achievements", "achievements.board")\n', '', 'a new rank opens the page wherever it was',
+   'a click on a notice of no one goal opens the page at the board under where you stand')
 _SEVERAL = "one cast that reaches several goals tells what all of them are worth"
 _t(BANNER, "A.PointsOf(def, from or tier - 1)", "A.PointsOf(def, tier - 1)", "two goals at once tell the points of one", _SEVERAL)
 _t(RULES, "A.Announce(def, tier, before) end", "A.Announce(def, tier) end", "the notice is not told where the count stood", _SEVERAL)

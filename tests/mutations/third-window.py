@@ -20,30 +20,30 @@ WINDOW = "Options/Window/Window.lua"
 # ------------------------------------------------------------------ the sidebar
 RELOAD = P + "a module waiting for its reload says Reload under its name, not across it"
 mutate(CHROME,
-       "\t\twaits:ClearAllPoints()\n\t\twaits:SetPoint(\"TOPLEFT\", b.name, \"BOTTOMLEFT\", 0, 0)\n",
-       "",
+       '\tsw.state:SetPoint("LEFT", sw, "RIGHT", 8, 0)\n',
+       '\tsw.state:SetPoint("RIGHT", sw, "LEFT", 8, 0)\n',
        "third-window: Reload is written across the page's name",
-       expect=RELOAD, script=S)
+       expect="third-window: a module waiting for its reload says Reload beside the switch behind the page's name", script=S)
 mutate(CHROME,
-       "\tif waits then height = math.max(height, lines + (compact and 6 or 8)) end\n",
-       "",
-       "third-window: the row of a waiting module has no room for its second line",
-       expect=RELOAD, script=S)
+       '\tsw.state:SetShown(sw.pending)\n',
+       '\tsw.state:Hide()\n',
+       'third-window: a module waiting for its reload does not say so',
+       expect="third-window: a module waiting for its reload says Reload beside the switch behind the page's name", script=S)
 mutate(CHROME,
        "\tW.TipsWhileOff(sw)\n",
        "",
        "third-window: a greyed module switch has no tooltip",
        expect=P + "in a fight a greyed module switch says why under the mouse", script=S)
-mutate(CHROME,
+mutate('Options/Window/WidgetsDiag.lua',
        "\tlocal open = type(util) == \"table\" and util.OpenChat or _G.ChatFrame_OpenChat\n",
        "\tlocal open = _G.ChatFrame_OpenChat\n",
        "third-window: the author's whisper rests on the client's retired name",
        expect=P + "a click on the author's name opens the whisper without the client's retired names", script=S)
-mutate(LAYOUT,
-       "{ \"diagnostics.now\", \"diagnostics.see\", title = L[\"Check-up\"] },",
-       "{ \"diagnostics.now\", \"diagnostics.see\" },",
-       "third-window: a tab with no title and no titled section",
-       expect=P + "every tab over a page has a name", script=S)
+mutate('Options/Window/WindowChrome.lua',
+       'sec.visible and (sec.def.title or sec.headerItem) then out',
+       'sec.visible then out',
+       'third-window: a link to a part with no heading',
+       expect='third-window: every link over a page has a name', script=S)
 
 # ------------------------------------------------------------------ the search
 mutate(SEARCH,
@@ -89,26 +89,16 @@ mutate(SEARCH,
        "third-window: the box is dead after one search",
        expect=BACK, script=S)
 AWAY = P + "What I changed is put away by a second press, a click on the page and Escape"
-mutate(CHROME,
-       "\t\tif UI.search.changed and UI.search.results:IsShown() then UI.CloseResults() else UI.ShowChanged() end\n",
-       "\t\tUI.ShowChanged()\n",
-       "third-window: a second press of What I changed opens it again",
-       expect=AWAY, script=S)
+mutate('Options/Window/Window.lua',
+       '\tif UI.LeaveSearch then UI.LeaveSearch() end\n\tlocal was = UI.page\n',
+       '\tlocal was = UI.page\n',
+       'third-window: a page pressed in the rail stays under the list',
+       expect='third-window: What I changed has the page, and goes with Escape or a page chosen', script=S)
 mutate(SEARCH,
-       "\tsearch.found = found\n\tsearch.changed = nil\n",
-       "\tsearch.found = found\n",
-       "third-window: over a typed search What I changed only shuts the list",
-       expect=AWAY, script=S)
-mutate(SEARCH,
-       "\tpanel:SetScript(\"OnShow\", function() cover:Show() end)\n",
-       "",
-       "third-window: a click on the page does not close the list",
-       expect=AWAY, script=S)
-mutate(SEARCH,
-       "\t\tlocal shut = key == \"ESCAPE\" and (drop or search.results:IsShown()) and not InputBusy()\n",
-       "\t\tlocal shut = false\n",
+       '(drop or UI.Searching() or UI.changedOnly ~= nil) and not InputBusy()',
+       'drop and not InputBusy()',
        "third-window: Escape shuts the window from under the list",
-       expect=AWAY, script=S)
+       expect='third-window: What I changed has the page, and goes with Escape or a page chosen', script=S)
 PAGES = P + "every search result can be reached and revisited"
 mutate(SEARCH, "local first = search.first + by * MAX_RESULTS", "local first = search.first",
        "result pages: the buttons cannot change page", expect=PAGES, script=S)
@@ -174,13 +164,13 @@ mutate(SEARCH,
        "third-window: the search finds a reset the page does not have",
        expect=EVERYDAY, script=S)
 mutate(SEARCH,
-       "\tPut(foot.links.tip, nil, L[\"discord curseforge github link\"], \"links\", below)\n",
-       "",
+       '\tPut(L["Manners links"], nil, L["discord curseforge github link"], "links", UI.Layout().pages.diagnostics.title)\n',
+       '',
        "third-window: discord finds nothing",
        expect=EVERYDAY, script=S)
 mutate(CHROME,
-       "\t\tor key == \"simple\" and UI.side.view or key == \"reset\" and UI.footer.reset\n",
-       "\t\tor key == \"simple\" and UI.side.view\n",
+       '\t\tor key == "simple" and UI.rail.view or key == "reset" and UI.footer.reset or nil',
+       '\t\tor key == "simple" and UI.rail.view or nil',
        "third-window: the reset found is not lit",
        expect=EVERYDAY, script=S)
 FOLD = P + "a second search folds no label again, until the search is over"
@@ -234,30 +224,30 @@ mutate(ENTRY,
        "third-window: a slider's box is too narrow for minutes and seconds",
        expect=FITS, script=S)
 mutate(WIDGETS,
-       '\t\trow.chevron:SetTexture("Interface\\\\ChatFrame\\\\ChatFrameExpandArrow")\n',
-       '\t\trow.chevron:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")\n',
-       "third-window: the folding rows' arrow is a file that does not exist",
-       expect=P + "a row that folds switches has the game's arrow, by its whole path", script=S)
+       '\t\tW.SetGlyph(row.chevron, open and "caret" or "right")\n',
+       '',
+       "third-window: an open row's caret still points right",
+       expect="third-window: a row that folds switches has the window's caret, to the right while shut", script=S)
 MARK = P + "the mark of a changed setting is level with its words, clear of the panel's edge"
 mutate(WIDGETS,
        "\t\trow.markY = h / 2\n",
        "",
        "third-window: a switch's mark stands above its words",
-       expect=MARK, script=S)
+       expect='third-window: the ribbon of a changed setting is level with its words, in a gutter of its own', script=S)
 mutate(WIDGETS,
-       "local MARK_X, MARK_Y = -5, 9\n",
-       "local MARK_X, MARK_Y = -10, 9\n",
-       "third-window: the mark lies on the panel's edge",
-       expect=MARK, script=S)
+       'local MARK_X, MARK_Y = -15, 9',
+       'local MARK_X, MARK_Y = -24, 9',
+       'third-window: the ribbon stands out of its gutter',
+       expect='third-window: the ribbon of a changed setting is level with its words, in a gutter of its own', script=S)
 mutate(WIDGETS,
-       "\tTextColour(b.label, on and T.ink or T.btnOffInk)\n",
-       "\tTextColour(b.label, on and (b.hovered and T.ink or T.gold) or T.btnOffInk)\n",
+       'b.danger and T.red or T.ink)',
+       'b.danger and T.red or b.held == nil and T.gold or T.ink)',
        "third-window: Move is yellow until the mouse has been over it",
        expect=P + "Move is drawn in the window's ink from the first paint", script=S)
 NOTE = P + "the note under the sample goes once the sound it speaks of is changed"
 mutate(STAGE,
-       "\t\tand Stage.noteKey == NoteKey() then note = Stage.note end\n",
-       "\t\tthen note = Stage.note end\n",
+       '\tif not note and Stage.note and Stage.noteKey == NoteKey() then note = Stage.note end\n',
+       '\tif not note and Stage.note then note = Stage.note end\n',
        "third-window: the sample says the sound is off once it is on",
        expect=NOTE, script=S)
 mutate(STAGE,
@@ -317,16 +307,6 @@ mutate(WIDGETS,
        "\t\trow.text:SetText(W.Trim(W.Name(row)))\n",
        "third-window: a page's line draws empty boxes",
        expect=CYRILLIC, script=S)
-mutate(CHROME,
-       "\tns.WindowWidgets.SetName(header.who, text)\n",
-       "\theader.who:SetText(text)\n",
-       "third-window: the top of the window draws empty boxes for the profile",
-       expect=CYRILLIC, script=S)
-mutate(CHROME,
-       "\t\tif not alone or b.lead then y = y",
-       "\t\tif true then y = y",
-       "third-window: the sidebar has a row for the one page of Profiles",
-       expect=CYRILLIC, script=S)
 mutate(CHOICE,
        "\t\tW.SetName(row.value, W.WithIcon(ChoiceLabel(row)))\n",
        "\t\trow.value:SetText(W.WithIcon(ChoiceLabel(row)))\n",
@@ -338,7 +318,7 @@ mutate(CHOICE,
        "third-window: the list that opens under a dropdown draws empty boxes for the profile",
        expect=CYRILLIC, script=S)
 mutate(WIDGETS,
-       "\tW.SetName(m.text, text or \"\")\n",
+       "\tW.SetName(m.text, ((text or \"\"):gsub(\"|cffffd100\", \"|cffecbd78\")))\n",
        "\tm.text:SetText(text or \"\")\n",
        "third-window: a question draws empty boxes for the profile",
        expect=CYRILLIC, script=S)

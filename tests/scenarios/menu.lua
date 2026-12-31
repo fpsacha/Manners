@@ -13,7 +13,7 @@ dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
 -- The page's padding and the gap between two columns (WindowPage.lua).
-local PAD_LEFT, PAD_BOTTOM, COLUMN_GAP = 28, 28, 28
+local PAD_LEFT, PAD_BOTTOM, COLUMN_GAP = 24, 28, 28
 
 local function near(a, b, eps) return type(a) == "number" and type(b) == "number" and math.abs(a - b) < (eps or 0.5) end
 
@@ -93,26 +93,24 @@ local function places(UI)
 	return table.concat(out, "\n")
 end
 
-local function contentWidth(UI) return UI.WIDTH - UI.SIDEBAR - 13 - PAD_LEFT - 28 end
+local function contentWidth(UI) return math.min(1160, UI.WIDTH - UI.SIDEBAR - 24 - 26) end
 
 do
-	local scenario = "menu: a window dragged wide flows a page's sections into two columns, and three when very wide"
-	-- Buffs I give: long enough to fill three columns.
+	local scenario = "menu: a window dragged wide flows a page's sections into two columns, and never into three"
+	-- Buffs I give: several sections, and folds under them.
 	with(scenario, { screen = 1792, page = "who", class = "PRIEST" }, function(ns, UI)
 		if UI.Columns() ~= 1 then fail(scenario, "the usual window has " .. tostring(UI.Columns()) .. " columns") end
 		for _, sec in ipairs(drawn(UI)) do
 			if sec.column ~= 1 then fail(scenario, sec.key .. " is in column " .. tostring(sec.column) .. " of the usual window") end
 		end
-		for _, case in ipairs({ { 1320, 2 }, { 1740, 3 } }) do
+		for _, case in ipairs({ { 1320, 2 }, { 1740, 2 } }) do
 			UI.SetWindowSize(case[1], 720)
 			local width, want = contentWidth(UI), case[2]
 			if UI.Columns() ~= want then
 				fail(scenario, ("%d wide has room for %s columns, not %d"):format(case[1], tostring(UI.Columns()), want))
 			end
 			-- The sections flow in runs: the ones before the folds, then the folds. A
-			-- run of fewer sections than there is room for columns shares the width
-			-- among what it has, none wider than 760: retail's priest has one buff,
-			-- and two sections.
+			-- run of one section takes the whole width.
 			local runs, longest = {}, 0
 			do
 				local run, folds
@@ -132,7 +130,7 @@ do
 			local used, lastColumn, lastTop, folds = {}, 0, -1, false
 			for _, sec in ipairs(drawn(UI)) do
 				local n = runs[sec] and math.min(want, runs[sec].n) or 1
-				local colW = math.min(760, math.floor((width - (n - 1) * COLUMN_GAP) / n))
+				local colW = math.floor((width - (n - 1) * COLUMN_GAP) / n)
 				if not sec.span then
 					local c = sec.column
 					-- The folds are a run of their own, under their caption: the
@@ -223,15 +221,9 @@ do
 		-- When to offer is a short page now (the place rules went to Quiet
 		-- times) and fits the window whole, so Look, long and folded, takes
 		-- its place: the page must outrun the window for "the page scrolls
-		-- to its end" to mean anything. (Look and Combat are tabs now, with
-		-- no All and no folds under columns: What I say takes their place.)
-		-- People too; and Buffs I give in three columns, where the first is the
-		-- tallest: with the last one tallest, "under the last" passes as well. On
-		-- Forever alone: the page is shorter elsewhere and fits the window.
-		local forever = ns.Flavour.flavour == "camelot"
-		local early = not forever
+		-- to its end" to mean anything. People too.
+		local early = false
 		local cases = { { "who", 1320 }, { "people", 1320 } }
-		if forever then cases[3] = { "who", 1700 } end
 		for _, case in ipairs(cases) do
 			local id = case[1]
 			UI.SetWindowSize(case[2], 620)
@@ -329,6 +321,9 @@ do
 		UI.Resized(false)
 		local row = UI.RowFor("when.hideMounted")
 		if not row then fail(scenario, "no Hide while mounted row") UI.sizing = false return end
+		-- The links over the page go with the taller window, once.
+		f:SetSize(1310, 700)
+		UI.Resized(false)
 		local built, read, asked = 0, 0, 0
 		local build, hidden, refresh = W.Build, B.Hidden, row.Refresh
 		W.Build = function(...) built = built + 1 return build(...) end
@@ -347,8 +342,7 @@ do
 		if read > 0 then fail(scenario, "a row was read again while the grip was held") end
 		if asked > 0 then fail(scenario, asked .. " rule(s) of the model asked while the grip was held") end
 		local total = UI.view.range + UI.view.height
-		-- Less the sub-divisions bar over the page, as tall as its chips' rows.
-		if not near(UI.view.height, 720 - (UI.HEADER + UI.FOOTER) - (UI.subbar.height or 0), 1) then
+		if not near(UI.view.height, 720 - (UI.HEADER + UI.FOOTER), 1) then
 			fail(scenario, "the page's room is " .. tostring(UI.view.height) .. " in a window 720 tall")
 		end
 		-- Let go: painted in full, and the rows are where the drag left them.
@@ -545,21 +539,18 @@ do
 			end
 		end
 		-- A heading on every section; the one a page opens with may go without.
-		-- A page marked noAll draws one tab at a time: the tab's own title is the
-		-- heading of the sections it names, and one no tab names is the hero.
 		for id, page in pairs(ns.WindowLayout.pages) do
-			local tabbed = {}
-			if page.noAll then
-				for _, section in ipairs(page.sections) do tabbed[section.key] = true end
-			end
 			for i, section in ipairs(page.sections) do
-				if i > 1 and section.title == nil and section.header == nil and not tabbed[section.key]
+				if i > 1 and section.title == nil and section.header == nil
 					and section.key ~= "general.lead" and section.key ~= "services.module" and section.key ~= "general.press"
 					-- Home's card is what the page's own title names; Quick setup
 					-- stands over it only while it asks.
 					and section.key ~= "general.now"
 					-- The painted cards say what they are.
-					and section.key ~= "people.sources" then
+					and section.key ~= "people.sources"
+					-- What a page shows of itself at its top: the verdict, the crest, the cards.
+					and section.key ~= "diagnostics.see" and section.key ~= "achievements.standing"
+					and not (id == "combat" and i < 6) then
 					fail(scenario, ("%s, section %d (%s) has no heading"):format(id, i, tostring(section.key)))
 				end
 			end
@@ -589,7 +580,7 @@ do
 			fail(scenario, "the changed background colour is not detected")
 		end
 		prompt.bgColor = bg
-		if not byKey["appearance.queue"] or byKey["appearance.queue"].fold then fail(scenario, "the waiting list is folded away") end
+		if not byKey["appearance.queue"] then fail(scenario, "the waiting list has no part of its own") end
 		local hover = byKey["appearance.hover"]
 		if hover then
 			if UI.FoldChanged(hover) then fail(scenario, "Tooltip's dot is lit on a profile nobody changed") end
@@ -601,8 +592,8 @@ do
 		-- All that sizes the prompt in one card, and a width that was changed is told.
 		for _, path in ipairs({ "appearance.scale", "appearance.alpha", "appearance.width", "appearance.height" }) do
 			local w = UI.Where(path)
-			if not (w and w.sec.key == "appearance.size" and not w.sec.fold) then
-				fail(scenario, path .. " is not in the Size card, open")
+			if not (w and w.sec.key == "appearance.size") then
+				fail(scenario, path .. " is not in Size")
 			end
 		end
 		local item = UI.Where("appearance.width").e.item
@@ -617,13 +608,12 @@ do
 			for _, id in ipairs(group) do
 				ns.OpenOptions(id)
 				if UI.page == id then
-					-- The usual window's room for a page, the sub-divisions bar's
-					-- share of it included: the page is as long as ever.
-					local room = UI.view.height + (UI.subbar.height or 0)
+					-- The usual window's room for a page.
+					local room = UI.HEIGHT - 102 - 42
 					local screens = (UI.view.range + UI.view.height) / room
 					-- The Achievements board is a catalogue of cards, filtered by kind: its
 					-- length is the list's (as in menupass-self.lua).
-					if screens > (id == "people" and 3.3 or 3.1) and id ~= "achievements" then -- People opens on its cards
+					if screens > (id == "appearance" and 3.8 or id == "people" and 3.3 or 3.1) and id ~= "achievements" then -- People opens on its cards, The prompt on its sample and the looks
 						fail(scenario, ("%s is %.1f screens of the usual window with its folds shut"):format(id, screens))
 					end
 				end
@@ -688,19 +678,6 @@ local function controlsDrawn(UI)
 	return n
 end
 
--- The same over every tab of a page that has tabs only (no All); any other is drawn whole.
-local function controlsOf(UI, id)
-	local tabs = UI.NoAll(id) and UI.SubsShown(id) or {}
-	if #tabs == 0 then return controlsDrawn(UI) end
-	local n = 0
-	for _, sub in ipairs(tabs) do
-		UI.ShowSub(id, sub.key)
-		n = n + controlsDrawn(UI)
-	end
-	UI.ShowSub(id, nil)
-	return n
-end
-
 local function shownRow(row) return row ~= nil and row.frame:IsShown() == true end
 
 do
@@ -753,14 +730,12 @@ do
 	local scenario = "menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar"
 	for _, class in ipairs({ "PRIEST", "WARRIOR" }) do
 		with(scenario, { page = "who", class = class }, function(ns, UI)
-			if not (UI.side and UI.side.view) then fail(scenario, "no Simple view switch in the title bar") return end
-			-- In the title bar, between the search box and Snooze.
-			local _, boxEnd = FT.span(UI.search.box, "x")
-			local left, right = FT.span(UI.side.view.frame, "x")
-			local snooze = FT.span(UI.header.snooze, "x")
-			if not shownRow(UI.side.view) or not (left and boxEnd and snooze and boxEnd <= left and right <= snooze) then
-				fail(scenario, "the Simple view switch is not drawn between the search box and Snooze")
-			end
+			local view = UI.rail.view
+			if not view then fail(scenario, "no Simple view switch in the rail") return end
+			-- The last thing of the rail, under Help.
+			local low = FT.span(UI.rail.buttons.help, "y")
+			local _, top = FT.span(view.frame, "y")
+			if not shownRow(view) or not (low and top and top <= low + 0.5) then fail(scenario, "the Simple view switch is not drawn under Help") end
 			local full, shut, total = {}, {}, 0
 			local opened = {}
 			for _, group in ipairs(ns.WindowLayout.groups) do
@@ -777,7 +752,7 @@ do
 							end
 						end
 						ns.RefreshOptionsDisplay()
-						full[id] = controlsOf(UI, id)
+						full[id] = controlsDrawn(UI)
 						total = total + full[id]
 					end
 				end
@@ -786,14 +761,14 @@ do
 			local settings = {}
 			for k, v in pairs(Mock.sv.profile) do settings[k] = v end
 			-- The switch, pressed as a player presses it.
-			local hit = UI.side.view.hit
+			local hit = UI.rail.view.hit
 			hit:GetScript("OnClick")(hit, "LeftButton")
 			if ns.MenuView() ~= "simple" then fail(scenario, "the switch left the view at " .. ns.MenuView()) return end
 			local shown = 0
 			for id in pairs(full) do
 				local listed = UI.PageListed(id)
 				ns.OpenOptions(id)
-				local now = listed and controlsOf(UI, id) or 0
+				local now = listed and controlsDrawn(UI) or 0
 				-- The fight's list of what is still to be learned stands in for a new character's
 				-- actions (every-page.lua), and is no setting of theirs yet.
 				if id == "combat" then
@@ -811,8 +786,6 @@ do
 						if e.isControl and UI.HiddenBySimple(e.path) and not UI.SwitchFor(e.path) then less = true end
 					end
 				end
-				-- Fight's cards are all there: it is said on the page's other parts.
-				if UI.WholePart(id) then UI.ShowSub(id, "combat.rota") end
 				if listed and shownRow(UI.MenuRow("more")) ~= less then
 					fail(scenario, class .. ": " .. id .. (less and " does not say more is in the full view"
 						or " says it has more settings, and has none"))
@@ -879,7 +852,7 @@ do
 			if controlsDrawn(UI) ~= shut.who then fail(scenario, class .. ": unticking did not bring Who to buff back") end
 			-- The way back is that switch, there still.
 			if shownRow(UI.MenuRow("more")) then fail(scenario, class .. ": the full view offers more settings, and has none") end
-			if not shownRow(UI.side.view) then fail(scenario, class .. ": the full view has no way back to the few") end
+			if not shownRow(UI.rail.view) then fail(scenario, class .. ": the full view has no way back to the few") end
 		end)
 	end
 end
@@ -1090,9 +1063,9 @@ do
 		if not shownRow(row) then fail(scenario, "the simple view's button is not shown") return end
 		row.button:Click("LeftButton")
 		if ns.MenuView() ~= "full" then fail(scenario, "Show more settings left the view at " .. ns.MenuView()) end
-		-- With everything drawn there is no more to show: the way back is the switch in the title bar.
+		-- With everything drawn there is no more to show: the way back is the switch in the rail.
 		if shownRow(UI.MenuRow("more")) then fail(scenario, "the button is still under the page of the full view") end
-		local hit = UI.side and UI.side.view and shownRow(UI.side.view) and UI.side.view.hit
+		local hit = UI.rail.view and shownRow(UI.rail.view) and UI.rail.view.hit
 		if not hit then fail(scenario, "the full view has no way back") return end
 		hit:GetScript("OnClick")(hit, "LeftButton")
 		if ns.MenuView() ~= "simple" then fail(scenario, "the switch left the view at " .. ns.MenuView()) end

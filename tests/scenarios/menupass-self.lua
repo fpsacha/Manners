@@ -263,7 +263,7 @@ end
 -- ------------------------------------------------------------------ three screens
 -- How many windows tall the open page is, its folds shut.
 local function Screens(UI)
-	return (UI.view.range + UI.view.height) / (UI.view.height + (UI.subbar.height or 0))
+	return (UI.view.range + UI.view.height) / (UI.HEIGHT - 102 - 42)
 end
 
 -- The most it may be: three, and a little over. Classic Era's paladin, counting
@@ -286,7 +286,7 @@ do
 						local screens = Screens(UI)
 						-- The Achievements board is a catalogue of thirty-one cards, filtered
 						-- by kind and by what to show; its length is the list's.
-						if screens > Limit(ns, class) + (id == "people" and 0.2 or 0) and id ~= "achievements" then -- its cards
+						if screens > Limit(ns, class) + (id == "appearance" and 0.7 or id == "people" and 0.2 or 0) and id ~= "achievements" then -- its sample and the looks; its cards
 							fail(scenario, ("%s: %s is %.2f screens of the usual window with its folds shut"):format(class, id, screens))
 						end
 					end
@@ -297,8 +297,8 @@ do
 end
 
 -- Classic Era's and Burning Crusade's paladin has six blessings to Forever's three:
--- Resurrection and cures, in the second of the page's two parts, is shut under
--- them. Open on its part; for nobody else shut, on a page with no parts.
+-- Resurrection and cures is shut under them, and opens at the link that leads to it. For
+-- nobody else is it shut.
 do
 	local scenario = "menupass-self: six blessings shut Resurrection and cures on Buffs I give, and no fewer do"
 	for _, case in ipairs({ { "vanilla", "PALADIN", true }, { "tbc", "PALADIN", true }, { "tbc", "PRIEST" },
@@ -312,12 +312,8 @@ do
 			if UI.RowShown("who.res") ~= (case[3] == nil) then
 				fail(scenario, label .. ": the section is " .. (case[3] and "open" or "shut") .. " on the whole page")
 			end
-			local sub = UI.Where("who.res").sec.sub
-			if (sub ~= nil) ~= (case[3] ~= nil) then
-				fail(scenario, label .. ": the page has " .. (sub and "parts" or "no parts"))
-			end
-			if sub then UI.ShowSub("who", sub.key) end
-			if not UI.RowShown("who.res") then fail(scenario, label .. ": its tab does not show it") end
+			UI.ShowPart("who", "who.beyond")
+			if not UI.RowShown("who.res") then fail(scenario, label .. ": the link to it does not show it") end
 		end)
 	end
 end

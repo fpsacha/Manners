@@ -114,36 +114,20 @@ end
 
 -- ------------------------------------------------------------------ drawing
 do
-	local scenario = "section-icons: an icon sits beside an open title and on a fold's head, the title moved over for it"
+	local scenario = "section-icons: an icon stands on a fold's row, the name moved over for it, and none beside a heading"
 	with(scenario, {}, function(ns, UI)
 		local open, fold = built(UI, "people.group"), built(UI, "people.first")
-		local icon = open.icon
-		if not (icon and icon:IsShown()) then
-			fail(scenario, "My party and raid has no icon beside its title")
-		else
-			if icon:GetTexture() ~= layoutSection(ns, "people.group").icon then
-				fail(scenario, "My party and raid wears " .. tostring(icon:GetTexture()))
-			end
-			local ix = at(icon)
-			local tx = at(open.title)
-			if icon:GetWidth() ~= 20 or icon:GetHeight() ~= 20 or tx - ix ~= 26 then
-				fail(scenario, ("an open title's icon is %s wide and its title %s past it"):format(
-					tostring(icon:GetWidth()), tostring(tx - ix)))
-			end
-			if open.title:GetWidth() ~= open.width - 26 then
-				fail(scenario, "the title is as wide as its column, and runs past it by its icon")
-			end
-		end
+		if open.icon then fail(scenario, "the heading My party and raid has an icon") end
 		local b = fold.button
 		if not (b and b:IsShown() and b.icon and b.icon:IsShown()) then
-			fail(scenario, "the fold Who comes first has no icon on its head")
+			fail(scenario, "the fold Who comes first has no icon on its row")
 		else
 			local ix, lx = at(b.icon), at(b.label)
 			if b.icon:GetTexture() ~= layoutSection(ns, "people.first").icon then
 				fail(scenario, "the fold wears " .. tostring(b.icon:GetTexture()))
 			end
-			if b.icon:GetWidth() ~= 20 or ix ~= 4 or lx ~= 30 then
-				fail(scenario, ("a fold's icon is %s wide at %s, its title at %s"):format(
+			if b.icon:GetWidth() ~= 30 or ix ~= 0 or lx ~= 42 then
+				fail(scenario, ("a fold's icon is %s wide at %s, its name at %s"):format(
 					tostring(b.icon:GetWidth()), tostring(ix), tostring(lx)))
 			end
 		end
@@ -152,52 +136,34 @@ end
 
 do
 	local scenario = "section-icons: a game icon loses its border by path or by file id, and the addon's own art is drawn whole"
-	with(scenario, { page = "combat", before = function(ns)
-		-- A live spell's icon is a file id, on an open title and on a fold.
-		layoutSection(ns, "people.never").icon = function() return 135932 end
+	with(scenario, { before = function(ns)
+		-- A live spell's icon is a file id.
 		layoutSection(ns, "people.skip").icon = function() return 135932 end
-		layoutSection(ns, "combat.rota").icon = "Interface\\AddOns\\Manners\\Textures\\Manners64"
+		layoutSection(ns, "people.favours").icon = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 	end }, function(_, UI)
-		-- The picture as the section shows it, on its fold or beside its title.
-		local function cut(key)
-			local sec = built(UI, key)
-			UI.ShowSub(key:match("^(%a+)%."), sec.sub.key)
-			local tex = sec.button and sec.button:IsShown() and sec.button.icon or sec.icon
-			if not (tex and tex:IsShown()) then error(key .. " shows no icon") end
-			return table.concat(tex._texCoord or {}, " "), tostring(tex:GetTexture())
-		end
 		local function want(key, coords)
-			local got, texture = cut(key)
-			if got ~= coords then fail(scenario, key .. " draws " .. texture .. " at " .. got) end
+			local tex = built(UI, key).button.icon
+			if not tex:IsShown() then fail(scenario, key .. " shows no icon") return end
+			local got = table.concat(tex._texCoord or {}, " ")
+			if got ~= coords then fail(scenario, key .. " draws " .. tostring(tex:GetTexture()) .. " at " .. got) end
 		end
-		want("combat.rota", "0 1 0 1")
-		UI.ShowPage("people")
-		want("people.group", "0.08 0.92 0.08 0.92")
+		want("people.favours", "0 1 0 1")
 		want("people.first", "0.08 0.92 0.08 0.92")
 		want("people.skip", "0.08 0.92 0.08 0.92")
-		want("people.never", "0.08 0.92 0.08 0.92")
 	end)
 end
 
 do
-	local scenario = "section-icons: a section with no icon, or whose function gives none, is laid out as before"
+	local scenario = "section-icons: a fold with no icon, or whose function gives none, has its name at the edge"
 	with(scenario, { before = function(ns)
-		layoutSection(ns, "people.group").icon = nil
 		layoutSection(ns, "people.first").icon = nil
-		layoutSection(ns, "people.never").icon = function() error("no such spell") end
+		layoutSection(ns, "people.skip").icon = function() error("no such spell") end
 	end }, function(_, UI)
-		local open, never, fold = built(UI, "people.group"), built(UI, "people.never"), built(UI, "people.first")
-		for _, sec in ipairs({ open, never }) do
-			if sec.icon and sec.icon:IsShown() then fail(scenario, sec.key .. " still shows an icon") end
-			if sec.title:GetWidth() ~= sec.width then fail(scenario, sec.key .. " keeps room for an icon it has not") end
-		end
-		-- Both titles start at the column's edge, where the rows do.
-		if at(open.title) ~= at(never.title) or at(open.title) ~= at(open.rule) + 9 then
-			fail(scenario, "a title without an icon is moved over: " .. tostring(at(open.title)))
-		end
-		local b = fold.button
-		if b.icon:IsShown() or at(b.label) ~= 4 then
-			fail(scenario, "a fold without an icon has its title at " .. tostring(at(b.label)))
+		for _, key in ipairs({ "people.first", "people.skip" }) do
+			local b = built(UI, key).button
+			if b.icon:IsShown() or at(b.label) ~= 0 then
+				fail(scenario, key .. " has its name at " .. tostring(at(b.label)))
+			end
 		end
 	end)
 end
@@ -211,26 +177,26 @@ do
 			if off[item.path:match("^%w+%.[%w_]+$") or ""] then return true end
 			return real(item)
 		end
-		local open, fold = built(UI, "people.group"), built(UI, "people.first")
+		local other, fold = built(UI, "people.skip"), built(UI, "people.first")
 		local ok, err = pcall(function()
 			local function dimmed(tex) return tex._desaturated == true and tex:GetAlpha() == 0.55 end
 			local function bright(tex) return not tex._desaturated and tex:GetAlpha() == 1 end
-			if not (bright(open.icon) and bright(fold.button.icon)) then
+			if not (bright(other.button.icon) and bright(fold.button.icon)) then
 				fail(scenario, "an icon is dim over controls that can be used")
 			end
-			for _, sec in ipairs({ open, fold }) do
+			for _, sec in ipairs({ other, fold }) do
 				for _, e in ipairs(sec.entries) do
 					if e.isControl and e.visible then off[e.path], spared = true, e.path end
 				end
 			end
 			UI.Refresh()
-			if not dimmed(open.icon) then fail(scenario, "every switch of Who I buff is greyed and its icon is not") end
+			if not dimmed(other.button.icon) then fail(scenario, "every switch of Players to skip is greyed and its icon is not") end
 			if not dimmed(fold.button.icon) then fail(scenario, "every switch of the fold is greyed and its icon is not") end
 			-- One of them back, and the icon with it.
 			off[spared] = nil
 			UI.Refresh()
 			if not bright(fold.button.icon) then fail(scenario, "one switch can be used and the fold's icon is still dim") end
-			if not dimmed(open.icon) then fail(scenario, "the other section's icon came back with it") end
+			if not dimmed(other.button.icon) then fail(scenario, "the other section's icon came back with it") end
 		end)
 		ns.WindowBind.Disabled = real
 		if not ok then error(err, 0) end
@@ -238,23 +204,12 @@ do
 end
 
 do
-	local scenario = "section-icons: an icon goes with its section, and with its page"
+	local scenario = "section-icons: an icon goes with its page"
 	with(scenario, {}, function(_, UI)
-		local open = built(UI, "people.group")
-		if not open.icon:IsShown() then fail(scenario, "no icon to begin with") end
-		-- Another sub-division of the page, then another page.
-		UI.ShowSub("people", built(UI, "people.never").sub.key)
-		if open.icon:IsShown() then fail(scenario, "the icon stayed over another sub-division") end
-		local never = built(UI, "people.never")
-		if not (never.icon and never.icon:IsShown()) then fail(scenario, "the sub-division in view has no icon") end
+		local fold = built(UI, "people.first")
+		if not (fold.button:IsVisible() and fold.button.icon:IsShown()) then fail(scenario, "no icon to begin with") end
 		UI.ShowPage("quiet")
-		if never.icon:IsShown() then fail(scenario, "the icon stayed over another page") end
-		-- A fold drawn open under its title in a sub-division wears it there.
-		UI.ShowSub("people", built(UI, "people.first").sub.key)
-		local first = built(UI, "people.first")
-		if first.button:IsShown() or not (first.icon and first.icon:IsShown()) then
-			fail(scenario, "a fold drawn open in a sub-division has no icon beside its title")
-		end
+		if fold.button:IsShown() then fail(scenario, "the fold stayed over another page") end
 	end)
 end
 
@@ -304,12 +259,13 @@ do
 			return buff and { known = true, name = tostring(buff.key), icon = "icon of " .. tostring(buff.key) }
 		end
 		local ok, err = pcall(function()
+			local function icon(sec) return sec.def.icon() end
 			local section, sec = layoutSection(ns, "who.cast"), built(UI, "who.cast")
 			local first = ns.CastableBuffs()[1]
 			if not first then error("this priest can cast nothing") end
 			UI.Refresh()
-			if sec.icon:GetTexture() ~= "icon of " .. first.key then
-				fail(scenario, "with nothing pinned it wears " .. tostring(sec.icon:GetTexture()))
+			if icon(sec) ~= "icon of " .. first.key then
+				fail(scenario, "with nothing pinned it wears " .. tostring(icon(sec)))
 			end
 			-- Shadow Protection, or the priest's last buff where he has no such
 			-- spell for others: Fear Ward on Mists, and retail's only one.
@@ -317,8 +273,8 @@ do
 			local pin = (ns.FindBuff("PRIEST", "shadow") or buffs[#buffs]).key
 			ns.db.profile.buff.choice = pin
 			UI.Refresh()
-			if sec.icon:GetTexture() ~= "icon of " .. pin then
-				fail(scenario, "with " .. pin .. " pinned it wears " .. tostring(sec.icon:GetTexture()))
+			if icon(sec) ~= "icon of " .. pin then
+				fail(scenario, "with " .. pin .. " pinned it wears " .. tostring(icon(sec)))
 			end
 			ns.BuffInfo = function() return nil end
 			if section.icon() ~= ICON .. "Spell_Holy_WordFortitude" then

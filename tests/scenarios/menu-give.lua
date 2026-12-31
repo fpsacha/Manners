@@ -468,11 +468,10 @@ do
 		}) do
 			if nameOf(ns, path) ~= want then fail(scenario, path .. " reads " .. nameOf(ns, path)) end
 		end
-		local tabs = ns.WindowLayout.pages.combat.subpages or {}
 		local seen
-		for _, tab in ipairs(tabs) do
-			if tab[1] == "combat.rota" then seen = tab.title end
+		for _, sec in ipairs(ns.WindowLayout.pages.combat.sections) do
+			if sec.key == "combat.rota" then seen = sec.title end
 		end
-		if seen ~= L["The buff prompt"] then fail(scenario, "the tab of In a fight's prompt reads " .. tostring(seen)) end
+		if seen ~= L["The buff prompt in a fight"] then fail(scenario, "In a fight's prompt is headed " .. tostring(seen)) end
 	end)
 end

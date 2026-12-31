@@ -349,13 +349,12 @@ local function SliderHeld(slider, on)
 	if Held(row, on) and not on then row:Refresh() end
 end
 
--- The thumb is a round gold knob (the switch's disc), and the rail behind it
--- is gold as far as the thumb: how much of the range is taken reads at a look.
+-- The thumb is the switch's knob, and the rail behind it
+-- is amber as far as the thumb: how much of the range is taken reads at a look.
 local function ThumbLook(row)
 	local c = row.off and T.thumbOffTop or T.thumbTop
-	W.SetDisc(row.thumb, 16)
-	row.thumb:SetVertexColor(c[1], c[2], c[3], 1)
-	row.reach:SetVertexColor(c[1], c[2], c[3], row.off and 0.5 or 0.85)
+	row.thumb:SetAlpha(row.off and 0.5 or 1)
+	row.reach:SetVertexColor(c[1], c[2], c[3], row.off and 0.5 or 1)
 end
 
 local function BuildSlider(row)
@@ -371,8 +370,8 @@ local function BuildSlider(row)
 	fill:SetPoint("LEFT", s, "LEFT", 0, 0)
 	fill:SetPoint("RIGHT", s, "RIGHT", 0, 0)
 	fill:SetHeight(4)
-	row.thumb = s:CreateTexture(nil, "OVERLAY")
-	row.thumb:SetSize(16, 16)
+	row.thumb = W.Picture(s, "OVERLAY", nil, "Knob")
+	row.thumb:SetSize(15, 15)
 	s:SetThumbTexture(row.thumb)
 	row.reach = W.Solid(s, "BORDER", 1, T.thumbTop)
 	row.reach:SetHeight(4)
@@ -534,21 +533,15 @@ local function ArrowKey(box, key)
 	row.given = box:GetText()
 end
 
-local function Arrow(row, step, file)
+local function Arrow(row, step, up)
 	local b = CreateFrame("Button", nil, row.frame)
 	b:RegisterForClicks("LeftButtonUp")
 	-- The two of them as high as the box they stand beside.
 	b:SetSize(26, W.FIELD_H / 2)
-	b.face = W.Solid(b, "BACKGROUND", 1)
-	b.face:SetAllPoints(b)
-	W.Gradient(b.face, "VERTICAL", T.btnBottom, T.btnTop)
-	W.Border(b, T.btnEdge)
-	W.Solid(b, "HIGHLIGHT", nil, { 1, 1, 1, 0.12 }):SetAllPoints(b)
-	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetTexture(file)
-	b.icon:SetSize(9, 9)
+	W.Solid(b, "HIGHLIGHT", nil, T.hover):SetAllPoints(b)
+	b.icon = W.Glyph(b, "caret", 13)
+	if up then b.icon:SetTexCoord(0, 1 / 8, 1, 0) end
 	b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
-	W.Colour(b.icon, T.ink)
 	b.row, b.step = row, step
 	b:SetScript("OnClick", function(self) ns.Guard("options nudge", ArrowClicked, self) end)
 	b:SetScript("OnMouseDown", function(self) ns.Guard("options nudge", ArrowHeld, self, true) end)
@@ -568,8 +561,8 @@ KIND.number = {
 		row.parse, row.show = NumberParse, NumberText
 		ValueScripts(row.box)
 		row.box:SetScript("OnArrowPressed", function(self, key) ns.Guard("options nudge", ArrowKey, self, key) end)
-		row.up = Arrow(row, 1, "Interface\\Buttons\\Arrow-Up-Up")
-		row.down = Arrow(row, -1, "Interface\\Buttons\\Arrow-Down-Up")
+		row.up = Arrow(row, 1, true)
+		row.down = Arrow(row, -1)
 		W.Tip(row.box, row)
 	end,
 	Refresh = function(row)

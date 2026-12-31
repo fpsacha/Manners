@@ -20,10 +20,10 @@ mutate("Options/Window/Widgets.lua",
        expect=ICON, script=S)
 
 
-mutate("Options/Window/WindowChrome.lua",
-       "\tfooter.changed:SetPoint(\"LEFT\", foot, \"LEFT\", UI.RAIL_IN, 0)\n",
-       "\tfooter.changed:SetPoint(\"LEFT\", footer.reset, \"RIGHT\", FOOT_GAP, 0)\n",
-       "window: the square buttons keep the hidden reset's gap",
+mutate('Options/Window/WindowChrome.lua',
+       '\tlocal middle, x = m.foot / 2 + 1, m.x\n',
+       '\tlocal middle, x = m.foot / 2 + 1, m.x + 36\n',
+       'window: the foot keeps room for a button that is not there',
        expect="window: the reset button is hidden on Profiles and Diagnostics", script=S)
 
 FREE = "combat-actions: enabling a learned action exposes its option and one secure button"
@@ -35,9 +35,9 @@ mutate("Modules/Combat/Options.lua",
        expect=FREE, script=S)
 
 RESET = "window: the reset button is hidden on Profiles and Diagnostics"
-mutate("Options/Window/WindowChrome.lua",
-       "\tfooter.links = W.Button(foot, \"\", UI.Guarded(function() ns.Links.Show() end))\n",
-       "\tfooter.links = W.Button(foot, \"\", UI.Guarded(function() end))\n",
+mutate('Options/Window/WidgetsDiag.lua',
+       'Pressed(function() ns.Links.Show() end)',
+       'Pressed(function() end)',
        "window: Links opens nothing",
        expect=RESET, script=S)
 mutate("Options/Links.lua",

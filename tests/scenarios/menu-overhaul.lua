@@ -58,11 +58,9 @@ do
 			if UI.PageOf(switch) ~= page then
 				fail(scenario, switch .. " is not mapped to the " .. page .. " page")
 			end
-			-- On, it stands in the short list alone; the search brings it out on the page.
-			local row = UI.side.buttons[page]
-			if not (row and row:IsShown() and row.moduleSwitch and row.moduleSwitch:IsShown()) then
-				fail(scenario, switch .. " is not in the short list on " .. page)
-			end
+			-- On, it stands behind the page's name alone; the search brings it out on the page.
+			local sw = UI.header.module
+			if not (sw:IsShown() and sw.switch == switch) then fail(scenario, switch .. " is not behind the name of " .. page) end
 			-- Alone there, it says what the page is for a class the module has nothing for.
 			local more = false
 			for _, sec in ipairs(UI.Model(page).sections) do more = more or (sec.visible and not sec.def.lead) end
@@ -71,7 +69,7 @@ do
 			ns.OpenOptions("general")
 			local module = ns.WindowLayout.modules and ns.WindowLayout.modules[page]
 			if not (module and module.switch == switch) then
-				fail(scenario, page .. "'s sidebar row has no switch for " .. switch)
+				fail(scenario, page .. " names no switch for " .. switch)
 			end
 		end
 		ns.OpenOptions("general")
@@ -112,41 +110,39 @@ do
 		UI.Refresh()
 		for page in pairs(MODULE_PAGES) do
 			if not (UI.visiblePages or {})[page] then
-				fail(scenario, page .. " leaves the sidebar in Simple view")
+				fail(scenario, page .. " leaves the rail in Simple view")
 			end
 		end
 		if not UI.RowFor("appearance.combatActionOn").pill:IsVisible() then
 			fail(scenario, "the Combat module's switch is hidden in Simple view")
 		end
 		ns.OpenOptions("services")
-		if not UI.side.buttons.services.moduleSwitch:IsVisible() then
-			fail(scenario, "Services is hidden in Simple view")
+		if not UI.header.module:IsVisible() then
+			fail(scenario, "Services' switch is hidden in Simple view")
 		end
 	end
 end
 
 do
-	local scenario = "menu-overhaul: the short list is headed by its section, and shut on Home"
+	local scenario = "menu-overhaul: a page is named as it is in the rail, one under a section with the section before it"
 	local ns = session(scenario, "MAGE")
 	if ns then
 		local UI = ns.WindowUI
 		ns.SetMenuView("full")
-		for page, title in pairs({ who = "Buffing", self = "Myself", appearance = "The prompt", click = "Words", pet = "Extras",
-			profiles = "Profiles", diagnostics = "Help" }) do
+		for page, title in pairs({ who = "Buffing: Buffs I give", people = "Buffing: People", self = "Myself", appearance = "The prompt", click = "Words",
+			pet = "Extras: My companion", extras = "Extras", combat = "Fight", profiles = "Profiles", diagnostics = "Help" }) do
 			ns.OpenOptions(page)
-			if not (UI.side.frame:IsShown() and UI.side.title:GetText() == title) then
-				fail(scenario, ("on %s the list is headed %s, not %s"):format(page, tostring(UI.side.title:GetText()), title))
+			local said = UI.Plain(UI.header.title:GetText())
+			if said ~= title then fail(scenario, ("%s is headed %s, not %s"):format(page, said, title)) end
+			local kids = 0
+			for _, b in ipairs(UI.rail.kids) do
+				if b:IsShown() then
+					kids = kids + 1
+					if UI.SectionOf(b.id) ~= UI.SectionOf(page) then fail(scenario, b.id .. " stands under the section of " .. page) end
+				end
 			end
+			if (kids > 0) ~= (#UI.SectionListed(UI.SectionOf(page)) > 1) then fail(scenario, page .. " has " .. kids .. " pages under its section") end
 		end
-		-- Fight's cards take the list's room; its other parts have it.
-		ns.OpenOptions("combat")
-		if UI.side.frame:IsShown() then fail(scenario, "a list stands beside the fight cards") end
-		UI.ShowSub("combat", "combat.rota")
-		if not (UI.side.frame:IsShown() and UI.side.title:GetText() == "Fight") then fail(scenario, "Fight's other parts have no list") end
-		local wide = UI.view.child:GetWidth()
-		ns.OpenOptions("general")
-		if UI.side.frame:IsShown() then fail(scenario, "Home has an empty list beside it") end
-		if UI.view.child:GetWidth() ~= wide + UI.LIST then fail(scenario, "Home is not given the list's room") end
 
 		do
 			local scenario = "menu-overhaul: disabled modules keep their descriptions visible"
@@ -165,8 +161,7 @@ do
 					if UI.RowShown(path) == said then
 						fail(scenario, path .. (said and " says the page's own line again" or " disappears when its module is off"))
 					end
-					local blurb = UI.Model(page).blurb
-					if said and not (blurb and blurb:IsShown() and (blurb:GetText() or "") ~= "") then
+					if said and (UI.header.line:GetText() or "") == "" then
 						fail(scenario, page .. " says nothing of what the module does")
 					end
 				end

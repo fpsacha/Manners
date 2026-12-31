@@ -5,8 +5,8 @@
 
 S = "runscenarios.py"
 
-mutate("Options/Window/WindowPage.lua",
-       "\tif blurb and blurb ~= \"\" then\n\t\tm.blurb:SetText(blurb)\n",
-       "\tif false then\n\t\tm.blurb:SetText(blurb)\n",
+mutate('Options/Window/WindowChrome.lua',
+       '\tW.SetName(line, PageLine())\n',
+       '\tW.SetName(line, "")\n',
        "menupass-blurb: the line under the title is never drawn",
        expect="menupass-blurb: each page says what it is for", script=S)

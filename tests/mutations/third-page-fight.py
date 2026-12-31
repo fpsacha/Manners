@@ -172,7 +172,7 @@ mutate("Modules/Combat/Options.lua",
 
 CURE = "third-page-fight: a card that strips an enemy's buff says so, and the cure for friends is a button away"
 mutate("Modules/Combat/Options.lua",
-       "func = function() ns.WindowUI.ShowSub(\"combat\", \"combat.rota\") end",
-       "func = function() end",
+       'func = function() ns.WindowUI.ShowPart("combat", "combat.rota") end',
+       'func = function() end',
        "third-page-fight: the button to the prompt in a fight goes nowhere",
        expect=CURE, script=S)

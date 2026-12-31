@@ -142,7 +142,7 @@ run("widgets: notes keep their colours and take the font their size asks for", f
 				end
 			end
 			local text = small.text:GetText() or ""
-			if not text:find("|cffb3aa99", 1, true) then
+			if not text:find("|cffd5c7b9", 1, true) then
 				fail(scenario, "the colour code in Placeholders' second line was lost: " .. text)
 			end
 			if text:find("^%s") or text:find("%s$") then
@@ -153,8 +153,8 @@ run("widgets: notes keep their colours and take the font their size asks for", f
 		if header then
 			local _, size = header.text:GetFont()
 			local c = header.text._textColor or {}
-			if size ~= 18 or not (same(c[1], T.ink[1]) and same(c[2], T.ink[2]) and same(c[3], T.ink[3])) then
-				fail(scenario, "a section title is not ink 18")
+			if size ~= 23 or header.text:GetFont() ~= T.display or not same(c[1], T.heading[1]) then
+				fail(scenario, "a heading is not 23 in the display face")
 			end
 			if not (header.rule and header.rule.points and #header.rule.points == 2) then
 				fail(scenario, "a section title has no rule running on from it")

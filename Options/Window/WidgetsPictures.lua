@@ -19,7 +19,7 @@ ns.WindowPictures = Pictures
 local ICONS = "Interface\\Icons\\"
 local FACES = "Interface\\CharacterFrame\\TemporaryPortrait-"
 local INTELLECT, FORTITUDE = ICONS .. "Spell_Holy_MagicalSentry", ICONS .. "Spell_Holy_WordFortitude"
-local EDGE, DARK, GOLD = { 0.29, 0.32, 0.41, 1 }, { 0.02, 0.028, 0.048, 1 }, { T.gold[1], T.gold[2], T.gold[3], 1 }
+local EDGE, DARK, GOLD = { 0.45, 0.35, 0.29, 1 }, { 0.055, 0.035, 0.043, 1 }, { T.gold[1], T.gold[2], T.gold[3], 1 }
 local SAY = { 1, 0.50, 0.25, 1 }
 local BARS = { health = { 0.16, 0.72, 0.22, 1 }, mana = { 0.18, 0.42, 0.95, 1 }, rage = { 0.80, 0.16, 0.13, 1 } }
 local WHITE = { 1, 1, 1, 1 }
@@ -152,9 +152,10 @@ function Kit:Icon(file, x, y, s, state, over)
 	local t = self:File(file, x, y, s, s, "ARTWORK", over and 5 or 0, 0.07)
 	if state == "off" or state == "gone" then
 		t:SetDesaturated(true)
-		t:SetVertexColor(1, 1, 1, state == "gone" and 0.55 or 0.45)
+		local light = state == "gone" and 0.55 or 1
+		t:SetVertexColor(light, light, light, state == "gone" and 0.55 or 0.45)
 	end
-	if state == "gone" then self:Words("!", x, y + s * 0.12, s, s * 0.62, GOLD) end
+	if state == "gone" then self:Words("!", x, y + s * 0.12, s, s * 0.62, T.white) end
 	return t
 end
 
@@ -235,7 +236,7 @@ end
 
 -- What somebody says: words, or an icon with a question mark.
 function Kit:Says(text, x, y, w, h, colour)
-	self:Panel(x, y, w, h, { 0.55, 0.58, 0.66, 1 })
+	self:Panel(x, y, w, h, { 0.60, 0.53, 0.47, 1 })
 	local size = 13
 	local fs = self:Words(text, x + 7, y + 6, w - 14, size, colour or WHITE, "CENTER", true)
 	-- Smaller until it fits, then cut by its own box.
@@ -248,13 +249,13 @@ function Kit:Says(text, x, y, w, h, colour)
 end
 
 function Kit:Asks(icon, x, y)
-	self:Panel(x, y, 64, 38, { 0.55, 0.58, 0.66, 1 })
+	self:Panel(x, y, 64, 38, { 0.60, 0.53, 0.47, 1 })
 	self:Icon(icon, x + 8, y + 7, 24)
 	self:Words("?", x + 36, y + 7, 22, 20, GOLD)
 end
 
 function Kit:Key(text, x, y, s)
-	self:Panel(x, y, s, s, { 0.66, 0.68, 0.74, 1 })
+	self:Panel(x, y, s, s, { 0.66, 0.58, 0.51, 1 })
 	self:Words(text, x, y + s * 0.22, s, s * 0.5, T.ink)
 end
 
@@ -614,7 +615,7 @@ function HEAD.press(kit)
 		kit:Key(type(text) == "string" and text or key, 24, 104, 74)
 	else
 		-- No key: the mouse is what presses it.
-		kit:Panel(24, 104, 74, 74, { 0.66, 0.68, 0.74, 1 })
+		kit:Panel(24, 104, 74, 74, { 0.66, 0.58, 0.51, 1 })
 		kit:File("Interface\\Cursor\\Point", 42, 118, 48, 48, "ARTWORK", 0)
 	end
 	kit:Arrow(110, 142, 141)
@@ -630,7 +631,7 @@ function HEAD.where(kit)
 	local x, y, w, h = Pictures.PromptBox()
 	kit:Panel(0, 0, 380, 214)
 	for _, d in ipairs({ { 0.02, 0.03, 0.13, 0.06 }, { 0.02, 0.66, 0.20, 0.28 }, { 0.30, 0.92, 0.40, 0.06 } }) do
-		kit:Fill(d[1] * 380, d[2] * 214, d[3] * 380, d[4] * 214, { 0.22, 0.27, 0.37, 1 }, "BACKGROUND", 3)
+		kit:Fill(d[1] * 380, d[2] * 214, d[3] * 380, d[4] * 214, { 0.27, 0.20, 0.21, 1 }, "BACKGROUND", 3)
 	end
 	-- The minimap, and the character in the middle of the screen.
 	W.SetDisc(kit:Put(kit:Texture("BACKGROUND", 3), 330, 8, 42, 42), 42 * kit.k)

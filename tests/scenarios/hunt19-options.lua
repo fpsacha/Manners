@@ -120,7 +120,7 @@ do
 		Mock.advance(5)
 		settle(ns, 0.5)
 		Mock.type(scale.box, "2")
-		click(UI.side.buttons.who)
+		UI.ShowPage("who")
 		if UI.page ~= "who" then
 			fail(scenario, "SKIPPED -- the sidebar did not open Who to buff")
 			return
@@ -128,9 +128,6 @@ do
 		local left = rowsShown(UI, "appearance")
 		if left > 0 then
 			fail(scenario, left .. " of Look's rows are still drawn over Who to buff after leaving Scale's box")
-		end
-		if UI.Model("appearance").title:IsShown() then
-			fail(scenario, "Look's title is still drawn over Who to buff")
 		end
 		if rowsShown(UI, "who") == 0 then fail(scenario, "Who to buff drew none of its rows") end
 		if ns.db.profile.prompt.scale ~= 2 then
@@ -143,7 +140,7 @@ do
 
 		-- A reason line under Prompt wording, typed into and left for
 		-- Diagnostics: every row above it on Look came back before.
-		click(UI.side.buttons.appearance)
+		UI.ShowPage("appearance")
 		UI.State().open["appearance.wording"] = true
 		UI.Refresh()
 		UI.Reveal("advanced.reasonTarget")
@@ -153,7 +150,7 @@ do
 			return
 		end
 		Mock.type(reason.box, "your target!")
-		click(UI.side.buttons.diagnostics)
+		UI.ShowPage("diagnostics")
 		left = rowsShown(UI, "appearance")
 		if left > 0 then
 			fail(scenario, left .. " of Look's rows are still drawn over Diagnostics after leaving a reason box")

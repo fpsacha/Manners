@@ -67,41 +67,32 @@ local function chip(list, value)
 end
 
 do
-	local scenario = P .. "four tabs, where you stand in full over the board, in short over two and not over the settings"
+	local scenario = P .. "where you stand, then the board, the journal, the statistics and the settings, on one page"
 	with(scenario, function(ns, UI)
-		local page = ns.WindowLayout.pages.achievements
-		if page.noAll ~= true then fail(scenario, "Achievements has an All tab") end
 		-- With a notification, or its sound and its example are not drawn.
 		H.findOption(ns.optionsTable, "achievementNotification").set(nil, "banner")
-		local want = { "Achievements", "Journal", "Statistics", "Settings" }
-		local on = { { "achievementBoard", "achievementSearch", "achievementSort" }, { "achievementJournal" }, { "achievementStats" },
-			{ "achievementNotification", "achievementSound", "achievementTest", "achievementReset" } }
-		local shown = UI.SubsShown("achievements")
-		if #shown ~= #want then
-			fail(scenario, "Achievements has " .. #shown .. " tabs")
-			return
+		UI.Refresh()
+		local stand = standing(UI)
+		if not (UI.RowShown("achievements.achievementStanding") and stand.crest:IsShown() and stand.rankBar:IsShown()) then
+			fail(scenario, "no crest or no bar over the page")
 		end
-		for i, sub in ipairs(shown) do
-			if UI.SubLabel(sub) ~= ns.L[want[i]] then fail(scenario, "tab " .. i .. " is " .. tostring(UI.SubLabel(sub))) end
-			UI.ShowSub("achievements", sub.key)
-			local stand = standing(UI)
-			if UI.RowShown("achievements.achievementStanding") ~= (i < 4) then
-				fail(scenario, "where you stand is " .. (i < 4 and "not over tab " or "over tab ") .. i)
-			end
-			if i < 4 then
-				if not (stand.crest:IsShown() and stand.rankBar:IsShown()) then fail(scenario, "tab " .. i .. " has no crest or no bar") end
-				for what, region in pairs({ ["the figures"] = stand.facts, ["Next up"] = stand.next[1], ["the ladder"] = stand.ladder[1],
-					["This week"] = stand.weekTitle, ["Earned lately"] = stand.recentTitle }) do
-					if region:IsShown() ~= (i == 1) then fail(scenario, what .. (i == 1 and " is missing from the board" or " is repeated on tab " .. i)) end
-				end
-			end
-			for t, paths in ipairs(on) do
-				for _, path in ipairs(paths) do
-					if UI.RowShown("achievements." .. path) ~= (t == i) then
-						fail(scenario, path .. (t == i and " is not on tab " or " is also on tab ") .. i)
-					end
-				end
-			end
+		for what, region in pairs({ ["the figures"] = stand.facts, ["Next up"] = stand.next[1], ["the ladder"] = stand.ladder[1],
+			["This week"] = stand.weekTitle, ["Earned lately"] = stand.recentTitle }) do
+			if not region:IsShown() then fail(scenario, what .. " is missing") end
+		end
+		local last = -1
+		for _, path in ipairs({ "achievementStanding", "achievementBoard", "achievementJournal", "achievementStats", "achievementNotification", "achievementReset" }) do
+			local w = UI.Where("achievements." .. path)
+			UI.ShowPart("achievements", w.sec.key)
+			if not UI.RowShown("achievements." .. path) then fail(scenario, path .. " is not on the page")
+			elseif w.e.y <= last then fail(scenario, path .. " is not under what comes before it")
+			else last = w.e.y end
+		end
+		-- Each part has its name, and the head leads to it.
+		local want = { ns.L["Achievements"], ns.L["Journal"], ns.L["Statistics"] }
+		for i, text in ipairs(want) do
+			local link = UI.header.jumps.links[i]
+			if not (link and link:IsShown() and link.label:GetText() == text) then fail(scenario, "no link to " .. text) end
 		end
 	end)
 end
@@ -110,7 +101,7 @@ do
 	-- At the window's own size, on a tree measured as the renderer draws, with all
 	-- there can be over the cards: the weekly goals, seals, a switch of characters,
 	-- two lines of figures and six earned lately.
-	local scenario = P .. "the first screen of the board has a whole row of cards"
+	local scenario = P .. "the link to the board shows a whole row of cards"
 	local FT = dofile(dir .. "/tests/frametree.lua")
 	with(scenario, function(_, UI, A)
 		favours(10)
@@ -127,7 +118,9 @@ do
 		if not (stand.many and stand.sealCount > 0 and stand.weekCount == 3 and stand.recentCount >= 4 and stand.laddered) then
 			fail(scenario, "SKIPPED -- not all of it is over the cards") return
 		end
-		local top = UI.Where("achievements.achievementBoard").e.y
+		-- As the link to the board leaves it.
+		UI.ShowPart("achievements", "achievements.board")
+		local top = UI.Where("achievements.achievementBoard").e.y - UI.view.scrollY
 		local card = cards.cards[1]
 		if not (cards.cols >= 2 and card.top) then fail(scenario, "SKIPPED -- the cards are not laid out") return end
 		-- The tree's letters are wider than the game's: the chips take a second line
@@ -249,8 +242,7 @@ do
 	local scenario = P .. "a goal in the header opens the board at its card and lights it once"
 	with(scenario, function(ns, UI, A)
 		favours(8)
-		local tabs = UI.SubsShown("achievements")
-		UI.ShowSub("achievements", tabs[3].key)
+		UI.ShowPart("achievements", "achievements.stats")
 		A.SetView("theme", "courtesy")
 		A.SetView("search", "nobody at all")
 		local scrolled
@@ -550,7 +542,7 @@ end
 do
 	local scenario = P .. "what a notification brings is drawn once there is one, and clearing can be undone once"
 	with(scenario, function(ns, UI, A)
-		UI.ShowSub("achievements", "achievements.notifications")
+		UI.ShowPart("achievements", "achievements.notifications")
 		local all = { "Hold", "Sound", "Test", "Size", "Move", "MoveBack" }
 		for _, case in ipairs({ { "none", 0 }, { "chat", 3 }, { "banner", 6 } }) do
 			H.findOption(ns.optionsTable, "achievementNotification").set(nil, case[1])
@@ -589,7 +581,7 @@ end
 do
 	local scenario = P .. "the journal has every goal and rank, newest first, a month at a time"
 	with(scenario, function(ns, UI, A)
-		UI.ShowSub("achievements", UI.SubsShown("achievements")[2].key)
+		UI.ShowPart("achievements", "achievements.journal")
 		local row = UI.RowFor("achievements.achievementJournal")
 		if row.count ~= 0 or not row.none:IsShown() then fail(scenario, "an empty journal says nothing") end
 		favours(10)
@@ -640,7 +632,7 @@ end
 do
 	local scenario = P .. "the statistics tell all, the last seven days and the best day, by kind"
 	with(scenario, function(ns, UI, A)
-		UI.ShowSub("achievements", UI.SubsShown("achievements")[3].key)
+		UI.ShowPart("achievements", "achievements.stats")
 		local row = UI.RowFor("achievements.achievementStats")
 		favours(4)
 		Mock.advance(10 * DAY)
@@ -675,7 +667,7 @@ end
 do
 	local scenario = P .. "Your regulars are the five you return to on the most days, kept on this computer"
 	with(scenario, function(ns, UI, A)
-		UI.ShowSub("achievements", UI.SubsShown("achievements")[3].key)
+		UI.ShowPart("achievements", "achievements.stats")
 		local row = UI.RowFor("achievements.achievementStats")
 		local st = A.State()
 		for i = 1, 7 do st.personDays["Regular " .. i] = { n = i, last = "2023110" .. i } end

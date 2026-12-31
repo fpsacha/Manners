@@ -106,21 +106,21 @@ do
 	with(scenario, "MAGE", function(ns, UI, reloads)
 		local api = _G.MannersAPI
 		ns.OpenOptions("combat")
-		local button = UI.side.buttons.combat
-		if not (button and button.moduleSwitch) then fail(scenario, "In a fight's sidebar row has no switch") return end
+		local switch = UI.header.module
+		if not switch:IsShown() then fail(scenario, "no switch behind Fight's name") return end
 		if api:ModulePending("combat") then fail(scenario, "a fresh session has a change pending") end
-		-- A press on the row's switch asks for the change and marks it pending.
-		button.moduleSwitch:GetScript("OnClick")(button.moduleSwitch)
+		-- A press on the switch asks for the change and marks it pending.
+		switch:GetScript("OnClick")(switch)
 		if not api:ModulePending("combat") then fail(scenario, "the switch did not ask for the change") end
 		UI.Refresh()
-		if not button.moduleSwitch.pending then fail(scenario, "Reload pending is not shown on the row") end
+		if not (switch.pending and switch.state:IsShown()) then fail(scenario, "Reload is not said beside the switch") end
 		if not UI.RowShown("general.modulesCombatCancel") or not UI.RowShown("general.modulesCombatReload") then
 			fail(scenario, "Cancel change and Reload now are not on the module's page while a change waits")
 		end
 		if not UI.RowShown("general.modulesCombatState") then fail(scenario, "the state line is not on the module's page") end
 		if reloads() ~= 0 then fail(scenario, "asking for the change reloaded the UI") end
 		-- A second press takes it back.
-		button.moduleSwitch:GetScript("OnClick")(button.moduleSwitch)
+		switch:GetScript("OnClick")(switch)
 		if api:ModulePending("combat") then fail(scenario, "a second press did not cancel the change") end
 		if reloads() ~= 0 then fail(scenario, "cancelling reloaded the UI") end
 		-- Cancel change on the page does the same.
@@ -142,8 +142,7 @@ do
 		if not api:ModulePending("combat") then fail(scenario, "the change was undone in a fight") end
 		ns.OpenOptions("combat")
 		UI.Refresh()
-		local button = UI.side.buttons.combat
-		if button.moduleSwitch:IsEnabled() then fail(scenario, "the row's switch is live in a fight") end
+		if UI.header.module:IsEnabled() then fail(scenario, "the switch is live in a fight") end
 		Mock.inCombat = false
 		if not api:CancelModuleChange("combat") then fail(scenario, "Cancel change did not run after the fight") end
 	end)
@@ -157,15 +156,15 @@ do
 			local points = UI.rail.buttons[key].points or {}
 			return points[#points]
 		end
-		if at("help")[1] ~= "BOTTOM" then fail(scenario, "Help hangs from " .. tostring(at("help")[1])) end
+		if at("help")[1] ~= "BOTTOMLEFT" then fail(scenario, "Help hangs from " .. tostring(at("help")[1])) end
 		-- Profiles is at the foot too, over Help.
-		if at("profiles")[1] ~= "BOTTOM" or at("profiles")[5] <= at("help")[5] then
+		if at("profiles")[1] ~= "BOTTOMLEFT" or at("profiles")[5] <= at("help")[5] then
 			fail(scenario, "Profiles is not at the foot, over Help")
 		end
 		local last
 		for _, key in ipairs({ "home", "buffing", "myself", "prompt", "words", "fight", "extras" }) do
 			local p = at(key)
-			if p[1] ~= "TOP" or last and p[5] >= last then fail(scenario, key .. " is not under the section before it") end
+			if p[1] ~= "TOPLEFT" or last and p[5] >= last then fail(scenario, key .. " is not under the section before it") end
 			last = p[5]
 		end
 	end)

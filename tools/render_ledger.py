@@ -132,11 +132,11 @@ class Tree(rp.Tree):
 rp.Tree = Tree
 
 
-def measure(text, size):
+def measure(text, size, path=None):
     """How wide the renderer draws `text` at `size`, in UI units. Measured at
     eight times the size, so a fractional width is not lost to the whole-point
     font sizes Pillow opens."""
-    f = rp.get_font(size * 8)
+    f = rp.get_font(size * 8, face=path if rp.addon_file(path) else None)
     return f.getlength(rp.plain_text(text)) / 8
 
 

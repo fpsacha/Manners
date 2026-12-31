@@ -6,20 +6,20 @@
 S = "runscenarios.py"
 
 mutate("Options/Window/WindowPage.lua",
-       "\tCONTENT_W = ContentWidth()\n\tlocal m = UI.Model(UI.page)\n",
-       "\tlocal m = UI.Model(UI.page)\n",
+       '\tPAD_LEFT, CONTENT_W, COLUMN_GAP = m.x, UI.PageWidth(), m.columns\n',
+       '\tPAD_LEFT, COLUMN_GAP = m.x, m.columns\n',
        "window-resize: the rows keep the old width",
-       expect="not 40 wider", script=S)
+       expect='not 20 wider', script=S)
 
 mutate("Options/Window/Window.lua",
-       "\tUI.view.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 13)\n",
-       "",
+       '\tview.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 4)\n',
+       '\tview.child:SetWidth(math.min(view.child:GetWidth(), UI.WIDTH - UI.SIDEBAR - 4))\n',
        "window-resize: the scrolled page keeps its width",
        expect="dragged, the scrolled page is as narrow as before", script=S)
 
-mutate("Options/Window/Window.lua",
-       "\tview.height = UI.HEIGHT - top - UI.FOOTER\n",
-       "\tview.height = 720 - top - UI.FOOTER\n",
+mutate('Options/Window/Window.lua',
+       '\tUI.WIDTH, UI.HEIGHT = math.floor(w + 0.5), math.floor(h + 0.5)\n',
+       '\tUI.WIDTH = math.floor(w + 0.5)\n',
        "window-resize: the page's room ignores the window's height",
        expect="the page's room went from", script=S)
 

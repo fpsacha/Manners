@@ -144,7 +144,7 @@ do
 		if said ~= 0 then fail(scenario, "the shadow is " .. tostring(said) .. " strong under dark words") end
 		b.primary = nil
 		W.ButtonLook(b)
-		if said ~= 1 then fail(scenario, "light words lost their shadow") end
+		if not (said and said > 0.5) then fail(scenario, "light words lost their shadow") end
 	end)
 end
 

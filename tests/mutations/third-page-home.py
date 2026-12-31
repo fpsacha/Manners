@@ -117,9 +117,9 @@ mutate(SHARED,
        expect=P + "the line under the card is there only while somebody waits behind the one on it", script=S)
 ROGUE = P + "a class with no prompt yet has the page headed as anybody's, with no line under it"
 # Retired: "third-page-home: a rogue reads Your prompt over a page with no prompt": every page is there for every character now (every-page.py).
-mutate(PAGE,
-       "\tif m.page.blurbNow then blurb = m.page.blurbNow() end\n",
-       "\tif m.page.blurbNow and m.page.blurbNow() ~= \"\" then blurb = m.page.blurbNow() end\n",
+mutate('Options/Window/WindowChrome.lua',
+       '\tif page.blurbNow then return page.blurbNow() or "" end\n',
+       '\tif page.blurbNow and page.blurbNow() ~= "" then return page.blurbNow() end\n',
        "third-page-home: the search's words for Home stand under its title",
        expect=ROGUE, script=S)
 
@@ -213,7 +213,7 @@ mutate(LAYOUT,
        expect=P + "the reload Home asks for names the modules it is for", script=S)
 STRIP = P + "the strip's words are the window's, and only a fault has a colour"
 mutate(CHROME,
-       "\t\t\ts.line1:SetText((line:gsub(\"|cffffd100\", \"|cfff3ede1\")))\n",
+       "\t\t\ts.line1:SetText((line:gsub(\"|cffffd100\", \"|cfff4eadb\")))\n",
        "\t\t\ts.line1:SetText(line)\n",
        "third-page-home: the strip's named button in the tooltip's yellow",
        expect=STRIP, script=S)
@@ -274,8 +274,8 @@ mutate(START,
        "third-page-home: the first notes kept whatever comes",
        expect=ONCE, script=S)
 mutate(PAGE,
-       "\tif short and UI.TextWidth(b.summary, 13) > COLUMN_W / 2 then b.summary:SetText(short) end\n",
-       "",
+       '\tif short and UI.TextWidth(b.summary, 16) > COLUMN_W / 2 then b.summary:SetText(short) end\n',
+       '',
        "third-page-home: a fold's long words run over its title",
        expect=P + "a fold's own words give way to its short ones where they take over half of it", script=S)
 mutate(PAGE,

@@ -60,7 +60,7 @@ mutate("Speech.lua", "\t\tif ns.safecall(ns.UnitFullName, who.unit) ~= who.name 
        P + "a stale unit borrows a friend verdict", expect="a recycled nameplate names a stranger", script=S)
 mutate("Options/Window/WidgetsPictures.lua", 'if sample and p.speech.channel == "WHISPER" then', 'if false then',
        P + "a whisper drops its first word", expect="whisper bubble says", script=S)
-mutate("Options/Window/Widgets.lua", "\tb:SetSize(10, 12)\n\tb.row = row", "\tb:SetSize(12, 12)\n\tb.row = row",
-       P + "reset catches a switch click", expect="the reset mark overlaps the toggle", script=S)
+mutate("Options/Window/Widgets.lua", 'local MARK_X, MARK_Y = -15, 9', 'local MARK_X, MARK_Y = -8, 9',
+       "buff-tags: the ribbon lies on the switch's words", expect='third-window: the ribbon of a changed setting is level with its words, in a gutter of its own', script=S)
 fault("Options/Window/WidgetsChoice.lua", 'return row.item.layout and row.item.layout.placeholder or ""',
       'return ""', "edited lines leave a blank set", OPT)

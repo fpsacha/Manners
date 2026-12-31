@@ -31,7 +31,7 @@ local T, KIND = W.Theme, W.KIND
 local NEXT, RECENT = 3, 6
 -- Narrower than this, Next up goes under the rank.
 local SIDE_BY_SIDE, GUTTER = 640, 32
-local CREST, CREST_SMALL, CREST_SHORT = 92, 76, 64
+local CREST, CREST_SMALL = 92, 76
 local BAR_H = 20
 -- A crest on the ladder: as large as its step, between these; with less room
 -- than the smaller the ladder is left out, and the step is told in words.
@@ -40,7 +40,6 @@ local GOAL_H, GOAL_GAP, GOAL_SHIELD = 36, 4, 28
 local LATELY, LATELY_CELL = 30, 106
 local SEAL = 26
 -- How wide the bar gets where it stands alone.
-local SHORT_BAR = 460
 local SWITCH_H = 26
 local WEEK_GAP, WEEK_MIN = 10, 190
 local CHARACTER_H, CHARACTER_MIN = 58, 330
@@ -248,7 +247,7 @@ local function BuildStanding(row)
 	row.crest = f:CreateTexture(nil, "ARTWORK")
 	row.over = W.Text(f, T.fonts.normalSmall, T.hint)
 	row.over:SetWordWrap(false)
-	row.rank = W.Wrapping(Art.Size(W.Text(f, T.fonts.large, T.ink), T.titleSize))
+	row.rank = W.Wrapping(Art.Size(W.Text(f, T.fonts.large, T.ink), 24))
 	row.rankBar = Art.Bar(f, RANK_FILL)
 	row.rankBar.edge = W.Border(row.rankBar, RANK_EDGE)
 	row.rankText = W.Text(row.rankBar, T.fonts.normalSmall, T.white)
@@ -291,18 +290,6 @@ end
 function A.OnScreen()
 	return shown ~= nil and shown.frame:IsVisible() == true
 end
-
--- The tab in view, by the key of its first section, or nil before there is one. As
--- chosen, where the page was not painted yet.
-local BOARD_TAB, SETTINGS_TAB = "achievements.board", "achievements.notifications"
-local function Tab()
-	local UI = ns.WindowUI
-	if not (UI and UI.SubInView) then return nil end
-	local sub = UI.SubInView("achievements")
-	return sub and sub.key or type(UI.subOf) == "table" and UI.subOf.achievements or nil
-end
-
-function A.OverSettings() return Tab() == SETTINGS_TAB end
 
 ---------------------------------------------------------------------------
 -- what it says
@@ -479,15 +466,13 @@ end
 local function RefreshStanding(row)
 	local st = A.State()
 	local everybody = A.Characters()
-	row.short = (Tab() or BOARD_TAB) ~= BOARD_TAB
-	row.many = #everybody > 1 and not row.short
+	row.many = #everybody > 1
 	row.account = row.many and A.session.account
 	for _, b in ipairs(row.switches) do Art.ChoiceLook(b, b.account == row.account) end
 	row.characterCount = row.account and #everybody or 0
 	Came(row)
 	if row.account then return RefreshCharacters(row, everybody) end
 	RefreshRank(row, st, A.Standing(st))
-	if row.short then return end
 	RefreshNext(row, st)
 	RefreshWeek(row, st)
 	RefreshLately(row, st)
@@ -672,7 +657,7 @@ end
 -- its bar, which stand alone over the journal and the statistics.
 local function ShowOwn(row, on, rank)
 	for _, region in ipairs({ row.crest, row.rank, row.rankBar }) do region:SetShown(rank) end
-	row.facts:SetShown(not row.short)
+	row.facts:Show()
 	for _, region in ipairs({ row.rule, row.nextTitle, row.recentTitle }) do region:SetShown(on) end
 	for _, region in ipairs({ row.weekTitle, row.weekNote, row.weekRule, row.week[1], row.week[2], row.week[3] }) do
 		region:SetShown(on and row.weekCount > 0)
@@ -726,12 +711,8 @@ end
 
 local function LayoutStanding(row, width)
 	row.switchW = LayoutSwitch(row, width)
-	ShowOwn(row, not (row.account or row.short), not row.account)
+	ShowOwn(row, not row.account, not row.account)
 	for _, b in ipairs(row.characters) do b:Hide() end
-	if row.short then
-		local _, y = LayoutCrest(row, CREST_SHORT, math.min(width, CREST_SHORT + 16 + SHORT_BAR), 0)
-		return math.max(CREST_SHORT, y) + 4
-	end
 	if row.account then return LayoutAccount(row, width) end
 	local beside = width >= SIDE_BY_SIDE
 	local leftW = beside and math.floor((width - GUTTER) * 0.55) or width

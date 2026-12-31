@@ -43,8 +43,8 @@ mutate("Modules/Combat/Options.lua",
        "every-page: the simple view of a new character has nothing to pick",
        expect=LATER, script=S)
 mutate("Options/Window/Widgets.lua",
-       "\tb.label:SetShadowColor(0, 0, 0, gold and 0 or 1)\n",
-       "\tb.label:SetShadowColor(0, 0, 0, 1)\n",
+       '\tb.label:SetShadowColor(0, 0, 0, gold and 0 or 0.8)\n',
+       '\tb.label:SetShadowColor(0, 0, 0, 0.8)\n',
        "every-page: dark words on gold are doubled by their shadow",
        expect=P + "dark words on a gold button have no black shadow behind them", script=S)
 mutate("Options/Start.lua",

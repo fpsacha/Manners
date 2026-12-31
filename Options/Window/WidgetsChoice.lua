@@ -72,8 +72,8 @@ end
 -- buttons of our own, so the client's gamepad code has none of its menu frames
 -- to refuse. One list, built on first use: `screen` covers the screen under it,
 -- so a click anywhere else closes it and the page behind cannot scroll away.
-local LIST_ROW_HEIGHT = 20
-local LIST_ROWS = MENU_HEIGHT / LIST_ROW_HEIGHT
+local LIST_ROW_HEIGHT = 28
+local LIST_ROWS = 12
 local LIST_ARROW_HEIGHT = 14
 local LIST_WHEEL_STEP = 3
 
@@ -104,10 +104,10 @@ local function PaintList()
 			W.SetName(button.text, v[2])
 			if IsFontPick(row) then
 				local path = FacePath(v[1])
-				if path then pcall(button.text.SetFont, button.text, path, 14, "") end
+				if path then pcall(button.text.SetFont, button.text, path, 16, "") end
 			end
 			local chosen = IsChosen(row, v[1])
-			TextColour(button.text, chosen and T.gold or T.ink)
+			TextColour(button.text, T.ink)
 			button.mark:SetShown(chosen)
 			button:Show()
 		else
@@ -139,12 +139,9 @@ local function ListArrow(direction)
 	b:RegisterForClicks("LeftButtonUp")
 	b:SetHeight(LIST_ARROW_HEIGHT)
 	W.Solid(b, "HIGHLIGHT", nil, T.hover):SetAllPoints(b)
-	b.arrow = b:CreateTexture(nil, "ARTWORK")
-	b.arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
-	b.arrow:SetSize(10, 10)
+	b.arrow = W.Glyph(b, "caret", 14)
 	b.arrow:SetPoint("CENTER", b, "CENTER", 0, 0)
-	if direction < 0 then b.arrow:SetTexCoord(0, 1, 1, 0) end
-	W.Colour(b.arrow, T.gold)
+	if direction < 0 then b.arrow:SetTexCoord(0, 1 / 8, 1, 0) end
 	b:SetScript("OnClick", function()
 		ns.Guard("options list", ScrollList, direction * (LIST_ROWS - 1))
 	end)
@@ -156,12 +153,10 @@ local function ListButton(i)
 	b:RegisterForClicks("LeftButtonUp")
 	b:SetHeight(LIST_ROW_HEIGHT)
 	W.Solid(b, "HIGHLIGHT", nil, T.hover):SetAllPoints(b)
-	b.mark = W.Solid(b, "ARTWORK", nil, T.gold)
-	b.mark:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -4)
-	b.mark:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 3, 4)
-	b.mark:SetWidth(2)
+	b.mark = W.Glyph(b, "tick", 14)
+	b.mark:SetPoint("LEFT", b, "LEFT", 6, 0)
 	b.text = W.Text(b, T.fonts.small, T.ink)
-	b.text:SetPoint("LEFT", b, "LEFT", 9, 0)
+	b.text:SetPoint("LEFT", b, "LEFT", 24, 0)
 	b.text:SetPoint("RIGHT", b, "RIGHT", -8, 0)
 	b.text:SetWordWrap(false)
 	b:SetScript("OnClick", function(self) ns.Guard("options list", ListPicked, self) end)
@@ -187,15 +182,14 @@ local function BuildList()
 	local panel = CreateFrame("Frame", nil, screen)
 	panel:SetClampedToScreen(true)
 	panel:EnableMouse(true)
-	W.Solid(panel, "BACKGROUND", -2, T.modal):SetAllPoints(panel)
-	W.Border(panel, T.edgeHi)
+	W.Lifted(panel)
 	list = { screen = screen, panel = panel, buttons = {}, offset = 0 }
 	W.choiceList = list
 	list.up, list.down = ListArrow(-1), ListArrow(1)
-	list.up:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -1)
-	list.up:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -1)
-	list.down:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 1, 1)
-	list.down:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -1, 1)
+	list.up:SetPoint("TOPLEFT", panel, "TOPLEFT", 3, -3)
+	list.up:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -3, -3)
+	list.down:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 3, 3)
+	list.down:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -3, 3)
 	for i = 1, LIST_ROWS do ListButton(i) end
 	screen:Hide()
 end
@@ -215,13 +209,14 @@ local function OpenList(field, row, values)
 	local arrows = #values > LIST_ROWS and LIST_ARROW_HEIGHT or 0
 	for i, button in ipairs(list.buttons) do
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", list.panel, "TOPLEFT", 1, -(1 + arrows + (i - 1) * LIST_ROW_HEIGHT))
-		button:SetPoint("TOPRIGHT", list.panel, "TOPRIGHT", -1, -(1 + arrows + (i - 1) * LIST_ROW_HEIGHT))
+		button:SetPoint("TOPLEFT", list.panel, "TOPLEFT", 3, -(3 + arrows + (i - 1) * LIST_ROW_HEIGHT))
+		button:SetPoint("TOPRIGHT", list.panel, "TOPRIGHT", -3, -(3 + arrows + (i - 1) * LIST_ROW_HEIGHT))
 	end
 
 	-- At the field's own width and scale: the window has a scale of its own.
 	list.panel:SetScale(field:GetEffectiveScale() / UIParent:GetEffectiveScale())
-	list.panel:SetSize(field:GetWidth(), shown * LIST_ROW_HEIGHT + 2 * arrows + 2)
+	-- The tick and its room are more than the caret's in the field.
+	list.panel:SetSize(math.max(field:GetWidth(), (row.fieldNeed or 0) + 4), shown * LIST_ROW_HEIGHT + 2 * arrows + 6)
 	list.panel:ClearAllPoints()
 	list.panel:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 0, -2)
 	PaintList()
@@ -300,11 +295,8 @@ KIND.select = {
 		value:SetPoint("LEFT", field, "LEFT", 9, 0)
 		value:SetPoint("RIGHT", field, "RIGHT", -24, 0)
 		value:SetWordWrap(false)
-		local chevron = field:CreateTexture(nil, "ARTWORK")
-		chevron:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
-		chevron:SetSize(12, 12)
-		chevron:SetPoint("RIGHT", field, "RIGHT", -7, -2)
-		W.Colour(chevron, T.inkSoft)
+		local chevron = W.Glyph(field, "caret", 16)
+		chevron:SetPoint("RIGHT", field, "RIGHT", -6, 0)
 		field:SetScript("OnClick", function(self) ns.Guard("options menu", SelectClicked, self) end)
 		W.Tip(field, row, FieldHover)
 		row.field, row.value, row.chevron = field, value, chevron
@@ -327,7 +319,7 @@ KIND.select = {
 		TextColour(row.value, row.off and T.dim or T.ink)
 		-- The tint is what colours the arrow, so greying it out takes the tint.
 		row.chevron:SetDesaturated(row.off and true or false)
-		W.Colour(row.chevron, row.off and T.dim or T.inkSoft)
+		W.Colour(row.chevron, row.off and T.dim or T.gold)
 		W.FieldLook(row.field.look, row.off and "off" or nil)
 		row.field:SetEnabled(not row.off)
 	end,
@@ -644,9 +636,7 @@ local capturing
 local StopCapture
 
 local function KeyLook(row, hover)
-	local c = T.fieldEdge
-	if capturing == row then c = T.gold elseif row.off then c = T.fieldOff elseif hover then c = T.fieldHi end
-	W.BorderColour(row.button.look.edges, c)
+	W.FieldLook(row.button.look, capturing == row and "wait" or row.off and "off" or hover and "hover" or nil)
 end
 
 local KeyPressed

@@ -1,8 +1,6 @@
--- The Look and Combat pages are a few short tabs with no "All" (Layout.lua and
--- Modules/Combat/Options.lua set `noAll = true`; WindowChrome.lua's
--- UI.PaintSubBar leaves the All chip out; WindowPage.lua's UI.SubInView lands
--- on the first tab), and every toggle in the window is a small switch
--- (Widgets.lua, W.CheckBox and W.CheckLook).
+-- The prompt and Fight are long pages of several parts, one under another (Layout.lua and
+-- Modules/Combat/Options.lua), and every toggle in the window is a small switch
+-- (Widgets.lua, W.Switch and W.SwitchLook).
 --
 -- Every scenario name starts with "options-tabs:" so the mutations in
 -- tests/mutations/options-tabs.py can name the one that has to catch them.
@@ -25,8 +23,6 @@ local function with(scenario, body)
 		drive(scenario, ns)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
-		-- Every tab forgotten: the session starts as it would for a new player.
-		for id in pairs(ns.WindowUI.subOf) do ns.WindowUI.subOf[id] = nil end
 		body(ns, ns.WindowUI)
 		ns.Prompt:ExitTest()
 		for _, e in ipairs(ns.errors or {}) do
@@ -38,100 +34,26 @@ local function with(scenario, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
--- The chips of the bar, in order: { key, label }.
-local function chips(UI)
-	local out = {}
-	-- Over the page, or in the short list where the page is its section's only one.
-	local bar = UI.SubsInList(UI.page) and UI.side.subs or UI.subbar.frame:IsShown() and UI.subbar.chips or {}
-	for _, b in ipairs(bar) do
-		if b:IsShown() then out[#out + 1] = { key = b.key, label = b.label:GetText() } end
-	end
-	return out
-end
+local PAGES = { "appearance", "combat" }
 
-local function keyOfView(UI, id)
-	local sub = UI.SubInView(id)
-	return sub and sub.key
-end
-
-local PAGES = { appearance = "appearance.themes", combat = "combat.head" }
-
--- ------------------------------------------------------------------ no All
+-- ------------------------------------------------------------------ one place each
 do
-	local scenario = "options-tabs: a noAll page shows no All chip and opens on its first tab"
+	local scenario = "options-tabs: every setting of The prompt and Fight is drawn once on its page, or stands on the move bar"
 	with(scenario, function(ns, UI)
-		for id, first in pairs(PAGES) do
-			local page = ns.WindowLayout.pages[id]
-			if not (page and page.noAll == true) then
-				fail(scenario, id .. " is not marked noAll")
-			else
-				ns.OpenOptions(id)
-				if UI.page ~= id then
-					fail(scenario, "SKIPPED -- " .. id .. " is not in the sidebar")
-				else
-					local got = chips(UI)
-					if #got < 2 then fail(scenario, id .. " has " .. #got .. " tabs, not a few") end
-					for _, c in ipairs(got) do
-						if c.key == nil then fail(scenario, id .. "'s bar has an All chip") end
-						if c.label == ns.L["All"] then fail(scenario, id .. "'s bar has a chip reading All") end
-					end
-					if keyOfView(UI, id) ~= first then
-						fail(scenario, ("%s opens on %s, not its first tab %s"):format(id, tostring(keyOfView(UI, id)), first))
-					end
-					if #got > 8 then fail(scenario, id .. " has more than eight tabs") end
-					-- A tab chosen, then "nothing" chosen (what All used to be): the first tab again.
-					UI.ShowSub(id, got[#got].key)
-					if keyOfView(UI, id) ~= got[#got].key then fail(scenario, id .. "'s last tab did not open") end
-					UI.ShowSub(id, nil)
-					if keyOfView(UI, id) ~= first then
-						fail(scenario, ("ShowSub(%s, nil) lands on %s, not %s"):format(id, tostring(keyOfView(UI, id)), first))
-					end
-					-- A stale choice is the first tab too.
-					UI.subOf[id] = "nowhere.at.all"
-					UI.Refresh()
-					if keyOfView(UI, id) ~= first then
-						fail(scenario, id .. " with a stale tab does not fall back to its first tab")
-					end
-				end
-			end
-		end
-	end)
-end
-
--- ------------------------------------------------------------------ one tab each
-do
-	local scenario = "options-tabs: every Look and Combat setting is on exactly one tab, or on the move bar"
-	with(scenario, function(ns, UI)
-		for id in pairs(PAGES) do
+		for _, id in ipairs(PAGES) do
 			ns.OpenOptions(id)
-			local page = ns.WindowLayout.pages[id]
-			-- Every section named by exactly one tab, and every section named.
-			local named = {}
-			for _, def in ipairs(page.subpages or {}) do
-				for _, key in ipairs(def) do named[key] = (named[key] or 0) + 1 end
+			for _, sec in ipairs(UI.Model(id).sections) do
+				if sec.fold then UI.State().open[sec.key] = true end
 			end
-			for _, sec in ipairs(page.sections) do
-				if (named[sec.key] or 0) ~= 1 then
-					fail(scenario, ("%s's section %s is on %d tabs"):format(id, sec.key, named[sec.key] or 0))
+			UI.Refresh()
+			local seen, at = 0, {}
+			for _, path in ipairs(H.pagePaths(ns, id) or {}) do
+				if UI.RowShown(path) then
+					if at[path] then fail(scenario, path .. " is drawn twice on " .. id) end
+					at[path], seen = true, seen + 1
 				end
 			end
-			-- Each row drawn on its own tab and on no other.
-			local list = H.pagePaths(ns, id) or {}
-			local subs = UI.SubsShown(id)
-			local seen, onTab = 0, {}
-			for _, sub in ipairs(subs) do
-				UI.ShowSub(id, sub.key)
-				for _, path in ipairs(list) do
-					if UI.RowShown(path) then
-						onTab[path] = (onTab[path] or 0) + 1
-						seen = seen + 1
-					end
-				end
-			end
-			for path, n in pairs(onTab) do
-				if n ~= 1 then fail(scenario, ("%s is drawn on %d tabs of %s"):format(path, n, id)) end
-			end
-			if seen < 8 then fail(scenario, id .. " draws only " .. seen .. " rows across its tabs") end
+			if seen < 8 then fail(scenario, id .. " draws only " .. seen .. " rows") end
 		end
 		-- The three controls the move bar holds (Reset all, Grid, Snap) are on no page.
 		for _, path in ipairs({ "appearance.combatActionReset",
@@ -145,11 +67,11 @@ end
 
 -- ------------------------------------------------------------------ search
 do
-	local scenario = "options-tabs: search opens the tab that holds a control"
+	local scenario = "options-tabs: search opens the part that holds a control, and brings it into view"
 	with(scenario, function(ns, UI)
 		for _, case in ipairs({ { "appearance.fontSize", "appearance.text" }, { "appearance.showQueue", "appearance.queue" },
-			{ "appearance.scale", "appearance.where" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.themes" },
-			{ "appearance.combatActionFrame", "combat.head" }, { "appearance.combatActionSize", "combat.head" }, { "appearance.hideInFight", "combat.rota" } }) do
+			{ "appearance.scale", "appearance.size" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.themes" },
+			{ "appearance.combatActionFrame", "combat.line" }, { "appearance.combatActionSize", "combat.row" }, { "appearance.hideInFight", "combat.rota" } }) do
 			local path, want = case[1], case[2]
 			ns.OpenOptions("who")
 			local w = UI.Where(path)
@@ -157,10 +79,11 @@ do
 			if not (w and entry) then
 				fail(scenario, "SKIPPED -- " .. path .. " is not found")
 			else
-				local sub = UI.SubInView(w.page)
-				if not (sub and sub.key == want) then
-					fail(scenario, ("%s opened %s, not %s"):format(path, tostring(sub and sub.key), want))
+				if w.sec.key ~= want or not UI.SectionOpen(w.sec) then
+					fail(scenario, ("%s is in %s, %s"):format(path, w.sec.key, UI.SectionOpen(w.sec) and "open" or "shut"))
 				end
+				local down = entry.y - UI.view.scrollY
+				if down < 0 or down > UI.view.height then fail(scenario, path .. " is out of view, " .. down .. " down") end
 				if not UI.RowShown(path) then fail(scenario, path .. " is not drawn after the search opened it") end
 			end
 		end
@@ -179,8 +102,8 @@ do
 			return
 		end
 		local box = row.box
-		if not (box.knob and box.track and box.fill and box.edge and box.word) then
-			fail(scenario, "the toggle is not drawn as a labelled switch (no knob, track or word)")
+		if not (box.knob and box.track and box.onFace and box.offFace) then
+			fail(scenario, "the toggle is not drawn as a labelled switch (no knob or track)")
 			return
 		end
 		local profile = ns.db.profile.filters
@@ -196,18 +119,12 @@ do
 			if side() ~= expect then
 				fail(scenario, ("with the setting %s the knob sits at %s, not %s"):format(tostring(on), tostring(side()), expect))
 			end
-			local colour = box.fill[1]._color or {}
-			local gold = ns.WindowWidgets.Theme.gold
-			local isGold = math.abs((colour[1] or 0) - gold[1]) < 0.01 and math.abs((colour[2] or 0) - gold[2]) < 0.01
-			if isGold ~= on then fail(scenario, "the track is " .. (isGold and "gold" or "dark") .. " with the setting " .. tostring(on)) end
-			-- The track says its state in words, On or Off.
-			local word = box.word:GetText()
-			if word ~= (on and ns.L["On"] or ns.L["Off"]) then
-				fail(scenario, ("with the setting %s the switch says %q"):format(tostring(on), tostring(word)))
-			end
+			-- The amber face over the dark one while it is on, and no word beside it.
+			if (box.onFace:GetAlpha() == 1) ~= on then fail(scenario, ("the amber is at %s with the setting %s"):format(tostring(box.onFace:GetAlpha()), tostring(on))) end
+			if box.word then fail(scenario, "a word stands beside the track") end
 		end
 		-- The words are at the left, the track at the right, and the row is 40 high at least.
-		if row.textX ~= 0 or row.frame:GetHeight() < 34 or box:GetHeight() ~= 20 then
+		if row.textX ~= 0 or row.frame:GetHeight() < 34 or box:GetHeight() ~= 18 or box:GetWidth() ~= 32 then
 			fail(scenario, ("the switch is %sx%s in a row %s high with the words at %s"):format(tostring(box:GetWidth()),
 				tostring(box:GetHeight()), tostring(row.frame:GetHeight()), tostring(row.textX)))
 		end

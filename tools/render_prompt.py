@@ -139,7 +139,7 @@ def load_states(addon_dir, locale=None, style=None, key=None, size=None, earlier
     # In the face the line is set in: a look that asks for the game's narrow
     # one (Fonts\ARIALN.TTF) or its display serif (Fonts\MORPHEUS.TTF) is
     # measured in a stand-in for that face too.
-    def measure(text, size):
+    def measure(text, size, _path=None):
         face = lua.globals().FrameTree.fontPath
         return get_font(float(size) * 4, face=face).getlength(plain_text(text)) / 4
     lua.globals().FrameTree.measure = measure

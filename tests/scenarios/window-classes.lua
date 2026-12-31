@@ -423,7 +423,10 @@ do
 		local Page = ns.OptionsPage
 		local real = Page.Warn
 		ns.OpenOptions("who")
-		local buttons = UI.side.buttons
+		-- Buffs I give under its section, in the rail.
+		local function who()
+			for _, b in ipairs(UI.rail.kids) do if b:IsShown() and b.id == "who" then return b.dot end end
+		end
 		-- With the model's own: no key and no macro is Start here's warning.
 		if real and real.general then
 			if not shown(UI.rail.buttons.home.dot) then fail(scenario, "no key and no macro, and Start here has no red dot") end
@@ -434,10 +437,10 @@ do
 			Page.Warn[id] = function() return on[id] end
 		end
 		ns.RefreshOptionsDisplay()
-		if not shown(buttons.who.dot) or shown(UI.rail.buttons.home.dot) then fail(scenario, "the red dots do not follow Page.Warn") end
+		if not shown(who()) or shown(UI.rail.buttons.home.dot) then fail(scenario, "the red dots do not follow Page.Warn") end
 		on.who, on.general = nil, true
 		ns.RefreshOptionsDisplay()
-		if shown(buttons.who.dot) or not shown(UI.rail.buttons.home.dot) then fail(scenario, "the red dots did not move with the warnings") end
+		if shown(who()) or not shown(UI.rail.buttons.home.dot) then fail(scenario, "the red dots did not move with the warnings") end
 		Page.Warn.quiet = function() error("warning broke", 0) end
 		local ok = pcall(ns.RefreshOptionsDisplay)
 		Page.Warn = real

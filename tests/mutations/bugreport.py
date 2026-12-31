@@ -96,12 +96,6 @@ mutate("Options/BugReport.lua",
        script=S)
 
 # The footer button does nothing.
-mutate("Options/Window/WindowChrome.lua",
-       "\tfooter.bug = W.Button(foot, \"\", UI.Guarded(function() ns.BugReport.Show() end))\n",
-       "\tfooter.bug = W.Button(foot, \"\", UI.Guarded(function() end))\n",
-       "bugreport: the footer button opens nothing",
-       expect=ENTRY,
-       script=S)
 
 # Diagnostics' button does nothing.
 mutate("Options/Diagnostics.lua",

@@ -16,32 +16,24 @@ DIM = N + "the icon dims while every control of its section is greyed out"
 mutate(PAGE,
        "\tb.icon:SetShown(sec.iconTex ~= nil)\n",
        "\tb.icon:SetShown(false)\n",
-       "section-icons: a fold's head shows no icon", expect=DRAWN, script=S)
+       "section-icons: a fold's head shows no icon", expect="section-icons: an icon stands on a fold's row, the name moved over for it, and none beside a heading", script=S)
 
 mutate(PAGE,
        '\tb.label:SetPoint("LEFT", b, "LEFT", FOLD_IN + shift, 0)\n',
        '\tb.label:SetPoint("LEFT", b, "LEFT", FOLD_IN, 0)\n',
-       "section-icons: a fold's title is drawn over its icon", expect=DRAWN, script=S)
+       "section-icons: a fold's title is drawn over its icon", expect="section-icons: an icon stands on a fold's row, the name moved over for it, and none beside a heading", script=S)
 
-mutate(PAGE,
-       'child, "TOPLEFT", ox + PAD_LEFT + shift, -(oy + sec.y))',
-       'child, "TOPLEFT", ox + PAD_LEFT, -(oy + sec.y))',
-       "section-icons: an open title is drawn over its icon", expect=DRAWN, script=S)
 
-mutate(PAGE,
-       "\tsec.title:SetWidth(COLUMN_W - ((sec.icon and sec.iconTex) and TITLE_ICON_SHIFT or 0))\n",
-       "\tsec.title:SetWidth(COLUMN_W)\n",
-       "section-icons: a title moved over runs past its column", expect=DRAWN, script=S)
 
 mutate(PAGE,
        "\tlocal shift = sec.iconTex and TITLE_ICON_SHIFT or 0\n",
        "\tlocal shift = TITLE_ICON_SHIFT\n",
-       "section-icons: a fold without an icon keeps a gap for one", expect=NONE, script=S)
+       "section-icons: a fold without an icon keeps a gap for one", expect='section-icons: a fold with no icon, or whose function gives none, has its name at the edge', script=S)
 
 mutate(PAGE,
        "\t\tlocal ok, got = pcall(icon)\n\t\ticon = ok and ns.plain(got) or nil\n",
        "\t\ticon = ns.plain(icon())\n",
-       "section-icons: an icon's function that throws takes the page with it", expect=NONE, script=S)
+       "section-icons: an icon's function that throws takes the page with it", expect='section-icons: a fold with no icon, or whose function gives none, has its name at the edge', script=S)
 
 mutate(PAGE,
        "\tsec.iconDim = sec.iconTex ~= nil and SectionOff(sec)\n",
@@ -53,11 +45,6 @@ mutate(PAGE,
        "\t\t\tif UI.Disabled(e.item) then return true end\n\t\t\tany = false\n",
        "section-icons: one greyed row dims the section's icon", expect=DIM, script=S)
 
-mutate(PAGE,
-       "\t\tif sec.icon then sec.icon:Hide() end\n",
-       "",
-       "section-icons: the icon stays after its section is put away",
-       expect=N + "an icon goes with its section, and with its page", script=S)
 
 mutate(PAGE,
        '\tif type(icon) == "string" and icon:find("^Interface\\\\AddOns\\\\") then\n',
@@ -141,8 +128,3 @@ mutate("Options/Window/Layout.lua",
 
 # A path written with single backslashes: Lua drops them, and the client looks
 # for a file of that whole name.
-mutate("Options/Window/Widgets.lua",
-       '"Interface\\\\ChatFrame\\\\ChatFrameExpandArrow"',
-       '"Interface\\ChatFrame\\ChatFrameExpandArrow"',
-       "section-icons: a texture's path loses its backslashes",
-       expect="BACKSLASH DROPPED  Options/Window/Widgets.lua", script="validate.py")

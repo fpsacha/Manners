@@ -92,77 +92,39 @@ local TABS = {
 
 -- ------------------------------------------------------------------ the tabs
 do
-	local scenario = P .. "eight tabs, each with its own controls, in the mock-up's order"
+	local scenario = P .. "every part of The prompt holds its own controls, one under another in one order"
 	with(scenario, "MAGE", function(ns, UI)
-		local shown = UI.SubsShown("appearance")
-		if #shown ~= #TABS then
-			fail(scenario, ("%d tabs, not %d"):format(#shown, #TABS))
-			return
+		local last = -1
+		for _, tab in ipairs(TABS) do
+			local first
+			for _, sec in ipairs(UI.Model("appearance").sections) do if sec.key == tab[1] then first = sec end end
+			if not first then fail(scenario, "no part " .. tab[1])
+			elseif not (first.top and first.y > last) then fail(scenario, tab[1] .. " is not under the part before it")
+			else last = first.y end
 		end
-		for i, tab in ipairs(TABS) do
-			local sub = shown[i]
-			if sub.key ~= tab[1] then fail(scenario, ("tab %d is %s, not %s"):format(i, tostring(sub.key), tab[1])) end
-			if UI.Plain(UI.SubLabel(sub)) ~= ns.L[tab[2]] then
-				fail(scenario, ("tab %d is called %s, not %s"):format(i, UI.Plain(UI.SubLabel(sub)), tab[2]))
-			end
+		for _, tab in ipairs(TABS) do
 			for _, path in ipairs(tab[3]) do
 				local w = UI.Where(path)
-				if w and not (w.sec.sub and w.sec.sub.key == tab[1]) then
-					fail(scenario, path .. " is not on the " .. tab[2] .. " tab")
-				end
+				if not w or w.page ~= "appearance" then fail(scenario, path .. " is not on The prompt") end
 			end
 		end
-		if UI.NoAll("appearance") ~= true then fail(scenario, "Look has an All tab") end
 	end)
 end
 
 -- ------------------------------------------------------------------ the stage
 do
-	local scenario = P .. "the stage is pinned over the page and its parts are in the short list, on Prompt look alone"
+	local scenario = P .. "the sample stands over the page's rows and goes with them, on The prompt alone"
 	with(scenario, "MAGE", function(ns, UI, stage)
-		if not stage:IsShown() then fail(scenario, "the stage is not shown on Look") end
-		-- The page is its section's only one: the list names its parts, and the bar holds
-		-- the stage alone.
-		local rows = 0
-		for _, b in ipairs(UI.side.subs) do if b:IsShown() and b.page == "appearance" then rows = rows + 1 end end
-		if rows ~= #TABS then fail(scenario, ("%d parts in the short list, not %d"):format(rows, #TABS)) end
-		for _, c in ipairs(UI.subbar.chips) do
-			if c:IsShown() then fail(scenario, "a tab over the page as well: " .. text(c.label)) end
-		end
-		if UI.subbar.height ~= stage:GetHeight() then fail(scenario, "the bar is not the stage's own height") end
-		if UI.subbar.split:IsShown() then fail(scenario, "a hairline with no tabs") end
-		if UI.view.top < UI.HEADER + UI.subbar.height then fail(scenario, "the page starts over the stage") end
-		-- Beside another page in the section the parts would be tabs, under the stage.
-		local real = UI.SubsInList
-		UI.SubsInList = function(id) return id ~= "appearance" and real(id) end
-		ns.RefreshOptionsDisplay()
-		local first = UI.subbar.chips[1]
-		local at = first and first.points and first.points[1]
-		if not (at and -at[5] >= stage:GetHeight()) then fail(scenario, "the first tab is not under the stage") end
-		if UI.subbar.height <= stage:GetHeight() then fail(scenario, "the bar does not hold the stage and the tabs") end
-		-- A hairline between the first tab and the second, which is no tab.
-		local second = UI.subbar.chips[2]
-		local split = UI.subbar.split
-		local sp = split and split.points and split.points[1]
-		local bt = second and second.points and second.points[1]
-		if not (split and split:IsShown() and sp and at and bt) then
-			fail(scenario, "no hairline after the first tab")
-		elseif not (sp[4] > at[4] + first:GetWidth() and sp[4] + split:GetWidth() < bt[4]) then
-			fail(scenario, ("the hairline (%s) is not between the first tab (%s, %s wide) and the second (%s)"):format(
-				tostring(sp[4]), tostring(at[4]), tostring(first:GetWidth()), tostring(bt[4])))
-		end
-		for _, c in ipairs(UI.subbar.chips) do
-			if c == split then fail(scenario, "the hairline is one of the tabs") end
-		end
-		UI.SubsInList = real
-		ns.RefreshOptionsDisplay()
-		-- Pinned: the page scrolls inside the room under the bar.
-		if UI.view.top < UI.HEADER + UI.subbar.height then fail(scenario, "the page starts over the stage") end
+		if not stage:IsShown() then fail(scenario, "the sample is not shown on The prompt") end
+		local first = UI.Where("appearance.classLook").e
+		if first.y < stage:GetHeight() then fail(scenario, ("the first row starts at %d, in the sample %d high"):format(first.y, stage:GetHeight())) end
+		local p = stage
+		while p and p ~= UI.view.child do p = p:GetParent() end
+		if not p then fail(scenario, "the sample does not scroll with the page") end
 		ns.OpenOptions("who", true)
-		if stage:IsShown() then fail(scenario, "the stage stays over Buffs I give") end
-		if split and split:IsShown() then fail(scenario, "the hairline stays over Buffs I give") end
+		if stage:IsShown() then fail(scenario, "the sample stays over Buffs I give") end
 		ns.OpenOptions("appearance", true)
-		if not stage:IsShown() then fail(scenario, "the stage does not come back with Look") end
+		if not stage:IsShown() then fail(scenario, "the sample does not come back with The prompt") end
 	end)
 end
 
@@ -389,7 +351,7 @@ do
 	with(scenario, "MAGE", function(ns, UI, stage)
 		local p = ns.db.profile.prompt
 		local snd = ns.db.profile.sound
-		UI.ShowSub("appearance", "appearance.attention")
+		UI.ShowPart("appearance", "appearance.attention")
 		local try = UI.RowFor("appearance.tryAlert")
 		if not (try and UI.RowShown("appearance.tryAlert") and try.button) then
 			fail(scenario, "no Try it on the preview button on Alerts")
@@ -434,7 +396,7 @@ end
 do
 	local scenario = P .. "the map of the screen puts the prompt where it sits and a click picks a place"
 	with(scenario, "MAGE", function(ns, UI, stage)
-		UI.ShowSub("appearance", "appearance.where")
+		UI.ShowPart("appearance", "appearance.where")
 		local row = UI.RowFor("appearance.screenMap")
 		if not (row and UI.RowShown("appearance.screenMap") and row.spots) then
 			fail(scenario, "no map on Size and place")
@@ -468,7 +430,7 @@ end
 do
 	local scenario = P .. "the colours list the five reasons as the palette has them"
 	with(scenario, "MAGE", function(ns, UI, stage)
-		UI.ShowSub("appearance", "appearance.colour")
+		UI.ShowPart("appearance", "appearance.colour")
 		local row = UI.RowFor("appearance.legend")
 		if not (row and UI.RowShown("appearance.legend") and row.rows) then
 			fail(scenario, "no list of colours on Colour")
@@ -497,7 +459,7 @@ end
 do
 	local scenario = P .. "the Font list shows each font in its own face"
 	with(scenario, "MAGE", function(ns, UI, stage)
-		UI.ShowSub("appearance", "appearance.text")
+		UI.ShowPart("appearance", "appearance.text")
 		local row = UI.RowFor("appearance.font")
 		if not (row and row.field) then fail(scenario, "no Font list on Text on the prompt") return end
 		local saved = rawget(_G, "MenuUtil")

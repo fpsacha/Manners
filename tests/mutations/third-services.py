@@ -43,12 +43,6 @@ mutate(PAGE,
        "",
        "third-services: the page says to leave its services alone",
        expect=FOLD, script=S)
-mutate(PAGE,
-       "\tnoCaption = true,\n",
-       "\tnoCaption = true,\n\tsubpages = { { \"services.module\", \"services.water\" }, { \"services.healthstone\" },\n"
-       "\t\t{ \"services.waterwalking\" } },\n",
-       "third-services: a nameless tab over the services",
-       expect=P + "no class finds a nameless tab over the services", script=S)
 mutate(MODULE,
        "profile.sources[LEGACY[name] or SETTING[name]] == true",
        "profile.sources[SETTING[name]] == true",

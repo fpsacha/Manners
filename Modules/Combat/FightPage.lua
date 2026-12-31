@@ -2,7 +2,7 @@
 -- a composite (Options/Window/WindowPage.lua) of the options Options.lua defines, so the
 -- search, the reset, the simple view and the fallback dialog go on reading those.
 --
---   fighthead    the title, one sentence, and the switch of the whole thing
+--   fighthead    the switch of all the cards, and what is new or at rest
 --   fightrow     one row: its cards at their real size, to be dragged into another order, and
 --                a small screen with the four places. More groups: the small screen with each
 --                of them where it stands, and the cards of the one clicked. The size, the two
@@ -25,10 +25,10 @@ local Groups = Moments.Groups
 local function Bind() return ns.WindowBind end
 
 -- The panels: a shade over the page. A tile that is off is darker than one that is on.
-local PANEL, PANEL_EDGE = { 0.075, 0.106, 0.176, 1 }, T.fieldEdge
-local TILE, TILE_OVER, TILE_OFF, TILE_OFF_OVER = { 0.118, 0.157, 0.243, 1 }, { 0.145, 0.190, 0.290, 1 },
-	{ 0.075, 0.106, 0.176, 1 }, { 0.098, 0.133, 0.212, 1 }
-local EDGE_ON = { T.gold[1], T.gold[2], T.gold[3], 0.42 }
+local PANEL, PANEL_EDGE = { 0.106, 0.067, 0.078, 1 }, T.fieldEdge
+local TILE, TILE_OVER, TILE_OFF, TILE_OFF_OVER = { 0.176, 0.118, 0.133, 1 }, { 0.212, 0.145, 0.161, 1 },
+	{ 0.106, 0.067, 0.078, 1 }, { 0.141, 0.094, 0.106, 1 }
+local EDGE_ON = { T.amber[1], T.amber[2], T.amber[3], 0.8 }
 local CROP = 0.07
 
 ---------------------------------------------------------------------------
@@ -81,7 +81,7 @@ local function Quick(frame, says)
 end
 
 -- A switch with its words before it, the whole of it one target.
-local SWITCH_W, SWITCH_GAP = 36, 10
+local SWITCH_W, SWITCH_GAP = W.SWITCH_W, 10
 local function Pill(row, part)
 	local b = CreateFrame("Button", nil, row.frame)
 	b:RegisterForClicks("LeftButtonUp")
@@ -91,7 +91,6 @@ local function Pill(row, part)
 	b.label:SetWordWrap(false)
 	b.label:SetPoint("LEFT", b, "LEFT", 0, 0)
 	b.box = W.Switch(b)
-	b.box.word:Hide()
 	b.box:SetPoint("RIGHT", b, "RIGHT", 0, 0)
 	b:SetScript("OnClick", function(self)
 		ns.Guard("options toggle", function()
@@ -152,8 +151,7 @@ local function Over()
 	end)
 	local panel = CreateFrame("Frame", nil, screen)
 	panel:EnableMouse(true)
-	W.Solid(panel, "BACKGROUND", -2, T.modal):SetAllPoints(panel)
-	W.Border(panel, T.edgeHi)
+	W.Lifted(panel)
 	screen.panel = panel
 	screen:Hide()
 	return screen
@@ -184,10 +182,6 @@ local HEAD_H = 36
 
 KIND.fighthead = {
 	Build = function(row)
-		row.title = W.Text(row.frame, T.fonts.large, T.gold)
-		row.title:SetFont(T.display, 28, "")
-		row.title:SetWordWrap(false)
-		row.title:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -HEAD_H / 2)
 		row.line = W.Wrapping(W.Text(row.frame, T.fonts.label, T.hint))
 		row.line:SetJustifyV("MIDDLE")
 		row.on, row.news = Part(row, "combatActionOn"), Part(row, "combatActionNews")
@@ -203,19 +197,17 @@ KIND.fighthead = {
 		end)
 	end,
 	Refresh = function(row)
-		row.title:SetText(L["Fight"])
 		local news = There(row.news)
 		local on = Bind().Value(row.on.item) == true
 		row.line:SetText(not on and L["Off. Your picks are kept."] or news and Name(row.news)
-			or L["A card lights up when you need it. Click it to cast."])
+			or "")
 		W.TextColour(row.line, news and on and T.gold or T.hint)
 		row.pillW = PaintPill(row.pill, Name(row.on))
 	end,
 	Layout = function(row, width)
-		local x = math.ceil(W.Measure(row.title)) + 16
 		row.line:ClearAllPoints()
-		row.line:SetPoint("LEFT", row.frame, "TOPLEFT", x, -HEAD_H / 2 - 2)
-		row.line:SetWidth(math.max(60, width - x - row.pillW - 24))
+		row.line:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -HEAD_H / 2)
+		row.line:SetWidth(math.max(60, width - row.pillW - 24))
 		return HEAD_H
 	end,
 	Part = function(row) return row.pill, 0 end,
@@ -517,8 +509,8 @@ end
 ---------------------------------------------------------------------------
 
 local PLACES = { "under", "over", "left", "right" }
-local DOT_REST = { 0.45, 0.50, 0.60, 1 }
-local INK = { 0.055, 0.078, 0.133, 1 }
+local DOT_REST = { 0.54, 0.44, 0.38, 1 }
+local INK = { 0.106, 0.067, 0.078, 1 }
 
 -- The share a group's icons are drawn at to be `least` points wide, round its own middle.
 local function Bigger(p, by, least)
@@ -586,7 +578,8 @@ local function Stand(row)
 	b:RegisterForClicks("LeftButtonUp")
 	b:SetHitRectInsets(-5, -5, -5, -5)
 	b.dots = {}
-	W.ChipWash(b, 2)
+	b.wash = W.Plate(b, "Pill", "BACKGROUND", 2)
+	b.wash:Hide()
 	W.TipsWhileOff(b)
 	return b
 end
@@ -650,7 +643,7 @@ local function Map(row)
 		Groups.Choose(nil)
 		ns.WindowUI.Refresh()
 	end)
-	W.Solid(map, "BACKGROUND", 0, { 0.149, 0.196, 0.302, 1 }):SetAllPoints(map)
+	W.Solid(map, "BACKGROUND", 0, { 0.176, 0.118, 0.133, 1 }):SetAllPoints(map)
 	W.Border(map, T.fieldEdge)
 	-- You, and the bars at the foot of the screen.
 	row.head = map:CreateTexture(nil, "ARTWORK")
@@ -774,7 +767,7 @@ local function LayMore(row)
 		local b = more.places[key]
 		if not b then
 			b = W.Button(panel, "", function() if not W.Off(row.place) then W.Apply(row.place, key) end end)
-			W.ChipWash(b, 1)
+			W.ChipWash(b)
 			more.places[key] = b
 		end
 		b:SetShown(row.group ~= nil)
@@ -905,10 +898,8 @@ KIND.fightrow = {
 		row.size.parentRow = row
 		row.size.label:Hide()
 		row.move, row.try = Press(row, row.frame, Part(row, "combatActionMove")), Press(row, row.frame, Part(row, "combatActionTry"))
-		-- The one of the two that is a setting of its own: marked as the page marks a choice.
-		W.ChipWash(row.move, 1)
-		row.move.chosen = true
-		W.Colour(row.move.face, T.panel)
+		-- The page's one gold thing.
+		row.move.primary = true
 		-- What was started here is the player's own once the page is left, and no group stays chosen.
 		row.frame:HookScript("OnHide", function()
 			ns.Moments.KeepStart()
@@ -1129,14 +1120,13 @@ local function Tile(row, entry)
 	b.word = W.Wrapping(W.Text(b, T.fonts.small, T.hint))
 	if b.word.SetMaxLines then b.word:SetMaxLines(2) end
 	b.switch = W.Switch(b)
-	b.switch.word:Hide()
 	local box = CreateFrame("Button", nil, b)
 	b.box = box
 	box.tile = b
 	box:RegisterForClicks("LeftButtonUp")
 	box:SetSize(BOX_W, BOX_H)
 	box:SetHitRectInsets(-4, -4, -5, -5)
-	box.ground = W.Solid(box, "BACKGROUND", 1, { 0.039, 0.059, 0.102, 1 })
+	box.ground = W.Solid(box, "BACKGROUND", 1, { 0.075, 0.047, 0.055, 1 })
 	box.ground:SetAllPoints(box)
 	box.edges = W.Border(box, T.fieldEdge)
 	box.text = W.Text(box, T.fonts.small, T.ink)
@@ -1296,7 +1286,7 @@ KIND.fighttiles = {
 		row.runs = { { #known }, { #later, row.laterHead }, { #never, row.neverHead } }
 		-- Where the view leaves something of those parts to lead to.
 		for _, b in ipairs(row.ways) do
-			b:SetShown(b.part ~= nil and There(b.part) and #ns.WindowUI.SubsShown("combat") > 1)
+			b:SetShown(b.part ~= nil and There(b.part))
 			if b.part then PaintPress(b) end
 		end
 		row.count:SetText(Name(row.status))
@@ -1403,8 +1393,8 @@ local function OpenFrames(field)
 			b:RegisterForClicks("LeftButtonUp")
 			b:SetSize(CELL_W - 4, CELL_H - 4)
 			b:SetPoint("TOPLEFT", frames.panel, "TOPLEFT", 8 + ((i - 1) % CELLS) * CELL_W, -(8 + math.floor((i - 1) / CELLS) * CELL_H))
-			W.ChipWash(b, 0)
-			b.edges = W.Border(b, T.gold)
+			b.wash = W.Plate(b, "Pill", "BACKGROUND", 0)
+			b.edges = {}
 			W.Solid(b, "HIGHLIGHT", nil, T.hover):SetAllPoints(b)
 			b.sample = Sample(b, 46)
 			b.sample:SetPoint("TOP", b, "TOP", 0, -8 / (46 / 68))
@@ -1423,7 +1413,6 @@ local function OpenFrames(field)
 		Fit(b.label, choice[2], CELL_W - 10, 13, 12, 11)
 		b.label:SetWidth(CELL_W - 6)
 		local on = b.key == now
-		W.TextColour(b.label, on and T.gold or T.ink)
 		b.wash:SetShown(on)
 		for _, edge in ipairs(b.edges) do edge:SetShown(on) end
 	end
@@ -1447,11 +1436,8 @@ KIND.fightline = {
 		field.value = W.Text(field, T.fonts.small, T.ink)
 		field.value:SetWordWrap(false)
 		field.value:SetPoint("LEFT", field, "LEFT", 35, 0)
-		field.chevron = field:CreateTexture(nil, "ARTWORK")
-		field.chevron:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
-		field.chevron:SetSize(12, 12)
-		field.chevron:SetPoint("RIGHT", field, "RIGHT", -8, -2)
-		W.Colour(field.chevron, T.inkSoft)
+		field.chevron = W.Glyph(field, "caret", 16)
+		field.chevron:SetPoint("RIGHT", field, "RIGHT", -6, 0)
 		field:SetScript("OnClick", function(self) ns.Guard("options card frame", OpenFrames, self) end)
 		W.Tip(field, part, function(self, on) W.FieldLook(self.look, on and "hover" or nil) end)
 		row.pills = {}

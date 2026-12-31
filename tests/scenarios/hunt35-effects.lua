@@ -748,6 +748,8 @@ local GENERATORS = {
 	{ "tools/make_toast_textures.py", "Textures/Toast" },
 	{ "tools/make_arcane_textures.py", "Textures/Arcane" },
 	{ "tools/make_move_textures.py", "Textures/Move" },
+	-- (The options window's cloth repeats over a head two thousand pixels wide.)
+	{ "tools/make_menu_textures.py", "Textures/Menu", 1024 },
 }
 
 local python = os.getenv("MANNERS_PYTHON") or "python"
@@ -781,9 +783,9 @@ for _, gen in ipairs(GENERATORS) do
 		for _, file in ipairs(names) do
 			local one, two = slurp(a .. "/" .. file), slurp(b .. "/" .. file)
 			local ships = slurp(dir .. "/" .. shipped .. "/" .. file)
-			-- Never past 256 on a side, always a power of two, 32-bit.
+			-- Never past 256 on a side but where it says so, always a power of two, 32-bit.
 			local h = header(a .. "/" .. file)
-			if h and (h.width > 256 or h.height > 256 or not powerOfTwo(h.width) or not powerOfTwo(h.height)
+			if h and (h.width > (gen[3] or 256) or h.height > 256 or not powerOfTwo(h.width) or not powerOfTwo(h.height)
 				or h.bits ~= 32 or h.imageType ~= 2) then
 				fail(scenario, ("%s is %dx%d at %d bits, type %d"):format(file, h.width, h.height, h.bits, h.imageType))
 			end

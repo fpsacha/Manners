@@ -378,16 +378,6 @@ do
 			end
 		end
 
-		-- The footer button of the options window.
-		ns.OpenOptions("general")
-		local footer = ns.WindowUI and ns.WindowUI.footer
-		if not (footer and footer.bug) then
-			fail(scenario, "the options window has no Report a bug button in its footer")
-		else
-			footer.bug:Click()
-			expect("the footer button")
-		end
-
 		-- Diagnostics' button, and where the layout draws it.
 		local item = H.findOption(ns.optionsTable, "reportBug")
 		if not item then

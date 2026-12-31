@@ -29,20 +29,16 @@ ERRORS = P + "errors are listed with their count, the oldest first, or the page 
 REPORT = P + "the report: Full check-up until it is run, Short summary on a press, and Select all"
 
 # --- the tabs
-mutate(LAYOUT, "{ \"diagnostics.report\", title = L[\"The report\"] },",
-       "{ \"diagnostics.report\", title = L[\"Report\"] },",
-       "diagnostics-page: the third tab is not called The report",
-       expect=TABS, script=S)
+mutate(LAYOUT, 'key = "diagnostics.report", title = L["The report"]',
+       'key = "diagnostics.report", title = L["Report"]',
+       'diagnostics-page: the report is not called The report',
+       expect='diagnostics-page: the verdict first, then what Manners sees, the errors, the report and the tools, on one page', script=S)
 
-mutate(LAYOUT, "\t\t\t\t{ \"diagnostics.errors\", title = function()\n",
-       "\t\t\t\t{ \"diagnostics.errors\", \"diagnostics.tools\", title = function()\n",
-       "diagnostics-page: the Errors tab holds the tools too",
-       expect=TABS, script=S)
 
 mutate(LAYOUT, "return n > 0 and (L[\"Errors\"] .. \" \" .. n) or L[\"Errors\"]",
        "return L[\"Errors\"]",
-       "diagnostics-page: the Errors tab does not count",
-       expect=COUNT, script=S)
+       "diagnostics-page: the errors' heading does not count",
+       expect="diagnostics-page: the errors' heading says how many have happened", script=S)
 
 # --- the lamp, the five steps and the fix
 mutate(DIAG, "off = { 1, \"bad\", L[\"Switched off\"], L[\"Off\"] },",
@@ -137,8 +133,8 @@ mutate(WIDGET, "\t\tif #give > 0 then row.list[#row.list + 1] = { caption = L[\"
 
 mutate(LAYOUT, "{ \"diagnostics.facts\", widget = \"diagfacts\", standIn = true },\n\t\t\t\t\t{ \"diagnostics.noDiag\", standIn = true },",
        "{ \"diagnostics.facts\", widget = \"diagfacts\" },\n\t\t\t\t\t\"diagnostics.noDiag\",",
-       "diagnostics-page: a class with nothing to give loses its tab",
-       expect=ROGUE, script=S)
+       'diagnostics-page: a class with nothing to give loses its part',
+       expect='diagnostics-page: a class with nothing to give still has its part, with the reason', script=S)
 
 mutate("Range.lua", "if not (tier and tier.yards) or InCombatLockdown() then return nil end",
        "if not (tier and tier.yards) then return nil end",
