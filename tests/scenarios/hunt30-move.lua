@@ -33,6 +33,7 @@ end
 
 -- Home's buttons: the row of a control of the page, which is open.
 local function homeButton(ns, UI, path)
+	ns.db.profile.firstRun = "answered"
 	ns.OpenOptions("general", true)
 	local row = UI.RowFor(path)
 	return row and row.button or nil
@@ -118,7 +119,7 @@ end
 -- Show a sample and Move stand together at the right of their line on Home,
 -- the note about what waits at the left, each button wide enough for its words.
 do
-	local scenario = "hunt30-move: Home's buttons sit in a row at the right, Show a sample left of Move"
+	local scenario = "hunt30-move: Home's buttons stand in a row under the prompt, Show a sample left of Move"
 	with(scenario, "MAGE", function(ns, UI)
 		local preview = homeButton(ns, UI, "general.previewStart")
 		local move = homeButton(ns, UI, "general.moveToggle")
@@ -136,8 +137,8 @@ do
 			fail(scenario, ("Home's buttons overlap or are out of order: Show a sample %d-%d, Move %d-%d"):format(a0, a1, b0, b1))
 		elseif ay ~= by then
 			fail(scenario, ("Home's buttons are not on one line: %s and %s"):format(tostring(ay), tostring(by)))
-		elseif a0 < 300 then
-			fail(scenario, "the buttons are not at the right of the page: the first starts at " .. a0)
+		elseif not UI.Where("general.moveToggle").sec.def.cloth then
+			fail(scenario, "the buttons are not on the cloth")
 		end
 		if UI.Measure(ns.L["Move"]) + 12 > move:GetWidth() then
 			fail(scenario, ("the button is %d wide, too narrow for %q"):format(move:GetWidth(), ns.L["Move"]))

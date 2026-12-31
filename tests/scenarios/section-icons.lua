@@ -16,20 +16,20 @@ local FT = FrameTree
 -- The shared icons by what they mean, as the sections must wear them.
 local ICON = "Interface\\Icons\\"
 local WANT = {
-	["general.ledger"] = "INV_Misc_Coin_01", ["people.favours"] = "INV_Misc_Coin_01",
+	["people.favours"] = "INV_Misc_Coin_01",
 	["people.rightClick"] = "INV_Misc_PocketWatch_01", ["who.timing"] = "INV_Misc_PocketWatch_01",
 	["self.when"] = "INV_Misc_PocketWatch_01",
 	["general.minimap"] = "INV_Letter_15", ["profiles.share"] = "INV_Letter_15",
 	["click.asking"] = "INV_Letter_15",
 	["who.order"] = "Spell_Holy_SurgeOfLight", ["people.first"] = "Spell_Holy_SurgeOfLight",
-	["general.key"] = "INV_Misc_Key_03", ["combat.rota"] = "INV_Misc_Key_03",
+	["appearance.key"] = "INV_Misc_Key_03", ["combat.rota"] = "INV_Misc_Key_03",
 	["quiet.towns"] = "Spell_Arcane_PortalStormWind", ["quiet.busy"] = "Ability_Mount_RidingHorse",
 	["combat.buttons"] = "Spell_Shadow_RaiseDead",
 	["people.skip"] = "Spell_Nature_Sleep",
 }
 -- Every titled section that wears one whatever the class and client.
 local WORN = {
-	general = { "firstRun", "key", "ledger", "minimap", "support" },
+	general = { "minimap" }, appearance = { "key" }, diagnostics = { "support" },
 	who = { "cast", "order", "orderClass", "topUps", "beyond", "castFine", "timing" },
 	people = { "group", "groupBuffs", "first", "rightClick", "skip", "never", "favours" },
 	quiet = { "towns", "busy" },

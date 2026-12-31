@@ -114,7 +114,7 @@ end
 -- Opened with no page asked for, even after the last session left it on When
 -- to offer: Start here, the two questions at the top.
 do
-	local scenario = "quick-setup: a new profile is asked two questions on Start here"
+	local scenario = "quick-setup: a new profile is asked its questions on Home, and nothing else"
 	local ns = session(scenario)
 	if ns then
 		local UI = ns.WindowUI
@@ -132,9 +132,14 @@ do
 		end
 		-- The first section of the page, and step 1 away while they ask it.
 		local w = UI.Where("general.firstWho")
-		local first = ns.WindowLayout.pages.general.sections[1]
-		if not (w and w.sec and w.sec.def == first and first.title == ns.L["Quick setup"]) then
-			fail(scenario, "the questions are not the first section of Start here, under Quick setup")
+		for _, sec in ipairs(UI.Model("general").sections) do
+			if sec.visible and not sec.def.cloth then
+				if sec ~= w.sec then fail(scenario, "the first thing on the page is " .. sec.key) end
+				break
+			end
+		end
+		if w.sec.def.title ~= ns.L["|cffecbd78First:|r who gets your buff?"] then
+			fail(scenario, "the first question is headed " .. tostring(w.sec.def.title))
 		end
 		if UI.RowShown("general.quickWho") then
 			fail(scenario, "Offer my buff to asks the same question again under Quick setup")
@@ -177,7 +182,7 @@ for i = 1, 4 do
 		ns.OpenOptions()
 		local whoRow, voiceRow = UI.RowFor("general.firstWho"), UI.RowFor("general.firstVoice")
 		local done = UI.RowFor("general.firstDone")
-		if not (whoRow and voiceRow and done and done.button) then
+		if not (whoRow and voiceRow and done and done.start) then
 			fail(scenario, "SKIPPED -- the questions were not drawn")
 		else
 			B.Commit(whoRow.item, who)
@@ -186,7 +191,7 @@ for i = 1, 4 do
 			if ns.QuickSetup.Match(ns.QuickSetup.VOICE) ~= "silent" and voice ~= "silent" then
 				fail(scenario, "picking an answer changed the settings before Done")
 			end
-			press(done.button)
+			press(done.start)
 			if ns.db.profile.firstRun ~= "answered" then
 				fail(scenario, "after Done firstRun is " .. tostring(ns.db.profile.firstRun))
 			end
@@ -232,14 +237,14 @@ do
 	if ns then
 		local UI, B = ns.WindowUI, ns.WindowBind
 		ns.OpenOptions()
-		local whoRow, skip = UI.RowFor("general.firstWho"), UI.RowFor("general.firstSkip")
-		if not (whoRow and skip and skip.button) then
+		local whoRow, skip = UI.RowFor("general.firstWho"), UI.RowFor("general.firstDone").skip
+		if not (whoRow and skip) then
 			fail(scenario, "SKIPPED -- the questions were not drawn")
 		else
 			-- A pick, then Skip: the pick goes unused.
 			B.Commit(whoRow.item, "favours")
 			local before = copy(ns.db.profile)
-			press(skip.button)
+			press(skip)
 			if ns.db.profile.firstRun ~= "skipped" then
 				fail(scenario, "after Skip firstRun is " .. tostring(ns.db.profile.firstRun))
 			end
@@ -263,6 +268,59 @@ do
 				shut(again)
 			end
 		end
+		noErrors(scenario, ns)
+	end
+end
+
+-- ------------------------------------------------------------ the cards
+-- Three cards with a switch each, which a preset is only one way to set: what is switched is what
+-- Start using Manners writes, those three kinds and nothing beside them.
+do
+	local scenario = "quick-setup: the cards show who is buffed now, and write their three switches and no other setting"
+	local ns = session(scenario)
+	if ns then
+		local UI, quick = ns.WindowUI, ns.QuickSetup
+		local s = ns.db.profile.sources
+		s.self = true
+		ns.OpenOptions()
+		local row, done = UI.RowFor("general.firstWho"), UI.RowFor("general.firstDone")
+		local function on() local out = {} for i, card in ipairs(row.cards) do out[i] = card.on and "on" or "off" end return table.concat(out, " ") end
+		if on() ~= "on on on" then fail(scenario, "a new profile's cards read " .. on()) end
+		press(row.cards[2])
+		press(row.cards[3])
+		if on() ~= "on off off" or not row.cards[1].stitches.over:IsShown() or row.cards[2].stitches.over:IsShown() then
+			fail(scenario, "two cards switched off, they read " .. on())
+		end
+		if s.group ~= true or s.strangers ~= true then fail(scenario, "a card writes before Start using Manners") end
+		if quick.FirstPassersBy() then fail(scenario, "passers-by are offered to with their card off") end
+		local before = copy(ns.db.profile)
+		press(done.start)
+		-- (Only people who buff me, the preset, would have ended your own reminders with it.)
+		local after = copy(ns.db.profile)
+		if s.owed ~= true or s.group ~= false or s.strangers ~= false then fail(scenario, "the three switches are not as the cards were") end
+		before.firstRun, after.firstRun = nil, nil
+		before.sources.group, before.sources.strangers = false, false
+		local d = differs(before, after)
+		if d then fail(scenario, "Start using Manners changed " .. d) end
+		shut(ns)
+		noErrors(scenario, ns)
+	end
+end
+
+-- Switches of your own, set by hand before the questions were ever answered, are not put back to
+-- a preset by a press that touched none of the cards.
+do
+	local scenario = "quick-setup: untouched, the first question leaves who is buffed as it is, and asks nothing"
+	local ns = session(scenario)
+	if ns then
+		local s = ns.db.profile.sources
+		s.owed, s.group, s.strangers = false, true, false
+		ns.OpenOptions()
+		press(ns.WindowUI.RowFor("general.firstDone").start)
+		if ns.WindowWidgets.Asking() then fail(scenario, "it asks whether to replace what nobody touched") end
+		if ns.db.profile.firstRun ~= "answered" then fail(scenario, "the questions are not over") end
+		if s.owed ~= false or s.group ~= true or s.strangers ~= false then fail(scenario, "who is buffed changed") end
+		shut(ns)
 		noErrors(scenario, ns)
 	end
 end

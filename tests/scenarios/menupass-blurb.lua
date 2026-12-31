@@ -23,11 +23,12 @@ end
 local function firstTop(UI)
 	local best
 	for _, sec in ipairs(UI.Model(UI.page).sections) do
+		-- (What stands on the cloth is over the hem, as it should be.)
 		local frames = {}
 		if sec.title and sec.title:IsShown() then frames[#frames + 1] = sec.title end
 		if sec.button and sec.button:IsShown() then frames[#frames + 1] = sec.button end
 		for _, e in ipairs(sec.entries) do
-			if e.row and e.row.frame:IsShown() then frames[#frames + 1] = e.row.frame end
+			if e.row and not sec.def.cloth and e.row.frame:IsShown() then frames[#frames + 1] = e.row.frame end
 		end
 		for _, f in ipairs(frames) do
 			local t = span(UI, f)

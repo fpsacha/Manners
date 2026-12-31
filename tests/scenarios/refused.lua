@@ -289,7 +289,7 @@ do
 			else
 				if button.hidden() then fail(scenario, "the button is not there with a buff held off Ejp") end
 				local page, section = H.placedOn(ns, "who.heldRetry")
-				if ns.WindowLayout and not (page == "general" and section.key == "general.press") then
+				if ns.WindowLayout and not (page == "general" and section.key == "general.now") then
 					fail(scenario, "the button is not under Home's card")
 				end
 				button.func()

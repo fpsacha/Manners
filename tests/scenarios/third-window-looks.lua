@@ -41,6 +41,7 @@ local function with(scenario, opts, body)
 		ns.Prompt:ExitTest()
 		ns.db.profile.menuView = "full"
 		if opts.before then opts.before(ns) end
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(opts.page or "when")
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI, ns.WindowWidgets)
@@ -331,8 +332,8 @@ do
 		end
 		if #lined < 3 then fail(scenario, "SKIPPED -- no rows") end
 	end)
-	-- A note under a row keeps clear of it: Quick setup's lines under their dropdowns.
-	with(scenario, { page = "general" }, function(_, UI)
+	-- A note under a row keeps clear of it: why the round icon is greyed is one, and Earlier art's line.
+	with(scenario, { page = "appearance" }, function(_, UI)
 		local before
 		local checked = 0
 		rows(UI, function(e)
@@ -344,7 +345,7 @@ do
 			end
 			before = e
 		end)
-		if checked == 0 then fail(scenario, "SKIPPED -- no note under a row on Home") end
+		if checked == 0 then fail(scenario, "SKIPPED -- no note under a row on The prompt") end
 	end)
 end
 

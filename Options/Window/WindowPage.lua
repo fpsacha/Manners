@@ -1098,6 +1098,10 @@ function UI.Reveal(path)
 	UI.changedOnly = nil
 	if UI.page ~= w.page then UI.ShowPage(w.page) end
 	UI.leadSought = w.sec.def.lead
+	-- What stands behind a new profile's questions is shown in their place.
+	UI.askedPast = nil
+	local gone = w.sec.def.shows or w.e.layout.shows
+	if gone and not gone() then UI.askedPast = true end
 	if w.sec.fold then UI.State().open[w.sec.key] = true end
 	if w.e.layout.submenu then UI.State().open[ns.WindowWidgets.SubKey(w.e.layout.submenu)] = true end
 	UI.Refresh()

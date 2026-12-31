@@ -442,7 +442,7 @@ do
 		if not UI.RowShown("appearance.classicArt") or not UI.RowShown("appearance.classicArtNote") then
 			fail(scenario, "Earlier art or its line is not shown for a look that has an earlier art")
 		end
-		UI.ShowPart("appearance", "appearance.keycapSec")
+		UI.ShowPart("appearance", "appearance.key")
 		if not UI.RowShown("appearance.keycap") then fail(scenario, "Show my key is not shown for a look that draws one") end
 		UI.ShowPart("appearance", "appearance.themes")
 		local item = ns.WindowBind.Item("appearance.keycap")
@@ -459,7 +459,7 @@ do
 		if UI.RowShown("appearance.classicArt") ~= Looks.HasEarlierArt("glass") then
 			fail(scenario, "Earlier art is offered on Glass as it does not have one, or not as it does")
 		end
-		UI.ShowPart("appearance", "appearance.keycapSec")
+		UI.ShowPart("appearance", "appearance.key")
 		if UI.RowShown("appearance.keycap") ~= Looks.DrawsKey("glass") then
 			fail(scenario, "Show my key is offered on Glass as it draws no key, or not as it does")
 		end
@@ -498,7 +498,7 @@ do
 		else
 			p.style = keyless
 			ns.RefreshOptionsDisplay()
-			UI.ShowPart("appearance", "appearance.keycapSec")
+			UI.ShowPart("appearance", "appearance.key")
 			if UI.RowShown("appearance.keycap") then fail(scenario, "Show my key is offered on " .. keyless .. ", which draws no key") end
 		end
 		p.classicArt = nil

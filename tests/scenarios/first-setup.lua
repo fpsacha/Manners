@@ -332,35 +332,54 @@ run("a key Manners lets go of does again what it did", function(scenario)
 	noErrors(scenario, ns)
 end)
 
-run("Home's next steps tick what is on, and leave out what a class cannot do", function(scenario)
+run("Home has the next step that is not done, and leaves out what a class cannot do", function(scenario)
 	local ns = login(scenario, "ROGUE", { global = { setupSeen = true, nextSteps = true } })
 	if not ns then return end
 	ns.db.profile.firstRun = "answered"
 	ns.OpenOptions("general")
 	local row = ns.WindowUI.RowFor("general.nextSteps")
 	if not row then return fail(scenario, "SKIPPED -- no next steps on Home") end
-	local function find(name)
-		for _, r in ipairs(row.lines) do if r.name:GetText() == name then return r end end
+	-- (Achievements off: with them on the rank stands there.)
+	local real = ns.ModuleActive
+	ns.ModuleActive = function(id) return id ~= "achievements" and real(id) end
+	local p, seen = ns.db.profile, {}
+	-- One at a time, each gone once it is done: what comes after each is read off the row.
+	local function now()
+		ns.RefreshOptionsDisplay()
+		return ns.WindowHome.Foot() == "step" and row.name:GetText() or nil
 	end
-	if find("For people who ask").button:IsShown() then fail(scenario, "a rogue is told of services it does not have") end
-	if not find("Pick a look").button:IsShown() then fail(scenario, "a rogue is not told where the looks are") end
-	local thanks = find("Say thank you")
-	if thanks.tick:IsShown() then fail(scenario, "Say thank you is ticked with nothing on") end
-	ns.db.profile.speech.enabled = true
-	row:Refresh()
-	if thanks.tick:IsShown() then fail(scenario, "a rogue gets a tick for another class's buff lines") end
-	ns.db.profile.speech.enabled = false
+	p.speech.enabled = false
+	if now() ~= "Pick a look" then fail(scenario, "a rogue is not told where the looks are: " .. tostring(now())) end
+	ns.db.global.setupLook = true
+	if now() ~= "Say thank you" then fail(scenario, "with a look picked the next step is " .. tostring(now())) end
+	p.speech.enabled = true
+	if now() ~= "Say thank you" then fail(scenario, "a rogue is done with thanks by another class's buff lines") end
+	p.speech.enabled = false
 	for _, key in ipairs({ "thankEmote", "thankWhisper" }) do
-		ns.db.profile.prompt[key] = true
-		row:Refresh()
-		if not thanks.tick:IsShown() then fail(scenario, key .. " does not tick Say thank you") end
-		ns.db.profile.prompt[key] = false
+		p.prompt[key] = true
+		if now() == "Say thank you" then fail(scenario, key .. " does not do Say thank you") end
+		p.prompt[key] = false
 	end
+	-- What a rogue cannot do is never the next step, whatever else is done.
+	p.prompt.thankEmote, p.sources.self = true, true
+	for _ = 1, 8 do
+		local name = now()
+		if not name or seen[name] then break end
+		seen[name] = true
+		if name == "In a fight" then ns.OptionsPage.CardsOn = function() return 1 end end
+	end
+	if seen["For people who ask"] or now() == "For people who ask" then fail(scenario, "a rogue is told of services it does not have") end
+	-- Put away, it is for good.
+	p.prompt.thankEmote = false
+	if not now() then fail(scenario, "SKIPPED -- nothing to put away") end
+	row.away:GetScript("OnClick")(row.away)
+	if ns.WindowHome.Foot() ~= nil or ns.WindowUI.RowShown("general.nextSteps") then fail(scenario, "Hide this did not put it away") end
+	ns.ModuleActive = real
 	ns.CloseOptions()
 	noErrors(scenario, ns)
 end)
 
-run("Home ticks a mage's self buff and only services that answer requests", function(scenario)
+run("A mage's self buff and only services that answer requests are steps done", function(scenario)
 	local ns = login(scenario, "MAGE", { global = { setupSeen = true, nextSteps = true } })
 	if not ns then return end
 	local p = ns.db.profile
@@ -371,18 +390,22 @@ run("Home ticks a mage's self buff and only services that answer requests", func
 	p.sources.courtesyRefresh, p.sources.courtesyPortals = false, false
 	ns.OpenOptions("general")
 	local row = ns.WindowUI.RowFor("general.nextSteps")
+	local real, cards = ns.ModuleActive, ns.OptionsPage.CardsOn
+	ns.ModuleActive = function(id) return id ~= "achievements" and real(id) end
+	ns.OptionsPage.CardsOn = function() return 1 end
+	ns.db.global.setupLook, p.prompt.thankEmote = true, true
+	-- Everything before it done, a step not done is the one that stands there.
 	local function ticked(name)
-		for _, r in ipairs(row.lines) do if r.name:GetText() == name then return r.tick:IsShown() end end
-		fail(scenario, name .. " is missing")
+		ns.RefreshOptionsDisplay()
+		return ns.WindowHome.Foot() ~= "step" or row.name:GetText() ~= name
 	end
 	if not ticked("Your own buffs") then fail(scenario, "the mage's own group buff does not count") end
 	if ticked("For people who ask") then fail(scenario, "listening and offering to my target counted as a service on request") end
 	p.services = { water = { enabled = true } }
-	row:Refresh()
 	if not ticked("For people who ask") then fail(scenario, "offering water on request did not count") end
 	p.sources.asked = false
-	row:Refresh()
 	if ticked("For people who ask") then fail(scenario, "water still counts with requests off") end
+	ns.ModuleActive, ns.OptionsPage.CardsOn = real, cards
 	ns.CloseOptions()
 	noErrors(scenario, ns)
 end)

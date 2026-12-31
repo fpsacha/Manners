@@ -22,6 +22,7 @@ local function with(scenario, class, known, body, coreOnly)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
 		ns.db.profile.menuView = "full"
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions("general")
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI)

@@ -433,7 +433,7 @@ local EXPECTED = {
 		"sources.courtesyTarget", "sources.courtesyAmount", "sources.asked",
 	},
 	-- Home: the chat lines, the two boxes on screen, and the target handed back.
-	general = { "filters.restoreTarget", "givenBox", "silentChat", "verbose", "loginLine", "keyReminder", "minimap.hide", "chat.frame" },
+	general = { "prompt.thankEmote", "givenBox", "silentChat", "verbose", "loginLine", "minimap.hide", "chat.frame" },
 	people = { "sources.owed", "sources.group", "sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked",
 		"filters.proximity", "filters.skipRaidGroups", "priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
 		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.skipGuilds", "filters.skipMuted", "filters.skipNearbyClasses", "filters.passersPicked", "filters.requireInRange", "filters.minLevel",
@@ -471,6 +471,8 @@ local EXPECTED = {
 		"prompt.clickRows", "prompt.tooltip", "prompt.tooltipPosition", "sound.enabled", "sound.file", "sound.owedOnly", "supplies.size",
 		"prompt.moveInEditMode",
 		"prompt.classLook", "prompt.classStyles",
+		-- With the key: what becomes of your target, and the reminder.
+		"filters.restoreTarget", "keyReminder",
 	},
 	-- In a fight: what the prompt does when a fight starts, and the buttons made for one.
 	combat = {

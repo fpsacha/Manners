@@ -370,11 +370,7 @@ local function Serves()
 end
 
 local STEPS = {
-	{ name = L["Put it on a key"], line = L["Quicker than a click."], done = function() return ns.Setup.Key() ~= nil end,
-		go = function()
-			local e = ns.WindowUI.Reveal("general.bindKey")
-			if e and e.row then W.WaitForKey(e.row) end
-		end, button = L["Set a key"] },
+	-- (The key is on the cloth over it, where it is the one gold thing.)
 	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."],
 		done = function() return ns.db.global ~= nil and ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
 		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
@@ -417,7 +413,7 @@ end
 -- What stands there: "rank", "step", or nothing. The next step goes for good at a press, and is
 -- not shown to somebody who put the old list of them away (setupSeen with no nextSteps).
 function Home.Foot()
-	if ns.QuickSetup.Asking() then return nil end
+	if UI().FirstHome() then return nil end
 	if Ranked() then return "rank" end
 	local store = ns.db and ns.db.global
 	if type(store) ~= "table" or store.nextSteps == false or store.nextSteps == nil and store.setupSeen == true then return nil end

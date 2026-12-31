@@ -30,6 +30,7 @@ local function with(scenario, class, page, body, view)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
 		ns.db.profile.menuView = view or "full"
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(page, true)
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()

@@ -23,6 +23,7 @@ local function with(scenario, class, page, body)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
 		ns.SetMenuView("full")
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(page, true)
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI, ns.WindowWidgets)
@@ -79,21 +80,16 @@ end
 
 -- ------------------------------------------------------------------ 3
 do
-	local scenario = "sweep42-ux: Home's Report a bug opens the window, as the label does everywhere"
+	local scenario = "sweep42-ux: Help's Report a bug opens the window, and Home has none of its own"
 	with(scenario, "MAGE", "general", function(ns, UI, W)
-		local row = rowOf(scenario, UI, "general.reportJump")
-		if not row then return end
-		W.Run(row)
+		if UI.Where("general.reportJump") then fail(scenario, "Home has a second Report a bug") end
+		ns.OpenOptions("diagnostics")
+		local item = UI.Item("diagnostics.reportBug")
+		if not item then return fail(scenario, "SKIPPED -- Help has no Report a bug") end
+		ns.WindowBind.Run(item)
 		local window = ns.BugReport.Window()
 		if not (window and window:IsShown()) then fail(scenario, "the Report a bug window did not open") end
-		if UI.page ~= "general" then fail(scenario, "the button went to the page " .. tostring(UI.page)) end
-		local B = ns.WindowBind
-		local there = B.Item("diagnostics.reportBug", {})
-		if not there then
-			fail(scenario, "SKIPPED -- Diagnostics has no Report a bug")
-		elseif B.Text(row.item, "desc") ~= B.Text(there, "desc") then
-			fail(scenario, "Home's button and Diagnostics' say two things: " .. tostring(B.Text(row.item, "desc")))
-		end
+		if UI.page ~= "diagnostics" then fail(scenario, "the button went to the page " .. tostring(UI.page)) end
 		if window then window:Hide() end
 	end)
 end
@@ -204,7 +200,7 @@ do
 		if not silent then fail(scenario, "SKIPPED -- the switch is not placed") return end
 		local at = {}
 		for i, e in ipairs(silent.sec.entries) do at[e] = i end
-		for _, path in ipairs({ "general.verbose", "general.loginLine", "general.keyReminder", "general.chatFrame" }) do
+		for _, path in ipairs({ "general.verbose", "general.loginLine", "general.chatFrame" }) do
 			local w = UI.Where(path)
 			if not w or w.sec ~= silent.sec then
 				fail(scenario, path .. " is not in the fold")

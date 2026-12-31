@@ -18,9 +18,13 @@ function UI.HeroUp()
 	return page ~= nil and page.hero == true and not UI.Searching() and UI.changedOnly ~= UI.page
 end
 
+-- Whether Home is a new profile's first: its questions, and nothing beside them. They step aside
+-- for a setting that was looked for (UI.askedPast, set by UI.Reveal until the page is left).
+function UI.FirstHome() return ns.QuickSetup.Asking() and not UI.askedPast end
+
 -- Whether a new profile's questions have Home: the window then holds its breath, with nothing
 -- in the head but the cross, no foot, and the rail dimmed.
-function UI.Asking() return ns.QuickSetup.Asking() and UI.HeroUp() end
+function UI.Asking() return UI.FirstHome() and UI.HeroUp() end
 
 -- Where the character's box begins, from the cloth's left edge: at the page's right end, where
 -- the page stops, however far the cloth goes on.
@@ -66,6 +70,10 @@ function UI.HideHero()
 	if hero.frame then
 		hero.figure:Rest()
 		hero.frame:Hide()
+		if ns.WindowHome.pop and ns.WindowHome.pop:IsShown() then
+			W.StopCapture()
+			ns.WindowHome.pop:Hide()
+		end
 	end
 	UI.heroLamp = nil
 end
@@ -82,7 +90,10 @@ end
 -- of buttons under both, the one the prompt itself offers (`row.Lead`) before the others.
 function UI.LayHero(m, sections)
 	local f = UI.HeroFrame()
-	if not UI.HeroUp() then return UI.HideHero() end
+	if not UI.HeroUp() then
+		for _, sec in ipairs(sections) do UI.Flow.HideSection(sec) end
+		return UI.HideHero()
+	end
 	local at, over = m.hero, hero.over or 0
 	local cloth = UI.hall.cloth
 	f:ClearAllPoints()
@@ -131,7 +142,10 @@ function UI.LayHero(m, sections)
 	end
 	for _, e in ipairs(run) do
 		local row = e.row
-		if row.button then row.button.height = at.button end
+		if row.button then
+			row.button.height, row.button.onCloth = at.button, true
+			W.ButtonLook(row.button)
+		end
 		local w = row:NaturalWidth()
 		-- Onto a second line where a long language needs one.
 		if bx > m.x and bx + w > x + 40 then bx, by = m.x, by + at.button + 6 end

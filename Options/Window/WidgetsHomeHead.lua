@@ -100,11 +100,12 @@ local function KeyWords(row)
 	b.look.plate:SetShown(waits or row.cap)
 	row.goldPlate:SetShown(gold)
 	row.plainPlate:SetShown(not gold and not waits and not row.cap)
-	b.text:SetText(waits and L["Press a key..."] or set or L["Set a key"])
+	-- (That a key is waited for is said in full right under it.)
+	b.text:SetText(waits and "..." or set or L["Set a key"])
 	b.text:SetFont(cap and T.display or W.FontPath(), cap and 27 or row.words, "")
 	b.text:SetShadowColor(0, 0, 0, gold and 0 or 0.8)
 	W.TextColour(b.text, gold and T.onGold or waits and T.gold or key.off and T.dim or T.ink)
-	local w = math.max(cap and row.high or 0, math.ceil(W.Measure(b.text)) + (row.cap and 24 or 38))
+	local w = math.max((cap or waits) and row.high or 0, math.ceil(W.Measure(b.text)) + (row.cap and 24 or 38))
 	b:SetSize(w, row.high)
 end
 
@@ -112,9 +113,10 @@ end
 local function Popover(row)
 	local pop = row.pop
 	if pop then return pop end
-	pop = CreateFrame("Frame", nil, row.frame)
-	row.pop = pop
-	pop:SetFrameLevel(row.frame:GetFrameLevel() + 20)
+	-- Over the window, as a list that is opened is: it hangs past the cloth in a low one.
+	pop = CreateFrame("Frame", nil, UI().frame)
+	row.pop, Home.pop = pop, pop
+	pop:SetFrameLevel(row.frame:GetFrameLevel() + 30)
 	pop:EnableMouse(true)
 	W.Lifted(pop)
 	pop.says = W.Wrapping(W.Text(pop, T.fonts.small, T.hint))

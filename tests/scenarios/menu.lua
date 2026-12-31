@@ -48,6 +48,7 @@ local function with(scenario, opts, body)
 		if KNOWS[opts.class or ""] then ns.Guard("probe", ns.ProbeCapabilities) end
 		ns.Prompt:ExitTest()
 		if opts.before then opts.before(ns) end
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(opts.page or "who")
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI)
@@ -231,11 +232,11 @@ do
 		if not early then fail(scenario, "SKIPPED -- every page's last column is its tallest: the scenario proves nothing") end
 		UI.SetWindowSize(1320, 620)
 		-- A fold that is open takes the whole width, and the shut ones after it stand under it.
-		ns.OpenOptions("general")
-		UI.State().open = { ["general.key"] = true }
+		ns.OpenOptions("appearance")
+		UI.State().open = { ["appearance.key"] = true }
 		ns.RefreshOptionsDisplay()
-		local key, last = UI.Where("general.bindKey").sec, UI.Where("general.welcomeAgain").sec
-		if key.width ~= contentWidth(UI) then fail(scenario, "Home's open fold is " .. tostring(key.width) .. " wide") end
+		local key, last = UI.Where("general.bindKey").sec, UI.Where("appearance.tooltip").sec
+		if key.width ~= contentWidth(UI) then fail(scenario, "The prompt's open fold is " .. tostring(key.width) .. " wide") end
 		local foot = 0
 		for _, e in ipairs(rows(UI, key)) do foot = math.max(foot, e.y + e.h) end
 		if last.top < foot then fail(scenario, "a fold after the open one stands beside its settings") end
@@ -244,10 +245,10 @@ end
 
 do
 	local scenario = "menu: the line a page opens with runs across the columns"
-	with(scenario, { page = "general", class = "PRIEST" }, function(ns, UI)
+	with(scenario, { page = "people", class = "PRIEST" }, function(ns, UI)
 		UI.SetWindowSize(1320, 720)
-		local w = UI.Where("general.promptNow")
-		if not (w and w.e.row) then fail(scenario, "no prompt card on Home") return end
+		local w = UI.Where("who.rightNowSkip")
+		if not (w and w.e.row and UI.RowShown("who.rightNowSkip")) then fail(scenario, "SKIPPED -- no Right now line on People") return end
 		if not near(w.e.row.frame:GetWidth(), contentWidth(UI)) then
 			fail(scenario, ("Right now is %s wide in a page of %s"):format(tostring(w.e.row.frame:GetWidth()), tostring(contentWidth(UI))))
 		end
@@ -741,10 +742,10 @@ do
 				fail(scenario, "a priest's Divine Spirit is off the short list")
 			end
 			-- What it keeps.
-			for page, paths in pairs({ general = { "general.bindKey" }, people = { "who.owed", "who.group", "who.strangers", "who.neverAdd" },
+			for page, paths in pairs({ general = { "general.promptNow", "general.moveToggle" }, people = { "who.owed", "who.group", "who.strangers", "who.neverAdd" },
 				who = { "when.whenBuffed" }, profiles = { "profiles.choose" },
 				self = { "who.self" }, quiet = { "who.quietInTowns", "who.quietInInstances", "when.battleTeam", "when.hideMounted" },
-				click = { "click.thankEmote", "click.thankWhisper", "click.enabled", "who.ask", "who.askNow", "general.quickVoice" }, appearance = { "appearance.style", "appearance.scale" },
+				click = { "click.thankEmote", "click.thankWhisper", "click.enabled", "who.ask", "who.askNow", "general.quickVoice" }, appearance = { "appearance.style", "appearance.scale", "general.bindKey" },
 				diagnostics = { "diagnostics.reportBug" } }) do
 				ns.OpenOptions(page)
 				for _, path in ipairs(paths) do
@@ -947,18 +948,18 @@ do
 end
 
 do
-	local scenario = "menu: Home's Key section says No key yet first, then the key; the reminder's switch is with the chat lines"
+	local scenario = "menu: the Key part says No key yet first, then the key, with the reminder's switch under it"
 	with(scenario, { page = "general" }, function(ns, UI)
 		local status, key, switch = UI.Where("general.bindStatus"), UI.Where("general.bindKey"), UI.Where("general.keyReminder")
 		if not (status and key and switch) then fail(scenario, "SKIPPED -- the key step is not placed") return end
-		UI.State().open["general.minimap"] = true
-		ns.RefreshOptionsDisplay()
+		UI.State().open["appearance.key"] = true
+		ns.OpenOptions("appearance")
 		for _, path in ipairs({ "general.bindStatus", "general.bindKey", "general.keyReminder" }) do
-			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Start here") end
+			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on The prompt") end
 		end
 		if not (status.e.y < key.e.y) then fail(scenario, "where the key stands is not said before the box that sets it") end
-		if status.sec.key ~= "general.key" then fail(scenario, "the state is outside the Key section") end
-		if switch.sec.key ~= "general.minimap" then fail(scenario, "the reminder's switch is outside Chat and minimap") end
+		if status.sec.key ~= "appearance.key" then fail(scenario, "the state is outside the Key section") end
+		if switch.sec.key ~= "appearance.key" then fail(scenario, "the reminder's switch is outside the Key section") end
 		local text = status.e.row.text:GetText() or ""
 		if not text:find("No key yet.", 1, true) then fail(scenario, "with no key, step 2 says: " .. text) end
 		SetBinding("F9", "CLICK MannersPrompt:LeftButton")

@@ -261,7 +261,7 @@ end
 -- toward white until it can be read there: 4.5 to 1. Answers r, g, b.
 function W.ClassInk(class, ground)
 	local c = type(class) == "string" and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[class]
-	if not c then return T.ink[1], T.ink[2], T.ink[3] end
+	if not (c and type(c.r) == "number") then return T.ink[1], T.ink[2], T.ink[3] end
 	ground = ground or T.panel
 	local out = { c.r, c.g, c.b }
 	for step = 1, 20 do

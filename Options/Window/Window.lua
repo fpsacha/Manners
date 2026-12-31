@@ -864,6 +864,7 @@ function UI.ShowPage(id)
 	UI.page = id
 	UI.State().page = id
 	if was ~= id then UI.view.scrollY, UI.leadSought, UI.changedOnly = 0, nil, nil end
+	UI.askedPast = nil
 	if was and was ~= id then UI.HidePage(was) end
 	-- ...and ends when its page is left.
 	UI.Refresh()

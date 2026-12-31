@@ -107,19 +107,15 @@ do
 	with(scenario, { asking = true }, function(ns, UI)
 		local L, quick = ns.L, ns.QuickSetup
 		if not quick.Asking() then fail(scenario, "SKIPPED -- a new profile is not asked") return end
-		-- The view a new profile starts on.
+		-- The old dialog's dropdowns say it under them; Home's cards show it.
 		ns.SetMenuView("simple")
-		local function note(path)
-			if not UI.RowShown(path) then return "nothing" end
-			return tostring(text(UI.RowFor(path).text))
-		end
+		local function note(path) return tostring(ns.WindowBind.Text(ns.WindowBind.Item(path), "name")) end
 		local notes, count = {}, 0
 		for _, ask in ipairs({ { quick.WHO, "general.firstWhoNote" }, { quick.VOICE, "general.firstVoiceNote" } }) do
 			for _, key in ipairs(quick.FirstOrder(ask[1])) do
 				quick.SetFirstPick(ask[1], key)
-				ns.RefreshOptionsDisplay()
 				local line = note(ask[2])
-				if line == "nothing" or line == "" then fail(scenario, key .. " says nothing of what it does") end
+				if line == "" then fail(scenario, key .. " says nothing of what it does") end
 				if notes[line] then fail(scenario, key .. " and " .. notes[line] .. " say the same: " .. line) end
 				notes[line], count = key, count + 1
 				-- A line said aloud is said to be, with one to read.
@@ -140,49 +136,79 @@ do
 		end
 		quick.FinishFirstRun(true)
 		if ns.db.profile.sources.self ~= false then fail(scenario, "SKIPPED -- your own reminders are still on") end
-		if note("general.firstWhoNote") ~= "nothing" then fail(scenario, "the note stays once the questions are answered") end
+		if UI.RowShown("general.firstWho") then fail(scenario, "the questions stay once they are answered") end
 	end)
 end
 
 do
-	local scenario = P .. "Not now says that nothing changed and where the choices are"
+	local scenario = P .. "Skip says that nothing changed and where the choices are"
 	with(scenario, { asking = true }, function(ns, UI)
-		press(UI.RowFor("general.firstSkip").button)
+		press(UI.RowFor("general.firstDone").skip)
 		local people, words = ns.OptionsPage.TabOf("who.owed"), ns.OptionsPage.TabOf("click.enabled")
 		if not (said():find(tostring(people), 1, true) and said():find(tostring(words), 1, true)) then
-			fail(scenario, "Not now says " .. (said() == "" and "nothing" or said()))
+			fail(scenario, "Skip says " .. (said() == "" and "nothing" or said()))
 		end
 	end)
 end
 
 do
-	local scenario = P .. "one gold button at a time: Use these while Quick setup asks, never Hide the sample or Why is it empty?"
+	local scenario = P .. "one gold thing at a time: Start using Manners while a new profile is asked, then the key, or what mends the prompt"
 	with(scenario, { asking = true, people = { nameplate1 = { "Anna", "Aim" } } }, function(ns, UI)
-		local L = ns.L
-		local function gold(path) return UI.RowFor(path).button.primary == true end
-		ns.Prompt:ToggleTest(true)
-		ns.RefreshOptionsDisplay()
-		if text(UI.RowFor("general.previewStart").button.label) ~= L["Hide the sample"] then
-			fail(scenario, "SKIPPED -- no preview is up")
-		end
-		if not gold("general.firstDone") then fail(scenario, "asking, Use these is plain") end
-		if gold("general.previewStart") then fail(scenario, "asking, the button that puts the preview away is gold") end
-		ns.QuickSetup.FinishFirstRun(false)
-		ns.RefreshOptionsDisplay()
-		if gold("general.previewStart") then fail(scenario, "Hide the sample is gold") end
-		ns.Prompt:ExitTest()
-		-- Nobody on it: a look at why is no more than that.
-		if not empty(ns) then fail(scenario, "SKIPPED -- the prompt would not empty") return end
+		local L, W = ns.L, ns.WindowWidgets
 		local row = UI.RowFor("general.promptNow")
-		if text(row.action.label) ~= L["Why is it empty?"] or not row.action:IsShown() then
-			fail(scenario, "SKIPPED -- the empty card's button reads " .. tostring(text(row.action.label)))
+		-- Everything on Home that is gold to press, and the prompt itself while it is lit.
+		local function golds()
+			local out = {}
+			if row.goldPlate:IsShown() and row.key.button:IsShown() then out[#out + 1] = "the key" end
+			if row.isLit then out[#out + 1] = "the prompt" end
+			if row.action:IsShown() and row.action.primary then out[#out + 1] = tostring(text(row.action.label)) end
+			local first = UI.RowFor("general.firstDone")
+			if UI.RowShown("general.firstDone") and first.start.primary then out[#out + 1] = "start" end
+			for _, path in ipairs({ "general.previewStart", "general.moveToggle", "who.heldRetry" }) do
+				local b = UI.RowFor(path).button
+				if UI.RowShown(path) and b.primary then out[#out + 1] = path end
+			end
+			return table.concat(out, " and ")
 		end
-		if row.action.primary or gold("general.previewStart") then fail(scenario, "with nothing wrong the empty card has a gold button") end
-		-- Off: the press that turns it on is the one that matters.
+		local function expect(want, when)
+			ns.RefreshOptionsDisplay()
+			if golds() ~= want then fail(scenario, when .. ", gold is " .. golds() .. ", not " .. want) end
+		end
+		expect("start", "asking")
+		ns.QuickSetup.FinishFirstRun(false)
+		ns.Prompt:ToggleTest(true)
+		expect("the key", "with a sample up")
+		ns.Prompt:ExitTest()
+		H.owe(ns, "Anna Aim")
+		ns.addon:Tick()
+		if not ns.Prompt:Showing() then fail(scenario, "SKIPPED -- nobody is on the prompt") return end
+		expect("the key", "with somebody on it and no key")
+		Mock.bindings.F = "CLICK MannersPrompt:LeftButton"
+		expect("the prompt", "with somebody on it and a key")
+		-- A fight changes nothing of it.
+		Mock.inCombat = true
+		expect("the prompt", "in a fight")
+		Mock.inCombat = false
+		if not empty(ns) then fail(scenario, "SKIPPED -- the prompt would not empty") return end
+		if text(row.action.label) ~= L["Why is it empty?"] or not row.action:IsShown() then
+			fail(scenario, "SKIPPED -- the empty prompt's button reads " .. tostring(text(row.action.label)))
+		end
+		expect("", "with nobody on it and a key")
+		Mock.bindings.F = nil
+		expect("the key", "with nobody on it and no key")
+		-- Off, snoozed, unlocked: the press that mends it is the one that matters.
 		ns.db.profile.enabled = false
 		ns.Prompt:Refresh()
-		ns.RefreshOptionsDisplay()
-		if not row.action.primary then fail(scenario, "switched off, Turn Manners on is plain") end
+		expect(L["Turn Manners on"], "switched off")
+		ns.db.profile.enabled = true
+		ns.StartSnooze(15)
+		ns.Prompt:Refresh()
+		expect(L["Stop snoozing"], "snoozed")
+		ns.StopSnooze(true)
+		ns.db.profile.prompt.locked = false
+		ns.Prompt:Refresh()
+		expect(L["Lock it"], "unlocked")
+		ns.db.profile.prompt.locked = true
 	end)
 end
 
@@ -196,15 +222,15 @@ do
 		local row = UI.RowFor("general.promptNow")
 		local _, _, _, _, _, _, _, kind = ns.LauncherState()
 		if kind ~= "watching" then fail(scenario, "SKIPPED -- a mage's launcher says " .. tostring(kind)) return end
-		if text(row.reason) ~= L["Nobody near you needs a buff from you right now."]
+		if text(UI.header.line) ~= L["Nobody near you needs a buff from you right now."]
 			or text(row.hint) ~= L["The prompt comes up by itself when there is something to do."] then
-			fail(scenario, "with nobody about the card reads " .. tostring(text(row.reason)) .. " / " .. tostring(text(row.hint)))
+			fail(scenario, "with nobody about the card reads " .. tostring(text(UI.header.line)) .. " / " .. tostring(text(row.hint)))
 		end
 		-- In a fight it says so, and has nothing to press.
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
-		if text(row.reason) ~= L["Nobody new comes on the prompt until this fight ends."] or row.hint:IsShown() or row.action:IsShown() then
-			fail(scenario, ("in a fight the card reads %s, its hint %s and its button %s"):format(tostring(text(row.reason)),
+		if text(UI.header.line) ~= L["Nobody new comes on the prompt until this fight ends."] or row.hint:IsShown() or row.action:IsShown() then
+			fail(scenario, ("in a fight the card reads %s, its hint %s and its button %s"):format(tostring(text(UI.header.line)),
 				row.hint:IsShown() and "shown" or "gone", row.action:IsShown() and "shown" or "gone"))
 		end
 		Mock.inCombat = false
@@ -213,8 +239,7 @@ do
 		if not empty(ns) then fail(scenario, "SKIPPED -- the hunter's prompt would not empty") return end
 		local _, line, _, _, _, _, _, kind = ns.LauncherState()
 		if kind ~= "ownwatch" then fail(scenario, "SKIPPED -- a hunter's launcher says " .. tostring(kind)) return end
-		local row = UI.RowFor("general.promptNow")
-		if text(row.reason) ~= line then fail(scenario, "a hunter, who gives nobody anything, reads " .. tostring(text(row.reason))) end
+		if text(UI.header.line) ~= line then fail(scenario, "a hunter, who gives nobody anything, reads " .. tostring(text(UI.header.line))) end
 	end)
 	with(scenario, { class = "PALADIN", known = {} }, function(ns, UI)
 		if not empty(ns) then fail(scenario, "SKIPPED -- the paladin's prompt would not empty") return end
@@ -296,7 +321,7 @@ do
 end
 
 do
-	local scenario = P .. "without a key the card leaves the name the room of the key"
+	local scenario = P .. "the words of the prompt stop where the key begins, and the look's own key is not drawn under it"
 	with(scenario, { people = { nameplate1 = { "Anna", "Aim" } } }, function(ns, UI)
 		H.owe(ns, "Anna Aim")
 		ns.addon:Tick()
@@ -305,21 +330,24 @@ do
 		local row = UI.RowFor("general.promptNow")
 		if ns.Setup.Key() then fail(scenario, "SKIPPED -- a key is set") return end
 		local lines, key = row.box.lines, row.box.bar.keycap
-		if key:IsShown() then fail(scenario, "with no key the card shows a key") end
-		local function ends() return lines.name.points[2][4] end
-		local wide = ends()
+		-- How far the name may go, and where what stands at the right end begins.
+		local function clear(when)
+			local right = row.key.button.points[1][4]
+			if lines.name.points[2][4] > right - row.key.button:GetWidth() then fail(scenario, when .. " the name runs under what stands at the end") end
+			if key:IsShown() then fail(scenario, when .. " the look draws a key of its own under it") end
+		end
+		clear("with no key")
 		ns.Setup.SetKey("F")
-		ns.RefreshOptionsDisplay()
 		ns.db.profile.prompt.keycap = "show"
 		ns.RefreshOptionsDisplay()
-		if not key:IsShown() then fail(scenario, "with a key set the card does not show it") end
-		if ends() >= wide then fail(scenario, "the name has no more room without the key than with it") end
+		if text(row.key.button.text) ~= "F" then fail(scenario, "with a key set it reads " .. tostring(text(row.key.button.text))) end
+		clear("with a key")
 		ns.Setup.SetKey(nil)
 	end)
 end
 
 do
-	local scenario = P .. "the line under the card is there only while somebody waits behind the one on it"
+	local scenario = P .. "who comes after is there only while somebody waits behind the one on it"
 	with(scenario, { people = { nameplate1 = { "Anna", "Aim" } } }, function(ns, UI)
 		H.owe(ns, "Anna Aim")
 		ns.addon:Tick()
@@ -328,21 +356,29 @@ do
 		ns.Prompt.state.pickedFrom = { showing }
 		ns.RefreshOptionsDisplay()
 		if UI.RowShown("general.nextNote") then
-			fail(scenario, "with nobody behind the line reads " .. tostring(text(UI.RowFor("general.nextNote").text)))
+			fail(scenario, "with nobody behind it is there")
 		end
 		ns.Prompt.state.pickedFrom = { showing, { name = "Bo Bell", reason = "group" } }
 		ns.RefreshOptionsDisplay()
-		if not UI.RowShown("general.nextNote") then fail(scenario, "with somebody behind there is no line") end
+		if not UI.RowShown("general.nextNote") then fail(scenario, "with somebody behind it is not there") end
+		-- Nor whoever the same press lands on, and never more than two.
+		showing.covers = { ["Bo Bell"] = true }
+		ns.Prompt.state.pickedFrom = { showing, { name = "Bo Bell", reason = "group" }, { name = "Cy Cole", reason = "nearby" },
+			{ name = "Di Dunn", reason = "nearby" }, { name = "Ed East", reason = "nearby" } }
+		ns.RefreshOptionsDisplay()
+		local after = UI.RowFor("general.nextNote").after
+		if #after ~= 2 or after[1].name ~= "Cy Cole" then fail(scenario, #after .. " are named, the first " .. tostring(after[1] and after[1].name)) end
+		showing.covers = nil
 	end)
 end
 
 do
-	local scenario = P .. "a class with no prompt yet has the page headed as anybody's, with no line under it"
+	local scenario = P .. "a class with no prompt yet is greeted as anybody, and told why there is none"
 	with(scenario, { class = "ROGUE", known = {} }, function(ns, UI)
 		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- the rogue has a prompt") return end
-		local head = UI.header
-		if text(head.title) ~= ns.L["Your prompt"] then fail(scenario, "the page is headed " .. tostring(text(head.title))) end
-		if (text(head.line) or "") ~= "" then fail(scenario, "the line under the title reads " .. tostring(text(head.line))) end
+		local why = ns.OptionsPage.PromptNow().reason
+		if not tostring(text(UI.header.title)):find(ns.plain(UnitName("player")), 1, true) then fail(scenario, "the page is headed " .. tostring(text(UI.header.title))) end
+		if why == "" or text(UI.header.line) ~= why then fail(scenario, "the line under the title reads " .. tostring(text(UI.header.line))) end
 	end)
 end
 
@@ -496,17 +532,16 @@ end
 do
 	local scenario = P .. "a fold's own words give way to its short ones where they take over half of it"
 	with(scenario, {}, function(ns, UI)
-		local function summary()
-			for _, sec in ipairs(UI.Model("general").sections) do
-				if sec.key == "general.ledger" then return text(sec.button and sec.button.summary) end
-			end
-		end
-		local real = ns.Ledger.Headline
-		if summary() ~= real() then fail(scenario, "the ledger's fold reads " .. tostring(summary())) end
-		local long = ("a very long line about today's favours "):rep(6)
-		ns.Ledger.Headline = function() return long end
+		local fold
+		for _, sec in ipairs(UI.Model("general").sections) do if sec.key == "general.minimap" then fold = sec end end
+		local real = fold.def.summary
+		local long = ("a very long line about the messages "):rep(6)
+		fold.def.summary = function() return long, "in short" end
 		ns.RefreshOptionsDisplay()
-		if summary() ~= ns.L["Past buffs and favours"] then fail(scenario, "with no room for it the fold reads " .. tostring(summary())) end
-		ns.Ledger.Headline = real
+		if text(fold.button.summary) ~= "in short" then fail(scenario, "with no room for it the fold reads " .. tostring(text(fold.button.summary))) end
+		fold.def.summary = function() return "short enough", "in short" end
+		ns.RefreshOptionsDisplay()
+		if text(fold.button.summary) ~= "short enough" then fail(scenario, "with room for it the fold reads " .. tostring(text(fold.button.summary))) end
+		fold.def.summary = real
 	end)
 end

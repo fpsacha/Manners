@@ -78,10 +78,6 @@ local PLACED = {
 		{ "advanced.retryCooldown", folded = true },
 		{ "advanced.scanInterval", folded = true },
 	},
-	-- Home, with the key: what a press does to your target.
-	general = {
-		{ "advanced.restoreTarget", folded = true }, { "advanced.noTargetNote", folded = true },
-	},
 	-- People: how long a right-click skips, open under its own heading, then
 	-- the fine print of People who buff me.
 	people = {
@@ -101,6 +97,8 @@ local PLACED = {
 		{ "advanced.reasonAsked", folded = true }, { "advanced.reasonSelf", folded = true },
 		{ "advanced.reasonGroup", folded = true }, { "advanced.reasonNearby", folded = true },
 		{ "advanced.reasonRefresh", folded = true }, { "advanced.reasonUnknown", folded = true },
+		-- With the key: what a press does to your target.
+		{ "advanced.restoreTarget", folded = true }, { "advanced.noTargetNote", folded = true },
 		-- Exact position sits with Size and place (the mock-up's LOOK_TAB_KEYS),
 		-- after the reason boxes in the page's order.
 		{ "advanced.x", folded = true }, { "advanced.y", folded = true },
@@ -545,7 +543,7 @@ do
 			kept[i] = other(defaults[f[1]][f[2]], f[2])
 			profile[f[1]][f[2]] = kept[i]
 		end
-		profile.filters.restoreTarget = not defaults.filters.restoreTarget
+		profile.filters.restoreTarget, profile.filters.repayCovered = not defaults.filters.restoreTarget, not defaults.filters.repayCovered
 
 		local calls = { scan = 0, save = 0, style = 0, macro = 0, redraw = 0, clamp = 0 }
 		local ok, err = pressReset(ns, "appearance", calls)
@@ -570,7 +568,10 @@ do
 					:format(f[1], f[2], tostring(profile[f[1]][f[2]])))
 			end
 		end
-		if profile.filters.restoreTarget == defaults.filters.restoreTarget then
+		if profile.filters.restoreTarget ~= defaults.filters.restoreTarget then
+			fail(scenario, "look reset: Hand my target back, with the key on this page, was not put back")
+		end
+		if profile.filters.repayCovered == defaults.filters.repayCovered then
 			fail(scenario, "look reset: put back a setting from another page")
 		end
 		if calls.clamp == 0 then

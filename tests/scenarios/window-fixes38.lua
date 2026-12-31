@@ -94,6 +94,7 @@ end
 do
 	local scenario = "window-fixes38: the Right now line follows the prompt"
 	session(scenario, { page = "general" }, function(ns, UI)
+		ns.db.profile.firstRun = "answered"
 		H.freshPrompt(ns, scenario)
 		ns.Prompt:ExitTest()
 		ns.addon:Tick()
@@ -111,9 +112,11 @@ do
 		local want = ns.OptionsPage.NextLine() or ""
 		if want == before then
 			fail(scenario, "SKIPPED -- two favours did not change the line: " .. tostring(want))
-		elseif rowText(UI, "general.nextNote") ~= want then
-			fail(scenario, "after the scan the page still reads " .. rowText(UI, "general.nextNote")
-				.. ", where the prompt now says " .. tostring(want))
+		else
+			local after = UI.RowFor("general.nextNote").after
+			if not (UI.RowShown("general.nextNote") and after[1] and after[1].name == ns.WindowHome.After(1)[1].name) then
+				fail(scenario, "after the scan the page does not name who comes after")
+			end
 		end
 		-- Unlocked, the prompt holds everybody back: the card says that, in the launcher's words.
 		ns.db.profile.prompt.locked = false
@@ -123,12 +126,9 @@ do
 			fail(scenario, "unlocked, the line says nobody is about: " .. line)
 		end
 		local _, launcher = ns.LauncherState()
-		local card = UI.RowFor("general.promptNow")
-		-- (What it names in the window's ink, not the tooltip's yellow.)
-		launcher = launcher:gsub("|cffffd100", "|cfff4eadb")
-		if not (card and card.reason and card.reason:GetText() == launcher) then
-			fail(scenario, "unlocked, the card still reads " .. tostring(card and card.reason and card.reason:GetText()))
-		end
+		-- (What it names in the cloth's ink, not the tooltip's yellow.)
+		launcher = launcher:gsub("|cffffd100", "|cfffff5e4")
+		if UI.header.line:GetText() ~= launcher then fail(scenario, "unlocked, the greeting still says " .. tostring(UI.header.line:GetText())) end
 		ns.db.profile.prompt.locked = true
 		-- In a fight with nobody on the prompt, nobody new can come on it.
 		ns.Prompt:ApplyTarget(nil)

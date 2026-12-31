@@ -74,6 +74,8 @@ local ACEDB = {
 local STAND_IN = {
 	-- What is left to look at after the first setup, a line each with its own button.
 	["general.nextSteps"] = true,
+	-- The prompt on Home's cloth, there whatever the buttons beside it do.
+	["general.promptNow"] = true,
 	["general.noBuffs"] = true, ["general.quickWhoSummary"] = true, ["who.autoNote"] = true,
 	["who.strangersNote"] = true, ["advanced.noTargetNote"] = true,
 	-- Errors this session, with or without errors to list; the client's facts
@@ -100,6 +102,9 @@ local FLAGS = { indent = true, standIn = true, short = true, lead = true, widget
 	-- A part's own switch in its heading, a list of ticks that stands on the row, and the button at
 	-- the end of the warning before it (WindowFlow.lua).
 	head = true, pills = true, mends = true,
+	-- Where a row stands on Home's cloth (WindowHome.lua), a rule of the page's own for showing it,
+	-- and a switch of another page drawn there once more.
+	slot = true, shows = true, again = true,
 	-- A row that folds a run of switches, the switches inside it, and a row
 	-- greyed (not taken away) while its switch is off (Widgets.lua, KIND.submenu).
 	submenu = true, master = true, members = true, waiting = true,
@@ -124,7 +129,7 @@ local SLOT_TYPES = {
 -- Every path the layout names, with where and as what. `uses[path]` is a list
 -- of { where =, as = "item" | "header" | slot name, entry = item table }.
 local function Collect(layout, problem)
-	local uses = {}
+	local uses, again = {}, {}
 	local function use(path, where, as, entry)
 		if type(path) ~= "string" or not path:find("^%a+%.[%w_]+$") then
 			problem(("%s names %s, which is not a tab.key path"):format(where, tostring(path)))
@@ -156,6 +161,9 @@ local function Collect(layout, problem)
 			for _, item in ipairs(section.items or {}) do
 				if type(item) == "string" then
 					use(item, where, "item")
+				elseif type(item) == "table" and item.again and not item.ids then
+					-- What is on, on Home: a switch that has a place of its own too.
+					again[item[1]] = where
 				elseif type(item) == "table" and item.again then
 					-- The Extras cards: the module switches drawn once more, each placed on its
 					-- own page, which every card names.
@@ -175,6 +183,9 @@ local function Collect(layout, problem)
 		end
 	end
 	for path in pairs(layout.unplaced or {}) do use(path, "unplaced", "unplaced") end
+	for path, where in pairs(again) do
+		if not uses[path] then problem(where .. " draws " .. path .. " again, which is on no page of its own") end
+	end
 	return uses
 end
 
@@ -354,8 +365,8 @@ local function CheckClass(scenario, ns, layout, seen)
 			if option and entry.pills and kind ~= "multiselect" then
 				problem(path .. " is a " .. tostring(kind) .. "; only a list of ticks is a row of pills")
 			end
-			if option and entry.head and kind ~= "toggle" then
-				problem(path .. " is a " .. tostring(kind) .. "; only a switch stands in a heading")
+			if option and entry.head and kind ~= "toggle" and not (kind == "execute" and entry.widget == "headlink") then
+				problem(path .. " is a " .. tostring(kind) .. "; only a switch or a link stands in a heading")
 			end
 			if option and entry.mends and kind ~= "execute" then
 				problem(path .. " is a " .. tostring(kind) .. "; only a button mends what a warning is about")

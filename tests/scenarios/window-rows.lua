@@ -31,6 +31,7 @@ local function with(scenario, opts, body)
 		ns.db.profile.menuView = "full"
 		ns.WindowLayout.useless = {}
 		if opts.before then opts.before(ns) end
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(opts.page or "people")
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI, ns.WindowWidgets)
@@ -118,7 +119,8 @@ do
 						local b = sec.button
 						if b and b:IsShown() then Add(sec.key, sec.left + m.x, sec.y, b:GetWidth(), b:GetHeight()) end
 					end
-					rows(UI, function(e) if not e.layout.head then Add(e.path, e.x, e.y, e.row.frame:GetWidth(), e.h) end end)
+					-- (What stands on the cloth is over the page, the switch or link of a heading in it.)
+					rows(UI, function(e) if not (e.layout.head or e.sec.def.cloth) then Add(e.path, e.x, e.y, e.row.frame:GetWidth(), e.h) end end)
 					for i, a in ipairs(list) do
 						if a[2] < m.x - 0.6 or a[2] + a[4] > m.x + wide + 0.6 then fail(scenario, ("%s: %s leaves the page"):format(id, a[1])) end
 						for k = i + 1, #list do

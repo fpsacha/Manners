@@ -1,11 +1,9 @@
--- Home, "Your prompt" (Options/Window/Layout.lua's general page,
--- Options/Window/WidgetsHome.lua, Options/Shared.lua's PromptNow, NextLine and
--- PressLine): the card of who the prompt is on with the spell's icon and why,
--- what waits behind it, Show a sample and Move beside that line, and the
--- folds under it. With nobody on the prompt the card says why and carries the
--- one button that helps. The header keeps the switch and Snooze only. What it
--- says of a first run, a fight, a city and a group shared with somebody is in
--- tests/scenarios/third-page-home.lua.
+-- Home (Options/Window/Layout.lua's general page, WindowHome.lua for its cloth,
+-- WidgetsHomeHead.lua and WidgetsHome.lua for what stands on it, Options/Shared.lua's PromptNow,
+-- Greeting and PressLine): the greeting, the prompt as it is now or why nobody is on it with the
+-- one button that helps, and who comes after. What it looks like, its key, its faces and what is
+-- under the cloth are in tests/scenarios/home-hall.lua; a first run, a fight, a city and a
+-- group shared with somebody in tests/scenarios/third-page-home.lua.
 --
 -- Every scenario name starts with "home:" so the mutations in
 -- tests/mutations/home.py can name the one that has to catch them.
@@ -51,71 +49,56 @@ local function card(UI) return UI.RowFor("general.promptNow") end
 
 -- ------------------------------------------------------------------ the page
 do
-	local scenario = "home: the page is titled Your prompt, with the folds under the card and nothing in the header but the switch and Snooze"
+	local scenario = "home: the greeting, the prompt on the cloth, and under it the ledger, what is on and the candles"
 	with(scenario, "MAGE", function(ns, UI)
-		local layout = ns.WindowLayout
+		local layout, L = ns.WindowLayout, ns.L
 		local page = layout.pages.general
-		local function head()
+		local real = date
+		local function head(hour, name)
+			rawset(_G, "date", function(f, ...) if f == "%H" then return hour end return real(f, ...) end)
+			local unit = UnitName
+			if name == false then rawset(_G, "UnitName", function(u, ...) if u == "player" then return nil end return unit(u, ...) end) end
+			UI.Refresh()
+			rawset(_G, "date", real)
+			rawset(_G, "UnitName", unit)
 			return tostring(text(UI.header.title))
 		end
-		if ns.QuickSetup.Asking() and head() ~= ns.L["Welcome to Manners"] then
-			fail(scenario, "asking, Home is headed " .. head())
-		end
+		local mort = ns.plain(UnitName("player"))
+		if not ns.QuickSetup.Asking() then fail(scenario, "SKIPPED -- a new profile is not asked") return end
+		if head("20") ~= L["Welcome, %s."]:format(mort) then fail(scenario, "asking, Home is headed " .. head("20")) end
 		if UI.header.jumps:IsShown() then fail(scenario, "Home has links in its head") end
 		local keys = {}
-		for _, sec in ipairs(page.sections) do keys[#keys + 1] = sec.key end
-		if table.concat(keys, " ") ~= "general.firstRun general.now general.press general.next general.lead general.moduleChooser general.key general.ledger general.minimap general.support" then
+		for _, sec in ipairs(page.sections) do keys[#keys + 1] = sec.key:match("%.(.+)") end
+		if table.concat(keys, " ") ~= "now moduleChooser firstRun lead firstSays firstKey ledger on minimap next" then
 			fail(scenario, "Home's sections are " .. table.concat(keys, " "))
 		end
-		for _, sec in ipairs(page.sections) do
-			-- The modules' chooser stands open: it is there only while it waits.
-			if sec.key == "general.moduleChooser" then
-				if sec.fold then fail(scenario, "the modules' chooser is shut in a fold") end
-			elseif sec.key ~= "general.now" and sec.key ~= "general.press" and sec.key ~= "general.next" and sec.key ~= "general.lead" then
-				if not sec.fold then fail(scenario, sec.key .. " is not a fold") end
-			end
+		-- One thing at a time: the questions, and the rest once they are answered.
+		local function shown(key)
+			for _, sec in ipairs(UI.Model("general").sections) do if sec.key == "general." .. key then return sec.visible == true end end
 		end
-		if layout.header.preview or layout.header.move then fail(scenario, "the header still places Show a sample or Move") end
-		if UI.header.preview or UI.header.move then fail(scenario, "the header still draws Show a sample or Move") end
+		for key, want in pairs({ now = true, firstRun = true, firstSays = true, firstKey = true, ledger = false, on = false, minimap = false, next = false }) do
+			if shown(key) ~= want then fail(scenario, "asking, " .. key .. (want and " is not there" or " is there")) end
+		end
+		ns.QuickSetup.FinishFirstRun(false)
+		for key, want in pairs({ now = true, firstRun = false, firstSays = false, firstKey = false, ledger = true, on = true, minimap = true }) do
+			if shown(key) ~= want then fail(scenario, "answered, " .. key .. (want and " is not there" or " is there")) end
+		end
+		for hour, want in pairs({ ["04"] = L["Good evening, %s."], ["05"] = L["Good morning, %s."], ["11"] = L["Good morning, %s."],
+			["12"] = L["Good afternoon, %s."], ["17"] = L["Good afternoon, %s."], ["18"] = L["Good evening, %s."] }) do
+			if head(hour) ~= want:format(mort) then fail(scenario, "at " .. hour .. " it says " .. head(hour)) end
+		end
+		-- A client that keeps the name to itself is greeted all the same.
+		if head("20", false) ~= L["Good evening."] then fail(scenario, "without a name it says " .. head("20", false)) end
 		for _, path in ipairs({ "general.previewStart", "general.moveToggle", "general.promptNow" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Home") end
 		end
-		-- The new profile's questions open their fold once, then it is the player's.
-		if ns.QuickSetup.Asking() then
-			if not UI.State().open["general.firstRun"] then fail(scenario, "Quick setup did not open by itself the first time") end
-			UI.State().open["general.firstRun"] = nil
+		for silent, want in pairs({ [true] = L["My messages are hidden"], [false] = L["Messages on"] }) do
+			ns.db.profile.silentChat = silent
 			ns.RefreshOptionsDisplay()
-			if UI.State().open["general.firstRun"] then fail(scenario, "Quick setup opened again after it was shut") end
-		else
-			fail(scenario, "SKIPPED -- a new profile is not asked")
-		end
-		-- Each fold's summary.
-		local summaries = {
-			["general.firstRun"] = ns.L["Who I buff and what I say"], ["general.key"] = ns.L["No key set"],
-			-- Today's favours, not the title again in other words, and whether Manners
-			-- writes in the chat.
-			["general.ledger"] = ns.Ledger.Headline(), ["general.minimap"] = ns.L["Messages on"],
-			["general.support"] = ns.L["Version %s"]:format(tostring(ns.BUILD)),
-		}
-		for key, want in pairs(summaries) do
-			local sec = UI.Model("general").sections
-			for _, s in ipairs(sec) do
-				if s.key == key and s.visible and s.button and text(s.button.summary) ~= want then
-					fail(scenario, key .. " says " .. tostring(text(s.button.summary)) .. " at its right, not " .. want)
-				end
+			for _, sec in ipairs(UI.Model("general").sections) do
+				if sec.key == "general.minimap" and text(sec.button.summary) ~= want then fail(scenario, "the chat's fold says " .. tostring(text(sec.button.summary))) end
 			end
 		end
-		ns.db.profile.silentChat = true
-		ns.RefreshOptionsDisplay()
-		for _, s in ipairs(UI.Model("general").sections) do
-			if s.key == "general.minimap" and text(s.button.summary) ~= ns.L["Messages hidden"] then
-				fail(scenario, "silenced, the chat's fold says " .. tostring(text(s.button.summary)))
-			end
-		end
-		ns.db.profile.silentChat = false
-		-- Answered: the page is titled by what it shows.
-		ns.QuickSetup.FinishFirstRun(false)
-		if head() ~= ns.L["Your prompt"] then fail(scenario, "set up, Home is headed " .. head()) end
 	end, true)
 end
 
@@ -163,9 +146,14 @@ do
 		if plain(lines.reason) ~= ns.Prompt:ReasonText(showing) then
 			fail(scenario, "the card's reason reads " .. plain(lines.reason) .. " for " .. tostring(showing.reason))
 		end
-		if text(row.why) ~= ns.L["This is on your screen now."] then fail(scenario, "the card says beside it " .. tostring(text(row.why))) end
-		if row.reason:IsShown() or row.action:IsShown() then fail(scenario, "the empty card's reason and button show over a person") end
-		local next = text(UI.RowFor("general.nextNote").text)
+		if row.hint:IsShown() or row.action:IsShown() then fail(scenario, "what an empty prompt says and offers shows beside a person") end
+		-- The old dialog's line, in words; Home names the first two of them.
+		local next = ns.OptionsPage.NextLine()
+		local after = UI.RowFor("general.nextNote").after
+		for i, entry in ipairs(after) do
+			if entry.name == showing.name then fail(scenario, "whoever is on the prompt is said to come after it") end
+			if i > 2 then fail(scenario, "more than two are named") end
+		end
 		if not (next and next:find(ns.L["Next: %s"]:format(""), 1, true)) then
 			fail(scenario, "the line under the card reads " .. tostring(next))
 		else
@@ -181,14 +169,20 @@ do
 			end
 		end
 		-- The blurb under the title says what the next press does.
-		local press = ns.OptionsPage.PressLine()
-		if press ~= ns.L["Your next press returns a buff."] and press ~= ns.L["Your next press goes to the person on the card."] then
-			fail(scenario, "the press line reads " .. press)
+		showing.reason = "owed"
+		local first = tostring(showing.short or showing.name):match("^%S+")
+		if ns.OptionsPage.PressLine() ~= ns.L["%s was kind to you. Set a key, and one press returns the favour."]:format(first) then
+			fail(scenario, "with no key the line reads " .. ns.OptionsPage.PressLine())
 		end
+		Mock.bindings.F = "CLICK MannersPrompt:LeftButton"
+		if ns.OptionsPage.PressLine() ~= ns.L["%s was kind to you. Press %s to return the favour."]:format(first, "F") then
+			fail(scenario, "with a key the line reads " .. ns.OptionsPage.PressLine())
+		end
+		Mock.bindings.F = nil
 		-- A sample is a sample: its own words, no person.
 		ns.Prompt:ToggleTest()
 		ns.RefreshOptionsDisplay()
-		if text(row.why) ~= ns.L["This is a sample; nothing is cast."] then fail(scenario, "a preview reads " .. tostring(text(row.why))) end
+		if text(UI.header.line) ~= ns.L["This is a sample; nothing is cast."] then fail(scenario, "a preview reads " .. tostring(text(UI.header.line))) end
 		if text(UI.RowFor("general.previewStart").button.label) ~= ns.L["Hide the sample"] then
 			fail(scenario, "with a preview up, the button reads " .. tostring(text(UI.RowFor("general.previewStart").button.label)))
 		end
@@ -210,7 +204,7 @@ do
 		ns.addon:HandleSlash("snooze 15")
 		ns.RefreshOptionsDisplay()
 		local _, line = ns.LauncherState()
-		if text(row.reason) ~= line then fail(scenario, "snoozed, the card says " .. tostring(text(row.reason)) .. ", not " .. tostring(line)) end
+		if text(UI.header.line) ~= line then fail(scenario, "snoozed, the line says " .. tostring(text(UI.header.line)) .. ", not " .. tostring(line)) end
 		if not row.action:IsShown() or text(row.action.label) ~= L["Stop snoozing"] then
 			fail(scenario, "snoozed, the card's button reads " .. tostring(text(row.action.label)))
 		end

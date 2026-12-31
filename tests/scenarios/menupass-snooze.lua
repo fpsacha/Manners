@@ -171,6 +171,7 @@ do
 			clean("the launcher line", select(2, ns.LauncherState()))
 			if ns.RefreshBrokerText then ns.RefreshBrokerText() end
 			if Mock.broker and Mock.broker.text then clean("the broker text", Mock.broker.text) end
+			ns.db.profile.firstRun = "answered"
 			ns.OpenOptions("general")
 			local header = ns.WindowUI and ns.WindowUI.header
 			if header and header.snoozeLabel then

@@ -61,7 +61,7 @@ do
 		if not (UI.RowShown("diagnostics.holdDiag") and UI.RowShown("diagnostics.reportBug")) then
 			fail(scenario, "no verdict or no bug button over the page")
 		end
-		local order = { "diagnostics.now", "diagnostics.see", "diagnostics.errors", "diagnostics.report", "diagnostics.tools" }
+		local order = { "diagnostics.now", "diagnostics.see", "diagnostics.errors", "diagnostics.report", "diagnostics.support", "diagnostics.tools" }
 		local at = {}
 		for i, key in ipairs(order) do at[key] = i end
 		local last = 0
@@ -80,7 +80,7 @@ do
 			["diagnostics.facts"] = "see", ["diagnostics.diag"] = "see", ["diagnostics.leadDiag"] = "see", ["diagnostics.proximityDiag"] = "see",
 			["diagnostics.errorList"] = "errors", ["diagnostics.noErrors"] = "errors", ["diagnostics.allErrors"] = "errors",
 			["diagnostics.fullReport"] = "report", ["diagnostics.copyReport"] = "report", ["diagnostics.report"] = "report", ["diagnostics.reportHint"] = "report",
-			["general.setupHelp"] = "tools", ["diagnostics.launchCheck"] = "tools", ["diagnostics.selftest"] = "tools", ["diagnostics.debugClicks"] = "tools",
+			["general.setupAgain"] = "support", ["general.welcomeAgain"] = "support", ["diagnostics.launchCheck"] = "tools", ["diagnostics.selftest"] = "tools", ["diagnostics.debugClicks"] = "tools",
 		}
 		for path, part in pairs(partOf) do
 			local w = UI.Where(path)

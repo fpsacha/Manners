@@ -31,6 +31,7 @@ local function with(scenario, opts, body)
 		ns.db.profile.menuView = opts.view or "full"
 		-- (Every page there is: the mock has no pet journal.)
 		ns.WindowLayout.useless = {}
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(opts.page or "general")
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI)
@@ -371,7 +372,7 @@ do
 		ns.OpenOptions("general")
 		news:GetScript("OnClick")(news, "LeftButton")
 		if not UI.RowShown("general.newsHead1") then fail(scenario, "it leads nowhere") end
-		UI.Refresh()
+		ns.OpenOptions("general")
 		if isGold() then fail(scenario, "opened once, it is gold still") end
 	end)
 end

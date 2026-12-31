@@ -534,7 +534,14 @@ local function Dress(pic, key, k, width)
 		if line then
 			if tail then line.r = math.min(line.r, ((d and g.keyX + g.keyW / 2 or w) - tail) / w) end
 			line.r = math.max(line.r, line.l + 20 / w)
-			Card.PlaceLine(pic, which, line, which == "name" and nameText or reasonText)
+			local says = which == "name" and nameText or reasonText
+			Card.PlaceLine(pic, which, line, says)
+			-- Beside a button nothing is cut: a longer line is written smaller, down to two thirds.
+			local need, room = tail and W.Measure(pic.lines[which]) or 0, (line.r - line.l) * w - 2
+			if need > room then
+				line.size = line.size * math.max(0.66, room / need)
+				Card.PlaceLine(pic, which, line, says)
+			end
 		else
 			pic.lines[which]:Hide()
 			pic.lineSize[which], pic.lineFace[which] = nil, nil

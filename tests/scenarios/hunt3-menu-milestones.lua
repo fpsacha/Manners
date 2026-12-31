@@ -34,6 +34,7 @@ local function session(scenario, class, page, body)
 		drive(scenario, ns)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(page, true)
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI)
@@ -152,14 +153,14 @@ end
 -- The line over a page's folds introduces fine print. What's new is a fold
 -- with no setting in it: nothing is drawn over it on Start here.
 do
-	local scenario = P .. "no fine-print heading over What's new on Start here"
-	session(scenario, "MAGE", "general", function(ns, UI)
+	local scenario = P .. "no fine-print heading over What's new on Help"
+	session(scenario, "MAGE", "diagnostics", function(ns, UI)
 		local w = UI.Where("general.newsNote1")
 		if not (w and w.sec.fold and w.sec.visible) then
-			fail(scenario, "SKIPPED -- What's new is no fold drawn on Start here")
+			fail(scenario, "SKIPPED -- What's new is no fold drawn on Help")
 			return
 		end
-		if UI.Model("general").finer.title:IsShown() then fail(scenario, "Start here has a heading over its folds") end
+		if UI.Model("diagnostics").finer.title:IsShown() then fail(scenario, "Help has a heading over its folds") end
 	end)
 	-- Buffs I give holds fine print.
 	session(scenario, "MAGE", "who", function(ns, UI)

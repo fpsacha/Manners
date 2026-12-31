@@ -709,7 +709,8 @@ local function ButtonLook(b)
 	local gold = b.primary and on
 	b.label:SetShadowColor(0, 0, 0, gold and 0 or 0.8)
 	b.plate:Wear(gold and "Gold" or "Button")
-	b.plate:Tint(b.held and on and PRESSED or T.white, on and 1 or 0.5)
+	-- (Over the bright cloth it stays as dark as its words need.)
+	b.plate:Tint(b.held and on and PRESSED or T.white, on and 1 or b.onCloth and 0.9 or 0.5)
 	TextColour(b.label, gold and T.onGold or not on and T.btnOffInk or b.danger and T.red or T.ink)
 end
 

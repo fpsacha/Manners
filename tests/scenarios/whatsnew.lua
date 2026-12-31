@@ -111,7 +111,7 @@ do
 end
 
 do
-	local scenario = "whatsnew: the newest release by section under its date, the earlier ones in brief, folded at the foot of Start here"
+	local scenario = "whatsnew: the newest release by section under its date, the earlier ones in brief, folded on Help"
 	Mock.reset()
 	local ns = load(scenario)
 	if ns then
@@ -240,7 +240,7 @@ do
 			-- The layout: every note in the one fold.
 			if ns.WindowLayout then
 				local function lead(path)
-					local _, at = H.pagePaths(ns, "general")
+					local _, at = H.pagePaths(ns, "diagnostics")
 					for _, item in ipairs(at and at[path] and at[path].items or {}) do
 						if type(item) == "table" and item[1] == path then return tonumber(item.lead) or 0 end
 					end
@@ -249,12 +249,12 @@ do
 				if lead("general.newsHead1") <= lead("general.newsHead2") then
 					fail(scenario, "the release's title is no larger than a section's")
 				end
-				local _, where = H.pagePaths(ns, "general")
+				local _, where = H.pagePaths(ns, "diagnostics")
 				for i = 1, News.SLOTS do
 					for _, path in ipairs({ "general.newsHead" .. i, "general.newsNote" .. i }) do
 						local at = where and where[path]
 						if not at then
-							fail(scenario, path .. " is not placed on Start here")
+							fail(scenario, path .. " is not placed on Help")
 						elseif not at.fold then
 							fail(scenario, path .. " is not folded")
 						end

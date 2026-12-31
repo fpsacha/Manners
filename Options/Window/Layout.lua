@@ -126,7 +126,6 @@ local ICONS = {
 local SECTION_ICONS = {
 	["general.moduleChooser"] = "Interface\\Icons\\INV_Misc_Bag_10",
 	["appearance.key"] = "Interface\\Icons\\INV_Misc_Key_03",
-	["general.ledger"] = "Interface\\Icons\\INV_Misc_Coin_01",
 	["general.minimap"] = "Interface\\Icons\\INV_Letter_15",
 	["diagnostics.support"] = "Interface\\Icons\\INV_Misc_Note_02",
 	-- What to cast wears the buff it casts (CastIcon); this when there is none.
@@ -369,7 +368,8 @@ end
 
 -- Home's own: what gives way while a new profile's questions have it, a switch of another page
 -- drawn there again, and the way to the rest of them.
-local function NotAsking() return not ns.QuickSetup.Asking() end
+local function Asking() return ns.WindowUI.FirstHome() end
+local function NotAsking() return not Asking() end
 
 local function OnHome(path)
 	return { path, again = true, widget = "ison",
@@ -595,7 +595,7 @@ ns.WindowLayout = {
 				} },
 				-- A new profile's three questions (Start.lua, Quick.Asking), which have the page to
 				-- themselves until they are answered or skipped (WidgetsFirst.lua).
-				{ key = "general.firstRun", title = L["|cffecbd78First:|r who gets your buff?"], items = {
+				{ key = "general.firstRun", shows = Asking, title = L["|cffecbd78First:|r who gets your buff?"], items = {
 					{ composite = "firstwho", ids = { "general.firstWho", "general.firstWhoNote" } },
 				} },
 				-- What stands in the way of anybody being seen, and what a class with nothing for
@@ -609,10 +609,10 @@ ns.WindowLayout = {
 					"general.startPlatesNote",
 					{ "general.startShowPlates", mends = true },
 				} },
-				{ key = "general.firstSays", title = L["|cffecbd78Then:|r what do you say?"], items = {
+				{ key = "general.firstSays", shows = Asking, title = L["|cffecbd78Then:|r what do you say?"], items = {
 					{ composite = "firstvoice", ids = { "general.firstVoice", "general.firstVoiceNote" } },
 				} },
-				{ key = "general.firstKey", title = L["|cffecbd78Last:|r which key returns the favour?"], items = {
+				{ key = "general.firstKey", shows = Asking, title = L["|cffecbd78Last:|r which key returns the favour?"], items = {
 					{ composite = "firstkey", ids = { "general.firstDone", "general.firstSkip" } },
 				} },
 				-- The last favours and gifts, off the ledger (WidgetsHome.lua).
@@ -1345,7 +1345,7 @@ ns.WindowLayout = {
 				-- The guided setup, and what /manners welcome says, again; and What's new (Options/Start.lua, News):
 				-- the newest release's notes in short, each under a head a size up
 				-- (`lead`).
-				{ key = "diagnostics.support", title = L["Release notes and support"], fold = true,
+				{ key = "diagnostics.support", title = L["Release notes and support"], fold = true, plain = true,
 					summary = function() return L["Version %s"]:format(tostring(ns.BUILD)) end, items = {
 					{ "general.setupAgain", buttons = true },
 					{ "general.welcomeAgain", buttons = true },

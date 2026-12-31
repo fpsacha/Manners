@@ -381,6 +381,7 @@ do
 	session(scenario, { page = "general" }, function(ns, UI)
 		local p = ns.db.profile
 		-- The switch is in Chat and minimap's fold.
+		p.firstRun = "answered"
 		UI.State().open["general.minimap"] = true
 		local item = ns.WindowBind.Item("general.verbose")
 		p.silentChat = false
@@ -447,9 +448,13 @@ do
 			return
 		end
 		local sections = ns.WindowLayout.pages.general.sections
-		if sections[1].key ~= "general.firstRun" then fail(scenario, "something stands over the questions: " .. sections[1].key) end
+		for _, sec in ipairs(UI.Model("general").sections) do
+			if sec.key == "general.firstRun" then break end
+			if sec.visible and not sec.def.cloth then fail(scenario, "something stands over the questions: " .. sec.key) end
+		end
+		if #sections < 3 then fail(scenario, "SKIPPED -- no sections") end
 		-- What the addon does is the line under the title then, said once.
-		if UI.header.line:GetText() ~= ns.OptionsPage.HOW_IT_WORKS then
+		if UI.header.line:GetText() ~= ns.L["Somebody buffs you. Their name comes up on one button. You buff them back."] then
 			fail(scenario, "nothing over the questions says what Manners does: " .. tostring(UI.header.line:GetText()))
 		end
 		if UI.RowShown("general.howItWorks") then fail(scenario, "what Manners does is said twice") end
@@ -460,38 +465,36 @@ do
 		UI.ShowPage("general")
 		expectName(ns, scenario, "general.firstDone", ns.L["Use these"])
 		expectName(ns, scenario, "general.firstSkip", ns.L["Not now"])
-		for _, pair in ipairs({ { "general.firstDone", "general.firstSkip" }, { "general.makeMacro", "general.openBindings" } }) do
-			local a, b = UI.Where(pair[1]), UI.Where(pair[2])
-			-- Open key bindings only where the client has the page to open.
-			if not (UI.RowShown(pair[1]) and UI.RowShown(pair[2])) then
-				if pair[1] == "general.firstDone" then fail(scenario, pair[1] .. " or " .. pair[2] .. " is not drawn") end
-			elseif not (a.e.y == b.e.y and b.e.x > a.e.x
-				and b.e.x - (a.e.x + (a.e.row.button or a.e.row.frame):GetWidth()) <= 20) then
-				fail(scenario, ("%s is not right beside %s (%s,%s / %s,%s)"):format(pair[2], pair[1], tostring(a.e.x),
-					tostring(a.e.y), tostring(b.e.x), tostring(b.e.y)))
-			end
-		end
-		-- The two dropdowns at one width.
-		local who, voice = UI.RowFor("general.firstWho"), UI.RowFor("general.firstVoice")
-		if who and voice and who.field:GetWidth() ~= voice.field:GetWidth() then
-			fail(scenario, ("the two questions' dropdowns are %d and %d wide"):format(who.field:GetWidth(), voice.field:GetWidth()))
-		end
+		local last = UI.RowFor("general.firstDone")
+		local start, skip = last.start, last.skip
+		if start.label:GetText() ~= ns.L["Start using Manners"] or not start.primary then fail(scenario, "the last row does not end on the gold Start using Manners") end
+		local at = skip.points[1]
+		if at[2] ~= start or at[3] ~= "LEFT" or at[4] ~= -22 then fail(scenario, "Skip is not right beside Start using Manners") end
+		-- Nothing else is gold, and Snooze, the switch, the foot and the live words wait.
+		if UI.RowFor("general.promptNow").action:IsShown() then fail(scenario, "the prompt offers a button of its own") end
+		if UI.header.snooze:IsShown() or UI.header.enabled.frame:IsShown() or UI.footer.frame:IsShown() then fail(scenario, "the head's controls or the foot do not wait") end
+		if UI.rail.buttons.buffing.sub:IsShown() then fail(scenario, "the rail says how things are set before they are") end
 		ns.QuickSetup.FinishFirstRun(false)
 		UI.ShowPage("people")
 		if not UI.RowShown("general.quickWho") then fail(scenario, "Offer my buff to is not back once Quick setup is done") end
 	end)
 end
 
--- 20e: in German the two choices are of different lengths, and the two
--- dropdowns were drawn at different widths.
+-- 20e: in German the cards of one question are as wide as each other, and those of the next
+-- stand under them.
 do
-	local scenario = "ux-redesign: the two Quick setup dropdowns are one width in German"
+	local scenario = "ux-redesign: the cards of the first questions stand under each other in German"
 	session(scenario, { page = "general", locale = "deDE" }, function(ns, UI)
 		local who, voice = UI.RowFor("general.firstWho"), UI.RowFor("general.firstVoice")
 		if not (who and voice and UI.RowShown("general.firstWho")) then
-			fail(scenario, "SKIPPED -- Quick setup is not asked")
-		elseif who.field:GetWidth() ~= voice.field:GetWidth() then
-			fail(scenario, ("the two questions' dropdowns are %d and %d wide"):format(who.field:GetWidth(), voice.field:GetWidth()))
+			fail(scenario, "SKIPPED -- the questions are not asked")
+			return
+		end
+		for i, card in ipairs(who.cards) do
+			local other = voice.cards[i]
+			local _, _, _, x = card:GetPoint(1)
+			local _, _, _, ox = other:GetPoint(1)
+			if card:GetWidth() ~= other:GetWidth() or x ~= ox then fail(scenario, ("card %d is %s wide at %s, the one under it %s at %s"):format(i, card:GetWidth(), x, other:GetWidth(), ox)) end
 		end
 	end)
 end
@@ -565,11 +568,12 @@ end
 -- 15: no key is not a fault.
 do
 	local scenario = "ux-redesign: no key is said in the window's ink, with no red dot"
-	session(scenario, { page = "general" }, function(ns, UI)
+	session(scenario, { page = "appearance" }, function(ns, UI)
+		UI.Reveal("general.bindStatus")
 		local row = UI.RowFor("general.bindStatus")
 		local text = row and row.text and row.text:GetText() or ""
 		if text:find("|cffff8080", 1, true) or not text:find("|cfff4eadb", 1, true) then
-			fail(scenario, "the line under step 2 is not in ink: " .. text)
+			fail(scenario, "the line over the key's box is not in ink: " .. text)
 		end
 		if ns.OptionsPage.Warn.general ~= nil then fail(scenario, "Start here still has a red dot for the key") end
 	end)

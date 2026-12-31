@@ -45,6 +45,7 @@ local function with(scenario, opts, body)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
 		if opts.page then
+			ns.db.profile.firstRun = "answered"
 			ns.OpenOptions(opts.page)
 			ns.Prompt:ExitTest()
 		end
@@ -547,7 +548,8 @@ end
 
 do
 	local scenario = "third-window: a box for a key says it waits for one, through a repaint, and how to clear it"
-	with(scenario, { page = "general" }, function(ns, UI)
+	with(scenario, { page = "appearance" }, function(ns, UI)
+		UI.Reveal("general.bindKey")
 		local L, W = ns.L, ns.WindowWidgets
 		local row = UI.RowFor("general.bindKey")
 		if not (row and UI.RowShown("general.bindKey")) then fail(scenario, "SKIPPED -- no box for the key") return end
@@ -820,7 +822,7 @@ do
 		Page.RightNow = function() return "Right now: " .. who end
 		ns.OpenOptions("general")
 		local card = UI.RowFor("general.promptNow")
-		card:Refresh()
+		UI.Refresh()
 		if face(card.box.lines.name) ~= FRIZ_CYR then fail(scenario, "Home's card draws the name in " .. tostring(face(card.box.lines.name))) end
 		local note = UI.RowFor("who.rightNowSkip")
 		note:Refresh()

@@ -32,6 +32,7 @@ local function with(scenario, class, body)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
 		ns.db.profile.menuView = "full"
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions("general")
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI)
@@ -287,13 +288,13 @@ do
 		local sec = section(UI, "general.minimap")
 		local link = sec and sec.button and sec.button.reset
 		if not link then fail(scenario, "Chat and minimap's head has no Reset") return end
-		if section(UI, "general.ledger").button.reset then fail(scenario, "the ledger's head has a Reset, and names nothing to put back") end
+		-- (A tall window, where the fold stands at the end of What is on: laid the same in both.)
 		ns.RefreshOptionsDisplay()
 		local b = sec.button
 		b:GetScript("OnEnter")(b)
 		if link:IsShown() or b.dot:IsShown() then fail(scenario, "Reset is offered on a fresh profile") end
 		b:GetScript("OnLeave")(b)
-		p.silentChat, p.loginLine, p.keyReminder, p.minimap.hide = true, false, false, true
+		p.silentChat, p.loginLine, p.givenBox, p.minimap.hide = true, false, true, true
 		p.filters.restoreTarget = not d.filters.restoreTarget
 		ns.RefreshOptionsDisplay()
 		if link:IsShown() then fail(scenario, "Reset stands on the fold with no pointer on it") end
@@ -310,13 +311,13 @@ do
 		ns.RefreshMinimapButton = function(...) said = said + 1 return refresh(...) end
 		link:GetScript("OnClick")(link, "LeftButton")
 		ns.RefreshMinimapButton = refresh
-		for _, key in ipairs({ "silentChat", "verbose", "loginLine", "keyReminder" }) do
+		for _, key in ipairs({ "silentChat", "verbose", "loginLine", "givenBox" }) do
 			if p[key] ~= d[key] then fail(scenario, "Reset left " .. key .. " at " .. tostring(p[key])) end
 		end
 		if p.minimap.hide ~= d.minimap.hide then fail(scenario, "Reset left the minimap button hidden") end
 		if said == 0 then fail(scenario, "the minimap button did not follow its setting") end
 		if p.filters.restoreTarget == d.filters.restoreTarget then
-			fail(scenario, "Reset put back Hand my target back, which is in another fold")
+			fail(scenario, "Reset put back Hand my target back, which is on another page")
 		end
 		if UI.State().open["general.minimap"] ~= open then fail(scenario, "Reset opened or shut the fold") end
 		if link:IsShown() then fail(scenario, "Reset stays with nothing left to put back") end
@@ -327,7 +328,7 @@ end
 do
 	local scenario = "menu-home: every chat line greys under Hide all Manners messages and says why"
 	with(scenario, "MAGE", function(ns, UI)
-		UI.State().open["general.minimap"] = true
+		UI.State().open["general.minimap"], UI.State().open["appearance.key"] = true, true
 		ns.db.profile.silentChat = true
 		ns.RefreshOptionsDisplay()
 		-- The lines it hides stand over it, each on its own (sweep 42: under
@@ -336,6 +337,7 @@ do
 		local name = ns.WindowBind.Text(silent.e.item, "name")
 		for _, path in ipairs({ "general.verbose", "general.loginLine", "general.keyReminder" }) do
 			local w = UI.Where(path)
+			if UI.page ~= w.page then ns.OpenOptions(w.page) end
 			local row = w.e.row
 			local note = row and row.offNote and row.offNote:IsShown() and row.offNote:GetText() or ""
 			if not (UI.RowShown(path) and row.off and note:find(name, 1, true)) then
@@ -372,9 +374,9 @@ do
 	local scenario = "menu-home: a fold of When to offer left open is open where its switch went"
 	with(scenario, "MAGE", function(ns, UI)
 		local open = UI.State().open
-		open["general.key"], open["when.targeting"] = nil, true
-		ns.RefreshOptionsDisplay()
-		if not UI.RowShown("advanced.restoreTarget") then fail(scenario, "Hand my target back's fold is shut on Home") end
+		open["appearance.key"], open["when.targeting"] = nil, true
+		ns.OpenOptions("appearance")
+		if not UI.RowShown("advanced.restoreTarget") then fail(scenario, "Hand my target back's fold is shut on The prompt") end
 		if UI.State().open["when.targeting"] ~= nil then fail(scenario, "the old fold's key is kept") end
 	end)
 end

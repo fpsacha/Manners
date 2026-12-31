@@ -316,9 +316,10 @@ local function MakePageOf()
 			for _, raw in ipairs(sec.items or {}) do
 				if type(raw) == "string" then
 					out[raw] = out[raw] or id
-				elseif type(raw) == "table" then
+				-- (Drawn again on another page, it is on its own.)
+				elseif type(raw) == "table" and not raw.again then
 					if type(raw[1]) == "string" then out[raw[1]] = out[raw[1]] or id end
-					for _, path in ipairs(not raw.again and raw.ids or {}) do out[path] = out[path] or id end
+					for _, path in ipairs(raw.ids or {}) do out[path] = out[path] or id end
 				end
 			end
 		end
@@ -601,10 +602,12 @@ Page.HOW_IT_WORKS = L["Manners shows a small button, the prompt, with the next p
 
 -- Home's title: a greeting by this computer's clock, with the character's name where the
 -- client gives it; a welcome while a new profile's questions wait.
+local function FirstHome() return ns.QuickSetup.Asking() and (ns.WindowUI == nil or ns.WindowUI.FirstHome()) end
+
 function Page.Greeting()
 	local name = ns.plain(UnitName("player"))
 	name = type(name) == "string" and name ~= "" and name or nil
-	if ns.QuickSetup.Asking() then return name and L["Welcome, %s."]:format(name) or L["Welcome."] end
+	if FirstHome() then return name and L["Welcome, %s."]:format(name) or L["Welcome."] end
 	local hour = tonumber(date("%H"))
 	if hour and hour >= 5 and hour < 12 then return name and L["Good morning, %s."]:format(name) or L["Good morning."] end
 	if hour and hour >= 12 and hour < 18 then return name and L["Good afternoon, %s."]:format(name) or L["Good afternoon."] end
@@ -627,7 +630,7 @@ end
 
 -- The sentence under Home's title: what the next press does, or with nobody on the prompt why.
 function Page.PressLine()
-	if ns.QuickSetup.Asking() then return L["Somebody buffs you. Their name comes up on one button. You buff them back."] end
+	if FirstHome() then return L["Somebody buffs you. Their name comes up on one button. You buff them back."] end
 	local state = Page.PromptNow()
 	if state.kind == "preview" then return state.why end
 	if state.kind == "empty" then return state.reason end

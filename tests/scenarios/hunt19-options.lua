@@ -73,6 +73,7 @@ local function with(scenario, page, body, opts)
 			local make = CreateFrame
 			CreateFrame = function(...) return HidesFocus(make(...)) end
 		end
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(page)
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI)
@@ -265,7 +266,8 @@ end
 -- them, so the key typed into the search instead of being bound.
 do
 	local scenario = "hunt19-options: the key button takes the keyboard from a box that had it"
-	with(scenario, "general", function(ns, UI)
+	with(scenario, "appearance", function(ns, UI)
+		UI.Reveal("general.bindKey")
 		GetCurrentKeyBoardFocus = function() return Mock.focus end
 		local row = UI.RowFor("general.bindKey")
 		local box = UI.search and UI.search.box
@@ -465,8 +467,9 @@ end
 -- there is neither a key nor a macro; /manners macro made it and left both
 -- as they were until something else repainted.
 do
-	local scenario = "hunt19-options: /manners macro repaints Start here"
-	with(scenario, "general", function(ns, UI)
+	local scenario = "hunt19-options: /manners macro repaints the prompt's key"
+	with(scenario, "appearance", function(ns, UI)
+		UI.Reveal("general.bindStatus")
 		CreateMacro = function(name)
 			Mock.macros = { [name] = 1 }
 			return 1
