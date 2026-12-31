@@ -94,3 +94,7 @@ mutate("Options/Window/Layout.lua",
        "\t\t\treturn false\n",
        "every-page: Pets is there for a class with none and no journal",
        expect=ALL, script=S)
+
+mutate("Prompt/Refresh.lua", " and icon ~= QUESTION and not", " and not",
+       "every-page: a sample wears the red question mark",
+       expect=P + "the sample is a spell this client has a picture for", script=S)

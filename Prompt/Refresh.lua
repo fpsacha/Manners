@@ -25,6 +25,15 @@ local ARRIVAL_SECONDS = 3
 local SOUND_FLOOR_SECONDS = 3
 local lastSoundAt
 
+-- Whether this client has a picture of its own for a spell nobody here has learned: for one
+-- its data lacks it answers with the red question mark (Aspect of the Falcon on Forever).
+local QUESTION = 134400
+local function Pictured(spell)
+	local id = spell.ranks and spell.ranks[1]
+	local icon = id and ns.plain(ns.safecall(C_Spell and C_Spell.GetSpellTexture or _G.GetSpellTexture, id))
+	return icon ~= nil and icon ~= QUESTION and not tostring(icon):lower():find("questionmark", 1, true)
+end
+
 -- The spell a sample shows, and why it would be up: the one you would give; for
 -- somebody with none, his own (a hunter's aspect); before anything is learned,
 -- the first his class will; for a class with none at all (a rogue who asks
@@ -48,6 +57,9 @@ function ns.SampleBuff()
 	-- of those: never somebody who buffed it, which would ask for a buff it has not got.
 	local bagged
 	for _, family in ipairs(ns.GetOwnFamilies(ns.caps.class) or {}) do
+		for _, spell in ipairs(not ns.ItemFamily(family) and not family.tracking and family.spells or {}) do
+			if not spell.neverAuto and Pictured(spell) then return spell, "self" end
+		end
 		if not ns.ItemFamily(family) and not family.tracking and family.spells[1] then return family.spells[1], "self" end
 		if not family.tracking then bagged = bagged or family.spells[1] end
 	end
