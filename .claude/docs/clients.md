@@ -306,7 +306,12 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
     `who.own_elixirkeep`) reminds of each ticked elixir in the bags in turn
     (`ns.KeepTicks`, `ReadConsumable`'s `ScanKept`, `AutoAnswer`'s
     `KeepAnswer`), two found not to stack kept as one (`db.char.elixirClash`,
-    `ns.NoteElixirClash`); `ns.SplitElixirs` carries the one switch, a
+    `ns.NoteElixirClash`). A consumable is passed over for the next
+    (`ns.PassedOver`) while the game's refusal holds it off you
+    (`ns.HeldOffYou`: ten minutes, and on while every buff then on you still
+    is) or, an elixir, while a stronger elixir or scroll on you gives all it
+    does (`ns.CoveredBy`, from `gives`; Mists' grow with the level, so it has
+    next to none). `ns.SplitElixirs` carries the one switch, a
     guardian pick and the memory into the two once a profile (stamp
     `ownBuffs.elixirsSplit`, carried by a settings string). A row's `auras`
     names what a dummy use becomes (Mists' Alchemist's Flask) and `lapses` a

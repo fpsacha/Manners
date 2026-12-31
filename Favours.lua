@@ -3240,6 +3240,8 @@ function addon:UNIT_AURA(_, unit, info)
 		-- Read on the next tick rather than here: a fight fires this on you
 		-- many times a second (Core.lua, RememberOwnBuffs).
 		ns.ownAurasChanged = true
+		-- And what the game refused on you is asked about again (Queue.lua).
+		ns.YourAurasChanged()
 	end
 
 	-- Keyed by GUID, never the unit token: nameplate tokens are recycled.

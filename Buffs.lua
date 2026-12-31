@@ -1168,6 +1168,15 @@ do
 				end
 			end
 		end
+		-- What an elixir's spell gives, and where a stronger one of the same kind may
+		-- come from: this client's elixirs and scrolls (ns.ElixirCoverers).
+		for _, family in ipairs({ elixir or false, guardian or false }) do
+			if family and data.gives then
+				family.gives, family.mates = data.gives, { elixir or guardian }
+				if elixir and guardian then family.mates[2] = guardian end
+				for _, scroll in ipairs(SCROLLS) do family.mates[#family.mates + 1] = scrolls[scroll[1]] end
+			end
+		end
 		-- Forever's Magical Awareness (1297774, two hours; GitHub issue 92): the
 		-- buff an Elemental Attractor (281371) or an Arcane Censer (275730) puts
 		-- on you, neither used up (ItemEffect Charges 0; ItemXItemEffect and
@@ -1232,6 +1241,32 @@ function ns.ConsumableAuras(family)
 		end
 	end
 	family.auraList = list
+	return list
+end
+
+-- The elixirs and scrolls that each give everything this elixir gives, at least
+-- as strongly (Consumables.lua, `gives`: the aura, its misc value and its points):
+-- with one of them on you the elixir is covered (Core.lua, ns.CoveredBy). Worked
+-- out the first time it is asked; empty for a spell the data gives no fixed
+-- strength for. No class buff is among them: nothing in the client's data says
+-- the game lets only one of an elixir and Divine Spirit stand, so there its
+-- refusal is what says so (Queue.lua, ns.NoteItemRefusal).
+function ns.ElixirCoverers(spell)
+	if spell.coverers then return spell.coverers end
+	local list = {}
+	local family = spell.family
+	local wants = family and family.gives and family.gives[spell.ranks[1]]
+	for _, mate in ipairs(wants and family.mates or {}) do
+		for _, other in ipairs(mate.spells) do
+			local has = other.ranks[1] ~= spell.ranks[1] and family.gives[other.ranks[1]]
+			local all = has ~= nil and has ~= false
+			for kind, points in pairs(wants) do
+				all = all and has[kind] ~= nil and has[kind] >= points
+			end
+			if all then list[#list + 1] = other end
+		end
+	end
+	spell.coverers = list
 	return list
 end
 

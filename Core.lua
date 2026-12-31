@@ -4312,6 +4312,38 @@ do
 	-- "first" in both places, never as a choice between two that is not one.
 	local OthersOnYou
 
+	-- The stronger elixir or scroll on you that already gives all of an elixir
+	-- (Buffs.lua, ns.ElixirCoverers), or nil: an aura the client will not show
+	-- covers nothing. One guard for the walk, as for a flask's many ids.
+	local function FirstOn(byId, spells)
+		for _, spell in ipairs(spells) do
+			local aura = byId("player", spell.ranks[1])
+			if not (issecretvalue and issecretvalue(aura)) and type(aura) == "table" then return spell end
+		end
+		return nil
+	end
+	function ns.CoveredBy(spell)
+		local coverers = ns.ElixirCoverers(spell)
+		if #coverers == 0 then return nil end
+		local byId = C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID
+		if type(byId) ~= "function" then return nil end
+		local ok, by = pcall(FirstOn, byId, coverers)
+		return ok and by or nil
+	end
+
+	-- Why a consumable you could use now is passed over for the next: "heldoff"
+	-- (the game refused it on you: Queue.lua, ns.HeldOffYou) or "covered", and
+	-- by what. nil for one to offer.
+	function ns.PassedOver(spell, now)
+		if ns.HeldOffYou(spell.key, now) then return "heldoff" end
+		local by = ns.CoveredBy(spell)
+		if by then return "covered", by end
+		return nil
+	end
+	local function FoodOut(spell)
+		return LeftOut(spell) or ns.HeldOffYou(spell.key, GetTime())
+	end
+
 	-- Which food (Who to buff, ownBuffs.foodOrder), when it is not the best:
 	-- the weakest food you can eat, or the one named, whatever was up last.
 	-- nil for the default, or for a named food you cannot eat now, which leaves
@@ -4324,7 +4356,7 @@ do
 			local spells = family.spells
 			for n = #spells, 1, -1 do
 				local spell = spells[n]
-				if not LeftOut(spell) and ScrollReady(spell) then return spell end
+				if not FoodOut(spell) and ScrollReady(spell) then return spell end
 			end
 			return nil
 		end
@@ -4335,7 +4367,7 @@ do
 			local least, held
 			for n = #spells, 1, -1 do
 				local spell = spells[n]
-				if not LeftOut(spell) and ScrollReady(spell) then
+				if not FoodOut(spell) and ScrollReady(spell) then
 					local count = ScrollCount(spell)
 					if not held or count < held then least, held = spell, count end
 				end
@@ -4343,26 +4375,24 @@ do
 			return least
 		end
 		local named = ns.FindOwnSpell(order)
-		if named and named.family == family and not LeftOut(named) and ScrollReady(named) then return named end
+		if named and named.family == family and not FoodOut(named) and ScrollReady(named) then return named end
 		return nil
 	end
 
 	-- Elixirs to keep up (ns.KeepTicks): the first ticked one, in the table's
 	-- order, that is off you (nor the one it does not stack with on), and that
-	-- you can drink now. One the game turned away on you ("A more powerful
-	-- spell is already active": Queue.lua, NoteRefusal's THIS_BUFF) is passed
-	-- over for its ten minutes, and one not in the bags is not asked for. The
+	-- you can drink now. One the game turned away on you, or one a stronger of
+	-- its kind on you covers, is passed over (ns.PassedOver), and one not in the
+	-- bags is not asked for. The
 	-- one you had up last says nothing here: every ticked one is wanted.
 	local function KeepAnswer(ticks)
 		local api = C_UnitAuras
 		local byId = api and api.GetUnitAuraBySpellID
 		local me = ns.UnitFullName("player")
-		local held = me and ns.heldOff[me]
 		local now = GetTime()
-		local wait, waitWhy, passed
+		local wait, waitWhy, passed, over, overWhy
 		for _, spell in ipairs(ticks) do
-			local lifts = held and held[spell.key]
-			if not LeftOut(spell) and not (type(lifts) == "number" and lifts > now) then
+			if not LeftOut(spell) then
 				local ready, why = ScrollReady(spell)
 				if ready then
 					-- A read the client refuses is no reason to offer it, but after a
@@ -4371,9 +4401,14 @@ do
 					if type(byId) == "function" then ok, on = pcall(ns.KeptOn, byId, spell, now) end
 					if ok and on == nil and ns.GoneWithDeath("own:" .. spell.family.key, spell.family.throughDeath) then on = false end
 					if ok and on == false then
-						-- One you skipped yourself is passed over, for the next you want.
-						if not ns.IsSkipped(me, spell.key, now) then return spell, "best" end
-						passed = passed or spell
+						local past = ns.PassedOver(spell, now)
+						if not past then
+							-- One you skipped yourself is passed over, for the next you want.
+							if not ns.IsSkipped(me, spell.key, now) then return spell, "best" end
+							passed = passed or spell
+						elseif not over then
+							over, overWhy = spell, past
+						end
 					end
 				elseif why ~= "bags" and not wait then
 					wait, waitWhy = spell, why
@@ -4381,6 +4416,7 @@ do
 			end
 		end
 		if passed then return passed, "best" end
+		if over then return nil, overWhy, over end
 		if wait then return nil, waitWhy, wait end
 		return nil, nil
 	end
@@ -4412,7 +4448,7 @@ do
 		-- onceUp: Forever's Find Treasure beside a gathering tracking).
 		if family.onceUp then return nil, nil end
 		if family.scroll or family.bagged then
-			local held, heldWhy
+			local held, heldWhy, over, overWhy
 			-- An imbue, an oil, a lure or a warlock's stone: the worthiest for
 			-- you (Best.Pick); the rest, the first you can use in the table's
 			-- order, which is best first.
@@ -4422,10 +4458,17 @@ do
 				-- only bagged family that can be: Buffs.lua, OwnLeaveable).
 				if not LeftOut(spell) then
 					local ready, why = ScrollReady(spell)
-					if ready then return spell, "best" end
-					if why ~= "bags" and not held then held, heldWhy = spell, why end
+					if ready then
+						-- One the game refused on you, or one covered: the next in line.
+						why = ns.PassedOver(spell, GetTime())
+						if not why then return spell, "best" end
+						if not over then over, overWhy = spell, why end
+					elseif why ~= "bags" and not held then
+						held, heldWhy = spell, why
+					end
 				end
 			end
+			if over then return nil, overWhy, over end
 			if held then return nil, heldWhy, held end
 			return nil, nil
 		end
@@ -4886,6 +4929,52 @@ do
 	-- Whether one ticked elixir is on you, as ScanConsumable answers: for
 	-- KeepAnswer, which comes before these in the file.
 	function ns.KeptOn(byId, spell, now) return ScanConsumable(byId, KeptIds(spell), now) end
+	-- Whether an item's own aura is on you: true, false, or nil when the client
+	-- will not say. After a press (Supplies.lua), and for the page's words.
+	function ns.ItemAuraOn(spell)
+		local byId = C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID
+		if type(byId) ~= "function" then return nil end
+		local ok, on = pcall(ScanConsumable, byId, spell.auras or spell.ranks, GetTime())
+		if not ok then return nil end
+		return on
+	end
+
+	-- What was on you when the game refused a consumable (Queue.lua, HoldOff): the
+	-- ids of your buffs, nil when any of them could not be read or there was none.
+	-- One that lasts a minute or less is not what stands in an elixir's way, and
+	-- its going says nothing.
+	function ns.StoodOnYou()
+		local walk = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+		if type(walk) ~= "function" then return nil end
+		local ids = {}
+		for i = 1, 40 do
+			local ok, aura = pcall(walk, "player", i, "HELPFUL")
+			if not ok or Withheld(aura) then return nil end
+			if type(aura) ~= "table" then break end
+			local id, length = plain(aura.spellId), plain(aura.duration)
+			if type(id) ~= "number" then return nil end
+			if type(length) ~= "number" or length <= 0 or length > 60 then ids[#ids + 1] = id end
+		end
+		return #ids > 0 and ids or nil
+	end
+	-- Whether every one of them still is: true, false once one is seen gone, nil
+	-- when the client will not say.
+	function ns.StillOnYou(ids)
+		local byId = C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID
+		if type(byId) ~= "function" then return nil end
+		local unread = false
+		for _, id in ipairs(ids) do
+			local ok, aura = pcall(byId, "player", id)
+			if not ok or Withheld(aura) then
+				unread = true
+			elseif aura == nil then
+				if not HiddenAura(id) then return false end
+				unread = true
+			end
+		end
+		if unread then return nil end
+		return true
+	end
 
 	-- What the last reading of each ticked elixir found ([key] = when it ends,
 	-- true for no end known, or false for off), when each came on, and when
@@ -5332,6 +5421,7 @@ do
 			local level = plain(UnitLevel("player"))
 			if type(level) == "number" and level < spell.level and ns.OwnAutoPick(family) then spell = nil end
 		end
+		local pinned = spell
 		local up, upSpell, left, charges = ns.ReadOwnFamily(family)
 		if up == nil then return nil, nil, nil, "unread" end
 		-- A form not up while the shapeshift bar names another (Buffs.lua, `form`):
@@ -5426,6 +5516,11 @@ do
 		-- Ticked under "Never remind me about": a pin, or the one you are
 		-- wearing for a top-up, is no reason to bring it up.
 		if spell and LeftOut(spell) then return nil, up, nil, "leftout", spell end
+		-- A consumable you named yourself, refused by the game or covered.
+		if spell and spell == pinned and not up and (family.consumable or family.food) then
+			local over = ns.PassedOver(spell, ctx.now or GetTime())
+			if over then return nil, up, nil, over, spell end
+		end
 		-- Only spells Automatic never picks are known (a hunter with nothing
 		-- but the Cheetah): nothing to remind you of.
 		if not spell then
@@ -7966,6 +8061,7 @@ end
 function addon:PLAYER_DEAD()
 	-- A death takes your buffs: see ns.GoneWithDeath.
 	ns.NoteDeath(GetTime())
+	ns.LiftYourHolds()
 	ForgetAllWorn(plain(UnitGUID("player")))
 	ns.ForgetTrackingList()
 	if ns.Prompt then ns.Prompt:Refresh() end

@@ -59,6 +59,16 @@ potion by subclass that is reused every fifteen minutes and lost on death
 (`lapses`). Each counts as both a battle and a guardian elixir, which each aura's
 own text must say ("Counts as both"), or the tool stops.
 
+`gives` says what each elixir and scroll puts on, for the ones it can be said of:
+{ [use spell] = { ["aura:misc value"] = points } }, from SpellEffect. Buffs.lua
+(ns.ElixirCoverers) reads from it that a weaker elixir is covered by a stronger one of
+the same kind. Left out whole: a spell with an effect that is no plain aura of a fixed
+strength (a proc, a die of several sides, points that grow with the level, as nearly
+all of Mists' do: Coefficient), one that stacks with itself (SpellAuraOptions
+CumulativeAura, Forever's Endless elixirs, whose points are a percentage) and one that
+works in some places only. Nothing in the client's tables says which class buffs an
+elixir stands beside, so none is listed.
+
 Nothing here ships: the output does, and Consumables.lua is held to its own shape
 by tests/scenarios/consume-buffs.lua, which never needs the cache.
 """
@@ -162,6 +172,29 @@ def consumables(cache, client, also_elixirs=None):
             effects[num(r["SpellID"])].append((num(r["Effect"]), num(r["EffectAura"]), num(r["EffectMiscValue_0"]),
                                                num(r["ImplicitTarget_0"]),
                                                float(r.get("EffectBasePointsF") or 0) or num(r.get("EffectBasePoints"))))
+
+    grown = {num(r["SpellID"]) for r in table(client, "SpellAuraOptions", cache) if num(r["CumulativeAura"]) > 1}
+    raw = collections.defaultdict(list)
+    for r in table(client, "SpellEffect", cache):
+        if num(r.get("DifficultyID")) == 0:
+            raw[num(r["SpellID"])].append(r)
+
+    def gives(spell):
+        """{ "aura:misc": points } of a spell whose every effect is an aura of a fixed strength, or None."""
+        if spell in grown or AREA_ONLY.search(text.get(spell, "")):
+            return None
+        kinds = {}
+        for r in raw.get(spell, ()):
+            die = num(r.get("EffectDieSides"))
+            if num(r["Effect"]) != 6 or num(r["EffectTriggerSpell"]) or die > 1 \
+                    or float(r["EffectRealPointsPerLevel"] or 0) or float(r["Coefficient"] or 0):
+                return None
+            points = num(r.get("EffectBasePointsF")) or num(r.get("EffectBasePoints")) + die
+            key = "%d:%d" % (num(r["EffectAura"]), num(r["EffectMiscValue_0"]))
+            if points <= 0 or key in kinds:
+                return None
+            kinds[key] = points
+        return kinds or None
 
     def lasting(spell):
         m = misc.get(spell)
@@ -268,6 +301,8 @@ def consumables(cache, client, also_elixirs=None):
         if len(slots) != len(out["scroll"]):
             raise SystemExit("make_consumables: %s: only %s name a slot" % (client, sorted(slots)))
         out["scrollSlots"] = slots
+    uses_of = [r[2] for r in out["elixir"]] + [r[2] for key, _ in STATS for r in out["scroll"][key]]
+    out["gives"] = {use: kinds for use, kinds in ((use, gives(use)) for use in uses_of) if kinds}
     # A flask added by hand fills both slots: each aura it puts on says so.
     for item, _, use, more in HAND.get(client, {}).get("flask", ()):
         for spell in more.get("auras") or (use,):
@@ -288,8 +323,9 @@ def render(cache):
         "-- battle and guardian; `scrollSlots`: the elixir slot each stat's scrolls",
         "-- take, where the client says so (Mists). On the clients with both slots",
         "-- (Burning Crusade, Mists) an elixir row has a fourth value, \"battle\" or",
-        "-- \"guardian\": the slot its spell's own text names. The tool's docstring says",
-        "-- what counts. Builds:",
+        "-- \"guardian\": the slot its spell's own text names. `gives`: what an elixir's or",
+        "-- a scroll's spell puts on, { [\"aura:misc value\"] = points }, where the data gives",
+        "-- a fixed strength. The tool's docstring says what counts. Builds:",
     ]
     data = {}
     for client in CLIENTS:
@@ -338,6 +374,12 @@ def render(cache):
             rows("\t\t\t\t", d["scroll"][key])
             lines.append("\t\t\t},")
         lines.append("\t\t},")
+        if d["gives"]:
+            lines.append("\t\tgives = {")
+            for use, kinds in sorted(d["gives"].items()):
+                lines.append("\t\t\t[%d] = { %s }," % (
+                    use, ", ".join('["%s"] = %d' % each for each in sorted(kinds.items()))))
+            lines.append("\t\t},")
         lines.append("\t},")
     lines.append("}")
     return "\n".join(lines) + "\n"

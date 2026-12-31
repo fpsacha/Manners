@@ -249,6 +249,8 @@ local MYBUFF_KEYS = {
 	MarkAttempted = true, NoteScrollPress = true, OwnSkipSeconds = true,
 	-- What a press of the consumables button takes back when its cast is cut short.
 	CastReady = true, CutRetry = true, UndoScrollPress = true, EndScrollPress = true,
+	-- And what a press that came to nothing tells of the item (Queue.lua).
+	NoteItemRefusal = true, NoteItemLanded = true, ItemAuraOn = true,
 	SkipOwn = true, AddSettingsLine = true, Looks = true, PaintedData = true,
 	PETS = true, OptionsPage = true, WindowLayout = true,
 	ConsumableAuras = true, FindOwnFamily = true, ForgetElixirClash = true,

@@ -2014,7 +2014,8 @@ Writes `Consumables.lua`, the flasks, elixirs and stat scrolls per client
 (Forever, Classic Era, Burning Crusade, Mists), best first, from the tables
 `audit_ids.py` downloads, read for the build `.claude/docs/data-sources.md` cites. `-h` says what
 counts as each kind (item subclass or name, the use spell's aura, its length,
-whether it stays on through death).
+whether it stays on through death). `gives` holds what each elixir and scroll puts
+on, from SpellEffect, where the data gives a fixed strength.
 
 ```
 python tools/make_consumables.py            # write Consumables.lua

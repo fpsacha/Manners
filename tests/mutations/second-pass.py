@@ -350,13 +350,13 @@ mutate("Buffs.lua",
        "second-pass: Earth Shield's best rank on a tank too low for it",
        expect="downrank: Earth Shield goes out at a rank the tank can take", script=S)
 mutate("Core.lua",
-       "\t\t\t\t\t\tif not ns.IsSkipped(me, spell.key, now) then return spell, \"best\" end\n",
-       "\t\t\t\t\t\tif true then return spell, \"best\" end\n",
+       "\t\t\t\t\t\t\tif not ns.IsSkipped(me, spell.key, now) then return spell, \"best\" end\n",
+       "\t\t\t\t\t\t\tif true then return spell, \"best\" end\n",
        "second-pass: a skipped elixir holds the others back",
        expect=": one you skip makes way for the next you ticked", script=S)
 mutate("Core.lua",
-       "\t\t\t\t\t\tif not ns.IsSkipped(me, spell.key, now) then return spell, \"best\" end\n",
-       "\t\t\t\t\t\tif not ns.IsBlocked(me, spell.key, now) then return spell, \"best\" end\n",
+       "\t\t\t\t\t\t\tif not ns.IsSkipped(me, spell.key, now) then return spell, \"best\" end\n",
+       "\t\t\t\t\t\t\tif not ns.IsBlocked(me, spell.key, now) then return spell, \"best\" end\n",
        "second-pass: a pressed elixir brings up the next while it is drunk",
        expect=": one you skip makes way for the next you ticked", script=S)
 mutate("Core.lua",

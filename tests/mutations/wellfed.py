@@ -35,8 +35,8 @@ mutate("Modules/MyBuffs/Options.lua",
 # --- what is offered ---
 
 mutate("Core.lua",
-       "\t\tif family.scroll or family.bagged then\n\t\t\tlocal held, heldWhy\n",
-       "\t\tif family.scroll then\n\t\t\tlocal held, heldWhy\n",
+       "\t\tif family.scroll or family.bagged then\n\t\t\tlocal held, heldWhy, over, overWhy\n",
+       "\t\tif family.scroll then\n\t\t\tlocal held, heldWhy, over, overWhy\n",
        "wellfed: Automatic does not choose among foods",
        expect="wellfed: the best food you can use is the one offered", script=S)
 

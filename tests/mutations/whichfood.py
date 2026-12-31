@@ -18,19 +18,19 @@ mutate("Core.lua",
        expect="the weakest first offered", script=S)
 
 mutate("Core.lua",
-       "\t\tif named and named.family == family and not LeftOut(named) and ScrollReady(named) then return named end\n",
+       "\t\tif named and named.family == family and not FoodOut(named) and ScrollReady(named) then return named end\n",
        "\t\tif named and named.family == family and ScrollReady(named) then return named end\n",
        "whichfood: a food named is offered though ticked to leave out",
        expect="the food named is ticked to leave out", script=S)
 
 mutate("Core.lua",
-       "\t\tif named and named.family == family and not LeftOut(named) and ScrollReady(named) then return named end\n",
-       "\t\tif named and named.family == family and not LeftOut(named) then return named end\n",
+       "\t\tif named and named.family == family and not FoodOut(named) and ScrollReady(named) then return named end\n",
+       "\t\tif named and named.family == family and not FoodOut(named) then return named end\n",
        "whichfood: a food named that is not in the bags",
        expect="the food named is not in the bags", script=S)
 
 mutate("Core.lua",
-       "\t\t\t\tif not LeftOut(spell) and ScrollReady(spell) then return spell end\n",
+       "\t\t\t\tif not FoodOut(spell) and ScrollReady(spell) then return spell end\n",
        "\t\t\t\tif ScrollReady(spell) then return spell end\n",
        "whichfood: the weakest ignores what is ticked to leave out",
        expect="the weakest ticked under Never remind me about", script=S)
@@ -79,7 +79,7 @@ mutate("Core.lua",
        expect="as many of each offered", script=S)
 
 mutate("Core.lua",
-       "\t\t\t\tif not LeftOut(spell) and ScrollReady(spell) then\n\t\t\t\t\tlocal count = ScrollCount(spell)\n",
+       "\t\t\t\tif not FoodOut(spell) and ScrollReady(spell) then\n\t\t\t\t\tlocal count = ScrollCount(spell)\n",
        "\t\t\t\tif ScrollReady(spell) then\n\t\t\t\t\tlocal count = ScrollCount(spell)\n",
        "whichfood: the fewest ignores what is ticked to leave out",
        expect="the smaller stack ticked under Never remind me about", script=S)

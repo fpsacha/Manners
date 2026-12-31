@@ -564,6 +564,15 @@ do
 	-- trail: its words may name somebody, its id never does.
 	local lastErrorId
 
+	-- What holds one of your own consumables off you: [spell key] = { ids = the
+	-- buffs on you when it was made (Core.lua, ns.StoodOnYou), stale = one of your
+	-- auras changed since, askAt = when to ask again after a read refused }. The
+	-- hold itself is in heldOff, with everybody's.
+	local yourHolds = {}
+	-- [spell key] = { n, at }: uses of it come to nothing in a row; and the last
+	-- one refused with no reason yet, for one that comes a moment after.
+	local itemRuns, itemLate = {}, nil
+
 	-- Whether the game's words are one of these global strings.
 	local function OneOf(message, keys)
 		if type(message) ~= "string" then return false end
@@ -610,9 +619,15 @@ do
 		-- And the buffs held off one person that have run their ten minutes.
 		for name, held in pairs(heldOff) do
 			for key, lifts in pairs(held) do
-				if lifts <= now then held[key] = nil end
+				-- One of your own consumables: what stood in its way may still be on you.
+				if lifts <= now and not (yourHolds[key] and ns.IsPlayerName(name) and ns.HeldOffYou(key, now)) then
+					held[key] = nil
+				end
 			end
 			if next(held) == nil then heldOff[name] = nil end
+		end
+		for key, run in pairs(itemRuns) do
+			if now - run.at > FORGET_SECONDS then itemRuns[key] = nil end
 		end
 		-- A first refusal never repeated, and the holds of a second whose ten
 		-- minutes ran out above.
@@ -641,6 +656,123 @@ do
 			heldOff[name] = held
 		end
 		held[buffKey] = lifts
+	end
+
+	local function DropYourHold(key)
+		local me = ns.UnitFullName("player")
+		local held = me and heldOff[me]
+		yourHolds[key] = nil
+		if held then
+			held[key] = nil
+			if next(held) == nil then heldOff[me] = nil end
+		end
+	end
+
+	-- Whether one of your own consumables is held off you. Ten minutes, and past
+	-- them for as long as every buff that was on you when the game refused it
+	-- still is: what stood in its way is one of those. Lifted as soon as one of
+	-- them is seen gone, on a death, and by Offer held-back buffs again. A read
+	-- the client refuses changes nothing, and neither does the empty list just
+	-- after a loading screen.
+	function ns.HeldOffYou(key, now)
+		if next(heldOff) == nil then return false end
+		local me = ns.UnitFullName("player")
+		local held = me and heldOff[me]
+		local lifts = held and held[key]
+		if type(lifts) ~= "number" then return false end
+		local hold = yourHolds[key]
+		if not (hold and hold.ids) then return lifts > now end
+		if lifts > now and not hold.stale then return true end
+		if (hold.askAt and now < hold.askAt) or ns.OwnBuffsUnread(now) then return true end
+		local on = ns.StillOnYou(hold.ids)
+		if on == false then
+			DropYourHold(key)
+			ns.Trail("held", "a buff on you went: " .. tostring(key) .. " is offered again", me)
+			return false
+		end
+		if on == nil then
+			hold.askAt = now + 5
+			return true
+		end
+		hold.stale, hold.askAt = nil, nil
+		if lifts <= now then held[key] = now + THIS_BUFF_SECONDS end
+		return true
+	end
+
+	-- UNIT_AURA on you (Favours.lua): the holds above look again at their next asking.
+	function ns.YourAurasChanged()
+		for _, hold in pairs(yourHolds) do hold.stale = true end
+	end
+
+	-- A death takes your buffs, what stood in the way among them (Core.lua, PLAYER_DEAD).
+	function ns.LiftYourHolds()
+		for key in pairs(yourHolds) do DropYourHold(key) end
+		wipe(itemRuns)
+		itemLate = nil
+	end
+
+	local function HoldYours(spell, words, lasting, now)
+		local me = ns.UnitFullName("player")
+		if not me then return end
+		HoldOff(me, spell.key, now + THIS_BUFF_SECONDS)
+		yourHolds[spell.key] = { ids = lasting and ns.StoodOnYou() or nil }
+		itemRuns[spell.key] = nil
+		ns.Trail("held", ("%s: %s held off you%s"):format(words, tostring(spell.key),
+			yourHolds[spell.key].ids and " until a buff on you goes" or " for ten minutes"), me)
+	end
+
+	-- A use of one of your own consumables came to nothing, from the prompt
+	-- (NoteRefusal) or the consumables button (Supplies.lua). `why` is the game's
+	-- words where the caller has them, else the error raised within a second of
+	-- the refusal or of the press (`sentAt`). "A more powerful spell is already
+	-- active" holds it off you at once; anything else but your own state (moving,
+	-- a cooldown) does at the second in a row, each item counted by itself, since
+	-- the button goes round the ones you keep up.
+	function ns.NoteItemRefusal(spell, why, sentAt)
+		local now = GetTime()
+		if why == nil and lastError and (sentAt == nil or lastErrorAt >= sentAt)
+			and (now - lastErrorAt <= ERROR_SECONDS or (sentAt and lastErrorAt - sentAt <= ERROR_SECONDS)) then
+			why = lastError
+		end
+		ns.Trail("refused", ("the game refused %s: %s"):format(tostring(spell.key), tostring(why or "no reason given")),
+			ns.UnitFullName("player"))
+		itemLate = nil
+		if OneOf(why, THIS_BUFF) then
+			HoldYours(spell, "the game's word", OneOf(why, BOUNCED), now)
+			return
+		end
+		if AboutTheCaster(why) then return end
+		local run = itemRuns[spell.key]
+		if not run or now - run.at > FORGET_SECONDS then
+			run = { n = 0 }
+			itemRuns[spell.key] = run
+		end
+		run.n, run.at = run.n + 1, now
+		local held = run.n >= 2
+		if held then HoldYours(spell, "came to nothing twice running", why == nil or OneOf(why, AGAIN), now) end
+		if why == nil then itemLate = { spell = spell, at = now, held = held } end
+	end
+
+	-- It came on after all: the run is over.
+	function ns.NoteItemLanded(spell) itemRuns[spell.key] = nil end
+
+	-- The reason of a refusal just noted without one, arriving after it.
+	local function LateItemReason(message, now)
+		local late = itemLate
+		if not late then return end
+		itemLate = nil
+		if now - late.at > ERROR_SECONDS then return end
+		if OneOf(message, THIS_BUFF) then
+			HoldYours(late.spell, "the game's word, after the refusal", OneOf(message, BOUNCED), now)
+		elseif AboutTheCaster(message) then
+			-- Your own state after all: that one does not count.
+			if late.held then
+				DropYourHold(late.spell.key)
+				itemRuns[late.spell.key] = { n = 1, at = now }
+			else
+				itemRuns[late.spell.key] = nil
+			end
+		end
 	end
 
 	-- The game said a stronger one of `buffKey` is on `name`, a member of your
@@ -905,6 +1037,8 @@ do
 		wipe(heldOff)
 		wipe(heldAgain)
 		wipe(firstRefusal)
+		wipe(yourHolds)
+		wipe(itemRuns)
 		ns.refusalWatch = nil
 		ns.Trail("held", "the player offered every held-back buff again")
 		addon:Print(L["Buffs held off people are offered again."])
@@ -958,6 +1092,7 @@ do
 		if type(message) ~= "string" then return end
 		local now = GetTime()
 		lastError, lastErrorAt, lastErrorId = message, now, type(id) == "string" and id or nil
+		LateItemReason(message, now)
 		local r = newest and refusals[newest]
 		if r and r.why == nil and now - r.last <= ERROR_SECONDS and not AboutTheCaster(message) then
 			local undo = r.undo
@@ -1014,6 +1149,12 @@ do
 	-- offered as a passer-by (entry reason "nearby"): out of sight holds longer.
 	function ns.NoteRefusal(name, why, quietOnly, spoke, buffKey, members, passer, sentAt)
 		if not name then return end
+		-- One of your own consumables: its own rule, the consumables button's too.
+		local item = buffKey and not quietOnly and ns.IsPlayerName(name) and ns.FindOwnSpell(buffKey)
+		if item and item.item and (item.family.consumable or item.family.food) then
+			ns.NoteItemRefusal(item, why, sentAt)
+			return
+		end
 		local now = GetTime()
 		if why == nil and lastError and now - lastErrorAt <= ERROR_SECONDS
 			and (sentAt == nil or lastErrorAt >= sentAt) then why = lastError end
@@ -3422,6 +3563,7 @@ local function OwnBuffsUnread(now)
 	if not since or since >= 10 then return false end
 	return since < 2 or ns.auraScan.read == 0
 end
+ns.OwnBuffsUnread = OwnBuffsUnread
 
 -- The consumables button's entry: the first of your item families that is
 -- due, by the same rules as "Myself" (the switch, a fight, a city, a skip,

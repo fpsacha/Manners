@@ -114,6 +114,7 @@
 - A companion pet you call out and lose at once is no longer taken for one you put away, and Manners keeps bringing one out after a few such losses.
 - Your companion's cuddle at an inn or a city is no longer offered once you have left.
 - A link to a spell no longer removes an item with the same number, nor the other way round.
+- An elixir, flask, scroll or food the game refuses on you makes way for the next, from the consumables button too, and waits while what stood in its way is on you. A weaker elixir is not offered under a stronger one of its kind. *Right now* on *My own buffs* says why.
 - The separate consumables button follows a trinket moved to the other slot, and the cast it started.
 - Open tooltips follow the group's count, the reason and the time left.
 

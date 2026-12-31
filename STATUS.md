@@ -20,6 +20,11 @@ stands now. Keep it short: what ships goes to the history file or away.
   Not done: the move screen's words are still the client's font (the design wants Alegreya, a size up); the painted
   shields, crests and emblems of Achievements are drawn by the notice alone, and some of its `Textures/` by nothing; the look
   gallery's tabs (`WidgetsTheme.lua`, a gallery not marked `dense`) are drawn by no page.
+- **Issue 166 (on `hall`).** The consumables button never heard the game turn an item down, so two refused
+  elixirs came round all evening. Now `ns.NoteItemRefusal` (Queue.lua) holds the item off you, and a weaker elixir
+  under a stronger of its kind is not offered (`ns.CoveredBy`). No client table says whether an elixir stands beside a
+  class buff (Divine Spirit) or beside a scroll of the same stat: the first is left to the game's refusal, the second is taken as covered.
+  Which events Forever sends for a refused elixir is not known: all of them are heard, and no word at all counts too.
 - **1.17.4 (30 December, his word: release, with the full changelog).** All of the below down to 1.17.1. Two
   reviewers' finds went in: a favour on file no longer ends a remembered cure, a pet put away stays away. The
   changelog's `### Every fix` sections are the whole list, for the pages; the game shows the short notes.

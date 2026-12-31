@@ -91,8 +91,8 @@ mutate("Core.lua",
        expect=P + "vanilla: two that do not stack are kept as one", script=S)
 
 mutate("Core.lua",
-       "\t\t\tif not LeftOut(spell) and not (type(lifts) == \"number\" and lifts > now) then\n",
-       "\t\t\tif not LeftOut(spell) then\n",
+       "\t\tif ns.HeldOffYou(spell.key, now) then return \"heldoff\" end\n",
+       "",
        "elixir-pair: one the game turned away asked for again",
        expect=P + "camelot: one the game turns away is passed over", script=S)
 

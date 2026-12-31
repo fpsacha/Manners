@@ -182,6 +182,39 @@ end
 
 -- The last press, until its cast ends: { name, key, spell, before, at, sent, guid }.
 local pressed
+-- A use the game took, until its aura is looked for: { spell, at }.
+local landed
+
+-- How long after a use its aura is looked for, and after a press the game never
+-- answered (its events may name no cast that can be read).
+local AURA_WAIT, ANSWER_WAIT = 1.5, 3
+
+-- A flask, an elixir or a scroll leaves its aura on you at once. One that did not
+-- come to nothing (Queue.lua, ns.NoteItemRefusal); a read the client refuses says
+-- nothing. Food's aura comes only once it is eaten, a weapon's item leaves none.
+local function LookFor(spell, at)
+	if not spell.family.consumable then return end
+	local on = ns.ItemAuraOn(spell)
+	if on == true then
+		ns.NoteItemLanded(spell)
+	elseif on == false then
+		ns.NoteItemRefusal(spell, nil, at)
+	end
+end
+
+-- On every scan, and before a new press takes the last one's place.
+local function LookAfter(now)
+	if landed and now - landed.at >= AURA_WAIT then
+		local use = landed
+		landed = nil
+		LookFor(use.spell, use.at)
+	end
+	if pressed and pressed.spell.family.consumable and now - pressed.at >= ANSWER_WAIT then
+		local use = pressed
+		pressed = nil
+		LookFor(use.spell, use.at)
+	end
+end
 
 -- The first matching send belongs to this press. A second use of the same oil
 -- from another button may be refused while the first is still going on.
@@ -216,7 +249,13 @@ local function CastEnded(event, guid, spellId)
 	if _G.GetTime() - p.at > 20 then return end
 	if event == "UNIT_SPELLCAST_SUCCEEDED" then
 		ns.EndScrollPress(p.spell)
+		landed = { spell = p.spell, at = p.at }
 	else
+		-- Turned down, not cut short: why, and whether to go on offering it.
+		local family = p.spell.family
+		if event == "UNIT_SPELLCAST_FAILED" and (family.consumable or family.food) then
+			ns.NoteItemRefusal(p.spell, nil, p.at)
+		end
 		ns.CutRetry(p.name, p.key, 2)
 		ns.UndoScrollPress(p.spell, p.before)
 	end
@@ -244,6 +283,7 @@ local function PreClick(_, mouse)
 	-- The same trinket can have moved to the other slot since the repaint.
 	-- Rebuild before recording a press, while we can still change the button.
 	Arm(fresh)
+	LookAfter(now)
 	ns.MarkAttempted(current.name, current.buff.key)
 	pressed = { name = current.name, key = current.buff.key, spell = current.buff, at = now,
 		before = ns.NoteScrollPress(current.buff) }
@@ -379,6 +419,7 @@ function Supplies:Refresh(now)
 		return
 	end
 	now = now or GetTime()
+	LookAfter(now)
 	local entry = db.enabled and not ns.SnoozeLeft(now) and ns.SupplyEntry(db, now) or nil
 	if not entry then
 		Withdraw()
@@ -404,7 +445,7 @@ end
 function Supplies:Suspend()
 	Supplies.Stop()
 	if not button then return end
-	pressed = nil
+	pressed, landed = nil, nil
 	Withdraw()
 end
 

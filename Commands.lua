@@ -40,6 +40,15 @@ do
 		listed = L["your own buffs: held back -- you are on your never-offer list."],
 	}
 
+	-- Why a consumable is passed over (Core.lua, ns.PassedOver).
+	local function PassedLine(label, spell, why)
+		if why == "covered" then
+			local by = ns.CoveredBy(spell)
+			return L["%s: %s is covered by %s."]:format(label, ns.BuffName(spell), by and ns.BuffName(by) or "?")
+		end
+		return L["%s: the game refused %s on you, so it is not offered for a while."]:format(label, ns.BuffName(spell))
+	end
+
 	local function FamilyLine(family, ctx)
 		local label = ns.OwnFamilyLabel(family)
 		local spell, has, _, why, about = ns.OwnVerdict(family, ctx)
@@ -78,6 +87,12 @@ do
 			return L["%s: your main hand already carries a temporary enchant."]:format(label)
 		elseif why == "up" and family.pet then
 			return L["%s: a pet is out."]:format(label)
+		elseif why == "covered" and family.consumable then
+			-- An elixir a stronger one of its kind on you covers (Core.lua, ns.CoveredBy).
+			return PassedLine(label, about, why)
+		elseif why == "heldoff" then
+			-- The game refused it on you (Queue.lua, ns.HeldOffYou).
+			return PassedLine(label, about, why)
 		elseif why == "up" or why == "covered" then
 			-- "covered": somebody else's copy of it reaches you (a shared
 			-- family, Core.lua OwnAutoPick), and a second would not stack.
@@ -162,6 +177,24 @@ do
 		return L["%s: the game will not say whether it is up, so it is not offered."]:format(label)
 	end
 
+	-- A family's line, then one for each consumable passed over for another
+	-- (Core.lua, ns.PassedOver) while it is due: of the elixirs you keep up the
+	-- ticked ones, else any in the bags.
+	local function AddFamily(out, family, ctx)
+		out[#out + 1] = FamilyLine(family, ctx)
+		if not (family.consumable or family.food) then return end
+		local _, has, _, why, about = ns.OwnVerdict(family, ctx)
+		if why == "off" or has ~= false then return end
+		local said = (why == "covered" or why == "heldoff") and about or nil
+		local label = ns.OwnFamilyLabel(family)
+		for _, spell in ipairs(ns.KeepTicks(family) or family.spells) do
+			if spell ~= said and ns.OwnSpellKnown(spell) and ns.ItemAuraOn(spell) ~= true then
+				local over = ns.PassedOver(spell, ctx.now)
+				if over then out[#out + 1] = PassedLine(label, spell, over) end
+			end
+		end
+	end
+
 	-- `onOnly`: the page's own box (Options/Diagnostics.lua, ownDiag), under the
 	-- switches themselves: what is switched off is said by its switch already.
 	function ns.MyselfLines(now, onOnly)
@@ -211,7 +244,7 @@ do
 		end
 		local ctx = { name = ns.UnitFullName("player"), now = now,
 			whenBuffed = ns.SelfWhenBuffed(db.filters), refreshUnder = db.filters.refreshUnder }
-		for _, family in ipairs(families) do out[#out + 1] = FamilyLine(family, ctx) end
+		for _, family in ipairs(families) do AddFamily(out, family, ctx) end
 		-- None of the scrolls has a line above, so this says why.
 		if scrollsOff then
 			out[#out + 1] = L["%s: switched off -- no scroll is offered."]:format(L["Scrolls"])
