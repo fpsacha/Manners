@@ -143,6 +143,7 @@ Options\Window\WidgetsHomeHead.lua
 Options\Window\WidgetsHome.lua
 Options\Window\WidgetsFirst.lua
 Options\Window\WidgetsTheme.lua
+Options\Window\WidgetsProfiles.lua
 Options\Window\WidgetsStage.lua
 Options\Window\WidgetsDiag.lua
 Options\Window\Layout.lua

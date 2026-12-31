@@ -39,12 +39,8 @@ end
 
 -- `off`: it cannot be used now.
 function PictureCard:Look(on, off)
-	self.on, self.stale = on == true, true
-	self.cloth:SetShown(self.on)
-	self.sheen:SetShown(self.on)
-	self.stitches:SetShown(self.on)
-	self.shadow:SetShown(self.on)
-	self.plate:SetShown(not self.on)
+	self.stale = true
+	self:Dress(on)
 	W.TextColour(self.name, self.on and T.onCloth or T.ink)
 	W.TextColour(self.line, self.on and T.onClothSoft or T.hint)
 	if self.box then W.SwitchLook(self.box, self.on, off) end
@@ -113,9 +109,7 @@ function PictureCard:Lay(x, w, h)
 	self:ClearAllPoints()
 	self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT", x, 0)
 	self:SetSize(w, h)
-	-- Its own stretch of the cloth, as deep as the head's.
-	self.cloth:SetTexCoord(0.09 + x / 1024, 0.09 + (x + w) / 1024, 0, h / 375)
-	self.stitches:Lay(w, h)
+	self:Stretch(x, w, h)
 	if self.across then return self:LayAcross(w, h) end
 	local words = self:Words(w)
 	self.line:ClearAllPoints()
@@ -152,16 +146,7 @@ function W.PictureCard(parent, picture, switched, press)
 	local card = CreateFrame("Button", nil, parent)
 	for name, method in pairs(PictureCard) do card[name] = method end
 	card:RegisterForClicks("LeftButtonUp")
-	card.shadow = W.Slice(card, "BACKGROUND", -7, "Shadow", 14, 9, 5)
-	card.shadow:Tint(T.black, 0.55)
-	card.cloth = W.Tiling(card, "BACKGROUND", 1, "Cloth", 1024, nil)
-	card.cloth:SetAllPoints(card)
-	card.sheen = card:CreateTexture(nil, "BACKGROUND", nil, 2)
-	card.sheen:SetAllPoints(card)
-	W.Gradient(card.sheen, "VERTICAL", { 0, 0, 0, 0.24 }, { 1, 0.843, 0.667, 0.09 })
-	card.stitches = W.StitchRound(card, 5)
-	card.plate = W.Plate(card, "Panel")
-	W.HoverPlate(card)
+	W.CardGround(card)
 	card.picture, card.art = picture, ns.WindowPictures.New(card)
 	card.wide, card.tall = ns.WindowPictures.Size(picture)
 	card.name = W.Wrapping(W.Text(card, T.fonts.large, T.ink))

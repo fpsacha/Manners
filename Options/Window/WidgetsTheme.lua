@@ -113,9 +113,10 @@ local LSM = LibStub("LibSharedMedia-3.0")
 
 local function Bind() return ns.WindowBind end
 
-local GAP, PAD, TEXT_GAP = 10, 8, 7
--- A shelf's heading on All: its height, and the room under it before its cards.
-local HEAD_H, HEAD_GAP = 18, 4
+-- Between two cards, from a card's edge to its picture, from that to its name, and under it.
+local GAP, PAD, TEXT_GAP, FOOT = 12, 14, 9, 13
+-- A shelf's heading on All: its height, the room under it before its cards and over the next.
+local HEAD_H, HEAD_GAP, SHELF_GAP = 22, 6, 12
 -- The narrowest a card is drawn, and the most to a row: three on the usual
 -- 815-wide page.
 local MIN_WIDTH, MAX_COLUMNS = 200, 3
@@ -127,13 +128,8 @@ local DENSE_MIN, DENSE_COLUMNS = 150, 4
 local TAB_H, TAB_PAD, TAB_GAP, TABS_GAP, HINT_GAP = 22, 9, 6, 7, 10
 -- In their order: For my class first, then All, then a shelf each.
 local TABS = { "mine", "all", "minimal", "classic", "themed", "class" }
--- The small New on a card: its height and the room either side of the word.
-local TAG_H, TAG_PAD = 14, 5
 -- Textures/Previews are 512 x 128.
 local SHOT_RATIO = 4
-local BADGE = 18
-local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
 local ICON = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 -- The client's own question mark, for a character with no spell to show.
 local UNKNOWN = 134400
@@ -160,16 +156,8 @@ local PILL_LEVEL = 4
 local LATIN = { enUS = true, enGB = true, deDE = true, esES = true, esMX = true, frFR = true,
 	itIT = true, ptBR = true }
 
-local WASH_HOVER = { 1, 1, 1, 0.07 }
-local WASH_ON = { T.gold[1], T.gold[2], T.gold[3], 0.08 }
-local WASH_ON_HOVER = { T.gold[1], T.gold[2], T.gold[3], 0.14 }
-local SHOT_GROUND = { 0.09, 0.10, 0.13 }
-local SHOT_EDGE = { 0, 0, 0, 0.6 }
-local BADGE_RING = { 0, 0, 0, 0.7 }
-local BADGE_TICK = { 0.12, 0.09, 0.02 }
--- New: pale green words on a dark green tag (8:1).
-local NEW_FILL = { 0.10, 0.27, 0.15, 1 }
-local NEW_INK = { 0.74, 0.95, 0.72 }
+local SHOT_GROUND = { 0.239, 0.192, 0.200 }
+local SHOT_EDGE = { 0, 0, 0, 0.45 }
 -- A tab: the chosen one gold on a gold wash, one under the pointer lighter.
 local TAB_ON = { T.gold[1], T.gold[2], T.gold[3], 0.13 }
 local TAB_HOVER = { 1, 1, 1, 0.05 }
@@ -203,10 +191,6 @@ local function Edges(owner, anchor, out, colour, layer, sublevel)
 	right:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", out, -out)
 	right:SetWidth(1)
 	return lines
-end
-
-local function ShowAll(list, on)
-	for _, t in ipairs(list) do t:SetShown(on) end
 end
 
 local function Grey(c)
@@ -247,34 +231,13 @@ local function TintLines(card, off)
 	end
 end
 
--- How a card reads: chosen, under the pointer, or at rest; and dimmed while
+-- How a card reads: the look worn is cloth with stitches, any other a plate; and dimmed while
 -- the control is greyed out.
 local function Look(card)
-	local row = card.row
-	local off = row.off
-	local on, hover = card.selected, card.hover and not off
-	local edge = T.fieldEdge
-	if off then
-		edge = T.fieldOff
-	elseif on then
-		edge = T.gold
-	elseif hover then
-		edge = T.edgeHi
-	end
-	W.BorderColour(card.edges, edge)
-	ShowAll(card.inner, on and true or false)
-	card.wash:SetShown(on or hover or false)
-	if on then
-		W.Colour(card.wash, hover and WASH_ON_HOVER or WASH_ON)
-	else
-		W.Colour(card.wash, WASH_HOVER)
-	end
-	W.TextColour(card.title, off and T.dim or (on and T.gold or T.ink))
-	W.TextColour(card.desc, off and T.dim or T.hint)
-	card.badge:SetShown(on and true or false)
-	-- New at the name line's right end, left of the tick where it shows.
-	card.newTag:ClearAllPoints()
-	card.newTag:SetPoint("TOPRIGHT", card.ground, "BOTTOMRIGHT", on and -(BADGE + 6) or 0, -(3 + (BADGE - TAG_H) / 2))
+	local off, on = card.row.off, card.selected == true
+	card:Dress(on)
+	W.TextColour(card.title, off and T.dim or on and T.onCloth or T.ink)
+	W.TextColour(card.desc, off and T.dim or on and T.onClothSoft or T.hint)
 	-- Greyed out, the words go to the window's dim (the one tone that keeps
 	-- its contrast) and the picture to grey; the card itself stays whole.
 	card.shot:SetDesaturated(off and true or false)
@@ -645,14 +608,7 @@ local function BuildCard(row, i)
 	local card = CreateFrame("Button", nil, row.frame)
 	card:RegisterForClicks("LeftButtonUp")
 	card.row = row
-	card.fill = W.Solid(card, "BACKGROUND", -2, T.field)
-	card.fill:SetAllPoints(card)
-	card.wash = W.Solid(card, "BACKGROUND", -1, WASH_HOVER)
-	card.wash:SetAllPoints(card)
-	card.wash:Hide()
-	card.edges = W.Border(card, T.fieldEdge)
-	card.inner = Edges(card, card, -1, T.gold, "BORDER", 2)
-	ShowAll(card.inner, false)
+	W.CardGround(card)
 
 	BuildPicture(card)
 
@@ -663,40 +619,10 @@ local function BuildCard(row, i)
 	-- (Layout), and a cap of two cut the longest description short in German,
 	-- French, Spanish, Portuguese and Italian at the window's smallest.
 
-	-- The tick for the chosen one: a gold disc on a dark ring, under the
-	-- picture's right corner on the title's line, clear of the picture (over
-	-- its corner it covered the look's own art: Fel's gem, 1.11.25).
-	card.badge = CreateFrame("Frame", nil, card)
-	card.badge:SetSize(BADGE, BADGE)
-	card.badge:SetPoint("TOPRIGHT", card.ground, "BOTTOMRIGHT", 0, -3)
-	local ring = card.badge:CreateTexture(nil, "OVERLAY", nil, 1)
-	ring:SetTexture(ROUND)
-	ring:SetSize(BADGE + 4, BADGE + 4)
-	ring:SetPoint("CENTER", card.badge, "CENTER", 0, 0)
-	W.Colour(ring, BADGE_RING)
-	local disc = card.badge:CreateTexture(nil, "OVERLAY", nil, 2)
-	disc:SetTexture(ROUND)
-	disc:SetAllPoints(card.badge)
-	W.Colour(disc, T.gold)
-	local tick = card.badge:CreateTexture(nil, "OVERLAY", nil, 3)
-	tick:SetTexture(CHECK)
-	tick:SetSize(BADGE + 6, BADGE + 6)
-	tick:SetPoint("CENTER", card.badge, "CENTER", 0, 0)
-	W.Colour(tick, BADGE_TICK)
-	card.badge:Hide()
-
-	-- New, for a look new in this release (Looks.NEW): a small green tag on the
-	-- name's line, left of where the tick goes.
-	card.newTag = CreateFrame("Frame", nil, card)
-	local fill = W.Solid(card.newTag, "ARTWORK", 0, NEW_FILL)
-	fill:SetAllPoints(card.newTag)
-	card.newTag.text = W.Text(card.newTag, T.fonts.small, NEW_INK, "OVERLAY")
-	card.newTag.text:SetPoint("CENTER", card.newTag, "CENTER", 0, 0)
-	card.newTag.text:SetJustifyH("CENTER")
-	card.newTag.text:SetWordWrap(false)
-	card.newTag.text:SetText(L["New"])
-	card.newTag:SetSize(math.ceil(W.Measure(card.newTag.text)) + 2 * TAG_PAD, TAG_H)
-	card.newTag:SetPoint("TOPRIGHT", card.ground, "BOTTOMRIGHT", -(BADGE + 6), -(3 + (BADGE - TAG_H) / 2))
+	-- New, for a look new in this release (Looks.NEW): a word in gold at the end of the name's line.
+	card.newTag = W.Text(card, T.fonts.small, T.gold)
+	card.newTag:SetText(L["New"])
+	card.newTag:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -PAD, FOOT)
 	card.newTag:Hide()
 
 	card:SetScript("OnClick", function(self) ns.Guard("options look", Clicked, self) end)
@@ -1091,7 +1017,7 @@ KIND.themes = {
 		local i = 1
 		while i <= count do
 			local cat = list[i].shelf
-			if heads and (i == 1 or list[i - 1].shelf ~= cat) then y = PlaceHead(row, cat, y, width) end
+			if heads and (i == 1 or list[i - 1].shelf ~= cat) then y = PlaceHead(row, cat, i == 1 and y or y + SHELF_GAP, width) end
 			local last = math.min(count, i + cols - 1)
 			while last > i and heads and list[last].shelf ~= cat do last = last - 1 end
 			local x, tallest = 0, 0
@@ -1102,14 +1028,14 @@ KIND.themes = {
 				local card = list[k]
 				local w = base + ((k - i) < extra and 1 or 0)
 				local inner = w - 2 * PAD
-				-- The name leaves room for the tick, and for New where it shows.
-				local room = inner - (BADGE + 6) - (card.isNew and math.ceil(card.newTag:GetWidth()) + 6 or 0)
+				-- The name leaves room for New where it shows.
+				local room = inner - (card.isNew and math.ceil(W.Measure(card.newTag)) + 8 or 0)
 				card.title:SetWidth(math.max(20, room))
 				card.desc:SetWidth(inner)
 				local titleH = math.ceil(W.TextHeight(card.title))
 				local descH = math.ceil(W.TextHeight(card.desc))
-				local h = PAD + shotH + TEXT_GAP + math.max(titleH, BADGE - 3) + (descH > 0 and 2 + descH or 0) + PAD
-				sized[#sized + 1] = { card = card, w = w, h = h, inner = inner, shotH = shotH, titleH = math.max(titleH, BADGE - 3) }
+				local h = PAD + shotH + TEXT_GAP + titleH + (descH > 0 and 2 + descH or 0) + FOOT
+				sized[#sized + 1] = { card = card, w = w, h = h, inner = inner, shotH = shotH, titleH = titleH }
 				tallest = math.max(tallest, h)
 			end
 			for _, s in ipairs(sized) do
@@ -1117,6 +1043,7 @@ KIND.themes = {
 				card:ClearAllPoints()
 				card:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -y)
 				card:SetSize(s.w, tallest)
+				card:Stretch(x, s.w, tallest)
 				card.ground:ClearAllPoints()
 				card.ground:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -PAD)
 				card.ground:SetSize(s.inner, s.shotH)

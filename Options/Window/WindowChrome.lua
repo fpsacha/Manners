@@ -418,7 +418,7 @@ end
 
 -- The line under it: what the page is for, or by a function what it says now ("" for none).
 local function PageLine()
-	if UI.Searching() then return "" end
+	if UI.Searching() then return UI.SearchLine() end
 	local page = UI.Layout().pages[UI.page]
 	if page.blurbNow then return page.blurbNow() or "" end
 	return page.blurb or ""
@@ -500,6 +500,15 @@ function UI.PaintHeader()
 	header.module:ClearAllPoints()
 	header.module:SetPoint("LEFT", header.frame, "TOPLEFT", m.x + math.ceil(wide) + 16, -(m.titleY + m.title / 2 + 2))
 
+	-- A page that is well or not has a candle there, lit or not (the layout's `candle`).
+	local candle = not UI.Searching() and UI.Layout().pages[UI.page].candle
+	if candle and not header.candle then header.candle = W.Candle(header.frame) end
+	if candle then
+		header.candle:Lay(m.x + math.ceil(wide) + 30, m.titleY + m.title - 5, 9, 17, candle() == true, true)
+	elseif header.candle then
+		header.candle:SetShown(false)
+	end
+
 	line:SetFont(W.FontPath(), m.line, "")
 	line.nameBase = nil
 	-- What the launcher's line names is the bright part of it.
@@ -508,13 +517,16 @@ function UI.PaintHeader()
 	line:SetWidth(hero and UI.HeroLine(m) or UI.PageWidth())
 	line:ClearAllPoints()
 	line:SetPoint("TOPLEFT", header.frame, "TOPLEFT", m.x + 1, -(m.titleY + m.title + 7))
-	-- One line, and the head a line deeper where the language needs a second.
+	-- One line, and the head deeper by what the words need more.
 	-- On Home as much deeper as the lines after the second need: the scene has room for two.
 	local tall = UI.TextHeight(line, m.line)
-	if hero then
+	if ns.WindowStage.Up() then
+		-- The sample's cloth, as deep for any look tried on it.
+		header.base = ns.WindowStage.Head(ns.WindowStage.HeadOver(line, UI.PageWidth(), m.line))
+	elseif hero then
 		header.base = UI.HeroHead(m, math.max(0, math.ceil(m.titleY + m.title + 7 + tall + 8 - m.hero.bar[2])))
 	else
-		header.base = m.head + (tall > m.line * 1.6 and math.ceil(m.line * 1.15) or 0)
+		header.base = m.head + (tall > m.line * 1.6 and math.ceil(math.max(m.line * 1.15, tall - m.line * 1.3)) or 0)
 	end
 	PaintJumps(m)
 end

@@ -52,7 +52,7 @@ local NEAR = { "anna", "wren", "tomas" }
 local function Emote(token)
 	return ns.Swap(ns.Swap(EMOTES[token] or EMOTES.THANK, "{me}", Pictures.MyName()), "{name}", "Anna")
 end
-Pictures.Emote = Emote
+Pictures.Emote, Pictures.SPOKEN, Pictures.NEAR = Emote, COLOUR, NEAR
 
 W.READS["click.thankEmote"] = function(card)
 	card.text, card.colour, card.faces = Emote(ns.db.profile.prompt.thankEmoteToken), COLOUR.EMOTE, NEAR

@@ -414,7 +414,7 @@ end
 
 -- What is said, in the chat's own colour, and the faces of those who get it.
 function FLEX.speech(kit, w, h, card)
-	local tall = math.min(80, h - 58)
+	local tall = math.min(card.deep or 80, h - 58)
 	kit:Bubble(card.text, 0, 0, w, tall, card.colour, 21, true)
 	local n = #card.faces
 	local s = n == 1 and 52 or 44
@@ -575,6 +575,16 @@ function OFF.asking(kit)
 	kit:Bubble(ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or ""), 96, 25, 372, 51, WHISPER, 19, false, true)
 end
 
+-- A place, and the profile it brings, twice.
+function OFF.places(kit)
+	for i, place in ipairs({ "INV_Misc_Key_03", "INV_BannerPVP_02" }) do
+		local x = 3 + (i - 1) * 246
+		kit:Icon(ICONS .. place, x, 20, 60)
+		kit:Arrow(x + 76, x + 140, 50)
+		kit:Icon(ICONS .. "INV_Misc_Book_09", x + 156, 20, 60)
+	end
+end
+
 -- One line this character would say to Anna.
 function Pictures.Line(set, name)
 	local own = set == "incharacter" and ns.InCharacter and ns.InCharacter.CLASS and ns.InCharacter.CLASS[ns.caps.class]
@@ -586,27 +596,6 @@ function Pictures.Line(set, name)
 	end
 	line = line or ns.PHRASE_SETS.polite.lines[1]
 	return ns.Swap(ns.db.profile.speech.nameWho == "none" and ns.WithoutName(line) or line, "{name}", name or "Anna")
-end
-
-function CARD.silent(kit)
-	kit:Face("me", 30, 48, 60)
-	kit:Says("...", 108, 26, 72, 40, T.hint)
-	kit:Mark(false, 164, 48, 28)
-end
-
-function CARD.thank(kit)
-	kit:Face("me", 30, 48, 60)
-	kit:Says("/thank", 108, 26, 92, 40, SAY)
-end
-
-function CARD.polite(kit)
-	kit:Face("me", 12, 60, 50)
-	kit:Says(Pictures.Line("polite"), 74, 14, 146, 100)
-end
-
-function CARD.character(kit)
-	kit:Face("me", 12, 60, 50)
-	kit:Says(Pictures.Line("incharacter"), 74, 14, 146, 100)
 end
 
 ---------------------------------------------------------------------------

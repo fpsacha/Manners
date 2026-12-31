@@ -172,6 +172,41 @@ function W.StitchRound(f, inset)
 end
 
 ---------------------------------------------------------------------------
+-- a card's ground
+---------------------------------------------------------------------------
+
+-- Chosen or on, a card is cloth with stitches inside its edge and a shadow; else a plate, a
+-- little lighter under the pointer. `W.CardGround(card)` hangs both on it, `Dress` says which,
+-- and `Stretch` lays the cloth at a size, `x` along the row and `inset` for the stitches.
+local Ground = {}
+
+function Ground:Dress(on)
+	self.on = on == true
+	for _, part in ipairs({ self.cloth, self.sheen, self.stitches, self.shadow }) do part:SetShown(self.on) end
+	self.plate:SetShown(not self.on)
+end
+
+function Ground:Stretch(x, w, h)
+	-- Its own stretch of the cloth, as deep as the head's.
+	self.cloth:SetTexCoord(0.09 + x / 1024, 0.09 + (x + w) / 1024, 0, h / 375)
+	self.stitches:Lay(w, h)
+end
+
+function W.CardGround(card, inset)
+	for name, method in pairs(Ground) do card[name] = method end
+	card.shadow = W.Slice(card, "BACKGROUND", -7, "Shadow", 14, 9, 5)
+	card.shadow:Tint(T.black, 0.55)
+	card.cloth = W.Tiling(card, "BACKGROUND", 1, "Cloth", 1024, nil)
+	card.cloth:SetAllPoints(card)
+	card.sheen = card:CreateTexture(nil, "BACKGROUND", nil, 2)
+	card.sheen:SetAllPoints(card)
+	W.Gradient(card.sheen, "VERTICAL", { 0, 0, 0, 0.24 }, { 1, 0.843, 0.667, 0.09 })
+	card.stitches = W.StitchRound(card, inset or 5)
+	card.plate = W.Plate(card, "Panel")
+	W.HoverPlate(card)
+end
+
+---------------------------------------------------------------------------
 -- candles
 ---------------------------------------------------------------------------
 
@@ -222,15 +257,16 @@ function W.Candle(parent)
 end
 
 -- Where a list has nothing to show yet: one candle not lit, 60 high, and under it a sentence
--- that says what will come here, both in the middle of the room there is.
+-- that says what will come here, both in the middle of the room there is. `lit`: where nothing
+-- to show is good news.
 function W.EmptyPlace(parent)
 	local e = { candle = W.Candle(parent), says = W.Wrapping(W.Text(parent, T.fonts.label, T.hint)) }
 	e.says:SetJustifyH("CENTER")
-	function e:Lay(width, high, words)
+	function e:Lay(width, high, words, lit)
 		self.says:SetText(words)
 		self.says:SetWidth(math.min(W.NOTE_W, width - 40))
 		local top = math.max(4, math.floor((high - 60 - 14 - W.TextHeight(self.says)) / 2))
-		self.candle:Lay(math.floor(width / 2), top + 60, 14, 51, false)
+		self.candle:Lay(math.floor(width / 2), top + 60, 14, lit and 27 or 51, lit == true, lit == true)
 		self.says:ClearAllPoints()
 		self.says:SetPoint("TOP", parent, "TOPLEFT", width / 2, -(top + 74))
 		self.says:Show()

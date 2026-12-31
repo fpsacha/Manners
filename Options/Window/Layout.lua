@@ -143,6 +143,8 @@ local ICONS = {
 local SECTION_ICONS = {
 	["general.moduleChooser"] = "Interface\\Icons\\INV_Misc_Bag_10",
 	["general.minimap"] = "Interface\\Icons\\INV_Letter_15",
+	["diagnostics.see"] = "Interface\\Icons\\Spell_Holy_MindVision",
+	["diagnostics.tools"] = "Interface\\Icons\\INV_Misc_Gear_01",
 	["diagnostics.support"] = "Interface\\Icons\\INV_Misc_Note_02",
 	-- What to cast wears the buff it casts (CastIcon); this when there is none.
 	["who.cast"] = "Interface\\Icons\\Spell_Holy_WordFortitude",
@@ -172,6 +174,15 @@ local SECTION_ICONS = {
 	["combat.rota"] = "Interface\\Icons\\INV_Misc_Key_03",
 	-- Will of the Forsaken (Modules/Combat/BreakFree.lua), the first of the buttons.
 	["combat.buttons"] = "Interface\\Icons\\Spell_Shadow_RaiseDead",
+	["appearance.colour"] = "Interface\\Icons\\INV_Misc_Flower_02",
+	["appearance.text"] = "Interface\\Icons\\INV_Misc_Note_02",
+	["appearance.wording"] = "Interface\\Icons\\INV_Letter_02",
+	["appearance.icon"] = "Interface\\Icons\\INV_Misc_Rune_06",
+	["appearance.where"] = "Interface\\Icons\\INV_Misc_Map_01",
+	["appearance.size"] = "Interface\\Icons\\INV_Misc_Spyglass_01",
+	["appearance.attention"] = "Interface\\Icons\\INV_Misc_Bell_01",
+	["appearance.queue"] = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+	["appearance.hover"] = "Interface\\Icons\\INV_Misc_Note_03",
 	["profiles.pick"] = "Interface\\Icons\\INV_Misc_Note_01",
 	["profiles.start"] = "Interface\\Icons\\Spell_Holy_Restoration",
 	-- It switches by place.
@@ -267,6 +278,16 @@ local function ChoiceOf(path)
 		for _, choice in ipairs(B.Values(item)) do if choice[1] == value then return choice[2] end end
 	end
 end
+
+-- The first facts of the client in a line (Options/Diagnostics.lua).
+local function Facts(n)
+	local out = {}
+	for i, fact in ipairs(ns.OptionsPage.ClientFacts()) do if i <= n then out[i] = fact[1] .. " " .. fact[2] end end
+	return table.concat(out, ", ")
+end
+
+-- How a fold of The prompt stands (Options/Standing.lua).
+local function PromptSays(name) return function() return ns.OptionsPage.Standing[name]() end end
 
 local function OfferItems(placed)
 	local items, seen, classes = {}, {}, {}
@@ -597,6 +618,7 @@ ns.WindowLayout = {
 			["general.support"] = "diagnostics.support",
 		["quiet.battle"] = "quiet.towns", ["quiet.targets"] = "quiet.towns", ["quiet.instances"] = "quiet.towns", ["quiet.consumables"] = "self.use",
 		["quiet.group"] = "click.thanks", ["quiet.mounted"] = "quiet.busy",
+		["appearance.lookOwn"] = "appearance.themes", ["appearance.panel"] = "appearance.colour", ["appearance.supplies"] = "appearance.size",
 		["who.group"] = "people.group", ["who.groupBuffs"] = "people.group",
 		["when.timing"] = "who.timing", ["when.favours"] = "people.favours",
 	},
@@ -1139,33 +1161,45 @@ ns.WindowLayout = {
 		},
 
 		appearance = {
-			-- Every part but the looks is a fold: a link in the head opens the one it leads to.
-			noCaption = true,
+			-- The cloth over it holds a sample of the prompt in the look worn, with Show a sample and
+			-- Move (WidgetsStage.lua); the line under the name says which look that is.
+			stage = true,
 			title = L["Prompt look"],
 			blurb = L["Pick a look, then adjust it. The preview shows every change."],
+			blurbNow = function() return ns.WindowStage.Line() end,
 			icon = ICONS.appearance,
 			sections = {
-				-- The studio: a sample of the prompt stands over the rows
-				-- (WidgetsStage.lua). The gallery first, across the
-				-- page's whole width (spans): Use my class's look on each
-				-- character over it, then every look at once, shelf by shelf
-				-- (WidgetsTheme.lua, `dense`), a look tried on the prompt and named
-				-- on the stage under the pointer. Under it, what goes for whichever
-				-- look is worn (Earlier art and its line only for a look that has
-				-- one, the gryphons under it, only for Glass's).
+				-- The step most players skip, and then can only click the prompt: what a
+				-- press does and where it stands first (No key yet, or the key), then the box
+				-- that sets it, its chip for a look that draws one, and what becomes of your target.
+				{ key = "appearance.key", title = L["Key"], items = {
+					"general.howItWorks",
+					"general.bindStatus",
+					"general.bindKey",
+					{ "general.makeMacro", buttons = true },
+					{ "general.openBindings", buttons = true },
+					"appearance.keycap",
+					"advanced.restoreTarget",
+					-- A warrior's: the switch is hidden, the note says why.
+					{ "advanced.noTargetNote", standIn = true },
+					-- The line that says how to set a key, while there is none.
+					"general.keyReminder",
+				} },
+				-- Use my class's look on each character over the gallery, and what goes for whichever
+				-- look is worn (Earlier art and its line only for a look that has one, the gryphons
+				-- under it, only for Glass's); then every look at once, shelf by shelf
+				-- (WidgetsTheme.lua, `dense`), one tried on the sample and the prompt under the pointer.
 				{ key = "appearance.themes", title = L["Look"], items = {
 					"appearance.classLook",
-					{ "appearance.style", widget = "themes", dense = true },
-				} },
-				{ key = "appearance.lookOwn", title = L["For every look"], items = {
+					"appearance.peekOnChange",
 					"appearance.classicArt",
 					"appearance.classicArtNote",
 					{ "appearance.gryphons", indent = true },
-					"appearance.peekOnChange",
+					{ "appearance.style", widget = "themes", dense = true },
 				} },
 				-- Colour: the marker's colours by reason and what they are now, then
 				-- the panel's.
-				{ key = "appearance.colour", title = L["The colours"], fold = true, items = {
+				{ key = "appearance.colour", title = L["The colours"], fold = true, summary = PromptSays("Colours"), items = {
 					"appearance.accentByReason",
 					-- With Colour marker, whatever else shows: Marker colour
 					-- follows on a row of its own while Colour marker by
@@ -1174,13 +1208,11 @@ ns.WindowLayout = {
 					"appearance.accentMode",
 					"appearance.accentColor",
 					"appearance.accentDead",
+					"appearance.bgColor",
 					{ "appearance.legend", widget = "legend" },
 				} },
-				{ key = "appearance.panel", title = L["Panel"], fold = true, items = {
-					"appearance.bgColor",
-				} },
 				-- Text and words: the writing, then what it says.
-				{ key = "appearance.text", header = "appearance.textHeader", fold = true, items = {
+				{ key = "appearance.text", header = "appearance.textHeader", fold = true, summary = PromptSays("Text"), items = {
 					"appearance.font",
 					"appearance.fontSize",
 					"appearance.fontColor",
@@ -1218,55 +1250,32 @@ ns.WindowLayout = {
 					{ "appearance.iconFrame", indent = true },
 					{ "appearance.showCooldown", indent = true },
 				} },
-				-- The step most players skip, and then can only click the prompt: what a
-				-- press does and where it stands first (No key yet, or the key), then the box
-				-- that sets it, its chip for a look that draws one, and what becomes of your target.
-				{ key = "appearance.key", title = L["Key"], fold = true,
-					summary = function()
-						local key = ns.OptionsPage.KeyShown()
-						return key and L["Key: %s"]:format(key) or L["No key set"]
-					end, items = {
-					"general.howItWorks",
-					"general.bindStatus",
-					"general.bindKey",
-					{ "general.makeMacro", buttons = true },
-					{ "general.openBindings", buttons = true },
-					"appearance.keycap",
-					"advanced.restoreTarget",
-					-- A warrior's: the switch is hidden, the note says why.
-					{ "advanced.noTargetNote", standIn = true },
-					-- The line that says how to set a key, while there is none.
-					"general.keyReminder",
-				} },
-				-- The consumables button goes by another setting, so it stands apart.
-				{ key = "appearance.supplies", title = L["Consumables button"], fold = true, items = {
-					"appearance.suppliesSize",
-				} },
-				-- Size and place. Where: the ready-made places, the same on a small
-				-- map, and the numbers. Move is on the stage over the tabs, in view
-				-- all the time, so it is not drawn here again (see unplaced).
-				{ key = "appearance.where", title = L["On your screen"], fold = true, items = {
+				-- Where: the ready-made places, the same on a small map, and the numbers. Move is
+				-- on the cloth, in view all the time, so it is not drawn here again (see unplaced).
+				{ key = "appearance.where", title = L["On your screen"], fold = true, summary = PromptSays("Where"), items = {
 					"appearance.posPreset",
 					{ "appearance.screenMap", widget = "placemap" },
 					{ "advanced.x", widget = "number" },
 					{ "advanced.y", widget = "number" },
 					"appearance.moveInEditMode",
 				} },
-				{ key = "appearance.size", title = L["Size"], fold = true, items = {
+				-- The consumables button goes by another setting of its own.
+				{ key = "appearance.size", title = L["Size"], fold = true, summary = PromptSays("Size"), items = {
 					"appearance.scale",
 					"appearance.alpha",
 					"appearance.width",
 					"appearance.height",
+					"appearance.suppliesSize",
 				} },
 				-- Alerts: the flash, the sound, and a way to try them on the sample.
-				{ key = "appearance.attention", title = L["Alerts"], fold = true, items = {
+				{ key = "appearance.attention", title = L["Alerts"], fold = true, summary = PromptSays("Alerts"), items = {
 					"appearance.flashStyle",
 					"appearance.effects",
 					"appearance.soundEnabled",
 					{ "appearance.soundFile", indent = true },
 					{ "appearance.soundOwedOnly", indent = true },
 					"appearance.noSound",
-					{ "appearance.tryAlert", buttons = true, primary = true },
+					{ "appearance.tryAlert", buttons = true },
 				} },
 				-- The names waiting after the first, out of the icon's fold: the
 				-- clickable list is a feature people look for, not a fine-tune.
@@ -1277,7 +1286,7 @@ ns.WindowLayout = {
 					{ "appearance.clickRows", indent = true },
 				} },
 				-- Set once, if ever.
-				{ key = "appearance.hover", header = "appearance.tooltipHeader", fold = true, items = {
+				{ key = "appearance.hover", header = "appearance.tooltipHeader", fold = true, summary = ChoiceOf("appearance.tooltip"), items = {
 					"appearance.tooltip",
 					"appearance.tooltipPosition",
 				} },
@@ -1287,48 +1296,43 @@ ns.WindowLayout = {
 		profiles = {
 			title = L["Profiles"],
 			blurb = L["Share settings between characters, or switch them by where you are."],
+			-- Which one this character is on, and what a profile is.
+			blurbNow = function()
+				local now = ns.Profiles and ns.Profiles.Current()
+				return now and L["This character is on %s."]:format("|cfffff5e4" .. now .. "|r") .. " " .. L["Every page shows and changes the profile in use."]
+			end,
 			icon = ICONS.profiles,
 			sections = {
-				-- The profile manager (AutoProfile.lua), top to bottom: every
-				-- profile and who is on it, in a well; the last action's line
-				-- with Undo beside it; a profile of this character's own.
-				{ key = "profiles.lead", items = {
-					"profiles.profilesIntro",
-					-- Keeps the section while Undo and the button under it are
-					-- away, which they mostly are.
-					{ "profiles.current", standIn = true },
+				-- Every profile a card, who is on it with it (WidgetsProfiles.lua): pick, then act. What
+				-- was done last, with Undo beside it; the buttons that act on the picked one in a row,
+				-- the name Duplicate and Rename take, and what wakes the greyed ones under them.
+				{ key = "profiles.pick", title = L["Pick a profile"], items = {
+					{ "profiles.choose", widget = "profiles" },
 					{ "profiles.undoNote", buttons = true },
 					{ "profiles.undo", buttons = true },
-					"general.ownProfile",
-				} },
-				-- Pick, then act: the dropdown, the name Duplicate and Rename
-				-- take, the buttons that act on the picked profile in one row,
-				-- and what wakes the greyed ones under them.
-				{ key = "profiles.pick", title = L["Pick a profile"], items = {
-					"profiles.choose",
-					"profiles.name",
 					{ "profiles.use", buttons = true },
+					{ "profiles.copyfrom", buttons = true },
+					{ "profiles.delete", buttons = true },
+					"profiles.name",
 					{ "profiles.duplicate", buttons = true },
 					{ "profiles.rename", buttons = true },
-					{ "profiles.delete", buttons = true },
-					{ "profiles.copyfrom", buttons = true },
+					{ "general.ownProfile", buttons = true },
 					"profiles.pickNote",
-					-- How a profile is edited, under the buttons.
-					"profiles.editNote",
 				} },
 				-- A new profile from the defaults, where a new character starts,
 				-- and the profile in use back to the defaults.
 				{ key = "profiles.start", title = L["Start afresh"], items = {
 					"profiles.new",
 					{ "profiles.create", buttons = true },
+					{ "profiles.resetProfile", buttons = true },
 					"profiles.newCharacters",
-					"profiles.resetProfile",
 				} },
 				-- Switching profile by where you are (AutoProfile.lua). The
 				-- master switch, and under it a dropdown a situation and the
 				-- chat line's tick, gone while it is off.
-				{ key = "profiles.auto", header = "profiles.autoHeader", items = {
-					"profiles.autoEnabled",
+				{ key = "profiles.auto", header = "profiles.autoHeader",
+					off = { picture = "places", says = L["Switches when you arrive somewhere, after any fight. A profile you pick yourself stays until you go somewhere else."] }, items = {
+					{ "profiles.autoEnabled", head = true },
 					{ "profiles.auto_world", indent = true, match = "auto" },
 					{ "profiles.auto_dungeon", indent = true, match = "auto" },
 					{ "profiles.auto_raid", indent = true, match = "auto" },
@@ -1353,25 +1357,26 @@ ns.WindowLayout = {
 		diagnostics = {
 			title = L["Diagnostics"],
 			blurb = L["Is Manners working right now, and what to send when something breaks."],
+			-- The verdict, and the candle behind the page's name, lit while all is well.
+			blurbNow = function()
+				local S = ns.OptionsPage.DiagState()
+				local head, line = S.head or "", S.line or ""
+				-- (Not said twice where the line opens with it.)
+				if line:sub(1, #head) ~= head then line = ("|cfffff5e4%s.|r %s"):format(head, line) end
+				return line .. (S.note and " " .. S.note or "")
+			end,
+			candle = function() return ns.OptionsPage.DiagState().stop == 0 end,
+			caption = L["More"],
 			icon = ICONS.diagnostics,
 			sections = {
-				-- Is Manners working (WidgetsDiag.lua): the verdict with the five
-				-- things a prompt needs, and the two steps to report a bug. What holds the
-				-- prompt back, Mark this moment with its key and Report a bug are
-				-- its controls.
-				{ key = "diagnostics.now", items = {
-					{ composite = "diaghero", ids = { "diagnostics.holdDiag",
-						"diagnostics.markKey", "diagnostics.markNow", "diagnostics.reportBug" } },
+				-- The five things a prompt needs, and beside them the two steps to report a bug
+				-- (WidgetsDiag.lua). What holds the prompt back, Mark this moment with its key and
+				-- Report a bug are their controls.
+				{ key = "diagnostics.now", title = L["What the prompt needs"], items = {
+					{ composite = "diagchecks", shownByNotes = true, ids = { "diagnostics.holdDiag" } },
 				} },
-				-- What Manners sees: the client in a line, a table of every buff
-				-- (what it knows of each, how long it lasts, when a top-up is due),
-				-- and how far a passer-by can be.
-				{ key = "diagnostics.see", items = {
-					-- Notes keep the tab for a class with nothing to give.
-					{ "diagnostics.facts", widget = "diagfacts", standIn = true },
-					{ "diagnostics.noDiag", standIn = true },
-					{ composite = "diagbuffs", shownByNotes = true, ids = { "diagnostics.diag", "diagnostics.leadDiag" } },
-					{ "diagnostics.proximityDiag", widget = "diagruler" },
+				{ key = "diagnostics.help", title = L["Something went wrong?"], items = {
+					{ composite = "diaghelp", ids = { "diagnostics.markKey", "diagnostics.markNow", "diagnostics.reportBug" } },
 				} },
 				{ key = "diagnostics.errors", title = function()
 					local n = #ns.errors
@@ -1387,6 +1392,17 @@ ns.WindowLayout = {
 					{ composite = "diagseg", ids = { "diagnostics.fullReport", "diagnostics.copyReport" } },
 					"diagnostics.report",
 					"diagnostics.reportHint",
+				} },
+				-- What Manners sees: the client in a line, a table of every buff
+				-- (what it knows of each, how long it lasts, when a top-up is due),
+				-- and how far a passer-by can be.
+				{ key = "diagnostics.see", title = L["What Manners sees"], fold = true,
+					summary = function() return Facts(3), Facts(1) end, items = {
+					-- Notes keep the part for a class with nothing to give.
+					{ "diagnostics.facts", widget = "diagfacts", standIn = true },
+					{ "diagnostics.noDiag", standIn = true },
+					{ composite = "diagbuffs", shownByNotes = true, ids = { "diagnostics.diag", "diagnostics.leadDiag" } },
+					{ "diagnostics.proximityDiag", widget = "diagruler" },
 				} },
 				-- The guided setup, and what /manners welcome says, again; and What's new (Options/Start.lua, News):
 				-- the newest release's notes in short, each under a head a size up
@@ -1413,7 +1429,8 @@ ns.WindowLayout = {
 					{ "general.newsHead16", lead = 3 }, "general.newsNote16",
 					"general.newsMore",
 				} },
-				{ key = "diagnostics.tools", title = L["Tools"], items = {
+				{ key = "diagnostics.tools", title = L["Tools"], fold = true,
+					summary = function() return L["Checks, and who makes Manners"] end, items = {
 					-- Who makes Manners, its version and where it is on the web.
 					{ composite = "about", shownByNotes = true, ids = { "diagnostics.aboutNote", "diagnostics.buildNote" } },
 					{ "diagnostics.launchCheck", buttons = true },
@@ -1453,9 +1470,8 @@ ns.WindowLayout = {
 			["general.keyReminder"] = true,
 			["general.minimap"] = true, ["general.loginLine"] = true, ["general.silentChat"] = true, ["general.verbose"] = true,
 			-- A character of its own settings, and the prompt out of a fight's way.
-			["profiles.choose"] = true, ["profiles.use"] = true,
+			["profiles.choose"] = true, ["profiles.use"] = true, ["general.ownProfile"] = true,
 			["appearance.keyStatus"] = true, ["appearance.keyOpen"] = true,
-			["profiles.profilesIntro"] = true, ["profiles.current"] = true, ["general.ownProfile"] = true,
 			["appearance.hideInFight"] = true,
 			-- People and Buffs I give: who gets it and which buff.
 			["who.emptyWarning"] = true,
@@ -1479,7 +1495,7 @@ ns.WindowLayout = {
 			["appearance.move"] = true, ["appearance.posPreset"] = true, ["appearance.scale"] = true,
 			-- Report a bug, and the check-up a player is asked for, with its box: a
 			-- press on it must not turn the simple view off.
-			["diagnostics.reportBug"] = true, ["diagnostics.fullReport"] = true,
+			["diagnostics.holdDiag"] = true, ["diagnostics.reportBug"] = true, ["diagnostics.fullReport"] = true,
 			["diagnostics.report"] = true, ["diagnostics.reportHint"] = true,
 			-- Whose addon it is, its version and its links.
 			["diagnostics.aboutNote"] = true, ["diagnostics.buildNote"] = true,
@@ -1492,7 +1508,7 @@ ns.WindowLayout = {
 		-- The painted cards, a row of pictures.
 		["people.sources"] = true, ["extras.cards"] = true, ["extras.offer"] = true, ["quiet.towns"] = true, ["quiet.busy"] = true,
 		-- What sets the switches in the cards under it, or stands for the whole page.
-		["click.asking"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
+		["click.asking"] = true, ["profiles.pick"] = true, ["services.module"] = true,
 		["general.firstRun"] = true, ["general.firstSays"] = true, ["general.firstKey"] = true, ["general.next"] = true,
 		["general.lead"] = true,
 		["general.moduleChooser"] = true,
@@ -1532,7 +1548,6 @@ ns.WindowLayout = {
 		["who.minLevelNote"] = { hint = true },
 		-- Why a button is greyed, under the row of them.
 		["profiles.pickNote"] = { hint = true },
-		["profiles.editNote"] = { hint = true },
 		["profiles.switchNote"] = { hint = true },
 		-- What Earlier art does, under it.
 		["appearance.classicArtNote"] = { hint = true },
@@ -1946,6 +1961,9 @@ ns.WindowLayout = {
 
 	-- In the model and drawn nowhere.
 	unplaced = {
+		-- What a profile is, every one of them as text, and how one is edited: the head's line and
+		-- the cards say it.
+		["profiles.profilesIntro"] = true, ["profiles.current"] = true, ["profiles.editNote"] = true,
 		-- "The defaults suit most players...": the fallback dialog's words over its fine print; the
 		-- window has a heading over the folds.
 		["advanced.advIntro"] = true,

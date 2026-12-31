@@ -1,17 +1,16 @@
 -- Manners -- options window: the Diagnostics page's own pieces.
 --
--- THE HERO (`diaghero`, a composite of what holds the prompt back, Mark this
--- moment with its key and Report a bug) is drawn over every tab. Left: Right
--- now, a lamp (green working, amber held, red broken), the headline and the line
--- (Page.DiagState, which reads the launcher's state), the five things a prompt
--- needs in order with the one that stops it lit and the later ones not reached,
--- and under them the button that mends it. Right: Something went wrong? in two
--- numbered steps: the key to mark the moment, beside it a button that marks it
--- now; Report a bug, which makes its own full check-up. Everything on it is
--- a plain frame of the window; a press runs the same control the old page had
--- (nothing here casts, speaks or changes the prompt).
+-- The verdict is the line under the page's name, with a candle behind the name that is lit
+-- while nothing holds the prompt back (Page.DiagState, which reads the launcher's state).
 --
--- THE TABS' PIECES: `diagfacts` (the client in one line), `diagbuffs` (a table
+-- `diagchecks`: the five things a prompt needs in order, a row each, ticked as far as they
+-- hold; the one that stops it with why, and the button that mends it at its end; the later ones
+-- not reached. `diaghelp`, beside it: Something went wrong? in two steps: the key to mark the
+-- moment and a button that marks it now; Report a bug, which makes its own full check-up.
+-- Everything here is a plain frame of the window; a press runs the control itself (nothing
+-- casts, speaks or changes the prompt).
+--
+-- THE REST: `diagfacts` (the client in one line), `diagbuffs` (a table
 -- of every buff, from ns.LeadRows and the capability probe), `diagruler` (how
 -- far a passer-by can be), `diagerrors` and `diagclean` (the errors this
 -- session, or the word that there are none), `diagseg` (Full check-up or Short
@@ -25,14 +24,8 @@ local T, KIND = W.Theme, W.KIND
 local function Bind() return ns.WindowBind end
 local function Page() return ns.OptionsPage end
 
--- The lamp's three colours. Gold stays the window's selection.
-local TONE = {
-	ok = { 0.502, 0.878, 0.502 },
-	warn = { 1, 0.78, 0.30 },
-	bad = { 1, 0.42, 0.38 },
-}
-local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
-local GAP = 14
+-- What holds wears the amber of a switch that is on; what waits is gold, a fault is red.
+local TONE = { ok = { 0.82, 0.60, 0.34 }, warn = T.gold, bad = T.red }
 
 local function Hex(c)
 	return ("%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
@@ -63,82 +56,123 @@ local function Pressed(fn)
 end
 
 ---------------------------------------------------------------------------
--- the hero
+-- the five things a prompt needs
 ---------------------------------------------------------------------------
 
-local PAD, NODE = 18, 28
-local HELP_MIN, HELP_MAX, SIDE_BY_SIDE = 300, 420, 720
+local SIGN = 18
 
-local function Node(f)
-	local n = CreateFrame("Frame", nil, f)
-	n:SetSize(NODE, NODE)
-	n.fill = W.Solid(n, "BACKGROUND", -1, T.field)
-	n.fill:SetAllPoints(n)
-	n.edges = W.Border(n, T.fieldEdge)
-	n.mark = W.Text(n, T.fonts.label, T.ink)
-	n.mark:SetPoint("CENTER", n, "CENTER", 0, 0)
-	n.mark:SetJustifyH("CENTER")
-	n.mark:SetWordWrap(false)
-	n.tick = n:CreateTexture(nil, "ARTWORK")
-	n.tick:SetTexture(CHECK)
-	n.tick:SetSize(NODE - 4, NODE - 4)
-	n.tick:SetPoint("CENTER", n, "CENTER", 0, 0)
-	return n
+local function Parts(row)
+	local parts = {}
+	for _, path in ipairs((row.item.layout or {}).ids or {}) do
+		parts[tostring(path):match("([^.]+)$")] = Bind().Item(path, {}, row.ctx)
+	end
+	row.parts = parts
+	return parts
 end
 
-local function Badge(f)
-	local b = CreateFrame("Frame", nil, f)
-	b:SetSize(24, 24)
-	b.edges = W.Border(b, T.fieldEdge)
-	b.text = W.Text(b, T.fonts.normalSmall, T.ink)
-	b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
-	b.text:SetJustifyH("CENTER")
-	return b
+-- One of the five in `width`, from its own top: its words beside its name, or under it where
+-- both have no room on one line. Answers how high it is.
+local function LayCheck(row, n, width)
+	local x = SIGN + 12
+	local room = width - x - (n.fixed and row.fix:GetWidth() + 16 or 0)
+	n.name:SetWidth(0)
+	local wide = math.ceil(W.Measure(n.name)) + 2
+	n.word:SetWidth(0)
+	n.beside = not n.fixed and wide + 20 + math.ceil(W.Measure(n.word)) <= room
+	n.name:SetWidth(n.beside and wide or room)
+	n.word:SetWidth(n.beside and room - wide - 12 or room)
+	n.word:SetJustifyH(n.beside and "RIGHT" or "LEFT")
+	n.tall = math.ceil(W.TextHeight(n.name)) + (n.beside and 0 or 1 + math.ceil(W.TextHeight(n.word)))
+	return math.max(n.tall + 12, n.fixed and T.button + 8 or 0)
 end
 
-KIND.diaghero = {
+KIND.diagchecks = {
 	Build = function(row)
 		local f = row.frame
-		local parts = {}
-		for _, path in ipairs((row.item.layout or {}).ids or {}) do
-			parts[tostring(path):match("([^.]+)$")] = Bind().Item(path, {}, row.ctx)
-		end
-		row.parts = parts
-		row.well = W.Solid(f, "BACKGROUND", -3, T.well)
-		row.well:SetAllPoints(f)
-		row.edges = W.Border(f, T.rule)
-		row.split = W.Solid(f, "BORDER", 0, T.rule)
-		-- Left: the verdict.
-		row.lamp = W.Solid(f, "ARTWORK", 0, TONE.ok)
-		row.lamp:SetSize(12, 12)
-		row.over = W.Text(f, T.fonts.normalSmall, T.hint)
-		row.over:SetWordWrap(false)
-		row.head = Wrapped(f, T.fonts.large, T.ink)
-		row.line = Wrapped(f, T.fonts.label, T.inkSoft)
-		row.road = W.Solid(f, "BORDER", 0, T.rule)
-		row.road:SetHeight(2)
+		Parts(row)
 		row.nodes = {}
 		for i = 1, 5 do
-			local n = {}
-			n.node = Node(f)
-			n.name = Wrapped(f, T.fonts.small, T.ink)
-			n.name:SetJustifyH("CENTER")
-			n.word = Wrapped(f, T.fonts.disabledSmall, T.hint)
-			n.word:SetJustifyH("CENTER")
-			row.nodes[i] = n
+			row.nodes[i] = { sign = W.Glyph(f, "tick", SIGN, TONE.ok), name = Wrapped(f, T.fonts.label, T.ink),
+				word = Wrapped(f, T.fonts.small, T.inkSoft), rule = W.Solid(f, "BORDER", 0, T.rule) }
+			row.nodes[i].rule:SetHeight(1)
 		end
 		row.fix = W.Button(f, "", Pressed(function()
 			if row.S and row.S.run then row.S.run() end
 		end))
 		row.fix.primary = true
-		-- Right: two steps.
-		row.helpTitle = Wrapped(f, T.fonts.large, T.ink)
-		row.helpIntro = Wrapped(f, T.fonts.normalSmall, T.hint)
+	end,
+	Refresh = function(row)
+		local S = Page().DiagState()
+		row.S = S
+		local fix = S.label ~= nil and S.run ~= nil
+		row.fix:SetShown(fix)
+		if fix then
+			W.ButtonLabel(row.fix, S.label)
+			W.ButtonLook(row.fix)
+		end
+		for i, n in ipairs(row.nodes) do
+			local stops, holds = i == S.stop, S.stop == 0 or i < S.stop
+			-- What the button is about where no step stops the prompt (S.note): the last one's.
+			n.fixed = fix and (stops or S.stop == 0 and i == 5)
+			local waits = holds and S.idle and i == 5
+			n.sign:SetShown(holds and not waits or stops)
+			W.SetGlyph(n.sign, stops and "cross" or "tick")
+			local c = stops and (TONE[S.tone] or TONE.warn) or TONE.ok
+			n.sign:SetVertexColor(c[1], c[2], c[3], 1)
+			n.name:SetText(S.steps[i])
+			n.word:SetText(stops and S.short or holds and S.words[i] or L["Not reached"])
+			W.TextColour(n.name, (holds or stops) and T.ink or T.dim)
+			W.TextColour(n.word, stops and c or holds and T.inkSoft or T.dim)
+		end
+	end,
+	Layout = function(row, width)
+		local high, least = row.fill, 0
+		for _, n in ipairs(row.nodes) do least = math.max(least, LayCheck(row, n, width)) end
+		local each = math.max(least, high and high / 5 or least)
+		for i, n in ipairs(row.nodes) do
+			local top = (i - 1) * each
+			n.sign:ClearAllPoints()
+			n.sign:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -(top + each / 2))
+			n.name:ClearAllPoints()
+			n.name:SetPoint("TOPLEFT", row.frame, "TOPLEFT", SIGN + 12, -(top + (each - n.tall) / 2))
+			n.word:ClearAllPoints()
+			if n.beside then
+				n.word:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, -(top + each / 2))
+			else
+				n.word:SetPoint("TOPLEFT", n.name, "BOTTOMLEFT", 0, -1)
+			end
+			n.rule:ClearAllPoints()
+			n.rule:SetPoint("BOTTOMLEFT", row.frame, "TOPLEFT", 0, -(top + each))
+			n.rule:SetWidth(width)
+			if n.fixed then
+				row.fix:ClearAllPoints()
+				row.fix:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, -(top + each / 2))
+			end
+		end
+		return math.ceil(each * 5)
+	end,
+	-- Five of the page's rows.
+	Cells = function(row, width)
+		local m = ns.WindowUI.Measures()
+		local h = math.max(row:Layout(width), 5 * m.row)
+		return { { h = h, most = math.max(h, 5 * m.rowMost), spans = 5, kind = "row", width = width } }
+	end,
+	Natural = function() return 420 end,
+}
+
+---------------------------------------------------------------------------
+-- something went wrong
+---------------------------------------------------------------------------
+
+KIND.diaghelp = {
+	Build = function(row)
+		local f = row.frame
+		local parts = Parts(row)
 		row.steps = {}
 		local function Step(title, text)
-			local s = { badge = Badge(f), title = Wrapped(f, T.fonts.label, T.ink),
-				text = Wrapped(f, T.fonts.normalSmall, T.hint) }
-			s.title:SetText(title)
+			local s = { title = Wrapped(f, T.fonts.label, T.ink), text = Wrapped(f, T.fonts.small, T.hint),
+				rule = W.Solid(f, "BORDER", 0, T.rule), words = title }
+			s.rule:SetHeight(1)
 			s.text:SetText(text)
 			row.steps[#row.steps + 1] = s
 			return s
@@ -163,58 +197,18 @@ KIND.diaghero = {
 				click(b, "LeftButton")
 			end
 		end))
-		W.ButtonLabel(row.setKey, L["Set key"])
 		-- Without a key, for what has just happened.
 		row.markNow = W.Button(f, parts.markNow and Bind().Text(parts.markNow, "name") or "", Pressed(function()
 			if parts.markNow then Bind().Run(parts.markNow) end
 		end))
-		W.ButtonLabel(row.markNow, row.markNow.label:GetText())
 		row.bug = W.Button(f, L["Report a bug"], Pressed(function()
 			if parts.reportBug then Bind().Run(parts.reportBug) end
 		end))
-		W.ButtonLabel(row.bug, L["Report a bug"])
 	end,
 	Refresh = function(row)
-		local S = Page().DiagState()
-		row.S = S
-		local tone = TONE[S.tone] or TONE.ok
-		W.Colour(row.lamp, tone)
-		row.over:SetText(L["Right now"])
-		row.head:SetText(S.head or "")
-		-- What the button is about, where no step stops the prompt (S.note), is said here:
-		-- the button stands under this line with no words of its own.
-		row.line:SetText(S.note and ((S.line or "") .. " " .. S.note) or S.line or "")
-		for i, n in ipairs(row.nodes) do
-			local mark, colour, word = tostring(i), T.dim, L["Not reached"]
-			n.node.tick:Hide()
-			if S.stop == 0 or i < S.stop then
-				mark, colour, word = "", TONE.ok, S.words[i]
-				if S.idle and i == 5 then mark, colour = "...", TONE.warn end
-				n.node.tick:SetShown(mark == "")
-				W.Colour(n.node.tick, TONE.ok)
-			elseif i == S.stop then
-				mark = S.tone == "bad" and "x" or "!"
-				colour, word = TONE[S.tone], S.short
-			end
-			n.node.mark:SetText(mark)
-			W.TextColour(n.node.mark, colour)
-			W.BorderColour(n.node.edges, (i == S.stop) and colour or ((S.stop == 0 or i < S.stop) and colour or T.fieldOff))
-			n.name:SetText(S.steps[i])
-			W.TextColour(n.name, (S.stop ~= 0 and i > S.stop) and T.dim or T.ink)
-			n.word:SetText(word or "")
-			W.TextColour(n.word, (i == S.stop) and colour or T.hint)
-		end
-		local fix = S.label ~= nil and S.run ~= nil
-		row.fix:SetShown(fix)
-		if fix then
-			W.ButtonLabel(row.fix, S.label)
-			W.ButtonLook(row.fix)
-		end
-		row.helpTitle:SetText(L["Something went wrong?"])
 		-- Without a key to bind (a client that cannot) the first step is away.
 		local keyed = row.key ~= nil and not ns.WindowUI.Hidden(row.parts.markKey)
 		row.keyed = keyed
-		row.helpIntro:SetText(keyed and L["Two steps, and the report has all it needs."] or "")
 		if row.key then
 			row.key:Refresh()
 			row.setKey:SetShown(keyed)
@@ -226,115 +220,62 @@ KIND.diaghero = {
 		else
 			row.setKey:Hide()
 		end
-		row.markStep.badge:SetShown(keyed)
-		row.markStep.title:SetShown(keyed)
-		row.markStep.text:SetShown(keyed)
+		for _, part in ipairs({ row.markStep.title, row.markStep.text, row.markStep.rule }) do part:SetShown(keyed) end
 		row.markNow:SetShown(keyed and row.parts.markNow ~= nil)
-		local n = 0
-		for _, s in ipairs(row.steps) do
-			if s ~= row.markStep or keyed then
-				n = n + 1
-				s.badge.text:SetText(tostring(n))
-			end
-		end
+		row.markStep.title:SetText("1. " .. row.markStep.words)
+		row.bugStep.title:SetText((keyed and "2. " or "") .. row.bugStep.words)
 	end,
 	Layout = function(row, width)
 		local f = row.frame
-		local sideBySide = width >= SIDE_BY_SIDE
-		local helpW = sideBySide and math.min(HELP_MAX, math.max(HELP_MIN, math.floor(width * 0.40))) or width
-		local mainW = sideBySide and (width - helpW) or width
-		-- Left.
-		local x0, inner = PAD, math.max(120, mainW - 2 * PAD)
-		local y = PAD
-		row.lamp:ClearAllPoints()
-		row.lamp:SetPoint("TOPLEFT", f, "TOPLEFT", x0, -(y + 28))
-		local tx = x0 + 26
-		local tw = inner - 26
-		y = y + Put(row.over, f, tx, y, tw) + 2
-		y = y + Put(row.head, f, tx, y, tw) + 6
-		y = y + Put(row.line, f, tx, y, tw) + GAP + 6
-		-- The five, one column each.
-		local colW = inner / 5
-		local top, tall = y, 0
-		for i, n in ipairs(row.nodes) do
-			local cx = x0 + (i - 0.5) * colW
-			n.node:ClearAllPoints()
-			n.node:SetPoint("TOP", f, "TOPLEFT", cx, -top)
-			local h1 = Put(n.name, f, cx - colW / 2 + 2, top + NODE + 6, colW - 4)
-			local h2 = Put(n.word, f, cx - colW / 2 + 2, top + NODE + 6 + h1 + 1, colW - 4)
-			tall = math.max(tall, NODE + 6 + h1 + 1 + h2)
-		end
-		row.road:ClearAllPoints()
-		row.road:SetPoint("TOPLEFT", f, "TOPLEFT", x0 + colW / 2, -(top + NODE / 2 - 1))
-		row.road:SetWidth(math.max(1, colW * 4))
-		y = top + tall + GAP
-		-- What mends it, level with the headline that says what is wrong.
-		if row.fix:IsShown() then
-			row.fix:ClearAllPoints()
-			row.fix:SetPoint("TOPLEFT", f, "TOPLEFT", tx, -(y + 4))
-			y = y + 4 + T.control + GAP
-		end
-		local mainH = y + PAD - GAP
-		-- Right.
-		local hx, hy = sideBySide and (mainW + PAD) or PAD, sideBySide and PAD or (mainH + PAD)
-		local hi = math.max(120, helpW - 2 * PAD)
-		hy = hy + Put(row.helpTitle, f, hx, hy, hi) + 4
-		hy = hy + Put(row.helpIntro, f, hx, hy, hi) + 10
-		local text = hi - 34
 		-- The keycap once there is a key to show on it, or while one is waited for.
 		local cap = row.keyed and (row.bound or W.Capturing() == row.key) or false
 		if row.key then row.key.frame:SetShown(cap) end
-		for _, s in ipairs(row.steps) do
-			if s.badge:IsShown() then
-				s.badge:ClearAllPoints()
-				s.badge:SetPoint("TOPLEFT", f, "TOPLEFT", hx, -hy)
-				local h = Put(s.title, f, hx + 34, hy + 2, text) + 4
-				h = h + Put(s.text, f, hx + 34, hy + 2 + h, text) + 6
-				local control = 0
-				if s == row.markStep then
-					-- Left to right, and onto another line where the column runs out.
-					local x, line, left = 0, 0, hx + 34
-					control = T.button
-					local function Beside(frame, w)
-						if x > 0 and x + w > text then
-							x, line = 0, line + T.button + 6
-							control = line + T.button
-						end
-						frame:ClearAllPoints()
-						frame:SetPoint("TOPLEFT", f, "TOPLEFT", left + x, -(hy + 2 + h + line))
-						x = x + w + 8
-					end
-					if cap then
-						local kw = math.min(text, math.max(90, math.ceil(W.Measure(row.key.button.text)) + 24))
-						Beside(row.key.frame, kw)
-						row.key.frame:SetSize(kw, T.button)
-						row.key.button:ClearAllPoints()
-						row.key.button:SetPoint("TOPLEFT", row.key.frame, "TOPLEFT", 0, 0)
-						row.key.button:SetSize(kw, T.button)
-					end
-					Beside(row.setKey, row.setKey:GetWidth())
-					if row.markNow:IsShown() then Beside(row.markNow, row.markNow:GetWidth()) end
-				else
-					row.bug:ClearAllPoints()
-					row.bug:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h))
-					control = T.button
-				end
-				hy = hy + 2 + h + control + 12
+		-- What the page has over is air, half over and half under each step.
+		local laid, y = {}, 0
+		local function Run(s, top)
+			local at = top + Put(s.title, f, 0, top, width) + 2
+			at = at + Put(s.text, f, 0, at, math.min(width, W.NOTE_W)) + 8
+			local x, line = 0, 0
+			local function Beside(frame, w)
+				if x > 0 and x + w > width then x, line = 0, line + T.button + 6 end
+				frame:ClearAllPoints()
+				frame:SetPoint("TOPLEFT", f, "TOPLEFT", x, -(at + line))
+				x = x + w + 8
 			end
+			if s == row.markStep then
+				if cap then
+					local kw = math.min(width, math.max(90, math.ceil(W.Measure(row.key.button.text)) + 24))
+					Beside(row.key.frame, kw)
+					row.key.frame:SetSize(kw, T.button)
+					row.key.button:ClearAllPoints()
+					row.key.button:SetPoint("TOPLEFT", row.key.frame, "TOPLEFT", 0, 0)
+					row.key.button:SetSize(kw, T.button)
+				end
+				Beside(row.setKey, row.setKey:GetWidth())
+				if row.markNow:IsShown() then Beside(row.markNow, row.markNow:GetWidth()) end
+			else
+				Beside(row.bug, row.bug:GetWidth())
+			end
+			return at + line + T.button
 		end
-		local helpH = hy + PAD - 12
-		local total = sideBySide and math.max(mainH, helpH) or helpH
-		row.split:ClearAllPoints()
-		if sideBySide then
-			row.split:SetPoint("TOPLEFT", f, "TOPLEFT", mainW, -1)
-			row.split:SetSize(1, total - 2)
-			row.split:Show()
-		else
-			row.split:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -mainH)
-			row.split:SetSize(width - 2, 1)
-			row.split:Show()
+		for _, s in ipairs(row.steps) do
+			if s ~= row.markStep or row.keyed then laid[#laid + 1] = s end
 		end
-		return total
+		local need = 0
+		for _, s in ipairs(laid) do need = need + Run(s, 0) end
+		local air = math.max(10, math.floor(((row.fill or 0) - need) / (2 * #laid)))
+		for _, s in ipairs(laid) do
+			y = Run(s, y + air) + air
+			s.rule:ClearAllPoints()
+			s.rule:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, -y)
+			s.rule:SetWidth(width)
+		end
+		return y
+	end,
+	-- As many of the page's rows as the five things beside it.
+	Cells = function(row, width, beside)
+		local h = row:Layout(width)
+		return { { h = h, spans = 5, kind = "loose", width = width } }
 	end,
 	Natural = function() return 420 end,
 }
@@ -466,7 +407,7 @@ KIND.diagbuffs = {
 				for c = 2, 7 do
 					r.cells[c]:SetText(words[c] or "")
 					local good = (c == 2 or c == 3) and not d.own and words[c] == L["Yes"]
-					W.TextColour(r.cells[c], good and TONE.ok or ((d.own and c == 2) and T.hint or T.ink))
+					W.TextColour(r.cells[c], good and T.ink or ((d.own and c == 2) and T.hint or T.ink))
 				end
 			end
 			r.rule:Show()
@@ -559,12 +500,12 @@ KIND.diagruler = {
 		row.title:SetWordWrap(false)
 		row.bar = CreateFrame("Frame", nil, f)
 		W.Field(row.bar)
-		row.zone = W.Solid(row.bar, "ARTWORK", 0, { T.gold[1], T.gold[2], T.gold[3], 0.22 })
-		row.tick = W.Solid(row.bar, "OVERLAY", 0, TONE.ok)
+		row.zone = W.Solid(row.bar, "ARTWORK", 0, { TONE.ok[1], TONE.ok[2], TONE.ok[3], 0.45 })
+		row.tick = W.Solid(row.bar, "OVERLAY", 0, T.ink)
 		row.tick:SetWidth(2)
-		row.setText = W.Text(f, T.fonts.normalSmall, T.gold)
+		row.setText = W.Text(f, T.fonts.normalSmall, T.inkSoft)
 		row.setText:SetWordWrap(false)
-		row.readText = W.Text(f, T.fonts.normalSmall, TONE.ok)
+		row.readText = W.Text(f, T.fonts.normalSmall, T.ink)
 		row.readText:SetWordWrap(false)
 		row.marks = {}
 		for i, yards in ipairs(YARDS) do
@@ -715,34 +656,13 @@ KIND.diagerrors = {
 	Natural = function() return 420 end,
 }
 
+-- None: the one place of this kind whose candle is lit.
 KIND.diagclean = {
-	Build = function(row)
-		local f = row.frame
-		row.box = CreateFrame("Frame", nil, f)
-		row.box:SetSize(NODE, NODE)
-		W.Solid(row.box, "BACKGROUND", -1, T.field):SetAllPoints(row.box)
-		row.edges = W.Border(row.box, TONE.ok)
-		row.tick = row.box:CreateTexture(nil, "ARTWORK")
-		row.tick:SetTexture(CHECK)
-		row.tick:SetSize(NODE - 4, NODE - 4)
-		row.tick:SetPoint("CENTER", row.box, "CENTER", 0, 0)
-		W.Colour(row.tick, TONE.ok)
-		row.head = Wrapped(f, T.fonts.large, T.ink)
-		row.text = Wrapped(f, T.fonts.small, T.hint)
-	end,
-	Refresh = function(row)
-		row.head:SetText(L["Nothing has gone wrong this session"])
-		row.text:SetText(L["An error lands here the moment it happens, with the file and line, and goes into the report."])
-	end,
+	Build = function(row) row.empty = W.EmptyPlace(row.frame) end,
+	Refresh = function() end,
 	Layout = function(row, width)
-		local f = row.frame
-		row.box:ClearAllPoints()
-		row.box:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -4)
-		local x, w = NODE + 14, math.max(60, width - NODE - 14)
-		local y = 0
-		y = y + Put(row.head, f, x, y, w) + 4
-		y = y + Put(row.text, f, x, y, w)
-		return math.max(y, NODE + 8)
+		row.empty:Lay(width, 150, L["No errors. All is well."], true)
+		return 150
 	end,
 	Natural = function() return 420 end,
 }
@@ -799,7 +719,8 @@ KIND.diagseg = {
 		W.ButtonLook(row.short)
 		row.tag:SetText(row.shown and L["%d lines, %d characters"]:format(Lines(text or ""), #(text or "")) or "")
 		W.ButtonLabel(row.run, (not short and P.fullText ~= nil) and L["Run it again"] or L["Run a full check-up"])
-		row.run.primary = not short and P.fullText == nil
+		-- Gold, unless what holds the prompt back has the page's gold button.
+		row.run.primary = not short and P.fullText == nil and P.DiagState().run == nil
 		W.ButtonLook(row.run)
 		row.run:SetShown(not short)
 		row.select:SetShown(row.shown)

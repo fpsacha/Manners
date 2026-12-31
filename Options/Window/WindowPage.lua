@@ -819,6 +819,7 @@ function UI.HidePage(id)
 	for _, sec in ipairs(m.sections) do UI.Flow.HideSection(sec) end
 	m.sorted = nil
 	if m.page.hero then UI.HideHero() end
+	if m.page.stage then ns.WindowStage.Hide() end
 end
 
 ---------------------------------------------------------------------------
@@ -976,24 +977,10 @@ local function LeavesOut(m)
 end
 
 local LEAD_GAP = 10
--- A part of the window above the page's rows and of no section: the sample over The prompt, and
--- over the changed settings alone the way to those of every page. Answers the y under it.
+-- Over the changed settings alone, the way to those of every page. Answers the y under it.
 local function PaintLead(m, y)
-	local view, stage = UI.view, ns.WindowStage
-	local x, width = UI.Measures().x, UI.PageWidth()
+	local view, x = UI.view, UI.Measures().x
 	local alone = UI.changedOnly == m.id
-	if stage and m.id == "appearance" and not alone then
-		if not view.stage then view.stage = CreateFrame("Frame", nil, view.child) end
-		view.stage:ClearAllPoints()
-		view.stage:SetPoint("TOPLEFT", view.child, "TOPLEFT", x, -y)
-		view.stage:SetWidth(width)
-		local h = stage.Paint(view.stage, width)
-		view.stage:SetHeight(math.max(1, h))
-		view.stage:Show()
-		y = y + h + LEAD_GAP
-	elseif stage then
-		stage.Hide()
-	end
 	if not view.everything then
 		view.everything = UI.Words(view.child, "", ns.WindowWidgets.Theme.gold, function() UI.ShowChanged() end)
 	end
@@ -1126,6 +1113,7 @@ function UI.PaintPage(mode)
 	local foot = m.page.hero and UI.HeroUp() and 4 or PAGE_FOOT
 	UI.SetContentHeight(Flow.Finish(top, UI.view.height - foot) + foot)
 	if m.page.hero then UI.LayHero(UI.Measures(), clothed) end
+	if m.page.stage then ns.WindowStage.Paint() end
 end
 
 ---------------------------------------------------------------------------
@@ -1213,7 +1201,9 @@ end
 -- A page opened at one of its parts, by the key its section has.
 function UI.ShowPart(id, key)
 	if UI.page ~= id or UI.Searching() then UI.ShowPage(id) end
-	for _, sec in ipairs(UI.Model(id).sections) do
+	local m = UI.Model(id)
+	if m.finer and m.finer.key == key then return UI.JumpTo(m.finer) end
+	for _, sec in ipairs(m.sections) do
 		if sec.key == key then return UI.JumpTo(sec) end
 	end
 end

@@ -538,6 +538,8 @@ class Canvas:
         # that reads over dusk can vanish here, and the rocks are there so a
         # remedy that only works on white is caught too.
         # "cave" is the dark half taken further: near black, a few dim rocks.
+        # "hall" is the wall behind the pictures on the options window's look cards: warm and
+        # plain, falling into the dark.
         bright = kind == "bright"
         yy = np.linspace(0, 1, self.h, dtype=np.float32)[:, None, None]
         if bright:
@@ -546,10 +548,15 @@ class Canvas:
         elif kind == "cave":
             top = np.array([0.020, 0.022, 0.030], np.float32)
             bottom = np.array([0.045, 0.038, 0.030], np.float32)
+        elif kind == "hall":
+            top = np.array([0.270, 0.205, 0.215], np.float32)
+            bottom = np.array([0.165, 0.118, 0.128], np.float32)
         else:
             top = np.array([0.20, 0.24, 0.30], np.float32)
             bottom = np.array([0.16, 0.14, 0.10], np.float32)
         self.rgb[:] = top * (1 - yy) + bottom * yy
+        if kind == "hall":
+            return
         rng = np.random.default_rng(seed)
         blobs = Image.new("L", (self.w, self.h), 0)
         d = ImageDraw.Draw(blobs)

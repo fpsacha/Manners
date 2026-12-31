@@ -11,7 +11,7 @@ that look as the style, puts the prompt into the state tools/render_prompt.py
 calls "owed" (somebody buffed you, the icon on, the reason in its own colour),
 draws it with that tool's drawing code and cuts a 248 x 62 unit view round the
 panel out to Textures/Previews/Preview_<key>.tga: 512 x 128, 32 bit,
-uncompressed, over the dusk render_prompt draws everything over. It also writes
+uncompressed, over the warm dark of the options window (render_prompt's "hall"). It also writes
 Looks/Previews.lua, which says which looks have a picture, what they were drawn
 from, and where each one's spell icon sits.
 
@@ -1003,6 +1003,8 @@ def picture(rp, snap, skip):
     regions not painted."""
     from PIL import Image
 
+    # Over the window's own warm dark: the card it stands on is of that wood.
+    snap = dict(snap, backdrop="hall")
     tile = rp.draw_state(snap, rp.ZOOM * rp.SUPER, skip=skip)
     # The button's middle is where the picture is framed (render_prompt's
     # draw_state): half the tile across, and this far down.

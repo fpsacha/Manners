@@ -1,24 +1,21 @@
--- Manners -- options window: the look studio. The prompt keeps a sample
--- over its rows (Stage.Paint, called by WindowPage.lua's PaintLead), and three small widgets of the parts below it.
+-- Manners -- options window: the look studio. The prompt has a sample on the cloth over its
+-- rows (Stage.Paint, called as the page is laid), and two small widgets of the parts below it.
 --
--- THE STAGE is a sample of the prompt in the look worn and the settings as they
--- stand, redrawn at every paint of the window and at every look tried under
--- the pointer on the cards. It is a plain sample in the window's own frames,
--- never the prompt's secure button. A painted look is laid from its own pieces
--- by the prompt's own rule (Looks/Painted.lua, Layout and Place), so Width,
--- Height, Icon size and the painted key are on it as they are on the prompt;
+-- THE STAGE is the cloth over The prompt: a sample of the prompt in the look worn and the
+-- settings as they stand, redrawn at every paint of the window and at every look tried under
+-- the pointer on the cards. It does not scroll, so every change below it is seen as it is made.
+-- It is a plain sample in the window's own frames, never the prompt's secure button. A painted
+-- look is laid from its own pieces by the prompt's own rule (Looks/Painted.lua, Layout and
+-- Place), so Width, Height, Icon size and the painted key are on it as they are on the prompt;
 -- Earlier art, which each look's own code draws, is the look card's picture (so too
 -- where a painting does not fit the prompt and is put away: Looks.PutAway). The
 -- words, their face and their colours are the cards' (WidgetsTheme.lua,
 -- W.LookCard) and what they say comes from the prompt's own renderer for a
 -- made-up person (Prompt:RenderPrimary and ReasonText); nothing on it casts,
--- speaks or moves the real one. It stands alone in the middle of its well:
--- looks are chosen on the gallery under the tabs. Under it, on one line, whether
--- it is Wearing the look or Trying it on (a card under the pointer) and the
--- look's name, the look's description under them (the one place the page writes
--- it), the four moments the sample shows (Buffed me, My group, A passer-by,
--- Others waiting, which the Waiting list tab opens on), and two buttons: Show
--- the prompt (Home's own) and Move (the one move mode).
+-- speaks or moves the real one. The line under the page's name says which look it is, worn or
+-- tried on, and what it is (Stage.Line). Beside the sample stands who waits behind it, and a
+-- note where there is one; under it Show a sample, Move (the page's gold button) and
+-- the four moments the sample shows (Buffed me, My group, A passer-by, Others waiting).
 --
 -- Nothing here runs per frame but the alert's own flash, which sets its
 -- OnUpdate for a second or two and takes it away again.
@@ -41,9 +38,7 @@ local function UI() return ns.WindowUI end
 local function Bind() return ns.WindowBind end
 local function P() return ns.db and ns.db.profile and ns.db.profile.prompt end
 
--- The page's margin either side, the stage's padding, and the sample's room.
-local MARGIN, PAD = 0, 8
-local CHIP_H, GAP, JOINED = T.control, T.gap, T.joined
+local CHIP_H, JOINED = T.control, T.joined
 -- A look card's picture: its width at scale 1, and the least the sample is drawn at.
 local SAMPLE_W, SAMPLE_MIN = 300, 120
 -- A sample laid from its pieces is drawn this much larger than the prompt at the
@@ -61,19 +56,9 @@ local RING_ROUND, RING_AT = "Interface\\AddOns\\Manners\\Textures\\Ring", 0.765
 -- The plain looks' reason line (Looks/Plain.lua): its colour before any reason's, and
 -- how far it is taken towards that.
 local PLAIN_REASON, REASON_SHARE = { 0.86, 0.80, 0.68 }, 0.6
--- The room the tooltip is given beside the sample on its own tab.
-local ROW_H = 17
--- The words under the well: the name's line, then two of description.
-local INFO_H = 48
-local LINE_H = 18
--- The note beside the sample: the least room left of it that the note is
--- written in (else it goes under the sample), and the line kept for it there.
-local NOTE_MIN, NOTE_H = 120, 14
+-- A row of the list beside the sample.
+local ROW_H = 19
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-
--- The well's ground: the cards' slate, darker. On the window's own near-black a dark
--- look (Minimal, Ghost, Outline) could not be told from the page.
-local WORLD = { 0.137, 0.159, 0.190, 1 }
 
 local FLASH = 1.6
 
@@ -123,18 +108,6 @@ local function Chip(parent, onClick)
 	b:SetScript("OnEnable", ChipLook)
 	b:SetScript("OnDisable", ChipLook)
 	return b
-end
-
--- A chip sized to its words and put at x, y from the stage's top left.
-local function PlaceChip(b, text, x, y, minWidth)
-	b.label:SetText(text)
-	local w = math.max(minWidth or 0, math.ceil(W.Measure(b.label)) + 22)
-	b:SetSize(w, CHIP_H)
-	b:ClearAllPoints()
-	b:SetPoint("TOPLEFT", stage, "TOPLEFT", x, -y)
-	ChipLook(b)
-	b:Show()
-	return w
 end
 
 local function Clamp(v, lo, hi)
@@ -254,11 +227,11 @@ end
 -- the well has no room for it. `any` is what every look may take; one that hangs its
 -- ends past the prompt may be held to less by the well's width. Last, whether that is
 -- smaller than the prompt itself.
-local function Fit(p, d, room)
+local function Fit(p, d, room, tall, zoom)
 	local W, H, size = Sizes(p)
 	local scale = Clamp(tonumber(p.scale) or 1, 0.5, 3)
-	local wanted = ZOOM * scale
-	local any = math.min(math.max(wanted, SAMPLE_MIN / W), TALL / (H * REACH))
+	local wanted = (zoom or ZOOM) * scale
+	local any = math.min(math.max(wanted, SAMPLE_MIN / W), (tall or TALL) / (H * REACH))
 	local k = any
 	if d then
 		local g = ns.Looks.Painted.Layout(d, W, H, size)
@@ -648,10 +621,10 @@ local function ListRow(list, i)
 	r.dot = W.Solid(r, "ARTWORK", 0, { 1, 1, 1, 1 })
 	r.dot:SetSize(8, 8)
 	r.dot:SetPoint("LEFT", r, "LEFT", 0, 0)
-	r.name = W.Text(r, T.fonts.small, T.ink)
+	r.name = W.Text(r, T.fonts.small, T.onCloth)
 	r.name:SetPoint("LEFT", r.dot, "RIGHT", 6, 0)
 	r.name:SetWordWrap(false)
-	r.why = W.Text(r, T.fonts.small, T.hint)
+	r.why = W.Text(r, T.fonts.small, T.onClothSoft)
 	r.why:SetWordWrap(false)
 	list.rows[i] = r
 	return r
@@ -716,31 +689,30 @@ local function Press(path)
 	if item and not UI().Disabled(item) then Bind().Run(item) end
 end
 
-local function Make(bar)
-	local s = CreateFrame("Frame", nil, bar)
+local function Make()
+	local cloth = UI().hall.cloth
+	local s = CreateFrame("Frame", nil, cloth)
 	stage = s
-	s.well = CreateFrame("Frame", nil, s)
-	W.Solid(s.well, "BACKGROUND", -1, WORLD):SetAllPoints(s.well)
-	W.Border(s.well, T.rule)
-	s.note = W.Wrapping(W.Text(s.well, T.fonts.normalSmall, T.hint))
-	s.pic = MakePicture(s.well)
-	s.list = CreateFrame("Frame", nil, s.well)
+	s:SetFrameLevel(cloth:GetFrameLevel() + 4)
+	s:EnableMouse(false)
+	s.note = W.Wrapping(W.Text(s, T.fonts.small, T.onClothSoft))
+	s.pic = MakePicture(s)
+	s.list = CreateFrame("Frame", nil, s)
 	s.list.rows = {}
-	-- The words under the sample: Wearing and the name on one line.
-	s.eyebrow = W.Text(s, T.fonts.normalSmall, T.hint)
-	s.eyebrow:SetWordWrap(false)
-	s.name = W.Text(s, T.fonts.normal, T.gold)
-	s.name:SetWordWrap(false)
-	s.desc = W.Wrapping(W.Text(s, T.fonts.small, T.inkSoft))
-	if s.desc.SetMaxLines then s.desc:SetMaxLines(2) end
 	s.moments = {}
 	for _, m in ipairs(SITUATIONS) do
 		local b = Chip(s, SituationClicked)
 		b.id = m[1]
 		s.moments[#s.moments + 1] = b
 	end
-	s.show = Chip(s, function() Press("general.previewStart") end)
-	s.move = Chip(s, function() Press("appearance.move") end)
+	s.show = W.Button(s, "", function() Press("general.previewStart") end)
+	-- The page's one gold button.
+	s.move = W.Button(s, "", function() Press("appearance.move") end)
+	s.move.primary = true
+	for _, b in ipairs({ s.show, s.move }) do
+		b.onCloth = true
+		W.ButtonLook(b)
+	end
 	-- Pointing at the sample shows its tooltip, as pointing at the prompt does.
 	s.pic:EnableMouse(true)
 	s.pic:SetScript("OnEnter", function(self)
@@ -771,169 +743,160 @@ local function NoteKey()
 		tostring(snd.owedOnly), tostring(state.situation) }, "|")
 end
 
--- The words and the sample, for the look in view: what a repaint and a look
--- tried under the pointer both ask for. Nothing is placed here but the sample itself,
--- in the middle of the room Paint kept for any look (s.band).
+-- The line under the page's name: the look in view and what it is, worn or being tried. The one
+-- place the page says it (a card has its name alone).
+local function LineOf(key, trying)
+	local title, line = ns.Looks.Card(key)
+	return (trying and L["Trying on"] or L["Wearing"]) .. " " .. L["%s: %s"]:format("|cfffff5e4" .. W.Trim(title) .. "|r", W.Trim(line))
+end
+
+function Stage.Line()
+	local key = CurrentKey()
+	if not (key and ns.Looks.list[key]) then return "" end
+	return LineOf(key, Trying())
+end
+
+-- How many units deeper the head is for a line of any look that needs a second one, so that a
+-- look tried under the pointer moves nothing. Measured once for a width.
+local deeper = {}
+function Stage.HeadOver(line, width, size)
+	local at = width .. "/" .. size
+	if deeper[at] then return deeper[at] end
+	local was, most = line:GetText(), 0
+	for key in pairs(ns.Looks.list) do
+		line:SetText(LineOf(key, true))
+		most = math.max(most, UI().TextHeight(line, size))
+	end
+	line:SetText(was or "")
+	deeper[at] = most > size * 1.6 and math.ceil(size * 1.15) or 0
+	return deeper[at]
+end
+
+-- The sample, for the look in view: what a repaint and a look tried under the pointer both ask
+-- for. Nothing is placed here but the sample itself, in the middle of the band the head keeps
+-- for any look.
 local function Fill(s)
 	local key = CurrentKey()
 	if not (key and ns.Looks.list[key]) then return end
 	local trying = Trying()
-	local title, line = ns.Looks.Card(key)
-	-- No upper-casing: a byte-wise upper() corrupts a UTF-8 word (Korean, Chinese).
-	s.eyebrow:SetText(trying and L["Trying on"] or L["Wearing"])
-	s.name:SetText(W.Trim(title))
-	s.desc:SetText(W.Trim(line))
-	local p = P()
+	local p, at = P(), UI().Measures().studio
 	local room = s.maxSample or 520
 	local d = Painting(key)
-	local k, any, held = Fit(p, d, room)
+	local k, _, held = Fit(p, d, room, at.band, at.zoom)
 	-- A card's picture is as wide as Scale says, whatever Width and Height are.
 	local scale = Clamp(tonumber(p.scale) or 1, 0.5, 3)
-	local most = math.min(room, TALL * 4)
+	local most = math.min(room, at.band * 4)
 	local width = math.floor(Clamp(SAMPLE_W * scale, SAMPLE_MIN, most) + 0.5)
 	if not d then held = SAMPLE_W * scale > most end
-	local _, H = Sizes(p)
-	-- Room for a card's picture wherever a look may wear one, not the look in view alone.
-	local card = p.classicArt == true or ns.Looks.PutAway("framed") or ns.Looks.PutAway("minimal")
-	s.band = math.ceil(math.max(H * any * REACH, card and width / 4 or 0, SAMPLE_MIN / 4))
 	s.pic:SetAlpha(Clamp(tonumber(p.alpha) or 1, 0.1, 1))
 	Dress(s.pic, key, k, width)
 	s.drawn = s.pic:GetWidth()
 	s.pic:ClearAllPoints()
-	s.pic:SetPoint("TOP", s.well, "TOP", 0, -(PAD + math.max(0, math.floor((s.band - s.pic:GetHeight()) / 2))))
+	s.pic:SetPoint("LEFT", s, "TOPLEFT", s.left, -(s.top + at.band / 2))
 	local note = trying and L["Trying on. Click the look to wear it."] or nil
 	if not note and held then note = L["Scale %s: drawn smaller to fit here"]:format(tostring(scale)) end
 	if not note and Stage.note and Stage.noteKey == NoteKey() then note = Stage.note end
 	s.note:SetText(note or "")
 end
 
--- The name's line sized to the words Fill wrote, in the width Paint gave it:
--- Wearing whole, the name in what is left.
-local function PlaceWords(s)
-	local eyeW = math.ceil(W.Measure(s.eyebrow)) + 2
-	s.eyebrow:SetWidth(eyeW)
-	s.name:SetWidth(math.max(20, math.min(math.ceil(W.Measure(s.name)) + 4, (s.textW or SAMPLE_W) - eyeW - 6)))
-end
-
--- The room left of a sample `pw` wide in the middle of a well `room` wide,
--- past the note's inset and a gap before the sample.
-local function Gutter(room, pw) return math.floor((room - pw) / 2) - (PAD + 8) - 8 end
-
--- The note (Trying on, drawn smaller) at the well's top-left, wrapped in the
--- room left of the sample, or under the sample (or its waiting list) where that
--- room is too narrow, on the line Paint keeps for it there.
-local function PlaceNote(s)
-	local room = s.room or 300
-	local gutter = Gutter(room, s.drawn or SAMPLE_W)
-	s.noteUnder = gutter < NOTE_MIN
+-- Beside the sample: who waits behind it, and what there is to know of it, one under the other
+-- in the middle of the band.
+local BESIDE, BESIDE_LEAST = 40, 220
+local function PlaceBeside(s)
+	local at = UI().Measures().studio
+	local x = s.left + math.ceil(s.drawn or SAMPLE_W) + BESIDE
+	local width = math.max(BESIDE_LEAST, s.left + s.room - x)
+	FillList(s.list, math.min(300, width))
+	local listH, noteH = s.list.count * ROW_H, 0
+	local noted = s.note:GetText() ~= ""
+	s.note:SetShown(noted)
+	if noted then
+		s.note:SetWidth(math.min(300, width))
+		noteH = math.ceil(W.TextHeight(s.note)) + (listH > 0 and 8 or 0)
+	end
+	local y = s.top + math.floor((at.band - listH - noteH) / 2)
 	s.note:ClearAllPoints()
-	if s.noteUnder then
-		local under = (s.list.count or 0) > 0 and s.list or s.pic
-		s.note:SetPoint("TOP", under, "BOTTOM", 0, -2)
-		s.note:SetWidth(math.max(60, room - 2 * (PAD + 8)))
-		s.note:SetJustifyH("CENTER")
-		if s.note.SetMaxLines then s.note:SetMaxLines(1) end
-	else
-		s.note:SetPoint("TOPLEFT", s.well, "TOPLEFT", PAD + 8, -6)
-		s.note:SetWidth(gutter)
-		s.note:SetJustifyH("LEFT")
-		if s.note.SetMaxLines then s.note:SetMaxLines(3) end
-	end
-	s.note:SetShown(s.note:GetText() ~= "")
+	s.note:SetPoint("TOPLEFT", s, "TOPLEFT", x, -y)
+	s.list:ClearAllPoints()
+	s.list:SetPoint("TOPLEFT", s, "TOPLEFT", x, -(y + noteH))
 end
 
--- Everything of the stage placed in `width`, from the top of the bar. Answers
--- its height. The sample and the words are Fill's.
-function Stage.Paint(bar, width)
-	local s = stage or Make(bar)
-	s:ClearAllPoints()
-	s:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
-	s:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, 0)
-	local room = math.max(300, width - 2 * MARGIN)
-	-- The moment buttons and the two actions, measured first.
+-- Whether the open page has the sample on its cloth now.
+function Stage.Up()
+	local page = UI().Layout().pages[UI().page]
+	return page ~= nil and page.stage == true and not UI().Searching() and UI().changedOnly ~= UI().page
+end
+
+-- The buttons' widths: Show a sample, Move, then the four moments; and whether all of them stand
+-- on one line of the page.
+local function Wide(s, width)
+	local m = UI().Measures()
+	s.show.height, s.move.height = m.hero.button, m.hero.button
+	local actions = W.ButtonLabel(s.show, ns.Prompt:InTest() and L["Hide the sample"] or L["Show a sample"], m.hero.button)
+		+ W.ButtonLabel(s.move, L["Move"], m.hero.button) + 10
 	local moments = 0
-	for _, b in ipairs(s.moments) do
-		b.label:SetText(SITUATIONS[_][2]())
-		b.w = math.ceil(W.Measure(b.label)) + 22
-		moments = moments + b.w + JOINED
-	end
-	moments = moments - JOINED
-	-- A class with nothing for others has the one sample, its own button.
-	local alone = ns.caps.hasClassBuffs ~= true
-	if alone then state.situation, moments = "owed", 0 end
-	s.show.label:SetText(ns.Prompt:InTest() and L["Hide the sample"] or L["Show a sample"])
-	s.move.label:SetText(L["Move"])
-	local showW, moveW = math.ceil(W.Measure(s.show.label)) + 22, math.ceil(W.Measure(s.move.label)) + 22
-	local actions = showW + moveW + GAP
-	local right = math.max(moments, actions)
-	local sideBySide = room - right - 16 >= 220
-
-	-- The well: the sample alone in its middle.
-	s.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - 150)
-	Fill(s)
-	local pw = s.drawn or SAMPLE_W
-	FillList(s.list, math.max(SAMPLE_W, pw))
-	local listH = s.list.count * ROW_H
-	local wellH = (s.band or 0) + (listH > 0 and listH + 6 or 0) + 2 * PAD
-	-- Too little room beside a big sample: a line under it for the note, kept
-	-- whether or not one is written, so a look tried under the pointer fits.
-	s.room = room
-	if Gutter(room, pw) < NOTE_MIN then wellH = wellH + NOTE_H end
-	s.well:ClearAllPoints()
-	s.well:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN, -PAD)
-	s.well:SetSize(room, wellH)
-	s.list:ClearAllPoints()
-	s.list:SetPoint("TOP", s.pic, "BOTTOM", 0, -6)
-	PlaceNote(s)
-
-	-- The words and the buttons under it.
-	local y = PAD + wellH + 6
-	local textW = sideBySide and (room - right - 16) or room
-	s.textW = textW
-	-- Wearing and the name on one baseline, then the description.
-	s.eyebrow:ClearAllPoints()
-	s.eyebrow:SetPoint("BOTTOMLEFT", s, "TOPLEFT", MARGIN + 2, -(y + LINE_H))
-	s.name:ClearAllPoints()
-	s.name:SetPoint("BOTTOMLEFT", s.eyebrow, "BOTTOMRIGHT", 6, 0)
-	PlaceWords(s)
-	s.desc:ClearAllPoints()
-	s.desc:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN + 2, -(y + LINE_H + 2))
-	s.desc:SetWidth(textW)
-	-- The moments close together, right-aligned beside the words (the actions under
-	-- them), or under the words with the actions on their row where they fit.
-	local my, ax, ay
-	if sideBySide then
-		my = y
-		ax, ay = MARGIN + room - actions, y + CHIP_H + 6
-	else
-		my = y + INFO_H + 4
-		ax, ay = MARGIN + room - actions, my
-		if MARGIN + moments + 12 > ax then ay = my + CHIP_H + 6 end
-	end
-	local mx = sideBySide and (MARGIN + room - moments) or MARGIN
 	for i, b in ipairs(s.moments) do
-		b.chosen = b.id == state.situation
 		b.label:SetText(SITUATIONS[i][2]())
+		b.w = math.ceil(W.Measure(b.label)) + 22
+		moments = moments + b.w + (i > 1 and JOINED or 0)
+	end
+	-- A class with nothing for others has the one sample, its own button.
+	s.alone = ns.caps.hasClassBuffs ~= true
+	if s.alone then state.situation, moments = "owed", 0 end
+	return actions, moments, moments == 0 or actions + 24 + moments <= width
+end
+
+-- How deep the head is with the sample on it, `over` units more than a line under the name takes.
+function Stage.Head(over)
+	local s = stage or Make()
+	local m = UI().Measures()
+	local _, _, one = Wide(s, UI().PageWidth())
+	s.over = over
+	return m.studio.head + over + (one and 0 or CHIP_H + 8)
+end
+
+-- Everything on the cloth placed. The sample and what stands beside it are Fill's.
+function Stage.Paint()
+	if not Stage.Up() then return Stage.Hide() end
+	local s = stage or Make()
+	local m, room = UI().Measures(), UI().PageWidth()
+	local at, over = m.studio, s.over or 0
+	local cloth = UI().hall.cloth
+	s:ClearAllPoints()
+	s:SetPoint("TOPLEFT", cloth, "TOPLEFT", 0, 0)
+	s:SetSize(UI().WIDTH - m.rail, UI().HEADER)
+	s.left, s.top, s.room = m.x, at.y + over, room
+	s.maxSample = math.max(SAMPLE_MIN, room - BESIDE - BESIDE_LEAST)
+	Fill(s)
+	PlaceBeside(s)
+
+	local actions, moments, one = Wide(s, room)
+	local y = at.buttons + over
+	local x = m.x
+	for _, b in ipairs({ s.show, s.move }) do
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", s, "TOPLEFT", x, -y)
+		x = x + b:GetWidth() + 10
+	end
+	s.show:SetEnabled(ns.Prompt:InTest() or not InCombatLockdown())
+	local moveItem = UI().Item("appearance.move")
+	s.move:SetEnabled(moveItem ~= nil and not UI().Disabled(moveItem))
+	-- The four moments close together at the page's right end, or on a line of their own.
+	local mx, my = m.x + room - moments, y + math.floor((m.hero.button - CHIP_H) / 2)
+	if not one then mx, my = m.x, y + m.hero.button + 8 end
+	for _, b in ipairs(s.moments) do
+		b.chosen = b.id == state.situation
 		b:SetSize(b.w, CHIP_H)
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", s, "TOPLEFT", mx, -my)
 		ChipLook(b)
-		b:SetShown(not alone)
+		b:SetShown(not s.alone)
 		mx = mx + b.w + JOINED
 	end
-	PlaceChip(s.show, s.show.label:GetText(), ax, ay, showW)
-	PlaceChip(s.move, s.move.label:GetText(), ax + showW + GAP, ay, moveW)
-	s.show:SetEnabled(ns.Prompt:InTest() or not InCombatLockdown())
-	local moveItem = UI().Item("appearance.move")
-	s.move:SetEnabled(moveItem ~= nil and not UI().Disabled(moveItem))
-	ChipLook(s.show)
-	ChipLook(s.move)
-	local bottom = math.max(y + INFO_H, ay + CHIP_H)
+	-- One light, behind the sample.
+	UI().heroLamp = { m.x + (s.drawn or SAMPLE_W) / 2, s.top + at.band / 2, 330, at.band }
 	s:Show()
-	local height = bottom + PAD
-	s:SetHeight(height)
-	s.height = height
-	return height
+	return actions
 end
 
 -- The stage's frame, for the tests; nil until Prompt look has been drawn.
@@ -941,20 +904,21 @@ function Stage.Frame() return stage end
 
 -- Put away, with another page.
 function Stage.Hide()
-	if stage then
+	if stage and stage:IsShown() then
 		Stage.StopFlash()
 		stage:Hide()
+		UI().heroLamp = nil
 	end
 	Stage.note = nil
 end
 
--- The look under the pointer changed: the words and the sample, nothing placed.
+-- The look under the pointer changed: its line, the sample and what stands beside it.
 function Stage.Touch()
 	local s = stage
 	if not (s and s:IsShown()) then return end
 	Fill(s)
-	PlaceWords(s)
-	PlaceNote(s)
+	PlaceBeside(s)
+	W.SetName(UI().header.line, Stage.Line())
 	return s.drawn
 end
 

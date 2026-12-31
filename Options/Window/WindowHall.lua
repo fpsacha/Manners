@@ -23,6 +23,9 @@ local SHORT = {
 	-- next, beside it; the buttons under it; the character at the page's right end.
 	hero = { head = 262, first = 262, bar = { 3, 98, 392, 80 }, next = { 418, 92, 38, 30 }, buttons = 200, button = 32,
 		figure = { 250, 20, 46 } },
+	-- The prompt's cloth (WidgetsStage.lua): how deep it is over the links, the band its sample
+	-- stands in, the buttons under it, how much larger than the prompt the sample is.
+	studio = { head = 228, y = 82, band = 88, buttons = 178, zoom = 1.1 },
 	-- The rows of Kindness, lately: how many, how high each, the face, the icons, the words.
 	kind = { count = 3, row = 72, face = 48, icon = 38, words = 184, arrow = 48, says = false },
 	candles = 82, goal = 64,
@@ -39,6 +42,7 @@ local TALL = {
 	icon = 46, kid = 28, footRow = 46, footIcon = 30, view = 39,
 	hero = { head = 379, first = 343, bar = { 3, 134, 464, 95 }, next = { 505, 128, 36, 28 }, buttons = 264, button = 36,
 		figure = { 361, 27, 45 } },
+	studio = { head = 336, y = 98, band = 160, buttons = 272, zoom = 2 },
 	kind = { count = 5, row = 62, face = 54, icon = 41, words = 227, arrow = 43, says = true },
 	candles = 138, goal = 71,
 	stage = { share = 0.667, gap = 32, high = 394, headY = 12, rowsY = 27, row = 47, air = 21, main = 39, word = 16, tile = 48 },
@@ -113,23 +117,98 @@ local function Cut(t, ...)
 end
 UI.CutCorner = Cut
 
+-- The four masks of a window's hollowed corners.
 local CORNERS = { TL = "TOPLEFT", TR = "TOPRIGHT", BL = "BOTTOMLEFT", BR = "BOTTOMRIGHT" }
 
----------------------------------------------------------------------------
--- built once
----------------------------------------------------------------------------
-
-function UI.BuildHall(f)
-	hall.masks = {}
+function UI.CornerMasks(f)
+	local masks = {}
 	for corner, point in pairs(CORNERS) do
 		local mask = f.CreateMaskTexture and f:CreateMaskTexture()
 		if mask then
 			mask:SetTexture(W.ART .. "Corner" .. corner, "CLAMPTOWHITE", "CLAMPTOWHITE")
 			mask:SetSize(16, 16)
 			mask:SetPoint(point, f, point, 0, 0)
-			hall.masks[corner] = mask
+			masks[corner] = mask
 		end
 	end
+	return masks
+end
+
+-- The cloth that hangs over a page, on a frame of its own, with its hem; and the same laid at a
+-- size, `lamp` a second light on it (its middle, and how far out). The first setup's window has
+-- one too (FirstSetup.lua).
+local HEM_H = 11
+function UI.BuildCloth(c)
+	c.ground = Cloth(c, "BACKGROUND", 1)
+	c.damask = W.Tiling(c, "BACKGROUND", 2, "Damask", 64, 64, T.white, 0.055)
+	c.lamp = W.Picture(c, "BACKGROUND", 3, "Glow", LAMP, 0.17, "ADD")
+	-- A second light, behind whoever stands before it (UI.heroLamp).
+	c.lampRight = W.Picture(c, "BACKGROUND", 3, "Glow", LAMP, 0.30, "ADD")
+	c.dusk = c:CreateTexture(nil, "BACKGROUND", nil, 4)
+	W.Gradient(c.dusk, "VERTICAL", With(DUSK, 0.50), With(DUSK, 0))
+	-- Its hem: a fold of itself, stitched.
+	c.hem = W.Solid(c, "BORDER", 1, HEM)
+	c.hemLight = c:CreateTexture(nil, "BORDER", nil, 2)
+	W.Gradient(c.hemLight, "VERTICAL", With(T.black, 0.12), { 1, 0.886, 0.745, 0.16 })
+	c.hemLine = W.Solid(c, "BORDER", 3, With(T.black, 0.35))
+	c.stitches = W.Stitches(c, "BORDER", 4)
+end
+
+function UI.LayCloth(c, wide, head, lamp)
+	c:SetSize(wide, head)
+	Put(c.ground, 0, 0, wide, head)
+	Hang(c.ground, 0, wide, head, head)
+	Put(c.damask, 0, 0, wide, head - HEM_H)
+	W.Tile(c.damask, wide, head - HEM_H, 0.36)
+	Light(c.lamp, 152, 5, 384, 210, wide, head - HEM_H)
+	c.lampRight:SetShown(lamp ~= nil)
+	if lamp then Light(c.lampRight, lamp[1], lamp[2], lamp[3], lamp[4], wide, head - HEM_H) end
+	Put(c.dusk, 0, math.floor(head * 0.3), wide, head - HEM_H - math.floor(head * 0.3))
+	Put(c.hem, 0, head - HEM_H, wide - EDGE, HEM_H)
+	Put(c.hemLight, 0, head - HEM_H, wide - EDGE, HEM_H)
+	Put(c.hemLine, 0, head - HEM_H - 1, wide - EDGE, 1)
+	Put(c.stitches, 0, head - HEM_H + 4, wide - EDGE, 4)
+	W.Tile(c.stitches, wide - EDGE, 4)
+end
+
+-- A small window's ground, the foot's with it, and the line round it, all cut at its corners.
+-- Answers the ground's two textures and the cut, which its own cloth and foot take.
+function UI.WindowGround(f)
+	local masks = UI.CornerMasks(f)
+	local function Trim(t)
+		for _, mask in pairs(masks) do if t.AddMaskTexture then t:AddMaskTexture(mask) end end
+	end
+	local ground, grain = Falls(f, -8, PAGE[1], PAGE[3]), W.Tiling(f, "BACKGROUND", -7, "Grain", 128, 128, T.white, 0.5)
+	for _, t in ipairs({ ground, grain }) do
+		t:SetAllPoints(f)
+		Trim(t)
+	end
+	local edge = CreateFrame("Frame", nil, f)
+	edge:SetAllPoints(f)
+	edge:SetFrameLevel(f:GetFrameLevel() + 38)
+	edge:EnableMouse(false)
+	edge.line = W.Slice(edge, "OVERLAY", 1, "Edge", 16)
+	return grain, Trim
+end
+
+function UI.WindowFoot(foot, trim)
+	local t = Falls(foot, -2, FOOT[1], FOOT[2])
+	t:SetAllPoints(foot)
+	trim(t)
+	local dark, light = W.Solid(foot, "BORDER", 1, T.black), W.Solid(foot, "BORDER", 1, With(T.rule, 0.13))
+	for i, line in ipairs({ dark, light }) do
+		line:SetHeight(1)
+		line:SetPoint("TOPLEFT", foot, "TOPLEFT", 0, 1 - i)
+		line:SetPoint("TOPRIGHT", foot, "TOPRIGHT", -EDGE, 1 - i)
+	end
+end
+
+---------------------------------------------------------------------------
+-- built once
+---------------------------------------------------------------------------
+
+function UI.BuildHall(f)
+	hall.masks = UI.CornerMasks(f)
 	-- The page: three lengths of one fall of light, and a grain over them.
 	hall.page = { Falls(f, -8, PAGE[1], PAGE[2]), Falls(f, -8, PAGE[2], PAGE[3]), Falls(f, -8, PAGE[3], PAGE[4]) }
 	Cut(hall.page[1], "TR")
@@ -152,20 +231,8 @@ function UI.BuildHall(f)
 	local c = CreateFrame("Frame", nil, f)
 	hall.cloth = c
 	c:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	c.ground = Cloth(c, "BACKGROUND", 1)
-	c.damask = W.Tiling(c, "BACKGROUND", 2, "Damask", 64, 64, T.white, 0.055)
-	c.lamp = W.Picture(c, "BACKGROUND", 3, "Glow", LAMP, 0.17, "ADD")
-	-- A second light, behind whoever stands before it (UI.heroLamp: its middle, and how far out).
-	c.lampRight = W.Picture(c, "BACKGROUND", 3, "Glow", LAMP, 0.30, "ADD")
-	c.dusk = c:CreateTexture(nil, "BACKGROUND", nil, 4)
-	W.Gradient(c.dusk, "VERTICAL", With(DUSK, 0.50), With(DUSK, 0))
+	UI.BuildCloth(c)
 	for _, t in ipairs({ c.ground, c.damask }) do Cut(t, "TR") end
-	-- Its hem: a fold of itself, stitched.
-	c.hem = W.Solid(c, "BORDER", 1, HEM)
-	c.hemLight = c:CreateTexture(nil, "BORDER", nil, 2)
-	W.Gradient(c.hemLight, "VERTICAL", With(T.black, 0.12), { 1, 0.886, 0.745, 0.16 })
-	c.hemLine = W.Solid(c, "BORDER", 3, With(T.black, 0.35))
-	c.stitches = W.Stitches(c, "BORDER", 4)
 
 	-- The banner that hangs over the rail, over everything beside it.
 	local b = CreateFrame("Frame", nil, f)
@@ -221,22 +288,12 @@ end
 
 -- The foot's ground, on the foot's own frame.
 function UI.FootGround(foot)
-	local t = Falls(foot, -2, FOOT[1], FOOT[2])
-	t:SetAllPoints(foot)
-	Cut(t, "BR")
-	local dark, light = W.Solid(foot, "BORDER", 1, T.black), W.Solid(foot, "BORDER", 1, With(T.rule, 0.13))
-	for i, line in ipairs({ dark, light }) do
-		line:SetHeight(1)
-		line:SetPoint("TOPLEFT", foot, "TOPLEFT", 0, 1 - i)
-		line:SetPoint("TOPRIGHT", foot, "TOPRIGHT", -EDGE, 1 - i)
-	end
+	UI.WindowFoot(foot, function(t) Cut(t, "BR") end)
 end
 
 ---------------------------------------------------------------------------
 -- laid at a size
 ---------------------------------------------------------------------------
-
-local HEM_H = 11
 
 local function LayBanner(m)
 	local b = hall.banner
@@ -282,22 +339,7 @@ function UI.LayHall()
 	Put(hall.railShade, m.rail, head, 16, h - head - EDGE)
 	Put(hall.fall, m.rail, head, wide - EDGE, 27)
 
-	local c = hall.cloth
-	c:SetSize(wide, head)
-	Put(c.ground, 0, 0, wide, head)
-	Hang(c.ground, 0, wide, head, head)
-	Put(c.damask, 0, 0, wide, head - HEM_H)
-	W.Tile(c.damask, wide, head - HEM_H, 0.36)
-	Light(c.lamp, 152, 5, 384, 210, wide, head - HEM_H)
-	local lamp = UI.heroLamp
-	c.lampRight:SetShown(lamp ~= nil)
-	if lamp then Light(c.lampRight, lamp[1], lamp[2], lamp[3], lamp[4], wide, head - HEM_H) end
-	Put(c.dusk, 0, math.floor(head * 0.3), wide, head - HEM_H - math.floor(head * 0.3))
-	Put(c.hem, 0, head - HEM_H, wide - EDGE, HEM_H)
-	Put(c.hemLight, 0, head - HEM_H, wide - EDGE, HEM_H)
-	Put(c.hemLine, 0, head - HEM_H - 1, wide - EDGE, 1)
-	Put(c.stitches, 0, head - HEM_H + 4, wide - EDGE, 4)
-	W.Tile(c.stitches, wide - EDGE, 4)
+	UI.LayCloth(hall.cloth, wide, head, UI.heroLamp)
 	LayBanner(m)
 end
 

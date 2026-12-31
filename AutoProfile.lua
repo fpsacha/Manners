@@ -693,25 +693,33 @@ function P.StartProfile()
 	return DEFAULT
 end
 
--- One line a profile, the one in use first and marked.
-function P.Overview()
-	local current = P.Current()
-	if not current then return "" end
-	local start = P.StartProfile()
-	local lines = {}
+-- Every profile as the page draws it, the one in use first: its name, who is on it, where
+-- automatic switching goes to it, whether new characters start there, and why it is the one in
+-- use where that was not its rule's doing here and now.
+function P.List()
+	local current, out = P.Current(), {}
+	if not current then return out end
+	local start, st = P.StartProfile(), Store()
 	for _, name in ipairs(Sorted()) do
-		local head = Gold(name)
-		if name == current then head = L["%s (in use)"]:format(head) end
-		local text = head .. ": " .. Who(name) .. "."
-		local where = Where(name)
-		if where then text = text .. " " .. L["Used in %s."]:format(where) end
-		if name == start and start ~= DEFAULT then text = text .. " " .. L["New characters start here."] end
-		lines[#lines + 1] = text
-		-- Why it is the one in use, unless the line above has just said so.
-		local st = Store()
-		local why = name == current and P.Why()
+		local why = name == current and P.Why() or nil
 		if why and st.rules[st.chose.at] == name then why = nil end
-		if why then lines[#lines + 1] = "    " .. GREY .. why .. "|r" end
+		out[#out + 1] = { name = name, inUse = name == current, who = Who(name), where = Where(name),
+			start = name == start and start ~= DEFAULT, why = why }
+	end
+	return out
+end
+
+-- The same as text, a line each, for the fallback dialog.
+function P.Overview()
+	local lines = {}
+	for _, it in ipairs(P.List()) do
+		local head = Gold(it.name)
+		if it.inUse then head = L["%s (in use)"]:format(head) end
+		local text = head .. ": " .. it.who .. "."
+		if it.where then text = text .. " " .. L["Used in %s."]:format(it.where) end
+		if it.start then text = text .. " " .. L["New characters start here."] end
+		lines[#lines + 1] = text
+		if it.why then lines[#lines + 1] = "    " .. GREY .. it.why .. "|r" end
 	end
 	return table.concat(lines, "\n")
 end

@@ -8,12 +8,15 @@ local UI = ns.WindowUI
 local C = UI.C
 local L = ns.L
 
-local MAX_RESULTS, DELAY = 8, 0.15
+local DELAY = 0.15
 -- How high a result is: its name, and under it the way there.
 local RESULT_H = 54
+-- From the page's top to the first, and what stays under the last for the buttons that turn the
+-- page. As many stand at once as the window has room for, between these two.
+local TOP, UNDER, FEWEST, MOST = 18, 62, 8, 18
 
 -- `at`: the result Enter takes, moved by the arrow keys and by the pointer.
-local search = { token = 0, found = {}, buttons = {}, at = 1 }
+local search = { token = 0, found = {}, buttons = {}, at = 1, rows = FEWEST }
 UI.search = search
 
 -- Every placed control shown now, with its name, tooltip and choices read
@@ -225,16 +228,22 @@ end
 local function FillResult(b, hit)
 	b.ref = hit.ref
 	b.label:SetText(UI.Plain(hit.label))
-	local icon = ns.WindowWidgets.SpellIcon(UI.Plain(hit.label))
-	local x = icon and 50 or 4
+	-- A named spell's own, else the sign its page has in the rail.
+	local rail = UI.SectionOf(hit.ref.page or "general")
+	local icon = ns.WindowWidgets.SpellIcon(UI.Plain(hit.label)) or rail and rail.icon or nil
+	if type(icon) == "function" then icon = Ask(icon) end
+	local x = icon and 48 or 0
 	b.icon:SetShown(icon ~= nil)
 	if icon then b.icon:SetTexture(icon) end
+	b.ribbon:SetShown(search.changed ~= nil)
 	b.label:ClearAllPoints()
 	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", x, -8)
 	b.label:SetWidth(b:GetWidth() - 8 - x)
 	b.where:SetWidth(b:GetWidth() - 8 - x)
 	local section = hit.section ~= "" and hit.section or nil
-	local where = UI.Plain(hit.page or "") .. (section and (" > " .. UI.Plain(section)) or "")
+	-- The page by the word it has in the rail.
+	local page = hit.ref.page and rail and #UI.SectionPages(rail) == 1 and rail.title or hit.page
+	local where = UI.Plain(page or "") .. (section and (" > " .. UI.Plain(section)) or "")
 	-- Hidden behind a switch: the result opens that switch, and says so in place
 	-- of the way there, which the click takes for you.
 	if hit.first then where = L["Turn on %s first"]:format(UI.Plain(hit.first)) end
@@ -264,7 +273,7 @@ end
 
 local function PointerOff(b) b:SetScript("OnUpdate", nil) end
 
--- The same eight rows serve search and What I changed. Moving the view
+-- The same rows serve search and What I changed. Moving the view
 -- reuses the ranked list rather than reading every setting again.
 local function Matches()
 	return search.changed and search.changed.list or search.found
@@ -273,12 +282,13 @@ end
 local function ShowPage(index)
 	local list, panel = Matches(), search.results
 	local total = #list
-	local first = math.floor((index - 1) / MAX_RESULTS) * MAX_RESULTS + 1
 	UI.PlaceResults()
-	local count = math.min(MAX_RESULTS, total - first + 1)
+	local rows = search.rows
+	local first = math.floor((index - 1) / rows) * rows + 1
+	local count = math.min(rows, total - first + 1)
 	search.first = first
 	for i, b in ipairs(search.buttons) do
-		local hit = list[first + i - 1]
+		local hit = i <= rows and list[first + i - 1]
 		if hit then
 			FillResult(b, hit)
 			b:Show()
@@ -287,7 +297,7 @@ local function ShowPage(index)
 			b:Hide()
 		end
 	end
-	local paged = total > MAX_RESULTS
+	local paged = total > rows
 	local left = total - first - count + 1
 	search.previous:SetShown(first > 1)
 	search.changedMore:SetShown(left > 0)
@@ -298,23 +308,33 @@ local function ShowPage(index)
 		nextPage.label:SetText(search.changed and L["%d more"]:format(left) or L["Next"])
 		nextPage:SetWidth(math.max(110, math.ceil(ns.WindowWidgets.Measure(nextPage.label)) + 28))
 		search.previous:ClearAllPoints()
-		search.previous:SetPoint("TOPLEFT", panel, "TOPLEFT", search.x0, -(search.y0 + MAX_RESULTS * RESULT_H + 12))
+		search.previous:SetPoint("TOPLEFT", panel, "TOPLEFT", search.x0, -(search.y0 + rows * RESULT_H + 12))
 		nextPage:ClearAllPoints()
-		nextPage:SetPoint("TOPRIGHT", panel, "TOPLEFT", search.x0 + search.width, -(search.y0 + MAX_RESULTS * RESULT_H + 12))
+		nextPage:SetPoint("TOPRIGHT", panel, "TOPLEFT", search.x0 + search.width, -(search.y0 + rows * RESULT_H + 12))
 	end
-	search.noneLine:SetShown(total == 0)
 	if total == 0 then
-		search.noneLine:SetText(search.changed and L["Nothing changed from the defaults."] or search.none)
+		search.empty:Lay(search.width, 220, search.changed and L["Nothing changed from the defaults."] or search.none)
 	else
+		search.empty:Hide()
 		PointAt(index - first + 1)
 	end
 	Bad(total == 0 and not search.changed)
 	Swap(true)
+	UI.header.line:SetText(UI.SearchLine())
+end
+
+-- What the head says under the name: the words looked for and how much they found, or how much
+-- was changed.
+function UI.SearchLine()
+	local total = #Matches()
+	local count = total == 1 and L["1 setting"] or L["%d settings"]:format(total)
+	if search.changed then return total > 0 and count or "" end
+	return L["%s: %s"]:format("|cfffff5e4" .. UI.Plain(search.box:GetText() or "") .. "|r", count)
 end
 
 local function TurnPage(by)
 	if search.pending then UI.RunSearch() return end
-	local first = search.first + by * MAX_RESULTS
+	local first = search.first + by * search.rows
 	if first >= 1 and first <= #Matches() then ShowPage(first) end
 end
 
@@ -407,7 +427,7 @@ local function Walked(_, key)
 	if not search.results:IsShown() then return end
 	local index = search.first + search.at - 1 + (key == "UP" and -1 or 1)
 	if index < 1 or index > #Matches() then return end
-	if index < search.first or index >= search.first + MAX_RESULTS then
+	if index < search.first or index >= search.first + search.rows then
 		ShowPage(index)
 	else
 		PointAt(index - search.first + 1)
@@ -454,11 +474,15 @@ local function ResultButton(panel, i)
 	-- The game's icon of a named spell, in front of its result.
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetSize(36, 36)
-	b.icon:SetPoint("LEFT", b, "LEFT", 4, 0)
+	b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
 	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	b.icon:Hide()
+	-- A changed one has the ribbon it has on its page.
+	b.ribbon = W.Picture(b, "ARTWORK", 1, "Ribbon")
+	b.ribbon:SetSize(9, 18)
+	b.ribbon:SetPoint("LEFT", b, "LEFT", -15, 0)
 	b.label = UI.Text(b, GameFontHighlight, C.ink)
-	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", 4, -8)
+	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -8)
 	b.label:SetWordWrap(false)
 	b.where = UI.Text(b, GameFontDisableSmall, C.hint)
 	b.where:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -2)
@@ -478,10 +502,12 @@ function UI.BuildResults(f)
 	local panel = CreateFrame("Frame", nil, f)
 	panel:SetAllPoints(UI.view.scroll)
 	panel:EnableMouse(true)
-	for i = 1, MAX_RESULTS do search.buttons[i] = ResultButton(panel, i) end
-	search.noneLine = UI.Text(panel, GameFontHighlight, C.hint)
-	search.noneLine:Hide()
 	local W = ns.WindowWidgets
+	-- Nothing found, or nothing changed: over the page's width, from its left edge.
+	local nothing = CreateFrame("Frame", nil, panel)
+	nothing:SetSize(1, 1)
+	search.nothing, search.empty = nothing, W.EmptyPlace(nothing)
+	search.noneLine = search.empty.says
 	search.previous = W.Button(panel, L["Back"], function() TurnPage(-1) end)
 	search.previous:SetWidth(math.max(110, search.previous:GetWidth()))
 	search.changedMore = W.Button(panel, L["Next"], function() TurnPage(1) end)
@@ -499,16 +525,21 @@ end
 -- The rows at the page's own edges, whatever the window's size.
 function UI.PlaceResults()
 	local m, panel = UI.Measures(), search.results
-	search.x0, search.y0, search.width = m.x, 18, UI.PageWidth()
-	for i, b in ipairs(search.buttons) do
+	search.x0, search.y0, search.width = m.x, TOP, UI.PageWidth()
+	local room = UI.HEIGHT - m.head - UI.FOOTER - TOP - UNDER
+	search.rows = math.max(FEWEST, math.min(MOST, math.floor(room / RESULT_H)))
+	for i = 1, search.rows do
+		local b = search.buttons[i] or ResultButton(panel, i)
+		search.buttons[i] = b
 		b:SetWidth(search.width)
 		b:ClearAllPoints()
-		b:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -(18 + (i - 1) * RESULT_H))
+		b:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -(TOP + (i - 1) * RESULT_H))
 	end
-	search.noneLine:ClearAllPoints()
-	search.noneLine:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -26)
+	for i = search.rows + 1, #search.buttons do search.buttons[i]:Hide() end
+	search.nothing:ClearAllPoints()
+	search.nothing:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -TOP)
 	search.moreLine:ClearAllPoints()
-	search.moreLine:SetPoint("TOP", panel, "TOPLEFT", m.x + search.width / 2, -(18 + MAX_RESULTS * RESULT_H + 20))
+	search.moreLine:SetPoint("TOP", panel, "TOPLEFT", m.x + search.width / 2, -(TOP + search.rows * RESULT_H + 20))
 end
 
 -- The box over the rail.
