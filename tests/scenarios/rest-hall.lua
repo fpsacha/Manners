@@ -110,6 +110,16 @@ do
 		if UI.RowShown("profiles.auto_raid") then fail(scenario, "a rule is asked for while it is off") end
 		if sec.head ~= UI.Where("profiles.autoEnabled").e then fail(scenario, "its switch does not stand in its heading") end
 	end)
+	-- However many lines the sentence takes, it stands under the picture.
+	with(scenario, { page = "profiles", before = function(ns)
+		local off = ns.WindowLayout.pages.profiles.sections
+		for _, sec in ipairs(off) do if sec.key == "profiles.auto" then sec.off.says = string.rep("Un profil que vous choisissez reste. ", 9) end end
+	end }, function(ns, UI)
+		local part = UI.Where("profiles.autoEnabled").sec.offPart
+		local foot = FT.span(part.art, "y")
+		local _, top = FT.span(part.says, "y")
+		if not (foot and top and top <= foot + 1) then fail(scenario, ("a long sentence stands %s into the picture"):format(tostring(top and foot and top - foot))) end
+	end)
 end
 
 -- ------------------------------------------------------------------ search, what I changed
@@ -242,7 +252,7 @@ end
 
 -- ------------------------------------------------------------------ motion
 do
-	local scenario = P .. "a new page comes from clear, the newest candle breathes while it is shown, and Less motion stops the breath and the slide"
+	local scenario = P .. "a new page comes from clear, the newest candle breathes while it is shown, and calm animations stop the breath and the slide"
 	with(scenario, { page = "general" }, function(ns, UI, W)
 		local child = UI.view.child
 		child.fadeIn = nil
@@ -265,16 +275,16 @@ do
 		if not (c.glow.breath and c.glow.breath.on) then fail(scenario, "the newest candle does not breathe") end
 		c:SetShown(false)
 		if c.glow.breath.on then fail(scenario, "a candle put away goes on breathing") end
-		ns.db.profile.moments.moveCalm = true
+		ns.db.profile.prompt.effects = "calm"
 		c:Lay(20, 90, 16, 40, true, true)
 		c:Breathe(true)
-		if c.glow.breath.on then fail(scenario, "it breathes with Less motion on") end
+		if c.glow.breath.on then fail(scenario, "it breathes with calm animations") end
 		local box = W.Switch(UI.frame)
 		box:SetPoint("CENTER")
 		W.SwitchLook(box, false)
 		W.SwitchLook(box, true)
-		if box.sliding then fail(scenario, "a switch slides with Less motion on") end
-		ns.db.profile.moments.moveCalm = nil
+		if box.sliding then fail(scenario, "a switch slides with calm animations") end
+		ns.db.profile.prompt.effects = "full"
 		W.SwitchLook(box, false)
 		if not box.sliding then fail(scenario, "SKIPPED -- the switch does not slide at all") end
 	end)

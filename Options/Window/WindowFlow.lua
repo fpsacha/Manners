@@ -511,13 +511,19 @@ local function OffCell(sec, width)
 			f:Show()
 		end }
 	end
+	-- Under the picture the words have as many lines as they need.
+	if not two then
+		f.says:SetText(type(off.says) == "function" and off.says() or off.says)
+		f.says:SetWidth(math.min(W.NOTE_W, width))
+		h = math.max(h, OFF_H + math.ceil(W.TextHeight(f.says)) + 14 + (press and T.button or 0))
+	end
 	return { h = h, kind = "loose", w = width, place = function(x, y, w, high)
 		f:SetSize(w, h)
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", x, -y)
 		f:Show()
 		f.art:Draw(off.picture, two and half or math.min(w, half))
-		f.says:SetText(off.says)
+		f.says:SetText(type(off.says) == "function" and off.says() or off.says)
 		f.says:ClearAllPoints()
 		local bw = press and NaturalWidth(press) or 0
 		local left = two and half + between or 0

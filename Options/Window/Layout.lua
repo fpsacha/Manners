@@ -48,6 +48,8 @@
 -- one), `aside` (a function giving the words at a heading's end, and a press that makes them a
 -- link). `shows`, on a section or an item, is a function for when it is there at all; an item with
 -- `again` draws a switch that has its own place on another page.
+-- `stage` on a page: its cloth holds the prompt's sample (WidgetsStage.lua). `candle`: a function; the
+-- candle behind the page's name is lit while it answers true.
 -- `waits` on cards that stay while their part is off names its switch, for the search.
 -- `state` on a switch is a function for how it stands, a few words after its label.
 --

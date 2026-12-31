@@ -11,16 +11,15 @@ stands now. Keep it short: what ships goes to the history file or away.
 *30 December 2026. Latest release: v1.17.4 (30 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
 
 - **The options window made new (branch `hall`, not merged).** Owner's yes to the design, 31 December.
-  Its rules: `.agents/context/DESIGN.md`. Done: textures, colours, type, every control's states, and the frame
-  (rail, banner, head, foot, search), the rows (`WindowFlow.lua`: halves, folds, off parts), Home (`WindowHome.lua`),
-  People and Words (`WidgetsCards.lua`, `WidgetsSpeech.lua`, `Options/Standing.lua`), Fight (`FightStage.lua`, `FightPage.lua`),
-  Extras with this week, the last goals and what you offer, Achievements (`Goals.lua`, candles in `Standing.lua`), and as lists
-  with icons Services, Myself, Buffs I give; When I hold back and My companion have picture cards. Still to come: The prompt, Profiles,
-  Help, the search, the first setup, then motion, gamepad and the move screen's colours. The painted shields, crests and emblems
-  are no more on the page; the notice and the pinned goals keep theirs, so some of `Textures/` of Achievements is unused now. To see in the client:
-  the character from behind on Fight (`BEHIND` in `WidgetsFigure.lua`),
-  the character's framing by race (`CAMERA` in `WidgetsFigure.lua`, one entry for all so far),
-  the hollowed corners (four masks a texture, `CLAMPTOWHITE`) and the text at a small interface scale.
+  Its rules: `.agents/context/DESIGN.md`. Built whole: frame, rows, every page, the search, *What I changed*, the first
+  setup's window, motion (`W.FadeIn`, `W.Breathe`, `W.Calm`), a gamepad's way through it (`WindowPad.lua`) and the hall's colours in the
+  move screen's table (`Prompt/MoveStyle.lua`). The branch rewrites `Modules/Combat/FightPage.lua`, which the branch
+  `onerow` has in an older shape. To see in the client: the character from behind on Fight (`BEHIND` in `WidgetsFigure.lua`), the
+  character's framing by race (`CAMERA`, one entry for all so far), the hollowed corners (four masks a texture,
+  `CLAMPTOWHITE`), the text at a small interface scale, the red of three switched-on cards on People, and the pad with a real one.
+  Not done: the move screen's words are still the client's font (the design wants Alegreya, a size up); the painted
+  shields, crests and emblems of Achievements are drawn by the notice alone, and some of its `Textures/` by nothing; the look
+  gallery's tabs (`WidgetsTheme.lua`, a gallery not marked `dense`) are drawn by no page.
 - **1.17.4 (30 December, his word: release, with the full changelog).** All of the below down to 1.17.1. Two
   reviewers' finds went in: a favour on file no longer ends a remembered cure, a pet put away stays away. The
   changelog's `### Every fix` sections are the whole list, for the pages; the game shows the short notes.
@@ -43,7 +42,7 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **Gameplay fixes.** Checked buff messages across overlapping spell families and stale
   caster sightings, trades after a changed request or a skip, and pets changing while food or praise
   waits. Interrupted checks preserve custom buffs. Spell and item links select their own kind.
-- **Options.** Search and *What I changed* share eight reusable rows and page in both
+- **Options.** Search and *What I changed* share their rows, as many as the window has room for, and page in both
   directions. Checked keyboard focus, profile changes during confirmation, pastes, number arrows,
   Home's checklist and service counts. The new window still needs a look in the game.
 - **More fixes.** Group sharing picks up newly enabled buffs and gives back Unending Breath

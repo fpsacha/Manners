@@ -40,6 +40,8 @@ for _file, _old, _new, _what, _expect in (
      "\t\tif cols > 2 and row.count <= 2 then cols = 1 end\n", "two profiles stand one under the other", CARDS),
     (AUTO, "inUse = name == current, who", "inUse = true, who", "every profile is in use", CARDS),
     (LAYOUT, "{ \"profiles.autoEnabled\", head = true }", "\"profiles.autoEnabled\"", "the switch of switching by place is a row", PLACES),
+    ("Options/Window/WindowFlow.lua", "\t\th = math.max(h, OFF_H + math.ceil(W.TextHeight(f.says)) + 14 + (press and T.button or 0))\n", "",
+     "a long sentence of an off part stands on its picture", PLACES),
     # ------------------------------------------------ search, what I changed
     (SEARCH, "\tsearch.rows = math.max(FEWEST, math.min(MOST, math.floor(room / RESULT_H)))\n", "\tsearch.rows = FEWEST\n",
      "a tall window shows eight results", FOUND),
@@ -60,9 +62,9 @@ for _file, _old, _new, _what, _expect in (
     (SETUP, "local head = step.head or HEAD\n", "local head = HEAD\n", "the first step's cloth is no deeper than the others'", FIRST),
     # ------------------------------------------------ motion
     (WINDOW, "\t\tns.WindowWidgets.FadeIn(UI.view.child, 0.12)\n", "", "a new page is there at once", MOVES),
-    (PLATES, "\ton = on == true and not W.Calm()\n", "\ton = on == true\n", "a candle breathes with Less motion on", MOVES),
+    (PLATES, "\ton = on == true and not W.Calm()\n", "\ton = on == true\n", "a candle breathes with calm animations", MOVES),
     (PLATES, "\t\tif not on then self:Breathe(false) end\n", "", "a candle put away goes on breathing", MOVES),
-    (WIDGETS, "box.track:IsVisible() and not W.Calm() then", "box.track:IsVisible() then", "a switch slides with Less motion on", MOVES),
+    (WIDGETS, "box.track:IsVisible() and not W.Calm() then", "box.track:IsVisible() then", "a switch slides with calm animations", MOVES),
     (HOME, "\tif back and mine then W.FadeIn(r.icons[2], 0.3, 0.35) end\n", "", "a favour returned has its colour at once", RETURNED),
     (HOME, "local back = r.owed == true and not owed and", "local back = not owed and", "every repaint of Home fades a returned favour again", RETURNED),
     # ------------------------------------------------ the gamepad

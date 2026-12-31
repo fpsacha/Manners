@@ -179,11 +179,10 @@ end
 -- favour returned takes its colour, the newest candle breathes and the character bows
 -- (WidgetsFigure.lua). The client's own animations: nothing here runs a frame of Lua.
 
--- Whether less of it was asked for (*Less motion*, the move screen's switch): then no bow, no
--- breath, and nothing travels.
+-- Whether less of it was asked for (*Animations*, *Calm*, which the move screen follows too):
+-- then no bow, no breath, and nothing travels.
 function W.Calm()
-	local p = ns.db and ns.db.profile and ns.db.profile.moments
-	return p ~= nil and p.moveCalm == true
+	return ns.db ~= nil and ns.db.profile.prompt.effects == "calm"
 end
 
 -- From `from` (clear) to what it is, once. `most` is the alpha it has at rest, 1 where none is given.

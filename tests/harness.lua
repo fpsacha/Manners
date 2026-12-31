@@ -46,7 +46,8 @@ local windowAnswers = {
   IsEnabled = true, GetNumLetters = 0,
 }
 
-local function newFrame()
+local newFrame
+function newFrame()
   local f = { scripts = {}, attributes = {} }
   for _, name in ipairs(frameMethods) do
     f[name] = function(self, ...) return self end
@@ -65,6 +66,10 @@ local function newFrame()
   f.GetCenter = function() return 400, 500 end
   f.GetHeight = function() return 1000 end
   f.GetFrameLevel = function() return 1 end
+  f.GetScale = function() return 1 end
+  f.GetEffectiveScale = function() return 1 end
+  f.GetParent = function() return newFrame() end
+  f.GetChildren = function() end
   f.GetAlpha = function() return 1 end
   f.GetText = function() return nil end
   f.GetHighlightTexture = function() return newFrame() end

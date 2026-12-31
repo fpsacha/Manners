@@ -991,6 +991,26 @@ function AFTER.changed(ns)
 	UI.ShowChangedHere(true)
 end
 
+-- The prompt's sample at another moment: owed, group, stranger or queue (with its list on).
+function AFTER.moment(ns, _, id)
+	ns.db.profile.prompt.showQueue = true
+	ns.WindowStage.state.situation = id
+	ns.WindowUI.Refresh()
+end
+
+-- The gamepad's line on the control that writes PATH.
+function AFTER.pad(ns, _, path)
+	local UI = ns.WindowUI
+	UI.Reveal(path)
+	local row = assert(UI.RowFor(path), "no such control: " .. tostring(path))
+	UI.Pad.Edges = function(f)
+		local l, r = FT.span(f, "x")
+		local b, t = FT.span(f, "y")
+		return l, r, t, b
+	end
+	UI.Pad.StandOn(row.hit or row.field or row.button or row.slider or row.frame)
+end
+
 -- Words with something said on both sides: the emote WHAT (blush by default), or "whisper",
 -- "off", "party" and the like for what the cards show then.
 function AFTER.words(ns, _, what)
@@ -1066,7 +1086,7 @@ function R.page(page, spec)
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
 			local takes = s.name == "home" or s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "cards" or s.name == "banner"
-				or s.name == "small" or s.name == "fight" or s.name == "hover" or s.name == "words" or s.name == "ticks"
+				or s.name == "small" or s.name == "fight" or s.name == "hover" or s.name == "words" or s.name == "moment" or s.name == "pad" or s.name == "ticks"
 			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end
 		-- Past the window's fades, every timer run and every one-shot settled

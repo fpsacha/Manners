@@ -982,6 +982,8 @@ and can be given more than once:
 | `combat` | a fight starts once it is open, in the client's order: `PLAYER_REGEN_DISABLED` to Core and to every frame registered for it while lockdown has not begun, then lockdown and the next frame's timers |
 | `order` | a paladin's, priest's or druid's buffs put in an order of the player's own before the window opens, by `ns.MoveBuff` (Wisdom, Spirit or Thorns up a place): Buffs I give then shows the Buff order list with Back to Automatic |
 | `returning` | a player who has had the window open before, before it opens: the first open of all starts the prompt's preview by itself, which turns the header's Show me the prompt into Stop preview |
+| `moment WHAT` | the sample on The prompt at another moment (`owed`, `group`, `stranger`, `queue`), with the waiting list on |
+| `pad PATH` | a gamepad's line on the control that writes PATH (`WindowPad.lua`) |
 | `folds-open` | every folded section in the layout written open in `ns.db.global.window.open`, the window shut and opened again |
 | `modulesoff` | Combat and Pets switched off once it is open, the reload still to come |
 | `scrolled` | the page scrolled to its end (`ns.WindowUI.ScrollTo`), for what a long page holds below the first screen |
@@ -1591,7 +1593,7 @@ The pictures on the look cards of the options window (`Options/Window/WidgetsThe
 `Looks/Previews.lua`, the generated list of which looks have one. For each look it
 loads the addon on the mock client in that style, takes `render_prompt.lua`'s
 "owed" state (somebody buffed you), draws it with `render_prompt.py` and cuts a
-248 x 62 unit view out to 512 x 128, 32 bit, uncompressed. Needs lupa, numpy and
+248 x 62 unit view out to 512 x 128, 32 bit, uncompressed, over the options window's own warm dark (`render_prompt.py`'s backdrop `hall`). Needs lupa, numpy and
 Pillow; the font is the machine's, so the bytes are the same on one machine only.
 
 ```

@@ -173,6 +173,10 @@ it. An optional module has its switch behind the page's name. A long page has li
 red ribbon marks each setting you changed: point at it to see what it was and to *Reset* it, or press *Show the
 changed* at the foot. The search box is on every page. Search also knows the old page names.
 
+With a gamepad on, the directional pad goes from one setting to the next, the bottom button presses it, left and right
+move a slider, the top button puts a changed setting back, the right one goes back a step and the shoulders turn the page.
+The other buttons stay the game's, and in a fight all of them.
+
 Press **Ctrl+F** to search. Use the up and down arrows and **Enter** to open a setting. Go back to the search box to pick up where you left off. For longer lists, use *Back* and *Next* or the mouse wheel. The wheel works in *What I changed* too.
 
 Below, "off" means off until you turn it on.
@@ -366,25 +370,27 @@ needed, one click casts it, and its tooltip says why it lit up.
   keeps its own keys. A separate key bound directly to the prompt still works.
 
 ### Prompt look
-A preview stays at the top, with the moments it can show (*Buffed me*, *My group*, *A passer-by*,
-*Others waiting*), *Show the prompt* and *Move*. It follows your size, icon and key. Under it, eight short
-tabs: *Look*, *Colour*, *Text and words*, *Icon and key*, *Size and place*, *Alerts* (flash, sound), *Waiting list* and *Tooltip*.
+A big sample stays at the top while you change things, with the moments it can show (*Buffed me*, *My group*, *A
+passer-by*, *Others waiting*), *Show a sample* and *Move*. It follows your size, icon and key. Under it the *Key*,
+then every look, and folded under *The finer points*: *The colours*, *Text*, *Words on the prompt*, *Icon*,
+*On your screen*, *Size*, *Alerts* (flash, sound), *Waiting list* and *Tooltip*. Each says how it stands.
 
-- *Look* shows every look at once, *For my class* first: point at a card to try it on the preview, click
-  to keep it. *Use my class's look on each character* sits over the cards, and what holds for
-  every look under them.
+- *Look* shows every look at once, *For my class* first: point at a card to try it on the sample, click
+  to keep it. *Use my class's look on each character* and what holds for every look sit over the cards.
 - *Font* lists every font your game has, and on English, German, French, Spanish, Italian and Portuguese
   clients four that come with Manners: Cinzel, Alegreya, MedievalSharp and IM Fell English.
 
 ### Profiles
+Every profile is a card that says who is on it. Click one, then *Use*, *Copy into the profile in use* or *Delete* it.
 Automatic profile switches wait while you edit a colour or move the prompt. A settings string includes your
 *Services* choices. Pasting keeps your active thank-you lines and the wording and channel of a buff request,
 including during *Ask now*. Changing profiles ends that one-minute request.
 
 ### Diagnostics
-Why the prompt is empty, with a button that mends it where there is one (Home has the same), *Mark this moment*,
-*Report a bug*, and *Run a full check-up* on the tab *The report*. The small links button at the foot of
-the window has Discord, CurseForge and GitHub to copy.
+*Help* says in one line whether Manners is working, with a lit candle while it is. Under it stand the five things the
+prompt needs, with a button that mends the one that is missing (Home has the same), *Mark this moment*,
+*Report a bug*, the errors, and *Run a full check-up* under *The report*. *Tools* has the links to Discord, CurseForge and
+GitHub to copy.
 
 ### My own buffs
 A list of your own buffs, the ones you are reminded of first, then food, flasks and scrolls, spells or

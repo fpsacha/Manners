@@ -5,11 +5,11 @@
 ### Highlights
 - **Your fight cards stand where you want them:** in a row, in groups or one by one, each as big as you like. Yours stay where you had them, with the same actions and limits.
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help*.
-- **A new options window,** a guest hall by candlelight. The menu at the left says how each part is set, a small ribbon marks what you changed, and one click puts it back. *Home* greets you with your own character, who is on your prompt, the last kindnesses and what is on. Click a card under *People*, *Words* or *Extras* to switch a feature on or off; the cards of *Words* show what you say. *Extras* has this week's goals, the last ones earned and what you offer. Settings stand in two halves of even rows, and what few people change is folded into rows that say how they stand. Search knows the old names.
+- **A new options window,** a guest hall by candlelight. The menu at the left says how each part is set, a small ribbon marks what you changed, and one click puts it back. *Home* greets you with your own character, who is on your prompt, the last kindnesses and what is on. Cards under *People*, *Words* and *Extras* switch a feature on or off, and what few people change is folded away.
 
 ### Fight cards
 - **One page for all of it.** Under *Fight*, *Pick your cards*: click a row to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.
-- **A new move screen.** The game goes dark but for a light on what will move. Drag a card for its group, or the grip by its name for that card alone. Draw a box round several, or Ctrl-click them, to move, size or group them together. Size, gap and shape stand right beside it, and a click on a number lets you type it. *Undo* and *Redo* are in sight, and *One row* and *Tidy up* show what they would do.
+- **A new move screen.** The game goes dark but for a light on what will move. Drag a card for its group, or the grip by its name for that card alone. Draw a box round several, or Ctrl-click them, to move, size or group them together. A click on a number lets you type it, and *Undo* and *Redo* are in sight.
 - **Seen where they stand.** The page opens on a small screen, your character from behind and your cards round it as on the real one: click a group to set it by itself. *More* has the gap, *Cards per line* and *Tidy up*.
 - **Better timing.** No interrupt card for a cast nobody can stop, no card for a spell you cannot cast while stunned or silenced, and no blinking at your limit.
 - **More that light** on WoW Forever and retail: your own buffs as they drop, and Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform.
@@ -18,18 +18,18 @@
 
 ### Looks
 - **Five looks repainted.** *Warchief*, *Letter*, *Ribbon*, *Hunter* and *Arcane* have new art. *Earlier art* still has the old drawings.
+- **A big sample** at the top of *The prompt* stays there while you change it. Point at a look to try it.
 
 ### Options
-- **Use buff tags in my lines** under *Words* keeps a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` It turns on `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
-- **Every page from level one.** Set a key before learning a buff, and pick cards *Not learned yet*, ahead. Hunters have *Pets* under *Myself*, other classes *My companion*.
-- *Myself* and each extra have their own switches; *Fight cards* has its own on *Home*. Disabled modules appear in grey with *Reload now* and *Cancel change*. Search and *Simple view* are at the left, *Snooze* at the top.
-- Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* count the services you can offer with your current settings.
-- Setup asks before taking a used key and restores it when you clear the binding.
+- **A gamepad works in the options.** The directional pad goes from setting to setting, the bottom button presses, and the shoulders turn the page. Your other buttons stay as they are.
+- *Profiles* are cards that say who is on each. *Help* says in one line whether Manners is working, and has the button that mends it.
+- **Use buff tags in my lines** under *Words* keeps a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` It turns on `{race}`, `{Race}` and `{Class}` too.
+- **Every page from level one.** Set a key before learning a buff, and pick cards *Not learned yet*, ahead.
+- *Myself* and each extra have their own switches, on their page and on *Extras*. Search and *Simple view* are at the left, *Snooze* at the top.
 
 ### Fixes
 - **In a fight:** keys follow the macro across pages and forms. Reminders clear on death. Mend Pet follows your pet in and out of reach. Interrupts tell casts apart.
 - **Buffs:** group buffs skip the dead, and a revived player can earn a new buff back. Requests, trades and thanks stay with the right person.
-- **Profiles** wait for setup, moves, colours and slider drags. Imports keep your speech and whisper choices.
 - Every fix is listed below.
 
 ### Every fix: fight cards
@@ -117,6 +117,14 @@
 - Open tooltips follow the group's count, the reason and the time left.
 
 ### Every fix: options, setup and profiles
+- With a gamepad in the options, left and right move a slider, the top button puts a changed setting back and the right one goes back a step. In a fight all its buttons are the game's.
+- The rows of *Find a setting* and *What I changed* have their page's icon, and a tall window shows more of them at once.
+- The prompt's settings are folded into nine parts that say how they stand. *Panel* is under *The colours*, the consumables button under *Size*.
+- *Calm (less movement)* also calms the options window.
+- Hunters have *Pets* under *Myself*, other classes *My companion*. Disabled modules appear in grey with *Reload now* and *Cancel change*.
+- Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* count the services you can offer with your current settings.
+- Setup asks before taking a used key and restores it when you clear the binding.
+- *Try a few lines* shows which spells a tagged line matches.
 - *Move* has a shorter bar and a *Done* button.
 - Rogues, hunters and shamans have the refresh and right-click delays on *My own buffs*.
 - *Friends and guildmates* follows your lists. A thank-you with no name to use says when it needs the emote.

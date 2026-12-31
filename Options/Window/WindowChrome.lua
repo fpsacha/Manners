@@ -207,8 +207,9 @@ local function PaintModuleSwitch()
 	-- One that is only a part of its page (`part`) has it there.
 	if module and module.part then module = nil end
 	local item = module and UI.Item(module.switch)
-	sw:SetShown(item ~= nil and not UI.Searching())
-	if not sw:IsShown() then return 0 end
+	local shown = item ~= nil and not UI.Searching()
+	sw:SetShown(shown)
+	if not shown then return 0 end
 	local api, B = _G.MannersAPI, ns.WindowBind
 	sw.page, sw.switch, sw.module = UI.page, module.switch, module.id
 	sw.on = B.Value(item) == true

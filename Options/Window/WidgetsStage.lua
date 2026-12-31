@@ -61,6 +61,8 @@ local ROW_H = 19
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local FLASH = 1.6
+-- The cloth as names are measured against it (W.ClassInk).
+local CLOTH = { 0.494, 0.212, 0.286 }
 
 -- The four moments, in the order the buttons stand.
 local SITUATIONS = {
@@ -649,8 +651,10 @@ local function FillList(list, width)
 		W.Colour(r.dot, { c[1], c[2], c[3], 1 })
 		local entry = { name = who[1], short = who[1], class = who[2], reason = who[3], buff = SampleBuff() }
 		local colour = "|cffffffff"
-		if p.classColor and RAID_CLASS_COLORS and RAID_CLASS_COLORS[who[2]] then
-			colour = "|c" .. (RAID_CLASS_COLORS[who[2]].colorStr or "ffffffff")
+		if p.classColor then
+			-- Lifted until it reads on the cloth.
+			local cr, cg, cb = W.ClassInk(who[2], CLOTH)
+			colour = ("|cff%02x%02x%02x"):format(math.floor(cr * 255 + 0.5), math.floor(cg * 255 + 0.5), math.floor(cb * 255 + 0.5))
 		end
 		r.name:SetText(colour .. who[1] .. "|r")
 		r.why:SetText(Said(ns.Prompt.ReasonText, entry))
@@ -1086,7 +1090,7 @@ function ns.WindowPictures.PromptBox()
 	return Box(p.point or "CENTER", p.relPoint or "CENTER", p.x, p.y, (tonumber(p.width) or 220) * scale, (tonumber(p.height) or 44) * scale, scale)
 end
 
-local MAP_W = 300
+local MAP_W = 420
 
 local function MapClicked(b)
 	local item = UI().Item("appearance.posPreset")
@@ -1097,10 +1101,9 @@ KIND.placemap = {
 	Build = function(row)
 		local f = row.frame
 		row.screen = CreateFrame("Frame", nil, f)
-		W.Solid(row.screen, "BACKGROUND", 0, { 0.10, 0.12, 0.10, 1 }):SetAllPoints(row.screen)
-		W.Border(row.screen, T.fieldEdge)
+		W.Plate(row.screen, "Field")
 		local function deco(x, y, w, h, c)
-			local t = W.Solid(row.screen, "BACKGROUND", 1, c or { 0.06, 0.07, 0.06, 1 })
+			local t = W.Solid(row.screen, "BACKGROUND", 1, c or { 0.180, 0.133, 0.141, 1 })
 			t:SetPoint("TOPLEFT", row.screen, "TOPLEFT", 0, 0)
 			t.at = { x, y, w, h }
 			return t
@@ -1108,8 +1111,8 @@ KIND.placemap = {
 		row.deco = {
 			deco(0.02, 0.03, 0.10, 0.05),
 			deco(0.02, 0.62, 0.20, 0.30),
-			deco(0.30, 0.93, 0.40, 0.05, { 0.16, 0.17, 0.15, 1 }),
-			deco(0.88, 0.03, 0.09, 0.16, { 0.2, 0.22, 0.19, 1 }),
+			deco(0.30, 0.93, 0.40, 0.05),
+			deco(0.88, 0.03, 0.09, 0.16),
 		}
 		row.spots = {}
 		row.prompt = CreateFrame("Frame", nil, row.screen)
@@ -1159,10 +1162,9 @@ KIND.placemap = {
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", row.screen, "TOPLEFT", l * w, -t * h)
 			b:SetSize(math.max(8, bw * w), math.max(6, bh * h))
-			-- Its name beside it, on the side with room: left of a spot on the
-			-- right half of the screen.
+			-- Its name beside it, on the side with room for it.
 			b.label:ClearAllPoints()
-			if l + bw / 2 > 0.6 then
+			if (l + bw) * w + 8 + W.Measure(b.label) > w then
 				b.label:SetPoint("RIGHT", b, "LEFT", -4, 0)
 				b.label:SetJustifyH("RIGHT")
 			else

@@ -407,10 +407,10 @@ same name: `menu-structure.lua` (the pages' groups, the rail and the pages' old 
 search words), `menu-rail.lua` (the rail's icons, the short list and cards), `menu-pictures.lua` (live setting examples), `first-setup.lua` (the guided first setup: who meets it, what it keeps, a class
 with no buff to give, Home's next steps), `every-page.lua` (every page for a character who knows nothing yet, and what is still to be learned for a fight), `window-style.lua` (the flat frame, its palette and sizes; the
 gilt `window-dress.lua` is gone), `menu-tooltips.lua` (the delayed tooltip and
-the sub-menus), `look-studio.lua` (the Prompt look's eight tabs and its sample)
+the sub-menus), `look-studio.lua` (the sample on The prompt's cloth and what it follows)
 and `move-editor.lua` with `move-motion.lua` and `move-free.lua` (the move screen's hand and look; how it moves, sounds
 and ends; several groups at once, typed numbers, shapes that keep clear). Home
-is held by `home-hall.lua`, `home.lua`, People and Words by `people-words.lua` (one control a question, what each bubble says, how a fold stands), Extras, Services, Myself, Buffs I give and Hold back by `lists-hall.lua`, Fight by `fight-page.lua`, and `third-page-home.lua` (`Mock.modelLoads`, `Mock.modelMoves`: a character that
+is held by `home-hall.lua`, `home.lua`, the last pages, the motion and the gamepad by `rest-hall.lua`, People and Words by `people-words.lua` (one control a question, what each bubble says, how a fold stands), Extras, Services, Myself, Buffs I give and Hold back by `lists-hall.lua`, Fight by `fight-page.lua`, and `third-page-home.lua` (`Mock.modelLoads`, `Mock.modelMoves`: a character that
 never loads, or cannot bow),
 Diagnostics and Achievements by `menu-overhaul.lua`, `options-diagnostics.lua`
 and `achievements*.lua`.

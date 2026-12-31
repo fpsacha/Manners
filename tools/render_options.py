@@ -75,7 +75,7 @@ MARGIN = 18
 MIN_RATIO = 4.5
 # How far past an edge counts as past it, in UI units.
 TOL = 0.5
-STATES = ("owner", "hall", "changed", "words", "combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
+STATES = ("owner", "hall", "changed", "words", "moment", "pad", "combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
           "platesoff", "learned", "modulesoff", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
           "home", "small", "next-results", "fight", "hover", "ticks")
@@ -1429,7 +1429,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight", "hover", "words", "ticks", "home"):
+        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight", "hover", "words", "ticks", "home", "moment", "pad"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the part's key, e.g. who.beyond"))
@@ -1580,7 +1580,7 @@ def main():
                          "banner SIZE (the achievements' notice over the window, small, large, or rank), "
                          "strip (three pinned goals on screen, over the window), "
                          "cards KEY (five fight cards on, in that frame; plain is the gold edge), fight WHAT (the Fight page: all, one, none, limit, frames, picked, free or news), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
-                         "hover PATH (the pointer on that row), ticks PATH (that list of ticks open), "
+                         "hover PATH (the pointer on that row), pad PATH (a gamepad's line on that control), moment WHAT (the sample on The prompt: owed, group, stranger or queue), ticks PATH (that list of ticks open), "
                          "small NAME (that small window in the options window's place: bug, made, fight, links or names), "
                          "or search WORDS; repeatable")
     ap.add_argument("--check", action="store_true", help="list faults and exit 1 if there are any")
