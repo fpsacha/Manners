@@ -370,7 +370,7 @@ page("the preview follows Width, Height, Icon size and the key, as the prompt do
 		fail(scenario, ("at its largest the preview is %.0f x %.0f"):format(pic:GetWidth(), pic:GetHeight()))
 	end
 	-- The note says drawn smaller only where the sample is smaller than the prompt.
-	for _, case in ipairs({ { 1, 44, false }, { 1, 100, true }, { 0.6, 80, false }, { 2, 80, true } }) do
+	for _, case in ipairs({ { 1, 44, false }, { 1.2, 44, false }, { 1, 100, true }, { 0.6, 80, false }, { 2, 80, true } }) do
 		size({ scale = case[1], height = case[2] })
 		local at = ("Scale %s at %d high"):format(tostring(case[1]), case[2])
 		if ((stage.note:GetText() or "") ~= "") ~= case[3] then

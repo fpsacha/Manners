@@ -71,7 +71,7 @@ mutate("Options/Advanced.lua",
 
 mutate("Options/Window/Window.lua",
        "who = true, people = true, when = true, quiet = true, diagnostics = true }\n",
-       "who = true, when = true, quiet = true, diagnostics = true }\n",
+       "people = true, when = true, quiet = true, diagnostics = true }\n",
        "menu-home: Buffs I give's Right now line painted once and left",
        expect=N + "the Right now line on Buffs I give follows the prompt", script=S)
 

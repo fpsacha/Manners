@@ -14,8 +14,7 @@
 -- page is for, 120 characters at most), icon, sections }.
 --
 -- A section is { header = "tab.key" (the model header's name is its title) or
--- title = L[...], fold = true for a row that opens its settings under it (plain = true for a
--- fold that is no fine print and wants no heading over it: What's new; an item with `head` in it
+-- title = L[...], fold = true for a row that opens its settings under it (an item with `head` in it
 -- is a switch that stands on the fold, turned without opening it: a service; summary = a function giving the line that says how it stands, and a
 -- shorter one; reset = a list of
 -- the profile fields its Reset puts back, there under the pointer while something in it is
@@ -1408,7 +1407,7 @@ ns.WindowLayout = {
 				-- The guided setup, and what /manners welcome says, again; and What's new (Options/Start.lua, News):
 				-- the newest release's notes in short, each under a head a size up
 				-- (`lead`).
-				{ key = "diagnostics.support", title = L["Release notes and support"], fold = true, plain = true,
+				{ key = "diagnostics.support", title = L["Release notes and support"], fold = true,
 					summary = function() return L["Version %s"]:format(tostring(ns.BUILD)) end, items = {
 					{ "general.setupAgain", buttons = true },
 					{ "general.welcomeAgain", buttons = true },

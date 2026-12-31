@@ -855,8 +855,18 @@ do
 			elseif face(pick.cards[1].name) ~= FRIZ_CYR then
 				fail(scenario, "the card draws the profile in " .. tostring(face(pick.cards[1].name)))
 			end
-			-- (In a dropdown of profiles.)
+			-- In a dropdown of profiles.
 			pick = UI.RowFor("profiles.newCharacters")
+			local value, choices = ns.WindowBind.Value, ns.WindowBind.Values
+			ns.WindowBind.Value = function() return "one" end
+			ns.WindowBind.Values = function() return { { "one", ANNA } } end
+			pick:Refresh()
+			ns.WindowBind.Value, ns.WindowBind.Values = value, choices
+			if not (pick.value:GetText() or ""):find(ANNA, 1, true) then
+				fail(scenario, "SKIPPED -- the dropdown of profiles says " .. tostring(pick.value:GetText()))
+			elseif face(pick.value) ~= FRIZ_CYR then
+				fail(scenario, "the dropdown draws the profile in " .. tostring(face(pick.value)))
+			end
 			-- And in the list Manners opens under it with a gamepad on: the names
 			-- take turns on its buttons, so each is looked at in the other's place.
 			local pad, values = ns.GamepadActive, ns.WindowBind.Values

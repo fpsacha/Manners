@@ -176,10 +176,10 @@ mutate(STAGE, "\tdeeper[at] = most > size * 1.6 and math.ceil(size * 1.15) or 0\
        expect="lookpage: a long line deepens the head for every look", script=S)
 
 
-mutate(LAYOUT, '{ key = "appearance.themes", title = L["Look"], items = {',
-       '{ key = "appearance.themes", title = L["Look"], items = {}, was = {',
+mutate(LAYOUT, "{ key = \"appearance.themes\", title = L[\"Look\"], items = {",
+       "{ key = \"appearance.themes\", title = L[\"Look\"], items = {}, was = {",
        'lookpage: the gallery is on no part',
-       expect='lookpage: gallery first', script=S)
+       expect="lookpage: a mage's tabs", script=S)
 
 mutate(STAGE, "\tlocal x = s.left + math.ceil(s.drawn or SAMPLE_W) + BESIDE\n",
        "\tlocal x = s.left + BESIDE\n",

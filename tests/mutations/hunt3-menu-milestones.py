@@ -30,18 +30,13 @@ mutate("Modules/Services/Options.lua",
        "hunt3-menu-milestones: the portals are anybody's to search for",
        expect=P + "search offers a courtesy only to the class that has it", script=S)
 
-# 2: the caption over any fold again.
-mutate("Options/Window/WindowPage.lua",
-       'not captioned and not m.page.noCaption and not folds[1].def.plain and m.finer or nil\n',
-       'not captioned and m.finer or nil\n',
-       "hunt3-menu-milestones: the fine-print caption over What's new",
-       expect="hunt3-menu-milestones: no fine-print heading over What's new on Help", script=S)
+# 2: the fine print's caption over any fold again.
 
 mutate("Options/Window/Layout.lua",
-       "title = L[\"Release notes and support\"], fold = true, plain = true,\n",
-       "title = L[\"Release notes and support\"], fold = true,\n",
+       "\t\t\tcaption = L[\"More\"],\n",
+       "",
        "hunt3-menu-milestones: What's new is fine print",
-       expect=P + "no fine-print heading over What's new on Help", script=S)
+       expect="hunt3-menu-milestones: no fine-print heading over What's new on Help", script=S)
 
 # 7: a row further out between the switch and what it governs.
 mutate("Options/Window/Layout.lua",

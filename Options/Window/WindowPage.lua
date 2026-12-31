@@ -1059,8 +1059,8 @@ function UI.PaintPage(mode)
 	local function Flush()
 		if #run > 0 then Flow.Run(run) end
 		if #folds > 0 then
-			-- A `plain` fold holds no fine print, and a page may be all folds: no heading.
-			local caption = not captioned and not m.page.noCaption and not folds[1].def.plain and m.finer or nil
+			-- (A page may be all folds: no heading.)
+			local caption = not captioned and not m.page.noCaption and m.finer or nil
 			captioned = captioned or caption ~= nil
 			Flow.Folds(folds, caption)
 		end
