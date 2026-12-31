@@ -325,7 +325,7 @@ mutate("Modules/Combat/MomentsData.lua",
 TOGETHER = P + "with none of the groups chosen their sizes go up and down together, and what differs is not evened out"
 mutate(OPTIONS, "if Groups.Count() > 1 and not Groups.Chosen() then return ns.Guard(\"combat row size\", Groups.Spread, value) end\n", "\n",
        P + "one size evens out every group", expect=TOGETHER, script=S)
-mutate(ROW, "\tGroups.From(pulled.base)\n", "", P + "a size pulled out and back has evened them out", expect=TOGETHER, script=S)
+mutate(ROW, "local done = Scaled(pulled, size / pulled.low)\n", "pulled = { base = Groups.Copy(), low = low, high = high }\n\tlocal done = Scaled(pulled, size / low)\n", P + "a size pulled out and back has evened them out", expect=TOGETHER, script=S)
 mutate(OPTIONS, "disabled = function() return InCombatLockdown() or Differ(GapOf) end", "disabled = function() return InCombatLockdown() end",
        P + "one gap evens out every group", expect=TOGETHER, script=S)
 mutate(OPTIONS, "return n > 0 and Groups.Lines(n)[1] or Groups.ONE_LINE\n", "return Groups.Lines(n)[1]\n",

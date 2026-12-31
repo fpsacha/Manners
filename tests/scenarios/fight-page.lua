@@ -710,7 +710,7 @@ do
 		if r.size.box:GetText() ~= "40-90" then fail(scenario, "the size reads " .. tostring(r.size.box:GetText())) end
 		local size = UI.Item("appearance.combatActionSize").def
 		size.set({}, 42)
-		if sizes() ~= "52 92 42" then fail(scenario, "two more made them " .. sizes()) end
+		if sizes() ~= "53 95 42" then fail(scenario, "two more made them " .. sizes()) end
 		-- Pulled out to the end and back in one go: as they were.
 		for _, value in ipairs({ 60, 100, 112, 70, 40 }) do size.set({}, value) end
 		if sizes() ~= "50 90 40" then fail(scenario, "out and back they are " .. sizes()) end

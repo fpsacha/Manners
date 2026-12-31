@@ -210,10 +210,15 @@ for _, who in ipairs({ "mage", "priest", "hunter" }) do
 			local n = w.G.Pull(key, -300, -200)
 			if w.size(key) ~= 80 or w.x(key) ~= -300 then fail(scenario, key .. " pulled out is " .. tostring(w.size(key))) end
 			w.G.ResizeCard(key, 32)
-			if w.size(key) ~= 32 or w.m.groups[n].size ~= 32 or w.m.groups[n].sizes or w.x(key) ~= -300 then fail(scenario, key .. " alone is " .. tostring(w.size(key))) end
-			-- Back in: the group's size.
+			if w.size(key) ~= 32 or w.m.groups[n].size ~= 32 or w.x(key) ~= -300 then fail(scenario, key .. " alone is " .. tostring(w.size(key))) end
+			-- Back in it keeps the size the hand gave it; one never sized by hand has the group's.
 			w.G.Join(key, 1, i)
-			if w.size(key) ~= 50 or w.m.groups[1].sizes and w.m.groups[1].sizes[key] then fail(scenario, key .. " joined again is " .. tostring(w.size(key))) end
+			if w.size(key) ~= 32 or w.size(other) ~= 50 then fail(scenario, key .. " joined again is " .. tostring(w.size(key))) end
+			w.G.ResizeCard(key, 50)
+			n = w.G.Pull(key, -300, -200)
+			w.G.Resize(1, 60)
+			w.G.Join(key, 1, i)
+			if w.size(key) ~= 60 then fail(scenario, key .. ", never sized by hand, joined at " .. tostring(w.size(key))) end
 			-- One step of undo gives it back.
 			w.G.Restore({ groups = other2 })
 			if w.size(key) ~= 80 or #w.m.groups ~= 1 then fail(scenario, "undo did not give " .. key .. " its size back") end
@@ -358,13 +363,17 @@ do
 		-- One that is past the right edge already still grows on the others.
 		w.G.Move(1, 700, 100)
 		if w.G.Resize(1, size + 10) ~= size + 10 then fail(scenario, "partly off the screen it cannot grow") end
-		-- Every card by a step, each to its own limit.
+		-- Every card by one share, all of them no further than where the first is at its limit.
 		spread(w)
 		w.G.ResizeCard(a, 111)
 		w.G.Step(2)
-		if w.size(a) ~= 112 or w.size(w.list[2]) ~= 52 or w.size("@breakfree") ~= 52 then fail(scenario, "a step made them " .. w.size(a) .. ", " .. w.size(w.list[2])) end
+		if w.size(a) ~= 112 or w.size(w.list[2]) ~= 50 or w.size("@breakfree") ~= 50 then fail(scenario, "a step made them " .. w.size(a) .. ", " .. w.size(w.list[2])) end
 		w.G.Step(-2)
-		if w.size(w.list[2]) ~= 50 or w.size(a) ~= 110 then fail(scenario, "a step back made them " .. w.size(a) .. ", " .. w.size(w.list[2])) end
+		if w.size(w.list[2]) ~= 48 or w.size(a) ~= 108 then fail(scenario, "a step back made them " .. w.size(a) .. ", " .. w.size(w.list[2])) end
+		-- A run of them wears no card's share off.
+		for _ = 1, 8 do w.G.Step(-1) end
+		for _ = 1, 8 do w.G.Step(1) end
+		if w.size(w.list[2]) ~= 48 or w.size(a) ~= 108 then fail(scenario, "down and up again they are " .. w.size(a) .. ", " .. w.size(w.list[2])) end
 	end)
 end
 

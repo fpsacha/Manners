@@ -574,7 +574,7 @@ end)
 run("the bar's steps: all cards by two, a gap from nothing to forty, a run of them one step", { groups = lines }, function(w, bad)
 	w.press("allMore")
 	w.press("allMore")
-	if w.G.at[w.k[1]].size ~= 54 or w.G.at[w.k[4]].size ~= 44 then bad("all cards are " .. w.G.at[w.k[1]].size .. " and " .. w.G.at[w.k[4]].size) end
+	if w.G.at[w.k[1]].size ~= 54 or w.G.at[w.k[4]].size ~= 43 then bad("all cards are " .. w.G.at[w.k[1]].size .. " and " .. w.G.at[w.k[4]].size) end
 	w.press("undo")
 	if w.M.CanUndo() or w.G.at[w.k[1]].size ~= 50 then bad("two presses are not one step") end
 	w.click(w.card(w.k[1]))

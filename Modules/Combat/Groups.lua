@@ -6,7 +6,8 @@
 --   place    in place of x and y, one of the usual places: "under", "over", "left" or
 --            "right" of your character. Gone once the group is moved
 --   size     an icon's size, 32 to 112; none: 56, and 48 from seven cards on
---   sizes    { [key] = size }: the cards of the group with a size of their own
+--   sizes    { [key] = size }: the cards of the group sized by hand, which take their size
+--            along wherever they go
 --   gap      between two cards' edges; none: 8
 --   perLine  how many stand on one line; none: six, and from seven two lines or more
 --   upright  the lines stand: columns
@@ -1058,6 +1059,9 @@ local function SetSize(g, size)
 	local own = SizeOf(g)
 	for key, mine in pairs(g.sizes or {}) do g.sizes[key] = Fine(mine * size / own) end
 	g.size = size
+	-- A card by itself has it as its own, to keep in a group it joins later.
+	local keys = Shown(g)
+	if #keys == 1 then g.sizes = { [keys[1]] = size } end
 end
 
 -- A whole group made this big round its middle, a card with a size of its own in
@@ -1096,32 +1100,6 @@ function Groups.ResizeCard(key, size)
 		end)
 	end)
 	return done and fits, fits < want
-end
-
--- Every card bigger or smaller by this much, each stopping at its own limit.
-function Groups.Step(by)
-	return Change(function(list)
-		for i, g in ipairs(list) do
-			local own = SizeOf(g)
-			local size = by > 0 and Groups.Largest(i, own + by) or Clamp(own + by)
-			for key, mine in pairs(g.sizes or {}) do g.sizes[key] = Fine(mine + by) end
-			if size ~= own then g.size = size end
-		end
-	end)
-end
-
--- Every card bigger or smaller by as much as makes the smallest `size`, for a slider: while it
--- goes on being pulled it is reckoned from the sizes it began at, so that what reached a
--- limit on the way comes back as it was.
-local pulled
-function Groups.Spread(size)
-	if not Number(size) then return false end
-	local low, now = (Groups.Sizes()), GetTime()
-	if not pulled or now - pulled.at > 2 or pulled.low ~= low then pulled = { base = Groups.Copy(), from = low } end
-	Groups.From(pulled.base)
-	local done = Groups.Step(size - pulled.from)
-	pulled.at, pulled.low = now, (Groups.Sizes())
-	return done
 end
 
 -- The usual size again, for a group and every card of it.
@@ -1167,16 +1145,26 @@ end
 
 -- Lying or standing, and how many on a line (nil: as many as is usual), round its middle.
 -- `was`: how it stood when the hand took hold of it (now, by default).
+local function ShapeOn(list, i, upright, perLine, was)
+	local g, p = list[i], Groups.placed[i]
+	if not g then return false end
+	-- Over and under you a row lies, at your sides it stands: another shape is a place of its own.
+	if g.place and p and (upright == true) ~= p.upright then g.x, g.y, g.place = p.x, p.y, nil end
+	if not g.place then g.upright = upright == true or nil end
+	g.perLine = perLine
+	if not g.place and p then KeepWhole(g, i, was or p) end
+end
 function Groups.SetShape(i, upright, perLine, was)
-	return Change(function(list)
-		local g, p = list[i], Groups.placed[i]
-		if not g then return false end
-		-- Over and under you a row lies, at your sides it stands: another shape is a place of its own.
-		if g.place and p and (upright == true) ~= p.upright then g.x, g.y, g.place = p.x, p.y, nil end
-		if not g.place then g.upright = upright == true or nil end
-		g.perLine = perLine
-		if not g.place and p then KeepWhole(g, i, was or p) end
-	end)
+	return Change(function(list) return ShapeOn(list, i, upright, perLine, was) end)
+end
+-- How it would stand then, as Groups.placed says it, and nothing done.
+function Groups.WouldShape(i, upright, perLine)
+	local list = Groups.Copy()
+	Looking(list, function() ShapeOn(list, i, upright, perLine) end)
+	for _, p in pairs(Arrange(list)) do
+		if p.group == list[i] then return p end
+	end
+	return nil
 end
 
 -- The card at whichever end of the group has more cards on that side of position `at`: the
@@ -1198,8 +1186,9 @@ local function Take(list, key)
 	KeepSize(g)
 	local size = g.sizes and g.sizes[key] or SizeOf(g, #keys + 1)
 	Holding(g, on[key] and Longer(keys, at), function() table.remove(g.keys, k) end)
-	if g.sizes then g.sizes[key] = nil end
-	return g, size
+	local own = g.sizes and g.sizes[key]
+	if own then g.sizes[key] = nil end
+	return g, size, own
 end
 
 -- One card out of its group to stand alone at x, y, as big as it was. The shorter side of
@@ -1211,9 +1200,9 @@ function Groups.Pull(key, x, y)
 	if #Groups.List()[alone].keys == 1 then return Groups.Move(alone, x, y) and alone end
 	local made
 	local done = Change(function(list)
-		local g, size = Take(list, key)
+		local g, size, own = Take(list, key)
 		if not g then return false end
-		made = { x = Tenth(x), y = Tenth(y), size = size, gap = g.gap, keys = { key } }
+		made = { x = Tenth(x), y = Tenth(y), size = size, gap = g.gap, keys = { key }, sizes = own and { [key] = own } }
 		list[#list + 1] = made
 	end)
 	return done and Groups.Of(made.keys[1]) or false
@@ -1238,8 +1227,8 @@ function Groups.Order(key, at)
 end
 
 -- A card (its key) or a whole group (its number) put into group `to`, before the card that
--- is `at`-th there now of those that are on. It takes the size and the gap of the group it
--- joins. `upright`: beside a card alone, whether the two stand. Answers the group's number.
+-- is `at`-th there now of those that are on. It takes the gap of the group it joins, and the
+-- size, but for a card sized by hand, which keeps its own. `upright`: beside a card alone, whether the two stand. Answers the group's number.
 local function JoinOn(list, what, to, at, upright)
 	local key = type(what) == "string" and what or nil
 	local target = list[to]
@@ -1250,12 +1239,14 @@ local function JoinOn(list, what, to, at, upright)
 		end
 		OrderOn(list, key, at)
 	else
-		local coming = { key }
+		local coming, sizes = { key }, nil
 		local before = Shown(target)[at]
 		if key then
-			if not Take(list, key) then return nil end
+			local from, _, own = Take(list, key)
+			if not from then return nil end
+			sizes = own and { [key] = own }
 		else
-			coming = list[what].keys
+			coming, sizes = list[what].keys, list[what].sizes
 			table.remove(list, what)
 		end
 		local keys = Shown(target)
@@ -1271,6 +1262,10 @@ local function JoinOn(list, what, to, at, upright)
 		KeepSize(target)
 		Holding(target, Longer(keys, n), function()
 			for k, each in ipairs(coming) do table.insert(target.keys, place + k - 1, each) end
+			for each, size in pairs(sizes or {}) do
+				target.sizes = target.sizes or {}
+				target.sizes[each] = size
+			end
 			if not target.place and not target.perLine and #Shown(target) > ONE_LINE and #keys <= ONE_LINE then
 				target.perLine = LINE_MAX
 			end
@@ -1423,7 +1418,7 @@ local function Said(list)
 	for i, g in ipairs(list) do
 		local n, own = 0, {}
 		for _, key in ipairs(g.keys) do if on[key] then n = n + 1 end end
-		for key, size in pairs(g.sizes or {}) do if on[key] then own[#own + 1] = key .. size end end
+		for key, size in pairs(g.sizes or {}) do if on[key] and Round(size) ~= SizeOf(g) then own[#own + 1] = key .. size end end
 		table.sort(own)
 		if n > 0 then
 			out[#out + 1] = table.concat({ i, tostring(g.place), tostring(g.x), tostring(g.y), g.size or Groups.UsualFor(n), g.gap or GAP,
@@ -1431,6 +1426,52 @@ local function Said(list)
 		end
 	end
 	return table.concat(out, "|")
+end
+
+-- Every card made `share` of what it was in `from` ({ base, low, high }: the groups then, and
+-- the smallest and the largest size among them), no further than where the first of them is as
+-- small or as large as a card can be: all stop together. A group the screen has no more room
+-- for stops by itself. Answers whether anything changed, and the share it came to.
+local function Scaled(from, share)
+	share = math.max(math.min(1, SIZE_MIN / from.low), math.min(math.max(1, SIZE_MAX / from.high), share))
+	local list = Groups.Copy(from.base)
+	for i, g in ipairs(list) do
+		local own = SizeOf(g)
+		local want = Clamp(own * share)
+		local size = math.min(want, Groups.Largest(i, want))
+		local by = size == want and share or size / own
+		for key, mine in pairs(g.sizes or {}) do g.sizes[key] = Fine(mine * by) end
+		if size ~= own then g.size = size end
+	end
+	if Said(list) == Said(Groups.List()) then return false, share end
+	return Change(function(_, moments) moments.groups = list end), share
+end
+
+-- Every card bigger or smaller by one share: by `by` for the size most of them have. A run of
+-- them is reckoned from where it began, so no card drifts from its share of the others.
+local run
+function Groups.Step(by)
+	if InCombatLockdown() or not Groups.Any() then return false end
+	if not run or run.now ~= Said(Groups.List()) then
+		run = { base = Groups.Copy(), size = Common(), by = 0 }
+		run.low, run.high = Groups.Sizes()
+	end
+	local done, share = Scaled(run, (run.size + run.by + by) / run.size)
+	run.by, run.now = run.size * (share - 1), Said(Groups.List())
+	return done
+end
+
+-- Every card by as much as makes the smallest `size`, for a slider: while it goes on being
+-- pulled it is reckoned from the sizes it began at.
+local pulled
+function Groups.Spread(size)
+	if InCombatLockdown() or not Number(size) then return false end
+	local low, high = Groups.Sizes()
+	local now = GetTime()
+	if not pulled or now - pulled.at > 2 or pulled.now ~= low then pulled = { base = Groups.Copy(), low = low, high = high } end
+	local done = Scaled(pulled, size / pulled.low)
+	pulled.at, pulled.now = now, (Groups.Sizes())
+	return done
 end
 
 -- Whether Tidy would change anything.
