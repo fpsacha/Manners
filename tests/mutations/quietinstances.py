@@ -50,8 +50,8 @@ mutate("Options/Who.lua",
        expect="quietinstances: Who to buff has the switch, and it is kept", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"who.quietInInstances\",\n",
-       "",
+       "ids = { \"who.quietInTowns\", \"who.quietInInstances\", \"when.battleTeam\" },",
+       "ids = { \"who.quietInTowns\", \"when.battleTeam\" },",
        "quietinstances: the switch is not placed on the page",
        expect="every control has one place in the options window", script=S)
 

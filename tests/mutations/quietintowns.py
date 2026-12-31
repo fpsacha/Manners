@@ -47,8 +47,8 @@ mutate("Options/Who.lua",
        expect="quietintowns: Who to buff has the switch, and it is kept", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"who.quietInTowns\",\n",
-       "",
+       "ids = { \"who.quietInTowns\", \"who.quietInInstances\", \"when.battleTeam\" },",
+       "ids = { \"who.quietInInstances\", \"when.battleTeam\" },",
        "quietintowns: the switch is not placed on the page",
        expect="quietInTowns", script=S)
 

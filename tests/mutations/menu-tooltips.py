@@ -49,7 +49,7 @@ mutate(WIDGETS, "\t\t\tif Bind().Value(item) == true then on = on + 1 end\n",
        "menu-tooltips: the sub-menu counts every switch as on",
        expect=P + "a sub-menu counts its switches and opens", script=S)
 
-mutate(PAGE, "\tif sub and not UI.State().open[ns.WindowWidgets.SubKey(sub)] then return false end\n", "",
+mutate(PAGE, "\t\t\te.visible = e.shown and not FoldedAway(e)\n", "\t\t\te.visible = e.shown\n",
        "menu-tooltips: the switches of a shut sub-menu are drawn",
        expect=P + "a sub-menu counts its switches and opens", script=S)
 

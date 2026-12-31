@@ -70,8 +70,8 @@ mutate("Options/Window/Layout.lua",
        expect=N + "every section that is to wear an icon has one", script=S)
 
 mutate("Modules/Combat/Options.lua",
-       '\t\t\t\ticon = moved["combat.buttons"].icon, items',
-       "\t\t\t\titems",
+       "then sections[#sections + 1] = section end",
+       "then sections[#sections + 1] = { key = section.key, title = section.title, items = section.items } end",
        "section-icons: the fight buttons lose their icon with the module on",
        expect=N + "every section that is to wear an icon has one", script=S)
 

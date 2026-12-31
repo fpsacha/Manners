@@ -34,7 +34,7 @@ end
 -- the journal
 ---------------------------------------------------------------------------
 
-local LINE_H, MONTH_H, JOURNAL_MAX = 40, 38, 720
+local LINE_H, MONTH_H, JOURNAL_MAX = 40, 38, 1160
 -- How many lines are drawn to begin with, and how many more at a time.
 local PAGE = 40
 

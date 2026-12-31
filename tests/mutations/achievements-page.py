@@ -17,10 +17,10 @@ RECORDS = DIR + "Records.lua"
 ART = DIR + "Art.lua"
 
 TABS = P + "four tabs, where you stand in full over the board, in short over two and not over the settings"
-STAND = P + "the rank, its bar in words, the ladder and the figures"
+STAND = P + "the rank, its bar in words, the candles and the figures"
 NEXT = P + "Next up holds the pins first, three at most, then what is closest"
-GOTO = P + "a goal in the header opens the board at its card and lights it once"
-LATELY = P + "Earned lately dates each one, and marks what is new until the page was looked at"
+GOTO = P + "a goal of Next up opens the board at its card and lights it once"
+LATELY = P + "Lately earned says how long ago each was, and marks what is new until the page was looked at"
 CHIPS = P + "a chip for each kind with how many are complete, and Show all gets out of an empty list"
 CARDS = P + "a card shows its goals as pips, what the next is worth and the day of the last"
 HIDDEN = P + "a hidden moment is a covered shield with its hint, in every order and choice"
@@ -56,10 +56,10 @@ _p(STANDING, "row.rankBar.share = points / math.max(1, nextRank.at)",
 _p(RULES, "if out.points >= step.at then out.rank = i end",
    "if out.points > step.at then out.rank = i end",
    "the ladder lags a step behind", STAND)
-_p(STANDING, "step.crest:SetDesaturated(not step.reached)", "step.crest:SetDesaturated(false)",
+_p(STANDING, "step.reached, step.newest = stand.ladder[i], i <= at, i == at end", "step.reached, step.newest = stand.ladder[i], true, i == at end",
    "the ranks to come are drawn as if reached", STAND)
-_p(STANDING, "row.laddered = size >= STEP_MIN", "row.laddered = true",
-   "twelve crests are cramped into a narrow page", STAND)
+_p(STANDING, "step.newest = stand.ladder[i], i <= at, i == at end", "step.newest = stand.ladder[i], i <= at, false end",
+   "the newest candle has no larger flame", STAND)
 _p(STANDING, "\t\tlocal beyond = points - rank.at\n", "\t\tlocal beyond = 0\n",
    "past the highest rank the points go nowhere", STAND)
 
@@ -72,7 +72,7 @@ _p(MAIN, "if def and Open(st, def) then out[#out + 1] = def end", "if def then o
 _p(MAIN, "return A.Listed(st, def) and not Secret(st, def) and TierOf(st, def) < #def.goals",
    "return A.Listed(st, def) and TierOf(st, def) < #def.goals",
    "Next up gives a hidden moment away", NEXT)
-_p(STANDING, "\t\t\tb.star:SetShown(pinned)\n", "\t\t\tb.star:SetShown(true)\n",
+_p("Modules/Achievements/Goals.lua", "\t\tg.star:SetShown(pinned)\n", "\t\tg.star:SetShown(true)\n",
    "everything in Next up looks pinned", NEXT)
 
 _p(BOARD, '\t\tA.SetView("search", "")\n\t\tA.SetView("theme", "all")\n\t\tA.SetView("filter", "all")\n\tend\n\tlocal place',

@@ -502,7 +502,7 @@ KIND.fightstage = {
 		row.frame:HookScript("OnHide", function()
 			Moments.KeepStart()
 			Moments.KeepPlaces()
-			row.stage.picked = nil
+			Stage.Rest(row.stage)
 			Groups.Choose(nil)
 			local settings = row.told and Groups.Look()
 			if settings then settings.news = nil end

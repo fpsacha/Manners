@@ -529,6 +529,19 @@ do
 		r.Words.hit:Click()
 		if words() ~= 0 then fail(scenario, "words off, and the picture has " .. words()) end
 	end)
+	-- A line wider than the picture at that share: all of it smaller.
+	with(scenario, { on = 8 }, function(ns, UI, m)
+		local st = stage(UI)
+		local g = m.groups[1]
+		g.place, g.x, g.y, g.gap, g.size, g.perLine = nil, 0, 0, 40, 112, 8
+		ns.Moments.Place()
+		UI.Refresh()
+		local fl, fr = FT.span(st.frame, "x")
+		for _, b in pairs(st.cards) do
+			local left, right = FT.span(b, "x")
+			if b:IsShown() and (left < fl or right > fr) then fail(scenario, "a line of large cards runs out of the picture") break end
+		end
+	end)
 end
 
 do
@@ -825,5 +838,27 @@ do
 		ns.OpenOptions("general")
 		ns.OpenOptions("combat")
 		if row(UI, "Place").back:IsShown() then fail(scenario, "it is offered still after the page was left") end
+	end)
+end
+
+do
+	local scenario = P .. "groups at the edge slide in until their words are read whole"
+	with(scenario, { on = 6 }, function(ns, UI)
+		local G, st = ns.Moments.Groups, stage(UI)
+		local keys = G.Keys()
+		local w, h = G.Screen()
+		G.Pull(keys[5], -w / 2 + 20, 100)
+		G.Pull(keys[6], w / 2 - 20, -h / 2 + 30)
+		UI.Refresh()
+		local fl, fr = FT.span(st.frame, "x")
+		local fb, ft = FT.span(st.frame, "y")
+		for _, key in ipairs({ keys[5], keys[6] }) do
+			local b = st.cards[key]
+			for _, part in ipairs({ b, b.word }) do
+				local l, r = FT.span(part, "x")
+				local low, top = FT.span(part, "y")
+				if l < fl or r > fr or low < fb or top > ft then fail(scenario, key .. " is cut by the edge") break end
+			end
+		end
 	end)
 end

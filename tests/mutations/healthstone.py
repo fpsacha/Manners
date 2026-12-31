@@ -51,7 +51,7 @@ mutate("Buffs.lua",
 
 # The switch not placed on the page.
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_makehealthstone\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_makehealthstone\",\n",
        "",
        "healthstone: the switch not placed",
        expect="healthstone: the switch is placed on My own buffs under the warlock's own", script=S)

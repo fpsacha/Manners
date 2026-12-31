@@ -42,7 +42,7 @@ mutate("Buffs.lua",
 
 # The switch not placed on the page.
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_makemanagem\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_makemanagem\",\n",
        "",
        "conjuregem: the switch not placed",
        expect="conjuregem: the switch is placed on My own buffs under the mage's own", script=S)

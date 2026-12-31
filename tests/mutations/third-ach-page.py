@@ -79,5 +79,3 @@ _t(STANDING, "format(Art.Num(points), Art.Num(nextRank.at), nextRank.name)", "fo
 _t(STANDING, "format(Art.Num(points), Art.Num(beyond))", "format(points, beyond)", "3500 points, 1200 past", _BAR)
 _t(STANDING, 'L["%s points, the highest rank"]:format(Art.Num(points))', 'L["%s points, the highest rank"]:format(points)',
    "2300 points, the highest rank", _BAR)
-_t(STANDING, "\t\tfor _, b in ipairs(row.seals) do b:Hide() end\n\t\treturn\n", "\t\treturn\n",
-   "a seal floats over Earned lately", "the season seals go with the weekly goals, straight from the settings")

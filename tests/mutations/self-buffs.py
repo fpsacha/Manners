@@ -252,13 +252,13 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="self-buffs: mainline: the page names each hand", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_shadowform\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_shadowform\",\n",
        "",
        "self-buffs: Shadowform not placed on the page",
        expect="every control has one place in the options window", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_moonkinform\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_moonkinform\",\n",
        "",
        "self-buffs: Moonkin Form not placed on the page",
        expect="every control has one place in the options window", script=S)
@@ -276,7 +276,7 @@ mutate("Modules/MyBuffs/Layout.lua",
        expect="self-buffs: mainline: the page names each hand", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_grimoireofsacrifice\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_grimoireofsacrifice\",\n",
        "",
        "self-buffs: Grimoire of Sacrifice not placed on the page",
        expect="mists: the options window builds", script=S)

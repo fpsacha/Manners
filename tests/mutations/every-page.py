@@ -38,7 +38,7 @@ mutate("Modules/Combat/Options.lua",
        "every-page: a learned action stays under Not learned yet",
        expect=LATER, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tfor _, name in ipairs({ \"Status\", \"Prompt\", \"Buttons\" }) do layout.simple.items[\"appearance.combatAction\" .. name] = true end\n",
+       "\t\t\tfor _, name in ipairs({ \"On\", \"Status\" }) do layout.simple.items[\"appearance.combatAction\" .. name] = true end\n",
        "",
        "every-page: the simple view of a new character has nothing to pick",
        expect=LATER, script=S)

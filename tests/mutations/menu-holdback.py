@@ -18,8 +18,8 @@ OWN = N + "where my own reminders appear is on My own buffs, what widens consuma
 
 # The battleground's switch goes with the dungeon one it is not.
 mutate(LAYOUT,
-       "\t\t\t\t\t\"when.battleTeam\",\n",
-       "\t\t\t\t\t{ \"when.battleTeam\", indent = true },\n",
+       "\t\t\t\t\t{ \"who.quietInTownsWhere\", needs = { \"who.quietInTowns\" } },\n",
+       "\t\t\t\t\t{ \"who.quietInTownsWhere\", needs = { \"who.quietInTowns\" } },\n\t\t\t\t\t{ \"when.battleTeam\", indent = true },\n",
        "menu-holdback: the battleground switch indented under the dungeon one",
        expect=PAGE, script=S)
 

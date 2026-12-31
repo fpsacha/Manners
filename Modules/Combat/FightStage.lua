@@ -460,9 +460,13 @@ function Stage.New(parent, opt)
 	end)
 	Scene(st)
 	Arrows(st, opt.left, opt.right)
-	f:SetScript("OnShow", function() ns.Guard("options figure", st.figure.Stand, st.figure) end)
-	f:SetScript("OnHide", function() ns.Guard("options figure", st.figure.Rest, st.figure) end)
 	return st
+end
+
+-- Off the page: the character is let go, and no card stays picked.
+function Stage.Rest(st)
+	st.picked = nil
+	st.figure:Rest()
 end
 
 -- The one that is shown as it lights: the most urgent of them.

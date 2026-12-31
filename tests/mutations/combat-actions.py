@@ -161,8 +161,8 @@ mutate("Modules/Combat/Options.lua",
        expect=N + "a combat action's switch wears its spell's icon", script=S)
 
 mutate("Options/Window/Widgets.lua",
-       "\trow.icon:SetShown(image ~= nil)\n",
-       "\trow.icon:SetShown(false)\n",
+       "\trow.icon:SetShown(image ~= nil)\n\treturn image and ICON_SIZE",
+       "\trow.icon:SetShown(false)\n\treturn image and ICON_SIZE",
        "options window: a switch's spell icon is never shown",
        expect=N + "a combat action's switch wears its spell's icon", script=S)
 

@@ -65,8 +65,8 @@ _m(PAGE, "\t\t\tif i == 12 then wash:Hide() end\n", "",
 COUNT = "the foot counts the ribbons, shows those settings alone, and gives the page back"
 _m(PAGE, "\treturn UI.IsChanged(path, item) or UI.Differs(path, item)\n", "\treturn UI.Differs(path, item) and item.def.type ~= \"toggle\"\n",
    "a changed switch is no changed setting", COUNT)
-_m(PAGE, "\t\te.visible = e.shown and (not UI.changedOnly or UI.changedOnly ~= sec.page or UI.EntryChanged(e))\n",
-   "\t\te.visible = e.shown\n",
+_m(PAGE, "\t\t\te.visible = e.shown and UI.EntryChanged(e)\n",
+   "\t\t\te.visible = e.shown\n",
    "the button shows the whole page", COUNT)
 _m(CHROME, "UI.ShowChangedHere(UI.changedOnly ~= UI.page)", "UI.ShowChangedHere(true)",
    "a second press does not give the page back", COUNT)
@@ -101,7 +101,7 @@ _m(PLATES, "\tground = ground or T.panel\n", "\tground = T.panel\n",
    "a name on the cloth is measured against the timber", NAMES)
 
 REACH = "every setting drawn can be led to, in either view, and is in view then"
-_m(PAGE, "\tif w.sec.fold then UI.State().open[w.sec.key] = true end\n", "",
+_m(PAGE, "\tif w.sec.fold and w.e ~= w.sec.head then UI.State().open[w.sec.key] = true end\n", "",
    "the search leaves the fold it leads to shut", REACH)
 _m(PAGE, "\tUI.ScrollTo(e.y + (down or 0) - 30)\n", "",
    "the search does not scroll to what it found", REACH)

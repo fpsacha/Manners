@@ -95,12 +95,9 @@ mutate(SHARED, "\telseif kind == \"blocked\" or kind == \"nosources\" or kind ==
        "\telseif kind == \"blocked\" or kind == \"nosources\" or kind == \"shortheld\" or kind == \"teamhidden\" then\n\t\taction, hint = \"fix\", L[\"Your settings are kept.\"]\n",
        "menu-give: every buff off and Home's card says the settings are kept", expect=BLOCKED, script=S)
 
-mutate("Modules/Services/Options.lua", "\tsection.simpleOpen = section.fold\n", "",
+mutate("Modules/Services/Options.lua", "\tlocal out = { { \"who.\" .. prefix, head = true } }\n", "\tlocal out = { \"who.\" .. prefix }\n",
        "menu-give: the simple view shuts each service in a fold", expect=SERVICES, script=S)
 
-mutate("Options/Window/WindowPage.lua", "\treturn sec.def.simpleOpen == true and ns.MenuView() == \"simple\"\n",
-       "\treturn sec.def.simpleOpen == true\n",
-       "menu-give: the full view draws every service open", expect=SERVICES, script=S)
 
 mutate("Options/Window/WidgetsDiag.lua", "\t\trow.markNow:SetShown(keyed and row.parts.markNow ~= nil)\n",
        "\t\trow.markNow:Hide()\n",
@@ -122,8 +119,8 @@ mutate("Modules/Pets/Options.lua", "name = L[\"How often moments come with my co
        "name = L[\"How often moments come with my pet\"],",
        "menu-give: a companion's moments read as the pet's", expect=LABELS, script=S)
 
-mutate("Modules/Combat/Options.lua", 'key = "combat.rota", title = L["The buff prompt in a fight"]',
-       'key = "combat.rota", title = L["In a fight"]',
+mutate("Options/Window/Layout.lua", "key = \"combat.rota\", title = L[\"The buff prompt in a fight\"]",
+       "key = \"combat.rota\", title = L[\"In a fight\"]",
        'menu-give: a part named as its page', expect=LABELS, script=S)
 
 mutate(LAUNCHER, "ActOutOfCombat(moving.func))", "Act(moving.func))",

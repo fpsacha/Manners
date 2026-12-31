@@ -295,7 +295,7 @@ mutate("Options/Look.lua",
        expect="curefight: a class with no cure never sees it", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"appearance.cureFight\",\n",
+       "\t\t\t\t\t{ \"appearance.cureFight\", short = L[\"My cure, while somebody needs it\"] },\n",
        "",
        "curefight: the switch has no place in the window",
        expect="every control has one place in the options window", script=S)

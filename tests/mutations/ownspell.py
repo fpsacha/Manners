@@ -42,7 +42,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="ownspell: shields: the page says outside a fight", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_ward\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_ward\",\n",
        "",
        "ownspell: the ward not placed after Mana Shield",
        expect="ownspell: shields: the page says outside a fight", script=S)

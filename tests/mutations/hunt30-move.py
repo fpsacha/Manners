@@ -142,8 +142,8 @@ mutate("Options/Window/Layout.lua",
 
 # A button of the page higher than the others.
 mutate("Modules/Combat/FightPage.lua",
-       "\t\t\tb:SetSize(SIDE_W, 32)\n",
-       "\t\t\tb:SetSize(SIDE_W, i == 1 and 40 or 32)\n",
+       "\t\tPut(move, x, y, width - t - o - 20, 34)\n",
+       "\t\tPut(move, x, y, width - t - o - 20, 40)\n",
        "hunt30-move: the page's button is higher than the others",
        expect=LOOK,
        script=S)

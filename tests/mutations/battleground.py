@@ -351,8 +351,8 @@ mutate("Core.lua",
 # --- the section, the reset, the explanation, a pasted string ---
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"when.battleTeam\",\n",
-       "",
+       "ids = { \"who.quietInTowns\", \"who.quietInInstances\", \"when.battleTeam\" },",
+       "ids = { \"who.quietInTowns\", \"who.quietInInstances\" },",
        "battleground: the section is not on the page",
        expect="battleground: the four switches are placed with what they go with, kept, and put back by their page", script=S)
 

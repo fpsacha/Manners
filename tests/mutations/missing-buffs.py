@@ -179,19 +179,19 @@ mutate(K,
 # ---------------------------------------------------------------- the page
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_demonicsacrifice\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_demonicsacrifice\",\n",
        "",
        "missing-buffs: Demonic Sacrifice not placed on the page",
        expect="who.own_demonicsacrifice is not placed under Myself", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_treeoflife\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_treeoflife\",\n",
        "",
        "missing-buffs: Tree of Life not placed on the page",
        expect="who.own_treeoflife is not placed under Myself", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_spiritofthealpha\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_spiritofthealpha\",\n",
        "",
        "missing-buffs: Spirit of the Alpha not placed on the page",
        expect="who.own_spiritofthealpha is not placed under Myself", script=S)

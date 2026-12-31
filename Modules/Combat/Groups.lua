@@ -1044,20 +1044,6 @@ function Groups.SavePlace(i, place)
 	end)
 end
 
--- Where a group's cards would stand at a usual place, as Groups.placed says it but for what
--- they are kept clear of there; with no card on, where three would.
-function Groups.Where(i, place)
-	local g = Groups.List()[i]
-	local sizes, p = {}, Groups.placed[i]
-	for k, spot in ipairs(p and p.spots or { false, false, false }) do sizes[k] = spot and spot.size or USUAL end
-	local there = { place = place, gap = g and g.gap, perLine = g and g.perLine }
-	local text = p and TextOf(there, p.keys, sizes)
-	local s = Groups.Shape(sizes, { gap = (there.gap or GAP) + (text and text.extra or 0), perLine = there.perLine, side = Side(there), text = text })
-	if not Stands(there) then s.l, s.r = math.max(s.l, s.r), math.max(s.l, s.r) end
-	local x, y = Home(place, s.l + s.r, s.t + s.b)
-	return { x = x + (s.l - s.r) / 2, y = y + (s.b - s.t) / 2, w = s.w, h = s.h, spots = s.spots }
-end
-
 -- Whether icons of `size` stay on the screen: the whole of a group at a usual place; of a
 -- moved one each side that is on it now.
 local function Fits(g, keys, now, size)

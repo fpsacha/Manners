@@ -55,7 +55,7 @@ _y(WEEKLY, "local year, month = MonthOf(week * 7)", "local year, month = MonthOf
    "a week is in the season its Sunday is in", _SEASON)
 _y(WEEKLY, "return year * 4 + math.floor(month / 3)", "return year * 4 + math.floor(month / 4)", "a season is four months long", _SEASON)
 
-_SEAL = Y + "eight weeks kept of a season earn its seal, and the page tells of it in three places"
+_SEAL = Y + "eight weeks kept of a season earn its seal, and the page tells of it"
 _y(WEEKLY, "one.sealed = one.kept >= SEAL_WEEKS", "one.sealed = one.kept >= #one.weeks", "a missed week costs the seal", _SEAL)
 _y(WEEKLY, "\t\tA.Log(st, { at = at, seal = season.season })\n", "", "the seal is not in the journal", _SEAL)
 _y(RECORDS, 'if at and (type(entry.week) == "number" or type(entry.seal) == "number") then', "if false then",

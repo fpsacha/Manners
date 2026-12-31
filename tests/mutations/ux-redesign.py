@@ -20,8 +20,8 @@ mutate(THEME, "\tHidePill(card, #pill.layers + 1)\n\t-- Slices made here, at lay
 
 LAYOUT = "Options/Window/Layout.lua"
 
-mutate(LAYOUT, "\t\t\t\t\t\"who.quietInTowns\",\n",
-       "",
+mutate(LAYOUT, "ids = { \"who.quietInTowns\", \"who.quietInInstances\", \"when.battleTeam\" },",
+       "ids = { \"who.quietInInstances\", \"when.battleTeam\" },",
        "ux-redesign: the place rules are not under Hold back",
        expect="ux-redesign: the place rules lead Hold back on Quiet times", script=S)
 

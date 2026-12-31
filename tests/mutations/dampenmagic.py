@@ -78,7 +78,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="shown to a mage without Dampen Magic", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.ownDampenAlone\", indent = 2 },\n",
+       "\t\t\t\t\t{ \"who.ownDampenAlone\", indent = true },\n",
        "",
        "dampenmagic: the switch not placed on the page",
        expect="ownDampenAlone", script=S)
@@ -102,7 +102,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="Amplify's switch off wrote nothing", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.ownAmplifyAlone\", indent = 2 },\n",
+       "\t\t\t\t\t{ \"who.ownAmplifyAlone\", indent = true },\n",
        "",
        "dampenmagic: Amplify's switch not placed on the page",
        expect="ownAmplifyAlone", script=S)
@@ -195,7 +195,7 @@ mutate("Modules/MyBuffs/Options.lua",
 
 # Ice Barrier's switch left off the page.
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.ownBarrierFoe\", indent = 2 },\n",
+       "\t\t\t\t\t{ \"who.ownBarrierFoe\", indent = true },\n",
        "",
        "dampenmagic: Ice Barrier's enemy switch not placed on the page",
        expect="ownBarrierFoe", script=S)

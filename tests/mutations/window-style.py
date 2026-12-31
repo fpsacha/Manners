@@ -74,8 +74,8 @@ mutate('Options/Window/WindowHall.lua',
 
 
 mutate("Options/Window/Widgets.lua",
-       "\t\trow.box = W.Switch(hit)\n\t\trow.box:SetPoint(\"RIGHT\", hit, \"RIGHT\", 0, 0)\n",
-       "\t\trow.box = W.Switch(hit)\n\t\trow.box:SetPoint(\"LEFT\", hit, \"LEFT\", 0, 0)\n",
+       "\t\t\trow.box:SetPoint(\"RIGHT\", row.hit, \"RIGHT\", -right, 0)\n",
+       "\t\t\trow.box:SetPoint(\"LEFT\", row.hit, \"LEFT\", 0, 0)\n",
        "window-style: a switch's track at the left of its words",
        expect=SWITCH, script=S)
 

@@ -102,7 +102,7 @@ LIT = "as many candles are lit as the rank has steps, with the two nearest goals
 _m(HOME, "i <= row.lit, i == row.lit)", "i < row.lit, i == row.lit)", "the newest candle is not lit", LIT)
 _m(HOME, "i <= row.lit, i == row.lit)", "i <= row.lit)", "the newest candle does not stand out", LIT)
 _m(HOME, "or store.nextSteps == nil and store.setupSeen == true then", "then", "the steps somebody put away are back", LIT)
-_m(FLOW, "\tif sec.def.aside then says, press = sec.def.aside() end\n", "", "a heading has no count at its end", LIT)
+_m(FLOW, "\tif sec.def.aside then says, press, less = sec.def.aside() end\n", "", "a heading has no count at its end", LIT)
 
 # ------------------------------------------------ what steps aside
 ASIDE = "a setting of Home that is looked for is shown while the first questions wait, which come back after"

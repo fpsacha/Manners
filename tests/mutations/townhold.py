@@ -135,7 +135,7 @@ mutate("Options/Who.lua",
        expect="townhold: When to offer has the choice under the switch, greyed while it is off", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"who.quietInTownsWhere\", indent = true },\n",
+       "\t\t\t\t\t{ \"who.quietInTownsWhere\", needs = { \"who.quietInTowns\" } },\n",
        "",
        "townhold: the choice is not placed on When to offer",
        expect="townhold: When to offer has the choice under the switch, greyed while it is off", script=S)

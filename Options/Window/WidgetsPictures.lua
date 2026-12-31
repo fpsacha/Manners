@@ -268,6 +268,17 @@ function Kit:Bubble(text, x, y, w, h, colour, size, full, left)
 		size = size - 1
 		fs:SetFont(fs.face, size * self.k, "")
 	end
+	-- (A long word in a small bubble: smaller, never broken in two.)
+	fs:SetWidth(0)
+	for word in text:gmatch("[^ ]+") do
+		fs:SetText(word)
+		while size > 13 and W.Measure(fs) > (w - 2 * side) * self.k do
+			size = size - 1
+			fs:SetFont(fs.face, size * self.k, "")
+		end
+	end
+	fs:SetText(text)
+	fs:SetWidth((w - 2 * side) * self.k)
 	local wide = full and w or math.min(w, W.Measure(fs) / self.k + 30)
 	if left then
 		fs:SetWidth((wide - 2 * side) * self.k)
@@ -354,7 +365,11 @@ local CARD = {}
 local FLEX = {}
 
 -- What the card's buff looks like, read once a Refresh (KIND.cards), never as a drag lays it.
-function Pictures.Read(card) card.gives, card.theirs = Given(), Theirs() end
+function Pictures.Read(card)
+	card.gives, card.theirs = Given(), Theirs()
+	local A = ns.Achievements
+	card.rank = A and A.Ready and A.Ready() and A.Standing(A.State()).rank or 0
+end
 
 -- A buff given, and one given back.
 function FLEX.friend(kit, w, h, card)
@@ -457,8 +472,7 @@ end
 
 -- The candles of the rank, as many lit as it has.
 function FLEX.achievements(kit, w, h, card)
-	local A = ns.Achievements
-	local rank = card.on and A and A.Ready and A.Ready() and A.Standing(A.State()).rank or 0
+	local rank = card.on and card.rank or 0
 	local step = math.min(23, (w - 16) / 12)
 	for i = 1, 12 do
 		kit:Candle((w - 12 * step) / 2 + (i - 0.5) * step, h / 2 + 46, 12, 36 + (i - 1) * 3.2, i <= rank, i == rank)

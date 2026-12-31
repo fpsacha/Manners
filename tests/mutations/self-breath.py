@@ -102,7 +102,7 @@ mutate("Queue.lua",
        expect="self-breath: not in a fight, and offered once it ends while still swimming", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_selfbreath\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_selfbreath\",\n",
        "",
        "self-breath: the switch is not placed on the page",
        expect="every control has one place in the options window", script=S)

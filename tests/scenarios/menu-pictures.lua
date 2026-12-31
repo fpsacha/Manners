@@ -189,6 +189,16 @@ do
 			ns.WindowBind.Value = real
 			if asked > 0 then fail(scenario, id .. " asks for " .. asked .. " values") end
 		end
+		-- A drawing that is only made larger or smaller is not drawn again at all (the first questions').
+		local card = ns.WindowWidgets.PictureCard(UI.frame, "emote", false, function() end)
+		card:Say("An emote", "")
+		card:Look(true)
+		card:Lay(0, 300, 200)
+		local drawn, draw = 0, card.art.Draw
+		card.art.Draw = function(...) drawn = drawn + 1 return draw(...) end
+		card:Lay(0, 340, 220)
+		if drawn > 0 then fail(scenario, "a card laid wider is drawn again") end
+		card:Hide()
 	end)
 end
 

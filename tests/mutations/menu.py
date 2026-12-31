@@ -100,8 +100,8 @@ mutate(WINDOW,
 LAYOUT = "Options/Window/Layout.lua"
 
 mutate(LAYOUT,
-       "\t\t\t\titems[#items + 1] = path\n",
-       "\t\t\t\titems[#items + 1] = { path, indent = true }\n",
+       "items[mine] = { path, big = true, opens = false }",
+       "items[mine] = { path, big = true, opens = false, indent = true }",
        "menu: a buff drawn a step in, level with its own switches",
        expect="menu: each buff has a row of its own", script=S)
 

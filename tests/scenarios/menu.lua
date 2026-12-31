@@ -402,6 +402,12 @@ do
 				fail(scenario, "a mage's Dampen Magic choice is under " .. tostring(magic.e.parent.parent.path) .. ", not Myself")
 			end
 		else
+			fail(scenario, "Dampen Magic's own choice is not under it")
+		end
+	end)
+	with(scenario, { page = "pet", class = "HUNTER" }, function(_, UI)
+		local memory = UI.Where("who.beastMemory")
+		if not (memory and memory.e.parent and memory.e.parent.path == "who.beastMilestones") then
 			fail(scenario, "a row two steps in is not under the row one step in above it")
 		end
 	end)

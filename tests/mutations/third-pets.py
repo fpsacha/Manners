@@ -141,8 +141,8 @@ mutate(OPTIONS, "\telseif ns.Beast and not ns.Beast.IsHunter() then\n", "\telsei
        "third-pets: a mage's page speaks of his pet on Classic Era", expect=JOURNAL, script=S)
 mutate("Options/Start.lua", "\treturn companion and companion.journal\n", "\treturn true\n",
        "third-pets: the module promises a companion's moments on Classic Era", expect=JOURNAL, script=S)
-mutate(OPTIONS, "\t\t{ \"who.beastCompanionMode\", indent = true },\n",
-       "\t\t\"who.beastCompanionMode\",\n",
+mutate(OPTIONS, "items = items,\n\t\tunder = \"who.beastCompanion\" }",
+       "items = items }",
        "third-pets: a companion's choice greyed under a switch that is off",
        expect=T + "the companion's choices are drawn once its switch is on", script=S)
 CARD = T + "a hunter's moments are one card, open, under their switch"

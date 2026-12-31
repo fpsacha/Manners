@@ -112,7 +112,7 @@ mutate("Modules/MyBuffs/Layout.lua",
 # ------------------------------------------------ In a fight
 CHOOSE = "third-page-fight: the simple view of In a fight has a switch for each action"
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tfor _, name in ipairs({ \"Status\", \"Prompt\", \"Buttons\" }) do layout.simple.items[\"appearance.combatAction\" .. name] = true end\n",
+       "\t\t\tfor _, name in ipairs({ \"On\", \"Status\" }) do layout.simple.items[\"appearance.combatAction\" .. name] = true end\n",
        "",
        "third-page-fight: the simple view of In a fight has none of its switches",
        expect=CHOOSE, script=S)
@@ -165,9 +165,4 @@ mutate("Modules/Combat/Options.lua",
        "third-page-fight: Slow Fall's tooltip does not say falling",
        expect=TIPS, script=S)
 
-CURE = "third-page-fight: a card that strips an enemy's buff says so, and the cure for friends is a button away"
-mutate("Modules/Combat/Options.lua",
-       'func = function() ns.WindowUI.ShowPart("combat", "combat.rota") end',
-       'func = function() end',
-       "third-page-fight: the button to the prompt in a fight goes nowhere",
-       expect=CURE, script=S)
+CURE = "third-page-fight: a card that strips an enemy's buff says so, and the cure for friends is on the same page"

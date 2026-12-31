@@ -631,7 +631,7 @@ end
 function AFTER.fight(ns, _, which, notes)
 	local UI, Page, m = ns.WindowUI, ns.Moments.Page, ns.db.profile.moments
 	notes[#notes + 1] = "fight: " .. tostring(which)
-	if which == "all" or which == "one" then
+	if which == "all" or which == "one" or which == "picked" then
 		ns.Moments.Groups.Migrate(m)
 		for _, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do m[entry.row.key] = true end
 		ns.Moments:Refresh()

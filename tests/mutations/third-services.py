@@ -27,19 +27,14 @@ mutate(PAGE,
        "",
        "third-services: a service greyed in a fight says nothing",
        expect=SWITCH, script=S)
-FOLD = P + "a shut fold says whether its service is on"
+FOLD = P + "a fold says who is answered, and its switch whether they are"
 mutate(PAGE,
-       "\tif section.fold then section.summary = Summary(section.key) end\n",
+       "\t\tsection.summary = Summary(section.key)\n",
        "",
        "third-services: a shut service counts its settings",
        expect=FOLD, script=S)
 mutate(PAGE,
-       "\t\t\tif on and not (profile and profile.sources.asked) then return L[\"Waiting for the switch above\"] end\n",
-       "",
-       "third-services: a service nobody can ask for says On",
-       expect=FOLD, script=S)
-mutate(PAGE,
-       "\tnoCaption = true,\n",
+       "\tcaption = L[\"What you offer\"],\n",
        "",
        "third-services: the page says to leave its services alone",
        expect=FOLD, script=S)

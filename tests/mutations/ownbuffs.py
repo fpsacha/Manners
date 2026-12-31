@@ -845,7 +845,7 @@ mutate("Core.lua",
        expect="own: an aura doubled by another paladin is changed, with its switch", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.ownAuraSwap\", indent = 2 },\n",
+       "\t\t\t\t\t{ \"who.ownAuraSwap\", indent = true },\n",
        "",
        "own: the aura's switch placed nowhere",
        expect="who.ownAuraSwap", script=S)

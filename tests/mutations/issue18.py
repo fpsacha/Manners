@@ -59,7 +59,7 @@ mutate("Buffs.lua",
 
 # The page's Soul Link switch not placed.
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_soullink\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_soullink\",\n",
        "",
        "issue18: Soul Link's switch not placed on the page",
        expect="issue18: forever: with Demonic Pact, Soul Link and Demonic Sacrifice are each reminded of", script=S)

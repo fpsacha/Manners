@@ -14,8 +14,8 @@ PAGE = "Options/Window/WindowPage.lua"
 
 WHOLE = P + "the cards take the whole width under a head of their own"
 SWITCH = P + "the module turned off, its own switch and reload take the place of the cards"
-mutate(DRAWN,
-       "\t\t\tif not W.Off(self.part) then W.Apply(self.part, not (Bind().Value(self.part.item) == true)) end\n",
+mutate("Modules/Combat/Options.lua",
+       "\t\t\tns.db.profile.moments.cardsOff = value ~= true\n",
        "",
        P + "a switch of the page does nothing",
        expect=P + "the switch at the top turns off the cards and nothing else", script=S)
@@ -42,9 +42,9 @@ mutate(DRAWN,
        P + "the panel of a limit cannot be closed beside it",
        expect=TILE, script=S)
 
-DRAG = P + "the row's cards are dragged into another order"
-mutate(DRAWN,
-       "\tGroups.Reorder(row.keys)\n",
+DRAG = P + "the cards of a group are dragged into another order"
+mutate("Modules/Combat/FightStage.lua",
+       "\tGroups.Reorder(st.keys)\n",
        "",
        P + "a card dropped goes back",
        expect=DRAG, script=S)
@@ -53,8 +53,8 @@ mutate(ROW,
        "\t\t\t\tif true then\n",
        P + "a drag forgets the cards this character does not know",
        expect=DRAG, script=S)
-mutate(DRAWN,
-       "\tif #row.keys < 2 or W.Off(row.pick) then return end\n\tGameTooltip:Hide()\n",
+mutate("Modules/Combat/FightStage.lua",
+       "\tif not Orders(b) then return end\n\tGameTooltip:Hide()\n",
        "\tGameTooltip:Hide()\n",
        P + "a card is picked up in a fight",
        expect=DRAG, script=S)
@@ -64,21 +64,21 @@ mutate(OPTIONS,
        "",
        P + "the second step moves another card",
        expect=ARROWS, script=S)
-mutate(DRAWN,
-       "\tif row.picked then W.Commit(row.pick, b.key) end\n",
+mutate("Modules/Combat/FightStage.lua",
+       "\t\tif st.picked then st.pick(b.key) end\n",
        "",
        P + "the arrows move the first card, whichever was clicked",
        expect=ARROWS, script=S)
 
-SCREEN = P + "the small screen, the size, and Move and Try it do what they say"
+SCREEN = P + "the small screen follows the places, the size and the move, and Move and Try it do what they say"
 mutate(DRAWN,
-       "\t\t\tif not W.Off(row.place) then W.Apply(row.place, self.key) end\n",
-       "",
-       P + "a place on the small screen cannot be clicked",
+       "function() if not W.Off(row.place) then W.Apply(row.place, key) end end",
+       "function() end",
+       P + "a usual place cannot be chosen",
        expect=SCREEN, script=S)
-mutate(DRAWN,
-       "\trow.own:SetShown(at ~= nil)\n",
-       "\trow.own:Hide()\n",
+mutate("Modules/Combat/FightStage.lua",
+       "local gx, gy = st.w / 2 + p.x * st.share,",
+       "local gx, gy = st.w / 2 + (p.place and p.x or 0) * st.share,",
        P + "a row that was moved is not on the small screen",
        expect=SCREEN, script=S)
 
@@ -116,10 +116,10 @@ mutate(DRAWN,
        expect=P + "what is still to be learned stands after the others", script=S)
 FITS = P + "sixteen tiles stand on the page without scrolling"
 mutate(DRAWN,
-       "if lines * (high + TILE_GAP) <= room then h = high end",
-       "h = high",
-       P + "sixteen tiles run off the page",
-       expect='fight-page: sixteen tiles take no more than four lines of three, and the last line stands under them', script=S)
+       "local lines = math.max(1, math.ceil(#row.shown / cols))\n\t\tlocal high",
+       "local lines = math.max(1, #row.shown)\n\t\tlocal high",
+       P + "the tiles stand in one column, and leave the page",
+       expect='fight-page: the cards to pick stand in columns, level with each other, and what comes next right under them', script=S)
 mutate("Options/Window/WindowSearch.lua",
        "row.Flash(row, ref.path) end",
        "row.Flash(row) end",
@@ -186,21 +186,16 @@ mutate(OPTIONS,
        expect=WHEN, script=S)
 
 # ------------------------------------------------ the pictures
-FOLLOW = P + "the pictures follow the size at every step"
-mutate(DRAWN,
-       "icon = math.max(8, math.floor(spot.size * by))",
-       "icon = 40",
+FOLLOW = P + "the picture follows the size at every step"
+mutate("Modules/Combat/FightStage.lua",
+       "\tb:SetSize(at.cell, at.cell)\n",
+       "\tb:SetSize(40, 40)\n",
        P + "the row is drawn at one size",
        expect=FOLLOW, script=S)
-mutate(DRAWN,
-       "by = math.min(unit, row.leftW / math.max(1, s.l + s.r), ",
-       "by = math.min(unit, ",
+mutate("Modules/Combat/FightStage.lua",
+       "\t\t\twhole = whole and g.r - g.l",
+       "\t\t\twhole = true or g.r - g.l",
        P + "a row too big for the panel runs out of it",
-       expect=FOLLOW, script=S)
-mutate(ROW,
-       "sizes[k] = spot and spot.size or USUAL end",
-       "sizes[k] = USUAL end",
-       P + "the small screen does not follow the size",
        expect=FOLLOW, script=S)
 
 # ------------------------------------------------ the offer, and the order until the player's
@@ -211,7 +206,7 @@ mutate(OPTIONS,
        P + "what was started cannot be taken back",
        expect=OFFER, script=S)
 mutate(DRAWN,
-       "\t\t\tns.Moments.KeepStart()\n",
+       "\t\t\tMoments.KeepStart()\n",
        "",
        P + "the way back stays after the page was left",
        expect=OFFER, script=S)
@@ -268,11 +263,6 @@ mutate(DRAWN,
        "if theirs then",
        P + "one limit is given to cards that wait for something else",
        expect=ALIKE, script=S)
-mutate(OPTIONS,
-       "\t\thidden = function() return Off() or ns.OptionsFallback() or #Buttons() == 0 end,\n",
-       "\t\thidden = Off,\n",
-       P + "a way to fight buttons nobody has",
-       expect=P + "the fight buttons are one press away", script=S)
 
 # ------------------------------------------------ groups
 ROUND = P + "groups are drawn where they stand"
@@ -286,16 +276,16 @@ mutate(OPTIONS,
        "\t\tns.Guard(what, change, 1)\n",
        P + "with none chosen only the first group is set",
        expect=P + "with none of the groups chosen their sizes go up and down together", script=S)
-mutate(DRAWN,
-       "row.mapW / 2 + p.x * row.share",
-       "row.mapW / 2",
+mutate("Modules/Combat/FightStage.lua",
+       "local gx, gy = st.w / 2 + p.x * st.share,",
+       "local gx, gy = st.w / 2,",
        P + "every group is drawn in the middle",
        expect=ROUND, script=S)
 mutate(ROW,
        "learned[key] or waits or card and card.applies()) then",
        "learned[key] or waits) then",
        P + "the cure is missing from the page's row",
-       expect=P + "the cure and the others that are no action stand in the page's row", script=S)
+       expect=P + "the cure and the others that are no action stand on the small screen", script=S)
 mutate("Modules/Combat/MomentsData.lua",
        "\"counterspell\", \"iceblock\",",
        "\"counterspel\", \"iceblock\",",
@@ -313,4 +303,30 @@ mutate(OPTIONS, "return n > 0 and Groups.Lines(n)[1] or Groups.ONE_LINE\n", "ret
 mutate(DRAWN, 'row.size.box:SetText(low .. "-" .. high) end\n', "end\n", P + "nothing says the sizes differ", expect=TOGETHER, script=S)
 BACK = P + "One row and Tidy up can be taken back until the page is left"
 mutate(OPTIONS, "if change() then kept = before end end)", "change() end)", P + "One row on the page cannot be taken back", expect=BACK, script=S)
-mutate(DRAWN, "\t\t\tns.Moments.KeepPlaces()\n", "", P + "it is offered for ever", expect=BACK, script=S)
+mutate(DRAWN, "\t\t\tMoments.KeepPlaces()\n", "", P + "it is offered for ever", expect=BACK, script=S)
+
+# ------------------------------------------------ the small screen
+STAGE = "Modules/Combat/FightStage.lua"
+SIZES = P + "the picture follows the size at every step"
+CLEAR = P + "groups are drawn where they stand"
+for _file, _old, _new, _what, _expect in (
+    (STAGE, "high = st.high, least = LEAST, spread = 120,", "high = st.high, least = st.high,",
+     "a word with no room is left out of the picture", SIZES),
+    (DRAWN, "\t\tst.worded = look ~= nil and look.words == true\n", "\t\tst.worded = true\n",
+     "the picture has words with the switch beside it off", SIZES),
+    (STAGE, "if i < j and not Apart(a, b, 4) and RealApart(Groups.placed[i], Groups.placed[j]) then clear = false end", "",
+     "two groups lie over each other on the small screen", CLEAR),
+    (STAGE, "\tout.y = math.max(EDGE - out.t, math.min(st.h - EDGE - out.b, gy))\n", "\tout.y = gy\n",
+     "a group at the edge is cut by the picture", P + "groups at the edge slide in"),
+    (STAGE, "\t\tif on then g.line:Tint(T.white, g.i == chosen and 0.95 or 0.4) end\n\t\tst.groups[i] = g\n",
+     "\t\tg.line:SetShown(true)\n\t\tst.groups[i] = g\n", "the line is round every group", CLEAR),
+    (STAGE, "\tif Groups.Count() > 1 and Groups.Chosen() ~= b.group then\n\t\tst.picked = nil\n", "\tif false then\n\t\tst.picked = nil\n",
+     "a click on a card does not choose its group", CLEAR),
+    (STAGE, "b.glow:SetShown((on or key == st.first) and not st.resting)", "b.glow:SetShown(key == st.first and not st.resting)",
+     "the pointer on Try it lights nothing", SCREEN),
+    ("Options/Window/Widgets.lua", "\tif (not row.parentRow or row.ruled) and not W.Off(row) then\n", "\tif not row.parentRow and not W.Off(row) then\n",
+     "a changed setting beside the small screen has no ribbon", P + "the frames are chosen by their pictures"),
+    ("Modules/Combat/Options.lua", "layout.modules.combat.part = true", "layout.modules.combat.part = nil",
+     "Fight has two switches over it", P + "the small screen leads the page"),
+):
+    mutate(_file, _old, _new, P + _what, expect=_expect, script=S)

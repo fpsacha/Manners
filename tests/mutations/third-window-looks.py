@@ -54,7 +54,7 @@ mutate(ENTRY, '"TOPRIGHT", -ARROW_W, -row.controlY)\n', '"TOPRIGHT", -2 * ARROW_
        "third-window-looks: a number's arrows stand in from the edge", expect='third-window-looks: every control ends at the right edge of its row', script=S)
 mutate(ENTRY, 'local RAIL, RAIL_GAP = 107, 15\n', 'local RAIL, RAIL_GAP = 150, 15\n',
        'third-window-looks: the rail is as long as it was', expect='third-window-looks: every control ends at the right edge of its row', script=S)
-mutate('Options/Window/Widgets.lua', '\tlocal cy = under and top + body - W.FIELD_H / 2 or h / 2\n', '\tlocal cy = under and top + body - W.FIELD_H / 2 or W.FIELD_H / 2\n',
+mutate('Options/Window/Widgets.lua', "\tlocal cy = under and top + tall + 4 + W.FIELD_H / 2 or h / 2\n", "\tlocal cy = under and top + tall + 4 + W.FIELD_H / 2 or W.FIELD_H / 2\n",
        'third-window-looks: a control stands at the top of its row', expect='third-window-looks: every control ends at the right edge of its row', script=S)
 mutate(CHOICE, "\t\tswatch:SetPoint(\"RIGHT\", hit, \"RIGHT\", 0, 0)\n", "\t\tswatch:SetPoint(\"LEFT\", hit, \"LEFT\", 0, 0)\n",
        P + "a colour's swatch is at the left", expect=LINE, script=S)
@@ -72,7 +72,7 @@ mutate(ENTRY, '\t\t\trow.below = 3 + math.ceil(W.TextHeight(row.err)) + 7\n', '\
        expect=P + "a refused name says why under its box", script=S)
 
 ROWS = P + "rows stand against each other with one hairline between"
-mutate('Options/Window/Widgets.lua', '\trow.rule:SetShown(not row.parentRow and not row.compact and row.divides ~= false)\n', '\trow.rule:SetShown(false)\n',
+mutate('Options/Window/Widgets.lua', "\trow.rule:SetShown((not row.parentRow or row.ruled == true) and not row.compact and row.divides ~= false)\n", '\trow.rule:SetShown(false)\n',
        'third-window-looks: no row has a hairline', expect='third-window-looks: rows stand against each other, a hairline at the foot of each', script=S)
 mutate('Options/Window/WindowFlow.lua', 'OPEN_GAP, AIR = 28, 41, 12, 20, 6\n', 'OPEN_GAP, AIR = 28, 41, 12, 20, 0\n',
        P + "a note against the row over it", expect='third-window-looks: rows stand against each other, a hairline at the foot of each', script=S)

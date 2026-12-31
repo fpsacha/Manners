@@ -82,7 +82,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="forever-tracking: the page has a switch for it", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.own_findtreasure\", indent = true },\n",
+       "\t\t\t\t\t\"who.own_findtreasure\",\n",
        "",
        "forever-tracking: the switch has no place in the window",
        expect="every control has one place in the options window", script=S)

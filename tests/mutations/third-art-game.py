@@ -61,7 +61,3 @@ _t("Prompt/Panel.lua", "PlaceHalo(R.glowHalo, R.glowFrame, reach, reach, outer, 
 # ------------------------------------------------ Your Calling
 _BOOK = "Your Calling's shield keeps its silver and its book"
 _ART = "Modules/Achievements/Art.lua"
-_t(_ART, "\tW.Colour(tex, T.white)\n\tif theme.tint", "\tW.Colour(tex, theme.tint and Art.Rgb(theme.colour) or T.white)\n\tif theme.tint",
-   "the rim and the book in the class's colour", _BOOK + ", and its field alone has the class's colour: MAGE")
-_t(_ART, "math.min(c[1], c[2], c[3]) > 0.9 and DUSK or c", "c", "a priest's shield white on white",
-   _BOOK + ", and its field alone has the class's colour: PRIEST")

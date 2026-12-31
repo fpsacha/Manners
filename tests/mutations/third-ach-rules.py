@@ -85,13 +85,13 @@ _t(WEEKLY, "\t\tif #list % THREE == 0 then start = start + math.floor(start / ma
 # ------------------------------------------------ what a goal waits for
 _WAITS = T + "a goal that waits for a switch says which, on its card and in the week"
 _t(BOARD, "\tif waits then GameTooltip:AddLine(waits, 1, 1, 1, true) end\n", "", "a card never says what it waits for", _WAITS)
-_t(STANDING, "\tif not waits then return false end\n\tGameTooltip:AddLine(waits, 1, 1, 1, true)\n", "\treturn false\n",
+_t("Modules/Achievements/Goals.lua", "\t\tif not waits then return false end\n\t\tGameTooltip:AddLine(waits, 1, 1, 1, true)\n", "\t\treturn false\n",
    "the week never says what it waits for", _WAITS)
 _t(DEFS, "on = on or type(section) == \"table\" and section[switch[i][2]] == true", "on = false",
    "a switch that is on is still waited for", _WAITS)
 _t(DEFS, 'local function Answering(gift) return { gift and "answer" or "thank" } end', 'local function Answering() return { "answer" } end',
    "a rogue is sent to the switch for returning buffs", _WAITS)
-_t(STANDING, 'A.CanDo("gift") and L["Nothing earned yet. Return a favour to begin."]', 'L["Nothing earned yet. Return a favour to begin."]',
+_t("Modules/Achievements/Goals.lua", "A.CanDo(\"gift\") and L[\"Nothing earned yet. Return a favour to begin.\"]", 'L["Nothing earned yet. Return a favour to begin."]',
    "a rogue is told to return a favour", _WAITS)
 
 _SERVE = T + "a goal that waits for a service sends you to the page of the services"
