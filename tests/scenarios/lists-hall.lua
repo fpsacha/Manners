@@ -228,25 +228,17 @@ do
 end
 
 do
-	local scenario = P .. "the candles on the card of Achievements are as many as the rank has, and none is lit while it is off"
+	local scenario = P .. "the card of Achievements shows goals by their icons, one of them still to come, and no candles"
 	with(scenario, { page = "extras" }, function(ns, UI)
-		local card = UI.RowFor("general.modulesAchievements") and nil
+		local card
 		for _, one in ipairs(section(UI, "extras.cards").entries[1].row.shown) do if one.picture == "achievements" then card = one end end
-		local function lit()
-			local n = 0
-			for _, c in ipairs(card.art.kit.pool.candles) do if c.flame:IsShown() then n = n + 1 end end
-			return n
+		local pool = card.art.kit.pool
+		if #pool.candles > 0 then fail(scenario, #pool.candles .. " candles") end
+		local n, grey = 0, 0
+		for _, icon in ipairs(pool.icons) do
+			if icon:IsShown() then n = n + 1 if icon:IsDesaturated() then grey = grey + 1 end end
 		end
-		if #card.art.kit.pool.candles ~= 12 then fail(scenario, #card.art.kit.pool.candles .. " candles") end
-		if lit() ~= 1 then fail(scenario, "a newcomer has " .. lit() .. " lit") end
-		local A, real = ns.Achievements, ns.Achievements.Standing
-		A.Standing = function(st) local out = real(st) out.rank = 5 return out end
-		UI.Refresh()
-		if lit() ~= 5 then fail(scenario, "at the fifth rank " .. lit() .. " are lit") end
-		_G.MannersAPI:SetModuleEnabled("achievements", false)
-		UI.Refresh()
-		A.Standing = real
-		if lit() ~= 0 then fail(scenario, "off, " .. lit() .. " are lit") end
+		if n ~= 4 or grey ~= 1 then fail(scenario, n .. " goals, " .. grey .. " of them to come") end
 	end)
 end
 
@@ -305,14 +297,17 @@ do
 end
 
 do
-	local scenario = P .. "the heading beside the small screen is one of the links down the page, as any other"
+	local scenario = P .. "the heading beside the small screen is a tab of the page, as any other"
 	with(scenario, { page = "combat" }, function(ns, UI)
 		UI.SetWindowSize(1100, 720)
-		local link = UI.header.jumps.links[1]
-		if not (UI.header.jumps:IsShown() and link.label:GetText() == ns.L["Your cards"]) then fail(scenario, "the first link is " .. tostring(link and link.label:GetText())) return end
-		UI.ScrollTo(200)
-		link:Click()
-		if (UI.view.scrollY or 0) > 30 then fail(scenario, "it leads to " .. tostring(UI.view.scrollY)) end
+		H.tabs(ns)
+		UI.Refresh()
+		local tabs = UI.header.tabs
+		if not (tabs:IsShown() and tabs.list[1].label:GetText() == ns.L["Your cards"]) then fail(scenario, "the first tab is " .. tostring(tabs.list[1] and tabs.list[1].label:GetText())) return end
+		tabs.list[2]:Click()
+		if UI.RowFor("appearance.combatActionStatus").frame:IsShown() then fail(scenario, "the cards stay with another tab chosen") end
+		tabs.list[1]:Click()
+		if not UI.RowFor("appearance.combatActionStatus").frame:IsShown() then fail(scenario, "its tab does not bring them back") end
 		if section(UI, "combat.row").title:IsShown() then fail(scenario, "its heading is drawn twice") end
 	end)
 end

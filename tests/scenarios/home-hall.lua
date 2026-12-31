@@ -347,7 +347,7 @@ end
 do
 	local scenario = P .. "the list and the switches share their rows, and the fold ends the right half, or the page in a low window"
 	local list = {}
-	for i = 1, 6 do list[i] = entry("Name" .. i, "received", "returned", 100 - i) end
+	for i = 1, 9 do list[i] = entry("Name" .. i, "received", "returned", 100 - i) end
 	with(scenario, { ledger = list }, function(ns, UI)
 		for _, tall in ipairs({ true, false }) do
 			if tall then UI.SetWindowSize(1291, 1161) else UI.SetWindowSize(1100, 720) end
@@ -358,25 +358,25 @@ do
 			local fold = section(UI, "minimap")
 			if #right ~= 4 then fail(scenario, size .. ": " .. #right .. " switches") return end
 			if tall then
-				if row.count ~= 5 then fail(scenario, "a tall window shows " .. row.count .. " kindnesses") end
-				for i = 1, 5 do
+				if row.count ~= 7 then fail(scenario, "a tall window shows " .. row.count .. " kindnesses") end
+				for i = 1, 4 do
 					local at = -row.lines[i].points[1][5] + e.y
-					local other = i < 5 and right[i].y or fold.y
+					local other = right[i].y
 					if math.abs(at - other) > 1.5 then fail(scenario, ("row %d at the left is at %s, at the right at %s"):format(i, tostring(at), tostring(other))) end
 				end
-				if fold.column ~= 2 then fail(scenario, "the fold does not end the right half") end
+				if fold.column ~= 2 or fold.y <= right[4].y then fail(scenario, "the fold does not end the right half") end
 			else
-				if row.count ~= 3 then fail(scenario, "a short window shows " .. row.count .. " kindnesses") end
+				if row.count ~= 4 then fail(scenario, "a short window shows " .. row.count .. " kindnesses") end
 				local foot = right[4].y + right[4].h
-				if right[1].y ~= e.y or math.abs(e.y + e.h - foot) > 1 then fail(scenario, ("three rows end at %s, four at %s"):format(tostring(e.y + e.h), tostring(foot))) end
+				if right[1].y ~= e.y or math.abs(e.y + e.h - foot) > 1 then fail(scenario, ("its rows end at %s, four at %s"):format(tostring(e.y + e.h), tostring(foot))) end
 				local last = section(UI, "next")
-				if not last.visible or fold.y < last.y then fail(scenario, "in a low window the fold comes before the candles") end
+				if not last.visible or fold.y < last.y then fail(scenario, "in a low window the fold comes before the next goal") end
 			end
 			-- 60 to 40, controls of the right half at the page's edge.
 			local wide = UI.PageWidth()
-			if math.abs(e.row.frame:GetWidth() / wide - 0.59) > 0.03 then fail(scenario, size .. ": the list has " .. e.row.frame:GetWidth() .. " of " .. wide) end
+			if math.abs(e.row.frame:GetWidth() / wide - 0.575) > 0.03 then fail(scenario, size .. ": the list has " .. e.row.frame:GetWidth() .. " of " .. wide) end
 			local m = UI.Measures()
-			if math.abs(right[1].x + right[1].row.frame:GetWidth() - m.x - wide) > 1 then fail(scenario, size .. ": the switches do not end at the page's edge") end
+			if math.abs(right[1].x + right[1].row.frame:GetWidth() - m.x - wide + UI.PANEL_PAD) > 1 then fail(scenario, size .. ": the switches do not end a step in from the page's edge") end
 		end
 		-- Opened, its settings have the page's width.
 		UI.SetWindowSize(1291, 1161)
@@ -384,7 +384,7 @@ do
 		UI.Refresh()
 		local fold, chat = section(UI, "minimap"), UI.Where("general.silentChat").e
 		if not chat.row.frame:IsShown() or chat.y < fold.y + 40 then fail(scenario, "opened, its settings are not under it") end
-		if chat.x ~= UI.Measures().x then fail(scenario, "its settings start in the right half") end
+		if chat.x ~= UI.Measures().x + UI.PANEL_PAD then fail(scenario, "its settings start in the right half") end
 	end)
 end
 
@@ -472,48 +472,33 @@ do
 	end)
 end
 
--- ------------------------------------------------------------ the candles
+-- ------------------------------------------------------------ the next goal
 do
-	local scenario = P .. "as many candles are lit as the rank has steps, with the two nearest goals; without the module the next step is there"
+	local scenario = P .. "one slim row says the nearest goal with its bar and leads to it and to all of them, no candle on the page; without the module the next step is there"
 	with(scenario, { ledger = {}, tall = true }, function(ns, UI)
 		local L, A = ns.L, ns.Achievements
 		if not (ns.ModuleActive("achievements") and A.Ready()) then fail(scenario, "SKIPPED -- no achievements") return end
 		local row, sec = UI.RowFor("general.nextSteps"), section(UI, "next")
-		local real = A.Standing
-		A.Standing = function(st)
-			local s = real(st)
-			s.rank = 5
-			return s
-		end
-		UI.Refresh()
-		local lit = 0
-		for i, c in ipairs(row.candles) do
-			if c.flame:IsShown() then lit = i end
-			if c.flame:IsShown() == c.wick:IsShown() then fail(scenario, "candle " .. i .. " is neither lit nor out") end
-		end
-		if lit ~= 5 or #row.candles ~= #A.Ladder(0) then fail(scenario, ("%d of %d candles are lit"):format(lit, #row.candles)) end
-		if text(sec.title) ~= A.Ladder(0)[5].name or text(sec.beside.label) ~= L["%d of %d candles"]:format(5, 12) then
-			fail(scenario, "the heading reads " .. tostring(text(sec.title)) .. ", " .. tostring(text(sec.beside.label)))
-		end
-		-- The newest is the largest flame.
-		if row.candles[5].flame:GetHeight() <= row.candles[4].flame:GetHeight() then fail(scenario, "the newest does not stand out") end
-		local near = A.NextUp(A.State(), 2)
-		for i, g in ipairs(row.goals) do
-			if g.def ~= near[i] or text(g.name) ~= near[i].name then fail(scenario, "goal " .. i .. " is " .. tostring(text(g.name))) end
-		end
+		local near, g = A.NextUp(A.State(), 1)[1], row.goal
+		if row.candles or sec.title then fail(scenario, "the candles or a heading of their own are back") end
+		if g.def ~= near or text(g.name) ~= L["Next goal: %s"]:format(near.name) then fail(scenario, "the goal reads " .. tostring(text(g.name))) end
+		if not (g.track:IsShown() and g.count:GetText() ~= "") then fail(scenario, "how far it is is not said") end
+		if row.frame:GetHeight() > 60 then fail(scenario, "the row is " .. row.frame:GetHeight() .. " high") end
 		local opened
 		local open = A.Open
 		A.Open = function(def) opened = def end
-		row.goals[1]:Click()
+		g:Click()
 		A.Open = open
-		if opened ~= near[1] then fail(scenario, "a press on a goal does not lead to it") end
-		A.Standing = real
+		if opened ~= near then fail(scenario, "a press on the goal does not lead to it") end
+		row.all:Click()
+		if UI.page ~= "achievements" then fail(scenario, "Achievements leads to " .. tostring(UI.page)) end
+		ns.OpenOptions("general")
 		-- Off: the next thing worth a look, while there is one.
 		local active = ns.ModuleActive
 		ns.ModuleActive = function(id) return id ~= "achievements" and active(id) end
 		ns.db.global.setupSeen, ns.db.global.nextSteps = nil, nil
 		UI.Refresh()
-		if text(sec.title) ~= L["Next steps"] or sec.beside:IsShown() or row.candles[1].flame:IsShown() then fail(scenario, "without achievements the candles stay") end
+		if row.goal:IsShown() or row.all:IsShown() then fail(scenario, "without achievements the goal stays") end
 		if not (row.go:IsShown() and row.go.label:GetText() ~= "") then fail(scenario, "without achievements there is no next step") end
 		-- Somebody who put the old list of them away sees no new one.
 		ns.db.global.setupSeen = true

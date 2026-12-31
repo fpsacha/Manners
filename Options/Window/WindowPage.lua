@@ -1031,8 +1031,8 @@ local function FindTabs(m, alone)
 	for _, sec in ipairs(m.sections) do sec.away = sec.tab ~= nil and sec.tab ~= m.tab or nil end
 end
 
--- What a tab says: the layout's own word for it (`tab`), or the name of its first section.
-function UI.TabText(tab) return UI.Plain(tab.title.def.tab or UI.SectionText(tab.title)) end
+-- What a tab says: the name of its first section.
+function UI.TabText(tab) return UI.Plain(UI.SectionText(tab.title)) end
 
 -- The tab with this key, from the top of it.
 function UI.ShowTab(key)

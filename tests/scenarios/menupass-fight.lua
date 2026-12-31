@@ -300,10 +300,10 @@ do
 		ns.OpenOptions("who")
 		local b, was = UI.rail.buttons.buffing, UI.HEIGHT
 		local pitch = UI.rail.pitch
-		UI.HEIGHT = was - 90
+		UI.HEIGHT = was - 210
 		ns.RefreshOptionsDisplay()
-		if b.sub:IsShown() then fail(scenario, "90 lower, the live words are still there") end
-		if (UI.rail.range or 0) <= 0 then fail(scenario, "90 lower, it does not scroll") end
+		if b.sub:IsShown() then fail(scenario, "210 lower, the live words are still there") end
+		if (UI.rail.range or 0) <= 0 then fail(scenario, "210 lower, it does not scroll") end
 		if UI.rail.pitch < 42 then fail(scenario, "its rows stand " .. UI.rail.pitch .. " apart") end
 		UI.HEIGHT = was
 		ns.RefreshOptionsDisplay()

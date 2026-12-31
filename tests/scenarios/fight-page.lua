@@ -400,7 +400,7 @@ do
 			local other = r.shown[i + lines]
 			if other and math.abs(select(2, FT.span(tile, "y")) - select(2, FT.span(other, "y"))) > 0.5 then fail(scenario, "tile " .. i .. " and the one beside it are not level") return end
 			if i % lines ~= 0 and r.shown[i + 1] and FT.span(tile, "x") ~= FT.span(r.shown[i + 1], "x") then fail(scenario, "tile " .. (i + 1) .. " is not under the one before it") return end
-			if not (tile.icon:GetWidth() >= 38) then fail(scenario, "its icon is " .. tile.icon:GetWidth() .. " wide") end
+			if tile.icon:GetWidth() < 26 or tile.icon:GetWidth() > 30 then fail(scenario, "its icon is " .. tile.icon:GetWidth() .. " wide") end
 			for _, fs in ipairs({ tile.name, tile.word }) do
 				if tile.box:IsShown() and crossed(fs, tile.box) or crossed(fs, tile.switch) then fail(scenario, tostring(fs:GetText()) .. " runs under what stands beside it") end
 			end

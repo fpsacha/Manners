@@ -149,6 +149,12 @@ local function load(scenario, coreOnly)
 			if not loadModule(scenario, toc) then return nil end
 		end
 	end
+	-- The options window's pages are drawn whole, without their tabs, so that a scenario about a
+	-- setting finds it on its page whichever part that is in. What the tabs do, and that every setting
+	-- is reached through them, is held by the files that ask for them (H.tabs).
+	for _, page in pairs(ns.WindowLayout and ns.WindowLayout.pages or {}) do
+		page.shipsWhole, page.whole = page.whole or false, true
+	end
 	-- The login apart (Mock.loggingIn).
 	for _, name in ipairs({ "OnInitialize", "OnEnable" }) do
 		local inner = ns.addon and ns.addon[name]
@@ -17988,6 +17994,11 @@ local function extrasOn(ns, keys)
 	end
 end
 
+-- The pages with their tabs, as they ship (`load` draws them whole).
+function run.tabs(ns)
+	for _, page in pairs(ns.WindowLayout.pages) do page.whole = page.shipsWhole or nil end
+end
+
 -- Every look there is, as the addon registers them: the three Prompt/Panel.lua
 -- draws, then the rest by name. The files that hold every look to something ask
 -- here; a list written out in each of them was nineteen long when there were
@@ -18020,7 +18031,7 @@ end
 
 local H = {
 	looks = run.looks, full = run.full,
-	fail = fail, load = load, drive = drive, sameArt = sameArt, extrasOn = extrasOn,
+	fail = fail, load = load, drive = drive, sameArt = sameArt, extrasOn = extrasOn, tabs = run.tabs,
 	optionKeys = optionKeys, walkOptions = walkOptions,
 	inQueue = inQueue, settle = settle, withEmptyPrompt = withEmptyPrompt,
 	firstLogin = firstLogin, strangers = strangers, clearClicks = clearClicks,

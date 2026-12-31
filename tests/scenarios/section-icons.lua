@@ -126,7 +126,7 @@ do
 			if b.icon:GetTexture() ~= layoutSection(ns, "people.first").icon then
 				fail(scenario, "the fold wears " .. tostring(b.icon:GetTexture()))
 			end
-			if b.icon:GetWidth() ~= 38 or ix ~= 0 or lx ~= 50 then
+			if b.icon:GetWidth() ~= 26 or ix ~= 16 or lx ~= 54 then
 				fail(scenario, ("a fold's icon is %s wide at %s, its name at %s"):format(
 					tostring(b.icon:GetWidth()), tostring(ix), tostring(lx)))
 			end
@@ -161,7 +161,7 @@ do
 	end }, function(_, UI)
 		for _, key in ipairs({ "people.first", "people.skip" }) do
 			local b = built(UI, key).button
-			if b.icon:IsShown() or at(b.label) ~= 0 then
+			if b.icon:IsShown() or at(b.label) ~= 16 then
 				fail(scenario, key .. " has its name at " .. tostring(at(b.label)))
 			end
 		end

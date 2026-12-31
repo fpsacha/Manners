@@ -84,9 +84,9 @@ local function Pick(parent, picture, onPick)
 	W.CardGround(card)
 	if picture then card.art, card.picture = ns.WindowPictures.New(card), picture end
 	card.name = Words(card, T.cardSize, T.ink)
-	card.line = Words(card, 16, T.hint)
+	card.line = Words(card, 13, T.hint)
 	if card.line.SetSpacing then card.line:SetSpacing(1) end
-	card.tag = Words(card, 16, T.hint)
+	card.tag = Words(card, 13, T.hint)
 	card.tag:SetWordWrap(false)
 	card:SetScript("OnClick", function(self) ns.Guard("first setup", onPick, self) end)
 	return card
@@ -165,7 +165,7 @@ local function Heading(page, title, line, width)
 	page.title = Words(page, 34, T.onCloth, T.display)
 	At(page.title, IN, 16, width or 620)
 	page.title:SetText(title)
-	page.line = Words(page, 17.5, T.onClothSoft)
+	page.line = Words(page, 14, T.onClothSoft)
 	page.line:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 1, -4)
 	page.line:SetWidth(width or 620)
 	page.line:SetText(line or "")
@@ -217,12 +217,12 @@ Step("welcome", {
 		page.title = Words(page, 34, T.onCloth, T.display)
 		At(page.title, IN, 88, 420)
 		page.title:SetText(L["Somebody buffs you."] .. "\n" .. L["One press buffs them back."])
-		page.line = Words(page, 17.5, T.onClothSoft)
+		page.line = Words(page, 14, T.onClothSoft)
 		page.line:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -14)
 		page.line:SetWidth(350)
 		page.line:SetText(L["Manners puts a small button on your screen when somebody needs your buff. You press it and your character casts. It never casts by itself."])
 		page.pic = Sample(page)
-		page.under = Words(page, 17, T.ink)
+		page.under = Words(page, 14, T.ink)
 	end,
 	Paint = function(page)
 		PaintScene(page)
@@ -347,8 +347,8 @@ Step("key", {
 			page.row = W.Build("keybinding", page.box, item)
 			page.row.divides = false
 		end
-		page.state = Words(page.box, 17, T.inkSoft)
-		page.free = Words(page.box, 16, T.hint)
+		page.state = Words(page.box, 14, T.inkSoft)
+		page.free = Words(page.box, 13, T.hint)
 		page.free:SetText(L["Keys you are not using:"])
 		page.keys = {}
 		for i = 1, 4 do
@@ -670,7 +670,7 @@ Step("ready", {
 		Heading(page, L["You are ready"], nil, 400)
 		page.rows = {}
 		for i = 1, 6 do
-			local r = Words(page, 17, T.onCloth)
+			local r = Words(page, 14, T.onCloth)
 			r:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 1, -10 - (i - 1) * 24)
 			r:SetWidth(350)
 			r:SetWordWrap(false)
@@ -687,8 +687,8 @@ Step("ready", {
 		page.pic:EnableMouse(false)
 		page.done = W.Glyph(page.try, "tick", 64)
 		page.done:SetPoint("LEFT", page.try, "LEFT", 150, 0)
-		page.say = Words(page.try, 16, T.heading)
-		page.hint = Words(page.try, 16, T.inkSoft)
+		page.say = Words(page.try, 13, T.heading)
+		page.hint = Words(page.try, 13, T.inkSoft)
 	end,
 	Paint = function(page)
 		PaintScene(page)

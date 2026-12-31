@@ -51,7 +51,7 @@ do
 	with(scenario, {}, function(ns, UI)
 		local C, T = UI.C, ns.WindowWidgets.Theme
 		local want = {
-			ink = { 0.957, 0.918, 0.859 }, hint = { 0.835, 0.780, 0.725 }, gold = { 0.925, 0.741, 0.471 }, field = { 0.075, 0.047, 0.055 },
+			ink = { 0.984, 0.953, 0.898 }, hint = { 0.745, 0.680, 0.620 }, gold = { 0.925, 0.741, 0.471 }, field = { 0.075, 0.047, 0.055 },
 		}
 		for key, colour in pairs(want) do
 			if not same(C[key], colour) then fail(scenario, "the window's " .. key .. " is not the design's") end
@@ -67,11 +67,13 @@ end
 
 -- ------------------------------------------------------------ the frame
 do
-	local scenario = "window-style: the frame is 1100 x 720 with a rail of 208, a head of 102 and its links, a foot of 42 and insets of 24 and 26"
+	local scenario = "window-style: the frame is 1100 x 720 with a rail of 208, a head of 100 and its tabs, a foot of 42 and insets of 24 and 26"
 	with(scenario, {}, function(ns, UI)
 		if UI.WIDTH ~= 1100 or UI.HEIGHT ~= 720 then fail(scenario, ("the frame is %s x %s"):format(UI.WIDTH, UI.HEIGHT)) end
-		local want = UI.header.jumps:IsShown() and 136 or 102
-		if UI.HEADER ~= want then fail(scenario, "the head is " .. tostring(UI.HEADER) .. " high") end
+		if UI.header.tabs:IsShown() or UI.HEADER ~= 100 then fail(scenario, "the head is " .. tostring(UI.HEADER) .. " high") end
+		H.tabs(ns)
+		UI.Refresh()
+		if not UI.header.tabs:IsShown() or UI.HEADER ~= 124 then fail(scenario, "with its tabs the head is " .. tostring(UI.HEADER) .. " high") end
 		if UI.SIDEBAR ~= 208 or UI.FOOTER ~= 42 then fail(scenario, ("the rail is %s wide, the foot %s high"):format(UI.SIDEBAR, UI.FOOTER)) end
 		local m = UI.Model(UI.page)
 		local p = UI.header.title.points[#UI.header.title.points]
@@ -83,31 +85,31 @@ do
 			end
 		end
 		if not e then fail(scenario, "SKIPPED -- no row to measure") return end
-		if not near(e.x, 24, 0.5) then fail(scenario, "a row starts " .. tostring(e.x) .. " in, not 24") end
+		if not near(e.x, 24 + 16, 0.5) then fail(scenario, "a row starts " .. tostring(e.x) .. " in, not 24 and the panel's 16") end
 		local right = 1100 - 208 - (e.x + e.row.frame:GetWidth())
-		if not near(right, 26, 0.6) then fail(scenario, "a row ends " .. tostring(right) .. " from the right edge") end
+		if not near(right, 26 + 16, 0.6) then fail(scenario, "a row ends " .. tostring(right) .. " from the right edge") end
 	end)
 end
 
 -- ------------------------------------------------------------ type
 do
-	local scenario = "window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16"
+	local scenario = "window-style: a page is named in 36, a heading 16, a label 14 and an explanation 12"
 	with(scenario, { page = "people" }, function(ns, UI)
 		local m = UI.Model(UI.page)
 		if fontSize(UI.header.title) ~= 36 then fail(scenario, "the page's name is " .. tostring(fontSize(UI.header.title))) end
 		-- After the untitled Right now line and the cards.
 		local sec = m.sections[3]
-		if not (sec and sec.title and fontSize(sec.title) == 23) then
+		if not (sec and sec.title and fontSize(sec.title) == 16) then
 			fail(scenario, "a section title is " .. tostring(sec and sec.title and fontSize(sec.title)))
 		end
 		local row = UI.RowFor("who.emptyWarning")
 		local toggle = UI.RowFor("who.asked")
 		if not (toggle and toggle.label) then fail(scenario, "SKIPPED -- no switch to measure") return end
-		if fontSize(toggle.label) ~= 17 then fail(scenario, "a switch's label is " .. tostring(fontSize(toggle.label))) end
-		if row and row.kind == "description" and fontSize(row.text) ~= 16 then
+		if fontSize(toggle.label) ~= 14 then fail(scenario, "a switch's label is " .. tostring(fontSize(toggle.label))) end
+		if row and row.kind == "description" and fontSize(row.text) ~= 12 then
 			fail(scenario, "an explanation is " .. tostring(fontSize(row.text)))
 		end
-		if fontSize(UI.header.line) ~= 17.5 then fail(scenario, "the line under the name is " .. tostring(fontSize(UI.header.line))) end
+		if fontSize(UI.header.line) ~= 14 then fail(scenario, "the line under the name is " .. tostring(fontSize(UI.header.line))) end
 	end)
 end
 

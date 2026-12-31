@@ -361,13 +361,13 @@ do
 		end
 		if not (fold and open) then fail(scenario, "SKIPPED -- not both kinds of head on the page") return end
 		local b = fold.button
-		if not near((FT.span(b, "x")), (FT.span(open.title, "x"))) then fail(scenario, "a fold does not start where a heading does") end
+		if not near((FT.span(b.label, "x")) - (b.textX or 0), (FT.span(open.title, "x"))) then fail(scenario, "a fold does not start where a heading does") end
 		local _, size = b.label:GetFont()
-		if size ~= 17 then fail(scenario, "a fold's name is " .. tostring(size)) end
+		if size ~= 14 then fail(scenario, "a fold's name is " .. tostring(size)) end
 		-- What is said of it under its name, the caret after both at the right edge.
 		local from, arrow = FT.span(b.chevron, "x")
 		local _, edge = FT.span(b, "x")
-		if not near(arrow, edge) then fail(scenario, "the caret is not at the fold's right edge") end
+		if not near(arrow, edge - 16) then fail(scenario, "the caret is not at the fold's right edge") end
 		local x, nameEnd = FT.span(b.label, "x")
 		local sx, saysEnd = FT.span(b.summary, "x")
 		if not (near(x, sx) and nameEnd <= from and saysEnd <= from) then fail(scenario, "a fold's words run into its caret") end

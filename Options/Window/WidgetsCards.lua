@@ -61,7 +61,7 @@ function PictureCard:Words(w)
 		self.name:SetWidth(0)
 		for word in text:gmatch("[^ ]+") do
 			self.name:SetText(word)
-			while size > 16 and W.Measure(self.name) > room do
+			while size > 11 and W.Measure(self.name) > room do
 				size = size - 1
 				self.name:SetFont(W.FontPath(), size, "")
 			end

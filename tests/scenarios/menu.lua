@@ -101,7 +101,7 @@ do
 	local scenario = "menu: a page has two halves, whatever the window's size, and its sections flow down one and then the other"
 	-- Buffs I give: several sections, and folds under them.
 	with(scenario, { screen = 1792, page = "who", class = "PRIEST" }, function(ns, UI)
-		for _, case in ipairs({ { 787, 1 }, { 788, 2 }, { 842, 2 }, { 1160, 2 } }) do
+		for _, case in ipairs({ { 775, 1 }, { 776, 2 }, { 842, 2 }, { 1160, 2 } }) do
 			if UI.ColumnsFor(case[1]) ~= case[2] then fail(scenario, ("a page %d wide has %s columns"):format(case[1], tostring(UI.ColumnsFor(case[1])))) end
 		end
 		for _, size in ipairs({ 1100, 1320, 1740 }) do
@@ -313,7 +313,7 @@ end
 -- the pages, arranged by what the player came to do
 ---------------------------------------------------------------------------
 
-local INDENT = 16
+local INDENT = 22
 
 do
 	local scenario = "menu: each buff has a row of its own, with that buff's own switch under it"
@@ -480,7 +480,7 @@ do
 					and section.key ~= "general.lead" and section.key ~= "services.module" and section.key ~= "general.press"
 					-- Home's card is what the page's own title names; Quick setup
 					-- stands over it only while it asks.
-					and section.key ~= "general.now"
+					and section.key ~= "general.now" and section.key ~= "general.next"
 					-- What a page shows of itself at its top: the verdict, the crest, the cards.
 					and section.key ~= "diagnostics.see" and section.key ~= "achievements.standing"
 					and not (id == "combat" and i < 6) then

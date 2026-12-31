@@ -248,19 +248,22 @@ do
 end
 
 do
-	local scenario = P .. "my own words are the last row of the line's half, and opened they have the page's width"
+	local scenario = P .. "my own words are the last row of the line's panel, and opened they have its width"
 	with(scenario, { page = "click", before = function(ns) ns.db.profile.speech.enabled = true end }, function(ns, UI)
 		UI.SetWindowSize(1100, 720)
 		local sec = UI.Where("click.phrases").sec
 		local last = UI.Where("click.nameWho").e
 		local b = sec.button
-		if not (b:IsShown() and math.abs(b:GetWidth() - last.row.frame:GetWidth()) < 1 and math.abs(sec.y - (last.y + last.h)) < 2) then
+		if not (b:IsShown() and math.abs(b:GetWidth() - UI.PageWidth()) < 1 and sec.y >= last.y + last.h - 2) then
 			fail(scenario, ("the fold stands at %s, the row over it ends at %s"):format(tostring(sec.y), tostring(last.y + last.h)))
 		end
 		if UI.RowShown("click.phrases") then fail(scenario, "the lines are drawn with the fold shut") end
-		for _, link in ipairs(UI.header.jumps.links) do
-			if link:IsShown() and link.text and link.text:GetText() == ns.L["My own words"] then fail(scenario, "a row has a link in the head") end
+		H.tabs(ns)
+		UI.Refresh()
+		for _, tab in ipairs(UI.header.tabs.list) do
+			if tab:IsShown() and tab.label:GetText() == ns.L["My own words"] then fail(scenario, "a row has a tab in the head") end
 		end
+		UI.ShowPart("click", "click.line")
 		local sp = ns.db.profile.speech
 		if b.summary:GetText() ~= ns.L["None yet"] then fail(scenario, "with no words of one's own it says " .. tostring(b.summary:GetText())) end
 		sp.phrases = "One.\n\nTwo, {name}."
@@ -271,7 +274,7 @@ do
 		if b.summary:GetText() ~= ns.L["1 line"] then fail(scenario, "one mixed in reads " .. tostring(b.summary:GetText())) end
 		press(b)
 		local e = UI.Where("click.phrases").e
-		if not UI.RowShown("click.phrases") or math.abs(e.row.frame:GetWidth() - UI.PageWidth()) > 1 or e.y < sec.y + b:GetHeight() then
+		if not UI.RowShown("click.phrases") or math.abs(e.row.frame:GetWidth() - UI.PageWidth() + 2 * UI.PANEL_PAD) > 1 or e.y < sec.y + b:GetHeight() then
 			fail(scenario, "opened, its box is " .. tostring(e.row.frame:GetWidth()) .. " wide")
 		end
 		press(b)
@@ -303,7 +306,7 @@ do
 		card:Words(190)
 		local _, size = card.name:GetFont()
 		if card.name:GetText() ~= "Chuchotementissime" then fail(scenario, "the name reads " .. tostring(card.name:GetText())) end
-		if size >= 20 or size < 16 then fail(scenario, "a long word is written " .. tostring(size) .. " high") end
+		if size >= 15 or size < 11 then fail(scenario, "a long word is written " .. tostring(size) .. " high") end
 		card:Say("Out loud", "")
 		card:Words(190)
 		_, size = card.name:GetFont()
@@ -319,6 +322,7 @@ do
 	local scenario = P .. "both pages fit the author's window, their cards one height and their pictures' words never small"
 	local function Look(ns, UI, id)
 		for _, size in ipairs({ { 1291, 1161 }, { 1100, 720 }, { 1700, 1000 } }) do
+			H.tabs(ns)
 			UI.SetWindowSize(size[1], size[2])
 			ns.OpenOptions(id)
 			ns.RefreshOptionsDisplay()
@@ -334,7 +338,7 @@ do
 							end
 							for _, fs in ipairs(card.art.kit.pool.words) do
 								local _, px = fs:GetFont()
-								if fs:IsShown() and px * card.art:GetScale() < 15.5 then fail(scenario, ("%s, %d wide: %s is %s high"):format(id, size[1], tostring(fs:GetText()), px)) end
+								if fs:IsShown() and px * card.art:GetScale() < 14.5 then fail(scenario, ("%s, %d wide: %s is %s high"):format(id, size[1], tostring(fs:GetText()), px)) end
 							end
 						end
 					end

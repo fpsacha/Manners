@@ -62,8 +62,7 @@
 -- card gives it the page's width. `drawn`: the section's row draws the heading itself.
 --
 -- A page of several parts has a tab for each and shows one at a time (WindowPage.lua, FindTabs):
--- a named section begins one, `with` on the next keeps it in the same, `tab` is another word for it
--- than its name; the folds of a page are one, its last. `whole` on a page: no tabs, all of it.
+-- a named section begins one, `with` on the next keeps it in the same; the folds of a page are one, its last. `whole` on a page: no tabs, all of it.
 -- `box` on a section: a panel, or none, whatever it holds.
 --
 -- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first
@@ -1202,7 +1201,7 @@ ns.WindowLayout = {
 				-- The step most players skip, and then can only click the prompt: what a
 				-- press does and where it stands first (No key yet, or the key), then the box
 				-- that sets it, its chip for a look that draws one, and what becomes of your target.
-				{ key = "appearance.key", title = L["Key"], tab = L["Key and look"], items = {
+				{ key = "appearance.key", title = L["Key"], items = {
 					"general.howItWorks",
 					"general.bindStatus",
 					"general.bindKey",
@@ -1217,7 +1216,7 @@ ns.WindowLayout = {
 				} },
 				-- Every look at once: the one worn now, then shelf by shelf (WidgetsTheme.lua, `dense`),
 				-- one tried on the sample and the prompt under the pointer.
-				{ key = "appearance.themes", with = true, title = L["Look"], items = {
+				{ key = "appearance.themes", title = L["Look"], items = {
 					{ "appearance.style", widget = "themes", dense = true },
 				} },
 				-- What goes for whichever look is worn (the old drawings and their line only for a look

@@ -49,7 +49,7 @@ local function card(UI) return UI.RowFor("general.promptNow") end
 
 -- ------------------------------------------------------------------ the page
 do
-	local scenario = "home: the greeting, the prompt on the cloth, and under it the ledger, what is on and the candles"
+	local scenario = "home: the greeting, the prompt on the cloth, and under it the ledger, what is on and the next goal"
 	with(scenario, "MAGE", function(ns, UI)
 		local layout, L = ns.WindowLayout, ns.L
 		local page = layout.pages.general
@@ -66,7 +66,9 @@ do
 		local mort = ns.plain(UnitName("player"))
 		if not ns.QuickSetup.Asking() then fail(scenario, "SKIPPED -- a new profile is not asked") return end
 		if head("20") ~= L["Welcome, %s."]:format(mort) then fail(scenario, "asking, Home is headed " .. head("20")) end
-		if UI.header.jumps:IsShown() then fail(scenario, "Home has links in its head") end
+		H.tabs(ns)
+		UI.Refresh()
+		if UI.header.tabs:IsShown() then fail(scenario, "Home has tabs") end
 		local keys = {}
 		for _, sec in ipairs(page.sections) do keys[#keys + 1] = sec.key:match("%.(.+)") end
 		if table.concat(keys, " ") ~= "now moduleChooser firstRun lead firstSays firstKey ledger on minimap next" then

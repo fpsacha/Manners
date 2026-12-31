@@ -117,7 +117,7 @@ do
 					local function Add(name, x, y, w, h) if h > 0 then list[#list + 1] = { name, x, y, w, h } end end
 					for _, sec in ipairs(UI.Model(id).sections) do
 						local b = sec.button
-						if b and b:IsShown() then Add(sec.key, sec.left + m.x, sec.y, b:GetWidth(), b:GetHeight()) end
+						if b and b:IsShown() then Add(sec.key, sec.left + m.x - UI.PANEL_PAD, sec.y, b:GetWidth(), b:GetHeight()) end
 					end
 					-- (What stands on the cloth is over the page, the switch or link of a heading in it.)
 					rows(UI, function(e) if not (e.layout.head or e.sec.def.cloth) then Add(e.path, e.x, e.y, e.row.frame:GetWidth(), e.h) end end)

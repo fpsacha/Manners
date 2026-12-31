@@ -276,12 +276,7 @@ do
 		if child.fadeIn then fail(scenario, "a repaint of the same page fades it again") end
 		child.fadeIn = group
 		ns.OpenOptions("general")
-		local row = UI.RowFor("achievements.homeRank") or nil
-		for _, sec in ipairs(UI.Model("general").sections) do
-			for _, e in ipairs(sec.entries) do if e.row and e.row.kind == "rank" then row = e.row end end
-		end
-		if not row then fail(scenario, "SKIPPED -- no candles on Home") return end
-		local c = row.candles[1]
+		local c = W.Candle(UI.frame)
 		c:Lay(20, 90, 16, 40, true, true)
 		c:Breathe(true)
 		if not (c.glow.breath and c.glow.breath.on) then fail(scenario, "the newest candle does not breathe") end

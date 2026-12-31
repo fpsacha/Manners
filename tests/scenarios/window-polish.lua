@@ -351,21 +351,19 @@ do
 			fail(scenario, "SKIPPED -- unlocked, the strip shows no line and Lock it")
 		end
 
-		-- A heading's hairline runs on from its words.
+		-- A heading stands in its panel's bar, by the middle of it, a step in from the panel's line.
 		ns.OpenOptions("people")
 		ns.Prompt:ExitTest()
 		local w = UI.Where("who.share")
 		local sec = w and w.sec
-		if sec and sec.title and sec.rule and shown(sec.rule) then
-			-- From the end of its words to the end of its column, on their line.
-			local first = sec.rule.points and sec.rule.points[1] or {}
-			local x, y = first[4] or 0, first[5] or 0
+		if sec and sec.title and shown(sec.title) and sec.box and shown(sec.box) and sec.box.bar:IsShown() then
+			local _, _, _, x, y = anchor(sec.box)
 			local _, _, _, tx, ty = anchor(sec.title)
-			if x < tx + UI.TextWidth(sec.title) or math.abs(y - ty) > 6 then
-				fail(scenario, ("the hairline starts at %d,%d, the heading at %d,%d"):format(x, y, tx, ty))
+			if tx ~= x + UI.PANEL_PAD or math.abs(ty - (y - sec.box.head:GetHeight() / 2)) > 1 then
+				fail(scenario, ("the panel starts at %d,%d, the heading at %d,%d"):format(x, y, tx, ty))
 			end
 		else
-			fail(scenario, "SKIPPED -- My party and raid has no title")
+			fail(scenario, "SKIPPED -- My party and raid has no panel")
 		end
 
 		-- Snooze says it opens a menu.

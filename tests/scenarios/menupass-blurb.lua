@@ -79,8 +79,8 @@ local function check(scenario, ns, UI, what)
 	if lineTop < titleBottom - 0.5 then
 		fail(scenario, ("%s: the line (%s) starts inside the name (ends %s)"):format(what, tostring(lineTop), tostring(titleBottom)))
 	end
-	local jumps = head.jumps:IsShown() and span(UI, head.jumps) or UI.HEADER - 11
-	if lineBottom > jumps + 0.5 then fail(scenario, ("%s: the line (%s) runs into what is under it (%s)"):format(what, tostring(lineBottom), tostring(jumps))) end
+	local under = head.tabs:IsShown() and span(UI, head.tabs) or UI.HEADER - 11
+	if lineBottom > under + 0.5 then fail(scenario, ("%s: the line (%s) runs into what is under it (%s)"):format(what, tostring(lineBottom), tostring(under))) end
 	local first = firstTop(UI)
 	if UI.view.top ~= UI.HEADER or first and first < 0 then
 		fail(scenario, ("%s: the page (%s, %s) starts over the hem (%s)"):format(what, tostring(UI.view.top), tostring(first), tostring(UI.HEADER)))

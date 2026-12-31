@@ -163,16 +163,17 @@ do
 end
 
 do
-	local scenario = "third-window: every link over a page has a name"
+	local scenario = "third-window: every tab over a page has a name"
 	for _, class in ipairs({ "PRIEST", "WARLOCK", "SHAMAN", "MAGE", "HUNTER", "ROGUE" }) do
 		with(scenario, { class = class, page = "general" }, function(ns, UI)
 			for _, group in ipairs(ns.WindowLayout.groups) do
 				for _, id in ipairs(group) do
 					if UI.PageVisible(id) then
+						H.tabs(ns)
 						ns.OpenOptions(id)
-						for _, link in ipairs(UI.header.jumps.links) do
+						for _, link in ipairs(UI.header.tabs.list) do
 							if link:IsShown() and plain(link.label:GetText()):gsub("%s", "") == "" then
-								fail(scenario, class .. ": a link on " .. id .. " has no name")
+								fail(scenario, class .. ": a tab on " .. id .. " has no name")
 							end
 						end
 					end
@@ -776,8 +777,8 @@ do
 end
 
 -- ------------------------------------------------------------ names in Cyrillic
--- The window's own face; Friz Quadrata, which the prompt is set in here; and its Cyrillic cut.
-local FACE = "Interface\\AddOns\\Manners\\Fonts\\Alegreya.ttf"
+-- Friz Quadrata, the window's face as the prompt's, and its Cyrillic cut.
+local FACE = "Fonts\\FRIZQT__.TTF"
 local FRIZ, FRIZ_CYR = "Fonts\\FRIZQT__.TTF", "Fonts\\FRIZQT___CYR.TTF"
 local ANNA = "\208\144\208\189\208\189\208\176"
 

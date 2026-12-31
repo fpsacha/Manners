@@ -79,8 +79,8 @@ do
 		H.findOption(ns.optionsTable, "achievementNotification").set(nil, "banner")
 		UI.Refresh()
 		local stand = standing(UI)
-		if not (UI.RowShown("achievements.achievementStanding") and stand.candles[12]:IsShown() and stand.rankBar:IsShown()) then
-			fail(scenario, "no candles or no bar over the page")
+		if not (UI.RowShown("achievements.achievementStanding") and stand.steps[12]:IsShown() and stand.rankBar:IsShown()) then
+			fail(scenario, "no marks or no bar over the page")
 		end
 		if not stand.facts:IsShown() then fail(scenario, "the figures are missing") end
 		for name, title in pairs({ next = ns.L["Next up"], week = ns.L["This week"], lately = ns.L["Lately earned"] }) do
@@ -97,11 +97,13 @@ do
 			elseif w.e.y <= last then fail(scenario, path .. " is not under what comes before it")
 			else last = w.e.y end
 		end
-		-- Each part has its name, and the head leads to it.
-		local want = { ns.L["Next up"], ns.L["This week"], ns.L["Lately earned"], ns.L["All goals"], ns.L["Journal"], ns.L["Statistics"], ns.L["Settings"] }
+		-- Each part has a tab: what is near, the week and the last ones earned share the first.
+		H.tabs(ns)
+		UI.Refresh()
+		local want = { ns.L["Next up"], ns.L["All goals"], ns.L["Journal"], ns.L["Statistics"], ns.L["Settings"] }
 		for i, text in ipairs(want) do
-			local link = UI.header.jumps.links[i]
-			if not (link and link:IsShown() and link.label:GetText() == text) then fail(scenario, "no link to " .. text) end
+			local tab = UI.header.tabs.list[i]
+			if not (tab and tab:IsShown() and tab.label:GetText() == text) then fail(scenario, "no tab for " .. text) end
 		end
 	end)
 end
@@ -144,12 +146,13 @@ do
 end
 
 do
-	local scenario = P .. "the rank, its bar in words, the candles and the figures"
+	local scenario = P .. "the rank, its bar in words, a mark for each rank and the figures"
 	with(scenario, function(ns, UI, A)
 		local stand = standing(UI)
 		local now = A.Standing(A.State())
 		local ladder = now.ladder
-		if #stand.candles ~= 12 or #ladder ~= 12 then fail(scenario, "there are " .. #stand.candles .. " candles for " .. #ladder .. " ranks") end
+		if #stand.steps ~= 12 or #ladder ~= 12 then fail(scenario, "there are " .. #stand.steps .. " marks for " .. #ladder .. " ranks") end
+		if not stand.steps[1].reached or stand.steps[2].reached then fail(scenario, "the marks do not end at the rank reached") end
 		if stand.rank:GetText() ~= ladder[1].name then fail(scenario, "the rank reads " .. tostring(stand.rank:GetText())) end
 		local words = stand.rankText:GetText() or ""
 		if not words:find("0 / " .. ladder[2].at, 1, true) or not words:find(ladder[2].name, 1, true) then

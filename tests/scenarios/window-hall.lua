@@ -99,7 +99,7 @@ do
 				for _, sec in ipairs(UI.Model(id).sections) do
 					if sec.visible and sec.column == 1 then
 						local head = sec.button and sec.button:IsShown() and sec.button or sec.title and sec.title:IsShown() and sec.title
-						if head and not near((FT.span(head, "x")), edge) then
+						if head and not near((FT.span(head, "x")), head == sec.title and edge + UI.PANEL_PAD or edge) then
 							fail(scenario, ("%s: %s starts %s from the name"):format(id, sec.key, tostring(FT.span(head, "x") - edge)))
 						end
 						for _, e in ipairs(sec.entries) do
@@ -189,78 +189,6 @@ do
 		local _, top = FT.span(kid("quiet"), "y")
 		if top > foot + 0.5 then fail(scenario, "the page after it lies on it") end
 		page.title = was
-	end)
-end
-
--- ------------------------------------------------------------ the links down a page
-do
-	local scenario = P .. "a page that scrolls has a link to each of its headings, Home and a page that fits have none"
-	local seen = {}
-	for _, size in ipairs({ { 1100, 720 }, { 1291, 1161 } }) do
-		with(scenario, {}, function(ns, UI)
-			UI.SetWindowSize(size[1], size[2])
-			pages(ns, UI, function(id)
-				local jumps, m = UI.header.jumps, UI.Measures()
-				-- Folds under one heading are led to by that one.
-				local headings, finer = 0, UI.Model(id).finer
-				for _, sec in ipairs(UI.Model(id).sections) do
-					if sec.visible and (sec.def.title or sec.headerItem) and not (finer.visible and UI.AsFold(sec)) then headings = headings + 1 end
-				end
-				if finer.visible then headings = headings + 1 end
-				local want = id ~= "general" and headings > 1 and UI.view.content > UI.HEIGHT - UI.header.base - UI.FOOTER
-				seen[want and "long" or "fits"] = true
-				if jumps:IsShown() ~= want then
-					fail(scenario, ("%s, %d of %d high, %s links"):format(id, UI.view.content, UI.HEIGHT - UI.header.base - UI.FOOTER, want and "has no" or "has"))
-				end
-				if UI.HEADER ~= UI.header.base + (want and m.jumps or 0) then fail(scenario, id .. "'s head is " .. UI.HEADER .. " high") end
-				if not want then return end
-				if jumps.count ~= headings then fail(scenario, ("%s has %d links for %d headings"):format(id, jumps.count, headings)) end
-				-- None cut: every one drawn ends before the caret, and the caret says there are more.
-				local _, last = FT.span(jumps, "x")
-				local drawn = 0
-				for i = 1, jumps.count do
-					local link = jumps.links[i]
-					if link:IsShown() then
-						drawn = drawn + 1
-						local _, to = FT.span(link, "x")
-						if to > last - 23 then fail(scenario, ("%s: %s runs into the caret"):format(id, tostring(link.label:GetText()))) end
-						if link:GetWidth() < UI.TextWidth(link.label) then fail(scenario, id .. ": a link is cut") end
-					end
-				end
-				if jumps.more:IsShown() ~= (drawn < jumps.count) then fail(scenario, id .. ": the caret does not say whether there are more") end
-			end)
-		end)
-	end
-	if not (seen.long and seen.fits) then fail(scenario, "SKIPPED -- not both kinds of page") end
-end
-
-do
-	local scenario = P .. "a link scrolls to its heading, opens its fold and washes it, and hides nothing"
-	with(scenario, { page = "appearance" }, function(ns, UI)
-		local jumps, plain, fold = UI.header.jumps, nil, nil
-		-- Every link in turn, wherever the row stands.
-		for i = 1, jumps.count do
-			local sec = jumps.links[i].section
-			if i > 1 then plain = plain or jumps.links[i] end
-		end
-		for _, sec in ipairs(UI.Model("appearance").sections) do if sec.fold and not UI.SectionOpen(sec) then fold = fold or sec end end
-		if not (plain and fold) then fail(scenario, "SKIPPED -- no link and no fold") return end
-		local function visible()
-			local n = 0
-			for _, sec in ipairs(UI.Model("appearance").sections) do if sec.visible then n = n + 1 end end
-			return n
-		end
-		local before = visible()
-		plain:GetScript("OnClick")(plain)
-		local sec = plain.section
-		if UI.view.scrollY <= 0 then fail(scenario, "the page did not scroll") end
-		if not near(sec.y - UI.view.scrollY, 6, 1) and UI.view.scrollY < UI.view.range then fail(scenario, "the heading stands " .. (sec.y - UI.view.scrollY) .. " down") end
-		if not sec.wash:IsShown() then fail(scenario, "the heading is not washed") end
-		Mock.runTimers(1)
-		if sec.wash:IsShown() then fail(scenario, "the wash stays") end
-		UI.JumpTo(fold)
-		if not UI.SectionOpen(fold) then fail(scenario, "the fold did not open") end
-		if visible() ~= before then fail(scenario, "a part of the page went") end
 	end)
 end
 

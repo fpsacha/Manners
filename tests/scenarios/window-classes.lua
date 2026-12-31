@@ -273,7 +273,7 @@ do
 			alone = { type = "description", name = "A note in a section of notes." },
 			live = toggle("Live"), live2 = toggle("Live too"), deep = toggle("Deep"), deeper = toggle("Deeper"),
 		} }
-		ns.WindowLayout.pages.zz = { title = "Zz", sections = {
+		ns.WindowLayout.pages.zz = { whole = true, title = "Zz", sections = {
 			{ key = "zz.one", title = "One", items = { "zz.ctl", "zz.note" } },
 			{ key = "zz.two", title = "Two", items = { "zz.ctl2", { "zz.stand", standIn = true } } },
 			{ key = "zz.three", title = "Three", items = { "zz.alone" } },
@@ -291,10 +291,10 @@ do
 		if not UI.RowShown("zz.alone") then fail(scenario, "a section of notes alone is gone") end
 		local live, live2, deep = UI.Where("zz.live").e, UI.Where("zz.live2").e, UI.Where("zz.deep").e
 		if live.x ~= live2.x or live2.y < live.y + live.h then fail(scenario, "two short switches share a row") end
-		if deep.x ~= live.x + 16 then fail(scenario, ("an indented row starts at %s, not %s"):format(tostring(deep.x), tostring(live.x + 16))) end
+		if deep.x ~= live.x + 22 then fail(scenario, ("an indented row starts at %s, not %s"):format(tostring(deep.x), tostring(live.x + 22))) end
 		-- Two steps in: a choice under a switch that is itself in.
 		local deeper = UI.Where("zz.deeper").e
-		if deeper.x ~= live.x + 32 then fail(scenario, ("a row two steps in starts at %s, not %s"):format(tostring(deeper.x), tostring(live.x + 32))) end
+		if deeper.x ~= live.x + 44 then fail(scenario, ("a row two steps in starts at %s, not %s"):format(tostring(deeper.x), tostring(live.x + 44))) end
 		ns.CloseOptions()
 		table.remove(groups[#groups])
 		ns.WindowLayout.pages.zz, ns.optionsTable.args.zz = nil, nil
@@ -318,7 +318,7 @@ do
 			return row and row.text and row.text._textColor
 		end
 		local function is(c, want) return c and math.abs(c[1] - want[1]) < 1e-6 and math.abs(c[2] - want[2]) < 1e-6 end
-		for _, path in ipairs({ "who.autoNote", "diagnostics.ownDiag", "diagnostics.pvpDiag" }) do
+		for _, path in ipairs({ "who.autoNote", "diagnostics.pvpDiag" }) do
 			if not UI.RowFor(path) then
 				fail(scenario, "SKIPPED -- no row for " .. path)
 			elseif not is(colour(path), T.hint) then
