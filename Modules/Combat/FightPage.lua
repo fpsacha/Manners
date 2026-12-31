@@ -349,6 +349,17 @@ local ROWS = { { "Size", "range" }, { "Frame", "fightframe" }, { "Words", "toggl
 -- A few cards for whoever has none, or the word that stands there while no card does.
 local OFFER_W, OFFER_ROW = 236, 52
 
+-- What a card waits for, with the share it waits for where it has one.
+local function Waits(card)
+	local says = Card.WhenOf(card)
+	local tiles = ns.WindowUI.Where("appearance.combatActionStatus")
+	for _, action in ipairs(tiles and tiles.e.layout.actions or {}) do
+		local limit = action.row == card and action.limits[1]
+		if limit then return ("%s %d%%"):format(says, limit.read(card)) end
+	end
+	return says
+end
+
 local function Offer(row)
 	local keys = Moments.Started() and {} or Moments.Offer()
 	local box, n = row.offer, #keys
@@ -367,7 +378,7 @@ local function Offer(row)
 			one.icon:SetTexture(icon)
 			one.name:SetText(name or "")
 			-- What it waits for, as the row under Pick your cards says it.
-			one.word:SetText(entry and Card.WhenOf(entry.row) or "")
+			one.word:SetText(entry and Waits(entry.row) or "")
 		end
 	end
 	row.offered = n
@@ -579,8 +590,6 @@ KIND.fightstage = {
 		local m = Measures()
 		local s = m.stage
 		local wide = math.floor(width * s.share)
-		-- What the page gives it over its least.
-		local spare = math.max(0, math.min(s.more, (row.fill or 0) - s.high))
 		local pad = ns.WindowUI.PANEL_PAD
 		local x = wide + s.gap + pad
 		local room = width - x - pad
@@ -592,20 +601,26 @@ KIND.fightstage = {
 		row.count:ClearAllPoints()
 		row.count:SetPoint("RIGHT", row.frame, "TOPRIGHT", -pad, middle)
 		row.count:SetShown(tw + cw + 8 <= room)
-		local y = m.headLine + 3
-		for _, r in ipairs(row.rows) do
-			-- (A little of what the row has over its least goes to them, the rest to the picture.)
-			r.fill = s.row + math.min(14, math.floor(spare / #row.rows))
-			local h = r:Layout(room)
-			r.frame:ClearAllPoints()
-			r.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -y)
-			r.down = y
-			y = y + h
+		-- The rows, each `more` over its least, and the buttons under them. Answers their foot.
+		local function LayPanel(more)
+			local y = m.headLine + 3
+			for _, r in ipairs(row.rows) do
+				r.fill = s.row + more
+				local h = r:Layout(room)
+				r.frame:ClearAllPoints()
+				r.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -y)
+				r.down = y
+				y = y + h
+			end
+			return LayButtons(row, x, y + s.air, room) + pad - 2, y + s.air
 		end
-		-- The buttons stand at the panel's foot.
-		local foot = LayButtons(row, x, y + s.air, room) + pad - 2
-		local high = math.max(s.high + spare, foot)
-		if high > foot then LayButtons(row, x, y + s.air + high - foot, room) end
+		-- What the page gives the row over its least goes to the picture, a little to the rows
+		-- beside it, and the buttons stand at the panel's foot.
+		local foot, at = LayPanel(0)
+		local high = math.max(s.high, foot, math.min(s.high + s.more, row.fill or 0))
+		local more = math.min(14, math.floor((high - foot) / #row.rows))
+		if more > 0 then foot, at = LayPanel(more) end
+		if high > foot then LayButtons(row, x, at + high - foot, room) end
 		row.panel:ClearAllPoints()
 		row.panel:SetPoint("TOPLEFT", row.frame, "TOPLEFT", wide + s.gap, 0)
 		row.panel:SetSize(width - wide - s.gap, high)
@@ -615,7 +630,8 @@ KIND.fightstage = {
 		row.hint:SetWidth(wide)
 		row.hint:ClearAllPoints()
 		row.hint:SetPoint("BOTTOMLEFT", row.frame, "TOPLEFT", 0, -high)
-		local tall = high - math.ceil(W.TextHeight(row.hint)) - 5
+		-- (With a card on it, the line under it says what the hand does there.)
+		local tall = Groups.Any() and high - math.ceil(W.TextHeight(row.hint)) - 5 or high
 		Stage.Paint(row.stage, wide, tall)
 		LayOffer(row, wide, tall)
 		-- Said where the offer would stand, or, once there are cards, over them.

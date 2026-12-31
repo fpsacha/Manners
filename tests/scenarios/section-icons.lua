@@ -19,7 +19,7 @@ local WANT = {
 	["people.favours"] = "INV_Misc_Coin_01",
 	["who.timing"] = "INV_Misc_PocketWatch_01",
 	["self.when"] = "INV_Misc_PocketWatch_01",
-	["general.minimap"] = "INV_Letter_15", ["profiles.share"] = "INV_Letter_15",
+	["general.minimap"] = "INV_Letter_06", ["profiles.share"] = "INV_Letter_15",
 	["click.asking"] = "INV_Letter_15",
 	["who.order"] = "Spell_Holy_SurgeOfLight", ["people.first"] = "Spell_Holy_SurgeOfLight",
 	["combat.rota"] = "INV_Misc_Key_03",

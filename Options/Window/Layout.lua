@@ -18,9 +18,9 @@
 -- is a switch that stands on the fold, turned without opening it: a service; summary = a function giving the line that says how it stands, and a
 -- shorter one; reset = a list of
 -- the profile fields its Reset puts back, there under the pointer while something in it is
--- changed, Options/Advanced.lua), off = { picture, says, press } (what a part shows while its
--- own switch, the item with `head`, is off: a drawing of WidgetsPictures.lua, a sentence and
--- the path of a button that works all the same; with no picture its cards stay as they are and the
+-- changed, Options/Advanced.lua), off = { picture, says } (what a part shows while its
+-- own switch, the item with `head`, is off: a drawing of WidgetsPictures.lua and a sentence;
+-- with no picture its cards stay as they are and the
 -- sentence is under them), asRow = true for a fold that is the last row of the part before it, key =
 -- "<page>.<name>" (stable: an open fold is remembered by it), icon = a texture
 -- path, or a function giving one (given below from SECTION_ICONS; a titled
@@ -1090,7 +1090,6 @@ ns.WindowLayout = {
 				{ key = "click.asking", title = L["Asking for a buff"], home = true, items = {
 					{ composite = "cards", across = true, ids = { "who.ask" }, pictures = { "asking" }, most = 279,
 						says = { L["Asks somebody near you for a buff you are missing."] } },
-					{ "who.askNow", buttons = true, short = L["Ask now"] },
 					{ "who.askChannel", indent = true },
 					{ "who.askLine", indent = true },
 					-- While In character speaks in its place.
@@ -1106,6 +1105,7 @@ ns.WindowLayout = {
 					{ "who.askTargetNow", indent = true },
 					{ "who.askMinLevel", indent = true },
 					{ "who.askInTowns", indent = true },
+					{ "who.askNow", buttons = true, short = L["Ask now"] },
 				} },
 			},
 		},
@@ -1226,7 +1226,7 @@ ns.WindowLayout = {
 					"appearance.classLook",
 					"appearance.peekOnChange",
 					{ "appearance.classicArt", short = L["The old drawings"] },
-					{ "appearance.classicArtNote", indent = true },
+					"appearance.classicArtNote",
 					{ "appearance.gryphons", indent = true },
 				} },
 				-- Colour: the marker's colours by reason and what they are now, then

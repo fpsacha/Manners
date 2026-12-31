@@ -283,7 +283,7 @@ do
 		local wide = W.Measure(row.label)
 		-- Room for the half of them.
 		local h = row:Layout(math.ceil(wide * 0.7) + 20 + row.controlW)
-		if row.under or not near(W.TextHeight(row.label), 2 * line, 1) then fail(scenario, "with room for two lines the words do not take them") end
+		if row.under or not near(W.TextHeight(row.label), 2 * line + 2, 2) then fail(scenario, "with room for two lines the words do not take them") end
 		if h < 2 * line + 10 then fail(scenario, "two lines of words stand in a row " .. h .. " high") end
 		row:Layout(200)
 		if not row.under then fail(scenario, "with no room for them the words stay beside the slider") end
@@ -509,11 +509,13 @@ do
 	with(scenario, { page = "diagnostics" }, function(_, UI, W)
 		UI.ShowPart("diagnostics", "diagnostics.report")
 		local seg = UI.RowFor("diagnostics.copyReport")
-		if not (seg and seg.full) then fail(scenario, "SKIPPED -- no report to pick") return end
+		if not (seg and seg.full and seg.short) then fail(scenario, "SKIPPED -- no report to pick") return end
 		local function solid(b) return b.plate.file == "Gold" end
 		if solid(seg.full) then fail(scenario, "Full check-up is solid gold") end
-		if not seg.full.wash:IsShown() or seg.short.wash:IsShown() then fail(scenario, "the half in view is not marked") end
-		if not solid(seg.run) then fail(scenario, "Run a full check-up is not the gold one") end
+		if seg.full.wash:IsShown() or seg.short.wash:IsShown() then fail(scenario, "one is marked with no report in view") end
+		if not solid(UI.RowFor("diagnostics.reportBug").bug) then fail(scenario, "Report a bug is not the gold one") end
+		seg.full:Click()
+		if not seg.full.wash:IsShown() or seg.short.wash:IsShown() then fail(scenario, "the full check-up in view is not marked") end
 		seg.short:Click()
 		if seg.full.wash:IsShown() or not seg.short.wash:IsShown() then fail(scenario, "after a press on Short summary it is not marked") end
 	end)

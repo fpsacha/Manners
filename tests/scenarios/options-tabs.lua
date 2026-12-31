@@ -70,7 +70,7 @@ do
 	local scenario = "options-tabs: search opens the part that holds a control, and brings it into view"
 	with(scenario, function(ns, UI)
 		for _, case in ipairs({ { "appearance.fontSize", "appearance.text" }, { "appearance.showQueue", "appearance.queue" },
-			{ "appearance.scale", "appearance.size" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.themes" },
+			{ "appearance.scale", "appearance.size" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.about" },
 			{ "appearance.combatActionFrame", "combat.row" }, { "appearance.combatActionSize", "combat.row" }, { "appearance.hideInFight", "combat.rota" } }) do
 			local path, want = case[1], case[2]
 			ns.OpenOptions("who")

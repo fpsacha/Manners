@@ -401,20 +401,21 @@ end
 
 -- ------------------------------------------------------------------ the look's own settings
 do
-	local scenario = "lookpage: over the gallery, what goes for every look"
+	local scenario = "lookpage: after the gallery, folded, what goes for every look"
 	with(scenario, { class = "MAGE", style = "frost" }, function(ns, UI, row)
 		local L = ns.L
 		local m = UI.Model("appearance")
-		-- What is no one look's stands over the cards, under their heading; the
+		-- What is no one look's stands in a fold after the cards; the
 		-- colours, the key and the round icon are parts of their own.
 		local own = UI.Where("appearance.classicArt")
 		local round = UI.Where("appearance.roundIcon")
-		if not (own and own.sec.key == "appearance.themes") then
-			fail(scenario, "the look's settings are not with the gallery")
+		if not (own and own.sec.key == "appearance.about") then
+			fail(scenario, "the look's settings are not in About the looks")
 		end
-		if own and own.sec.fold then fail(scenario, "the look's settings are folded away") end
-		local want = { "appearance.classLook", "appearance.peekOnChange", "appearance.classicArt", "appearance.classicArtNote", "appearance.gryphons",
-			"appearance.style" }
+		if own and not own.sec.fold then fail(scenario, "the look's settings are not folded") end
+		UI.State().open["appearance.about"] = true
+		UI.Refresh()
+		local want = { "appearance.classLook", "appearance.peekOnChange", "appearance.classicArt", "appearance.classicArtNote", "appearance.gryphons" }
 		for i, path in ipairs(want) do
 			local w = UI.Where(path)
 			if not (w and w.sec == own.sec) then fail(scenario, path .. " is not with the look's settings") end
@@ -526,15 +527,12 @@ do
 		local themes = m.sections[2]
 		if themes.key ~= "appearance.themes" then fail(scenario, "the gallery does not follow the key, but " .. tostring(themes.key)) return end
 		if themes.fold or themes.title:GetText() ~= ns.L["Look"] then fail(scenario, "the gallery is headed " .. tostring(themes.title:GetText())) end
-		local e1, e2 = themes.entries[1], themes.entries[#themes.entries]
-		if not (e1 and e1.path == "appearance.classLook") then fail(scenario, "the gallery's first row is " .. tostring(e1 and e1.path)) end
-		if not (e2 and e2.path == "appearance.style" and e2.layout.widget == "themes" and e2.layout.dense == true) then
-			fail(scenario, "the gallery's last row is not Panel style's cards, dense")
+		local e = themes.entries[1]
+		if not (#themes.entries == 1 and e.path == "appearance.style" and e.layout.widget == "themes" and e.layout.dense == true) then
+			fail(scenario, "the gallery is not Panel style's cards alone, dense")
 		end
 		local page = ns.WindowLayout.pages.appearance
 		if not page.title or not page.blurb then fail(scenario, "the page lost its title or its line") end
-		local classLook = UI.Where("appearance.classLook").e
-		if not (classLook.y and classLook.y - themes.y < 60) then fail(scenario, "Use my class's look starts " .. tostring(classLook.y - themes.y) .. " under its heading") end
 		-- The short list still says more is in the full view.
 		ns.SetMenuView("simple")
 		ns.OpenOptions("appearance", true)
@@ -563,11 +561,15 @@ do
 		for _, key in ipairs(keys) do
 			if count[key] ~= 1 then fail(scenario, ("%s has %d cards"):format(key, count[key] or 0)) end
 		end
-		-- For my class first, holding the mage's looks in order, and those on no other shelf.
+		-- The one worn first, under Worn now; then For my class, holding the mage's looks in
+		-- order, and those on no other shelf.
 		local mine = Looks.ForClass("MAGE")
 		local cards = inOrder(row)
+		local worn = row.heads.worn
+		if not (cards[1].key == "glass" and cards[1].shelf == "worn" and cards[1].selected) then fail(scenario, "the first card is " .. cards[1].key .. ", not the one worn") end
+		if not (worn and worn:IsShown() and (worn.text:GetText() or ""):find(ns.L["Worn now"], 1, true)) then fail(scenario, "no Worn now over it") end
 		for i, key in ipairs(mine) do
-			local card = cards[i]
+			local card = cards[i + 1]
 			if not (card and card.key == key and card.shelf == "mine") then
 				fail(scenario, ("card %d is %s, not %s on For my class"):format(i, tostring(card and card.key), key))
 			end
@@ -578,7 +580,7 @@ do
 		else
 			if not (head.text:GetText() or ""):find(ns.L["For my class"], 1, true) then fail(scenario, "the heading reads " .. tostring(head.text:GetText())) end
 			for cat, h in pairs(row.heads) do
-				if cat ~= "mine" and h:IsShown() and h.y <= head.y then fail(scenario, cat .. "'s heading is over For my class") end
+				if cat ~= "mine" and cat ~= "worn" and h:IsShown() and h.y <= head.y then fail(scenario, cat .. "'s heading is over For my class") end
 			end
 		end
 		local isMine = {}

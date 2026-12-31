@@ -32,13 +32,15 @@ Five more, for every page:
 The owner tried the window in the game: letters thin, icons far too big, sections hard to tell apart, the links under a title no tabs and no links, the candles useless.
 - **Letters:** all of it in the client's own plain face (`W.FontPath`). IM Fell is for the page's title and the name on the banner, nothing else. Section 16 in warm gold #ffdc9d, label 14 in #fbf3e5, second line and notes 12 in #beae9e, clearly quieter.
 - **A section is a panel** (`WindowFlow.lua`, `LayBox`): ground (0.200, 0.145, 0.160), one line round it, and a bar of the cloth's red with the name at the left and its switch, count or link at the right. Rows stand 16 in (`UI.PANEL_PAD`), the ribbons in that gutter. A shut fold is a panel without its bar, open it has one. Picture cards without a name, a page's Right now line and what the window adds have no panel.
-- **Rows** 36 to 40 (with an icon and two lines 42 to 50). A choice under a switch steps in 22 and hangs on a thin gold line. A dropdown or a slider stands at the right end of its label on the same line: the words take up to three lines, the field gives way to a long word.
+- **Rows** 36 to 40, in the tall window 38 to 48 (with an icon and two lines 42 to 46, and 44 to 58). Two panels side by side end on one line. A choice under a switch steps in 22 and hangs on a thin gold line. A dropdown or a slider stands at the right end of its label on the same line: the words take up to three lines, the field gives way to a long word.
 - **Icons:** setting rows 26, plain ones 22, lists on Home, Extras and Achievements 28 to 30, tiles of Fight 28 to 30, rail 30 at a pitch of 42 to 50. A card that is a picture keeps its own.
-- **Tabs, not links** (`FindTabs`, `WindowChrome.lua`): a page of two parts or more has a tab for each on the lower edge of the head, one part shown at a time, the chosen one in the page's dark running down over the hem with a gold line on top. No `All`. `with` keeps a section in the tab before it, a page's folds are one tab, `whole` is for a page short enough without (Extras, Services). Remembered for the session; what is searched for or led to chooses its tab; the changed settings alone have none.
+- **All of it, where it fits** (`UI.PaintPage`, `Measured`): a page whose parts all stand in the window with its folds shut shows them whole, panels under each other and side by side, with no tabs. Measured as the page is opened, at another size and in the other view, never in between. What is left over opens its folds.
+- **Tabs, not links** (`FindTabs`, `WindowChrome.lua`): a page that does not fit, of two parts or more, has a tab for each on the lower edge of the head, one part shown at a time, the chosen one in the page's dark running down over the hem with a gold line on top. No `All`. `with` keeps a section in the tab before it, a page's folds are one tab, `whole` is for a page short enough without (Extras, Services). Remembered for the session; what is searched for or led to chooses its tab; the changed settings alone have none.
 - **No row of candles** anywhere. Home says the nearest goal in one slim row; Achievements has a thin mark a rank.
 - **Right now** on Myself is a quiet block, a line for each thing, names in one column.
 
 ## Measures
+A window nobody has dragged opens at 1240 x 980, or 86 % of a smaller screen, never under 1100 x 720 (`UI.USUAL`).
 Two sets. **Tall** from 860 units of height and 1200 of width, else **short**. No values in between: only rows and cards stretch.
 | | Short (1100 x 720) | Tall (the owner's 1291 x 1161) |
 |---|---|---|
@@ -50,7 +52,7 @@ Two sets. **Tall** from 860 units of height and 1200 of width, else **short**. N
 | Line under it | 14 | 14 |
 | Section heading, height of its bar | 16, 32 | 16, 34 |
 | Label / field, value / second line | 14 / 12 / 12 | 14 / 12 / 12 |
-| Row: plain, with icon, with a face | 36 to 40, 42 to 46, 42 | 38 to 40, 44 to 50, 46 |
+| Row: plain, with icon, with a face | 36 to 40, 42 to 46, 42 | 38 to 48, 44 to 58, 46 |
 | Icons: rail, list, fight cards | 30, 26 to 28, 28 | 30, 26 to 30, 30 |
 | Faces in a list | 30 | 34 |
 | Rail pitch | 42 to 50 | 42 to 50 |

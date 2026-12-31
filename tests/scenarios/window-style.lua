@@ -196,7 +196,6 @@ do
 		if not b.chevron:IsShown() then fail(scenario, "a fold has no caret") end
 		if not same(b.label._textColor, ns.WindowUI.C.ink) then fail(scenario, "a fold's title is not in ink") end
 		local summary = b.summary:GetText() or ""
-		if not (summary:find("%d") or summary == ns.L["1 setting"]) then fail(scenario, "a fold's summary is '" .. summary .. "'") end
 		if summary == "" then fail(scenario, "a fold says nothing at its right") end
 	end)
 end

@@ -203,7 +203,7 @@ do
 		local busy, mana = section(UI, "quiet.busy"), section(UI, "quiet.mana")
 		local last = 0
 		for _, e in ipairs(busy.entries) do if e.visible then last = math.max(last, e.y + e.h) end end
-		if mana.column == busy.column and mana.y - last < 18 then fail(scenario, "a heading has " .. (mana.y - last) .. " over it") end
+		if mana.column == busy.column and mana.y - last < 21 then fail(scenario, "a heading has " .. (mana.y - last) .. " over it") end
 		-- A page longer than the window keeps the least of everything.
 		UI.State().open = {}
 		UI.SetWindowSize(1291, 870)
@@ -214,6 +214,7 @@ do
 	end)
 	-- Between the two: the page ends where the window does.
 	with(scenario, {}, function(ns, UI)
+		H.tabs(ns)
 		local seen = false
 		for _, id in ipairs({ "self", "profiles", "general", "click", "people" }) do
 			ns.OpenOptions(id)
@@ -227,12 +228,12 @@ do
 					if UI.view.content < UI.view.height - 24 then
 						fail(scenario, ("%s, %d high: %d are left empty and the rows are not at their most"):format(id, h, UI.view.height - UI.view.content))
 					end
-					-- Come to from a page with links down it, whose head is higher.
+					-- Come to from a page with tabs, whose head is higher.
 					local content = UI.view.content
 					ns.OpenOptions("appearance")
 					ns.OpenOptions(id)
 					if not near(UI.view.content, content) then
-						fail(scenario, ("%s, %d high: %s tall, and %s after a page with links"):format(id, h, tostring(content), tostring(UI.view.content)))
+						fail(scenario, ("%s, %d high: %s tall, and %s after a page with tabs"):format(id, h, tostring(content), tostring(UI.view.content)))
 					end
 				end
 			end
@@ -311,44 +312,46 @@ end
 do
 	local scenario = P .. "a part that is off shows what it would do, with its switch in its heading"
 	for _, size in ipairs({ { 1100, 720 }, { 1291, 1161 } }) do
-		with(scenario, { page = "click" }, function(ns, UI, W)
+		with(scenario, { page = "profiles" }, function(ns, UI, W)
 			UI.SetWindowSize(size[1], size[2])
-			local sec = section(UI, "click.asking")
-			local head = sec.head
-			if not (head and head.path == "who.ask" and head.row.frame:IsShown()) then fail(scenario, "asking has no switch in its heading") return end
-			-- In the heading: level with its words, at the page's right edge, the hairline before it.
+			local sec = section(UI, "profiles.auto")
+			local head = sec and sec.head
+			if not (head and head.path == "profiles.autoEnabled" and head.row.frame:IsShown()) then fail(scenario, "Switch automatically has no switch in its heading") return end
+			-- In the bar: level with its words, a step in from the panel's right edge.
 			local lo, hi = FT.span(sec.title, "y")
 			local slo, shi = FT.span(head.row.box, "y")
 			if not near((lo + hi) / 2, (slo + shi) / 2, 1.5) then fail(scenario, "the switch is not level with the heading") end
-			local sx, edge = FT.span(head.row.box, "x")
-			local _, rule = FT.span(sec.rule, "x")
-			if rule > sx - 8 then fail(scenario, "the hairline runs into the switch") end
-			if not near(edge - (FT.span(sec.title, "x")), UI.PageWidth(), 1.1) then fail(scenario, "the switch is not at the right edge") end
+			local _, edge = FT.span(head.row.box, "x")
+			local _, wall = FT.span(sec.box, "x")
+			if not near(wall - edge, UI.PANEL_PAD, 1.1) then fail(scenario, "the switch is " .. (wall - edge) .. " in from its panel's edge") end
+			if sec.rule:IsShown() then fail(scenario, "a hairline runs through the bar") end
 			if head.row.label:IsShown() then fail(scenario, "the switch says again what the heading says") end
 			local art = sec.offPart
-			if not (art and art:IsShown() and art.art.name == "asking" and (art.says:GetText() or "") ~= "") then
+			if not (art and art:IsShown() and art.art.name == "places" and (art.says:GetText() or "") ~= "") then
 				fail(scenario, "off, nothing shows what it would do")
 				return
 			end
-			-- Its button works all the same, inside the part and clear of the words.
-			local ask = UI.Where("who.askNow").e
-			if not ask.row.frame:IsShown() then fail(scenario, "Ask now is gone") end
-			if ask.y < sec.y or ask.y + ask.h > sec.y + UI.Measures().headLine + 101 then fail(scenario, "Ask now stands outside the part") end
-			local _, words = FT.span(art.says, "x")
-			local from = FT.span(ask.row.frame, "x")
-			local foot = FT.span(art.says, "y")
-			local _, top = FT.span(ask.row.frame, "y")
-			if words > from and top > foot then fail(scenario, "the sentence runs into the button") end
-			-- Changed, the ribbon stands before the heading.
+			local low, high = FT.span(art, "y")
+			local bl, bh = FT.span(sec.box, "y")
+			if math.min(low, high) < math.min(bl, bh) + 4 or math.max(low, high) > math.max(bl, bh) then fail(scenario, "what it would do stands out of its panel") end
 			W.Apply(head.row, true)
 			ns.RefreshOptionsDisplay()
 			if art:IsShown() then fail(scenario, "on, it still shows what it would do") end
-			if not UI.RowShown("who.askChannel") then fail(scenario, "on, its settings are not there") end
-			if not (head.row.mark and head.row.mark:IsShown()) then fail(scenario, "the heading has no ribbon with its switch changed") return end
-			local _, mark = FT.span(head.row.mark, "x")
-			if mark > (FT.span(sec.title, "x")) then fail(scenario, "the ribbon is not before the heading") end
 			-- The search leads to a switch that stands in a heading.
-			if UI.Reveal("who.ask") ~= head then fail(scenario, "the switch is not found") end
+			if UI.Reveal("profiles.autoEnabled") ~= head then fail(scenario, "the switch is not found") end
+			-- A name too long for the bar takes a second line before the switch.
+			sec.def.title = ("A long name of a part "):rep(size[1] == 1100 and 5 or 6)
+			sec.headerItem = nil
+			UI.Refresh()
+			if select(2, FT.span(sec.title, "x")) > (FT.span(head.row.box, "x")) then fail(scenario, "a long name runs through the switch") end
+			-- Changed, the ribbon stands before the heading.
+			ns.OpenOptions("click")
+			local line = section(UI, "click.line")
+			W.Apply(line.head.row, true)
+			ns.RefreshOptionsDisplay()
+			local sign = line.head.row.mark
+			if not (sign and sign:IsShown()) then fail(scenario, "the heading has no ribbon with its switch changed") return end
+			if select(2, FT.span(sign, "x")) > (FT.span(line.title, "x")) then fail(scenario, "the ribbon is not before the heading") end
 		end)
 	end
 end

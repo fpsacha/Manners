@@ -556,8 +556,8 @@ do
 				-- The first row is under the first shelf's heading.
 				local firstY = math.huge
 				for _, c in ipairs(cards) do firstY = math.min(firstY, c.y) end
-				-- Dense, the first shelf is For my class: the mage's three looks.
-				local firstRow = dense and math.min(3, #ns.Looks.ForClass("MAGE")) or math.min(2, #cards)
+				-- Dense, the first shelf is Worn now: one look.
+				local firstRow = dense and 1 or math.min(2, #cards)
 				if width == 612 and rowsSeen[firstY] ~= firstRow then
 					fail(scenario, where .. (": %d in the first row"):format(rowsSeen[firstY] or 0))
 				end

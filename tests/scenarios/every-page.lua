@@ -133,7 +133,8 @@ do
 		ns.db.profile.menuView = "full"
 		ns.WindowBind.Commit(item, true)
 		if ns.db.profile.moments[early.key] ~= true then fail(scenario, "the switch did not turn " .. early.key .. " on") end
-		if ns.OptionsPage.CardsOn() ~= 1 then fail(scenario, "it is not counted as on") end
+		local on, later = ns.OptionsPage.CardsOn()
+		if on ~= 0 or later ~= 1 then fail(scenario, "it is not counted as ready for the day") end
 		for _, rank in ipairs(early.ranks) do known[rank] = true end
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.RefreshOptionsDisplay()

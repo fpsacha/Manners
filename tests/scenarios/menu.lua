@@ -462,11 +462,11 @@ do
 				end
 			end
 		end
-		-- My own buffs: the reminders, what is carried, weapons first, then when they
-		-- come up and how what is carried is offered.
+		-- My own buffs: the reminders and when they come up beside them, then what is
+		-- carried, weapons first, and how it is offered.
 		local own = {}
 		for i, sec in ipairs(UI.Model("self").sections) do own[sec.key] = i end
-		local want = { "self.myself", "self.weapons", "self.items", "self.when", "self.use", "self.custom" }
+		local want = { "self.myself", "self.when", "self.weapons", "self.items", "self.use", "self.custom" }
 		for i = 1, #want do
 			if not own[want[i]] then fail(scenario, "My own buffs has no section " .. want[i])
 			elseif i > 1 and own[want[i - 1]] and own[want[i - 1]] > own[want[i]] then

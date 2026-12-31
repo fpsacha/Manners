@@ -38,8 +38,6 @@ _m(FLOW, "\tFill(room - top - PANEL_FOOT)\n", "", "the rows never grow", FILLS)
 _m(FLOW, "math.min(1, room / want), 0\n", "1, 0\n", "the rows grow past the window's foot", FILLS)
 _m(FLOW, "local ORDER = { \"row\", \"card\", \"gap\" }\n", "local ORDER = { \"row\", \"card\" }\n",
    "the headings never get more room", FILLS)
-_m("Options/Window/Window.lua", "\tUI.PaintPage(\"reflow\")\nend\n", "\tUI.SetContentHeight(UI.view.content)\nend\n",
-   "a page whose links went does not fill their room", FILLS)
 CARDS = "picture cards grow after the rows, to their most"
 _m("Options/Window/WidgetsCards.lua", "\tMost = function(row) return (row.item.layout or {}).most or MOST end,\n", "", "the cards never grow", CARDS)
 _m("Options/Window/WidgetsCards.lua", "Most = function(row) return (row.item.layout or {}).most or MOST end,", "Most = function(row) return ((row.item.layout or {}).most or MOST) + 100 end,", "the cards grow without end", CARDS)
@@ -58,8 +56,8 @@ OFF = "a part that is off shows what it would do, with its switch in its heading
 _m(PAGE, "\tsec.isOff = sec.visible and", "\tsec.isOff = false and", "an off part shows nothing", OFF)
 _m(FLOW, "\tlocal room = head and width - math.max(W.SWITCH_W, head.row.link and head.row:NaturalWidth() or 0) - 16 or width\n", "\tlocal room = width\n",
    "the hairline runs through the switch in a heading", OFF)
-_m(FLOW, "f.says:SetWidth(math.min(W.NOTE_W, w - left - (beside and bw + 24 or 0)))", "f.says:SetWidth(w - left)",
-   "the sentence of an off part runs into its button", OFF)
+_m(FLOW, "\t\ty = y + AIR\n\t\tf:SetSize(w, h)\n", "\t\ty = y + 3 * AIR\n\t\tf:SetSize(w, h)\n",
+   "the picture of an off part stands out of its panel", OFF)
 _m(WIDGETS, "\t\tfs:SetShown(not row.bare)\n", "", "a switch in a heading says its name beside it", OFF)
 
 # ------------------------------------------------ a warning

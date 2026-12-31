@@ -502,14 +502,14 @@ do
 		local r, at = row(UI, "Status")
 		for i, tile in ipairs(r.shown) do if tile.entry.key == "dispel" then at = i end end
 		if not at or at ~= #r.shown or r.shown[at].lit then fail(scenario, "Dispel Magic, with no box from the game, does not stand last, grey") end
-		if r.shown[at] and r.shown[at].word:GetText() ~= ns.L["Hidden by the game"] then fail(scenario, "nothing says this client hides it") end
+		if r.shown[at] and r.shown[at].word:GetText() ~= ns.L["The game hides this in a fight."] then fail(scenario, "nothing says this client hides it") end
 		local n = #r.shown - 1
 		local count = UI.Where("appearance.combatActionOn").sec.beside.label:GetText()
-		if count ~= ns.L["%d of %d on"]:format(n, n) then fail(scenario, "the count reads " .. tostring(count)) end
+		if count ~= ns.L["%d of %d on, %d hidden by the game"]:format(n, n, 1) then fail(scenario, "the count reads " .. tostring(count)) end
 	end)
 	with(scenario, { on = 40, flavour = "vanilla" }, function(ns, UI)
 		local r = row(UI, "Status")
-		for _, tile in ipairs(r.shown) do if tile.word:GetText() == ns.L["Hidden by the game"] then fail(scenario, "Classic Era hides nothing, and a tile says it does") end end
+		for _, tile in ipairs(r.shown) do if tile.word:GetText() == ns.L["The game hides this in a fight."] then fail(scenario, "Classic Era hides nothing, and a tile says it does") end end
 		for _, tile in ipairs(r.shown) do
 			if tile.entry.key == "blink" and tile.word:GetText() ~= ns.L["Stunned or rooted"] then fail(scenario, "Blink there says " .. tostring(tile.word:GetText())) end
 		end

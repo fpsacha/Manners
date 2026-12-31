@@ -47,6 +47,8 @@ LEADS = "what leads to a setting or a part opens its tab, and the changed settin
 _m(PAGE, "\tUI.Model(w.page).want = w.sec\n", "", "the search finds a setting and leaves it under its tab", LEADS)
 _m(PAGE, "m.page.whole or m.page.hero or alone or", "m.page.whole or m.page.hero or", "the changed settings are parted by tabs", LEADS)
 
+_m("Options/Window/Window.lua", "\tUI.PaintPage(\"reflow\")\nend\n", "end\n", "a page goes by the room its head left before", LEADS)
+
 PART = "words that lead to a part choose its tab, open its fold and wash its heading, which is itself again in a moment"
 _m(PAGE, "\tm.want = sec\n", "", "words that lead to a part leave its tab shut", PART)
 _m(PAGE, "\tif sec.fold and not UI.SectionOpen(sec) then UI.State().open[sec.key] = true end\n\tUI.view.scrollY = 0\n", "\tUI.State().open[sec.key] = sec.fold and false\n\tUI.view.scrollY = 0\n",

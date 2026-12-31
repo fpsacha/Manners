@@ -43,7 +43,7 @@ for _file, _old, _new, _what, _expect in (
      "\t\tif cols > 2 and row.count <= 2 then cols = 1 end\n", "two profiles stand one under the other", CARDS),
     (AUTO, "inUse = name == current, who", "inUse = true, who", "every profile is in use", CARDS),
     (LAYOUT, "{ \"profiles.autoEnabled\", head = true }", "\"profiles.autoEnabled\"", "the switch of switching by place is a row", PLACES),
-    ("Options/Window/WindowFlow.lua", "\t\th = math.max(h, OFF_H + math.ceil(W.TextHeight(f.says)) + 14 + (press and T.button or 0))\n", "",
+    ("Options/Window/WindowFlow.lua", "\t\th = math.max(h, OFF_H + math.ceil(W.TextHeight(f.says)) + 14)\n", "",
      "a long sentence of an off part stands on its picture", PLACES),
     # ------------------------------------------------ search, what I changed
     (SEARCH, "\tsearch.rows = math.max(FEWEST, math.min(MOST, math.floor(room / RESULT_H)))\n", "\tsearch.rows = FEWEST\n",

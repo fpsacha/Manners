@@ -39,8 +39,8 @@ end
 -- The files a picture shows, in the order they were laid, and the words on it.
 local function files(pic)
 	local out = {}
-	for _, layer in ipairs({ "BACKGROUND", "BORDER", "ARTWORK", "OVERLAY" }) do
-		for _, t in ipairs(pic.kit.pool[layer]) do
+	for _, layer in ipairs({ "BACKGROUND", "BORDER", "ARTWORK", "OVERLAY", "round" }) do
+		for _, t in ipairs(pic.kit.pool[layer] or {}) do
 			local file = t:IsShown() and t:GetTexture()
 			if file then out[#out + 1] = tostring(file) end
 		end
@@ -226,8 +226,10 @@ do
 		local card = row.cards[2]
 		local function grey()
 			local n, all = 0, 0
-			for _, t in ipairs(card.art.kit.pool.ARTWORK) do
-				if t:IsShown() then all = all + 1 if t:IsDesaturated() then n = n + 1 end end
+			for _, pool in ipairs({ "ARTWORK", "round" }) do
+				for _, t in ipairs(card.art.kit.pool[pool]) do
+					if t:IsShown() then all = all + 1 if t:IsDesaturated() then n = n + 1 end end
+				end
 			end
 			return n, all
 		end

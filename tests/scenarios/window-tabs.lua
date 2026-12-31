@@ -286,8 +286,19 @@ do
 		UI.Refresh()
 		UI.ShowChangedHere(true)
 		if UI.header.tabs:IsShown() or not (UI.RowShown("who.asked") and UI.RowShown("who.skipPvP")) then fail(scenario, "the changed settings alone are not all there") end
+		-- The page goes by the room the head now leaves it, with the tabs and without.
+		local function ends(when)
+			local v = UI.view
+			if math.abs(v.range - math.max(0, v.content - v.height)) > 0.6 then fail(scenario, when .. " it scrolls " .. v.range .. " for " .. v.content .. " in " .. v.height) end
+		end
 		UI.ShowChangedHere(false)
 		if not UI.header.tabs:IsShown() then fail(scenario, "whole again, the page has no tabs") end
+		ends("whole again")
+		UI.ShowTab("people.finer")
+		for _, sec in ipairs(UI.Model("people").sections) do if sec.fold then UI.State().open[sec.key] = true end end
+		UI.ShowChangedHere(true)
+		UI.ShowChangedHere(false)
+		ends("with its folds open")
 	end)
 end
 

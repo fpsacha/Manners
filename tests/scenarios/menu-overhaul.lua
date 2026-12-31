@@ -60,9 +60,11 @@ do
 			end
 			-- On, it stands behind the page's name alone; the search brings it out on the page.
 			local sw = UI.header.module
-			-- (Fight's is on Home: the switch of that page rests the cards, and is over them.)
-			if page == "combat" and sw:IsShown() then fail(scenario, "Fight has two switches") end
-			if page ~= "combat" and not (sw:IsShown() and sw.switch == switch) then fail(scenario, switch .. " is not behind the name of " .. page) end
+			-- (Fight's and Myself's are on Home: each of those pages has a switch of its own, over what
+			-- it is about.)
+			local own = page == "combat" or page == "self"
+			if own and sw:IsShown() then fail(scenario, page .. " has two switches") end
+			if not own and not (sw:IsShown() and sw.switch == switch) then fail(scenario, switch .. " is not behind the name of " .. page) end
 			-- Alone there, it says what the page is for a class the module has nothing for.
 			local more = false
 			for _, sec in ipairs(UI.Model(page).sections) do more = more or (sec.visible and not sec.def.lead) end

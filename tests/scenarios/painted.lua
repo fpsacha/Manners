@@ -780,12 +780,12 @@ do
 		local row = UI.RowFor("appearance.style")
 		if not (row and row.cards and row.heads and row.tabs) then fail(scenario, "SKIPPED -- no gallery") return end
 		-- Every look at once (Prompt look's gallery is dense), each shelf
-		-- under its heading, For my class first with the mage's own looks
+		-- under its heading, the one worn first, then For my class with the mage's own looks
 		-- (tests/scenarios/lookpage.lua holds the tabs of a gallery without dense).
 		row.tabs.all:GetScript("OnClick")(row.tabs.all, "LeftButton", false)
 		ns.RefreshOptionsDisplay()
 		local heads = {}
-		local shelves = { "mine", "minimal", "classic", "themed", "class" }
+		local shelves = { "worn", "mine", "minimal", "classic", "themed", "class" }
 		for i, c in ipairs(shelves) do
 			local h = row.heads[c]
 			if not (h and h:IsShown()) then
@@ -793,7 +793,7 @@ do
 			else
 				heads[i] = h
 				local said = h.text and h.text:GetText()
-				local title = c == "mine" and ns.L["For my class"] or ns.Looks.CATEGORY_TITLE[c]
+				local title = c == "worn" and ns.L["Worn now"] or c == "mine" and ns.L["For my class"] or ns.Looks.CATEGORY_TITLE[c]
 				if not (type(said) == "string" and said:find(title, 1, true)) then fail(scenario, c .. "'s heading reads " .. tostring(said)) end
 				if i > 1 and heads[i - 1] and not (h.y > heads[i - 1].y) then fail(scenario, c .. "'s heading is not under the one before") end
 			end

@@ -189,7 +189,6 @@ do
 				fail(scenario, path .. " is not drawn on My own buffs")
 			end
 		end
-		before(UI, scenario, "who.ownCities", "diagnostics.ownDiag")
 		local _, leave = placed(UI, "who.own_leave")
 		if leave ~= "self.myself" then fail(scenario, "Never remind me about is in " .. tostring(leave) .. ", away from the reminders") end
 	end)

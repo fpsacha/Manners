@@ -26,13 +26,13 @@ SEES = P + "the client in one line and a table of every buff"
 ROGUE = P + "a class with nothing to give still has its tab, with the reason"
 RULER = P + "how far a passer-by can be, as a ruler with the setting and what really measures"
 ERRORS = P + "errors are listed with their count, the oldest first, or the page says there are none"
-REPORT = P + "the report: Full check-up until it is run, Short summary on a press, and Select all"
+REPORT = P + "the report: two buttons that run at once, the one shown marked, and Select all"
 
 # --- the tabs
 mutate(LAYOUT, 'key = "diagnostics.report", title = L["The report"]',
        'key = "diagnostics.report", title = L["Report"]',
        'diagnostics-page: the report is not called The report',
-       expect='diagnostics-page: the five things and the steps first, then the errors and the report, the rest folded, on one page', script=S)
+       expect='diagnostics-page: the five things and the errors first, then the steps and the report, the rest folded, on one page', script=S)
 
 
 mutate(LAYOUT, "return n > 0 and (L[\"Errors\"] .. \" \" .. n) or L[\"Errors\"]",

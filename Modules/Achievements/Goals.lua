@@ -71,6 +71,9 @@ local function Each(row, width)
 	return high
 end
 
+-- How high a list with nothing in it is at the least: room for the sentence under the candle.
+local NOTHING = 108
+
 -- `Fill(row, st)` dresses the rows and answers how many there are; `empty(row)`: what stands there
 -- while there is none; `note(row)`: a sentence under them, on the module's own page.
 local function List(kind, Fill, empty, note)
@@ -223,7 +226,8 @@ do
 		if not row.item.layout.wide then return cells(row, width) end
 		local m = Measures()
 		local lines = row.count == 0 and 2 or ns.WindowUI.ColumnsFor(width) < 2 and row.count or math.ceil(row.count / 2)
-		return { { h = lines * m.fold, most = lines * m.foldMost, spans = lines, kind = "row" } }
+		local least = math.max(lines * m.fold, row.count == 0 and NOTHING or 0)
+		return { { h = least, most = math.max(least, lines * m.foldMost), spans = lines, kind = "row" } }
 	end
 end
 

@@ -155,8 +155,12 @@ do
 								fail(scenario, where .. " " .. why)
 							else
 								local want = { spec.l * w, -spec.t * h, spec.r * w, -spec.b * h }
+								-- On a small picture the two lines are parted by whole units, the name up as
+								-- far as the reason goes down (WidgetsTheme.lua, PartLines).
+								local up = name == "name" and b[2] - want[2] or want[2] - b[2]
 								for i = 1, 4 do
-									if not near(b[i], want[i]) then
+									local moved = i % 2 == 0 and up > 0.5 and up < 4.5 and near(up, math.floor(up + 0.5)) and (name == "name" and up or -up) or 0
+									if not near(b[i], want[i] + moved) then
 										fail(scenario, ("%s: corner %d is at %.3f, the recorded rectangle puts it at %.3f (picture %.1f x %.1f)")
 											:format(where, i, b[i], want[i], w, h))
 										break
@@ -302,7 +306,8 @@ do
 			["In use: %s, the one you picked of the looks made for your class."] = true,
 			["In use: %s, this profile's own look, as no look is made for your class."] = true,
 			["Point at a look to try it on the prompt. Click one of your class's looks to wear it; click any other to make it this profile's own look."] = true,
-			["This profile's own look, which every character wears with the switch above off: %s."] = true }
+			["This profile's own look, which every character wears with the class looks off: %s."] = true,
+			["Worn now"] = true }
 		for key in pairs(keys) do
 			if not own[key] then fail(scenario, ("WidgetsTheme asks for the string %q, new to every locale"):format(key)) end
 		end

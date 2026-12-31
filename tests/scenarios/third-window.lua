@@ -941,11 +941,11 @@ do
 		ns.SetMenuView("simple")
 		ns.OpenOptions("diagnostics", true)
 		local row = UI.RowFor("diagnostics.fullReport")
-		if not (row and row.run and UI.RowShown("diagnostics.fullReport")) then
+		if not (row and row.full and UI.RowShown("diagnostics.fullReport")) then
 			fail(scenario, "the simple view has no Run a full check-up")
 			return
 		end
-		press(row.run)
+		press(row.full)
 		if ns.MenuView() ~= "simple" then fail(scenario, "the check-up turned the simple view off") end
 		if not UI.RowShown("diagnostics.report") then fail(scenario, "the report is not in its box") end
 	end)

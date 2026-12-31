@@ -200,7 +200,7 @@ do
 	session(scenario, { class = "MAGE" }, function(ns, UI, row, p)
 		local L, W = ns.L, ns.WindowWidgets
 		local function title(k) return W.Trim((ns.Looks.Card(k))) end
-		local own = L["This profile's own look, which every character wears with the switch above off: %s."]
+		local own = L["This profile's own look, which every character wears with the class looks off: %s."]
 		local ownHead = own:match("^(.-)%%s")
 		if row.whyShown ~= false or row.why:IsShown() then fail(scenario, "the line shows with the switch off") end
 		if not has(row.hint:GetText(), L["Point at a look to try it on the prompt; click to keep it."]) then
@@ -341,21 +341,21 @@ do
 end
 
 do
-	local scenario = "classlook: the switch is over the cards on the Look page"
+	local scenario = "classlook: the switch is the first of About the looks, under the cards"
 	session(scenario, { class = "MAGE" }, function(ns, UI, row, p)
+		UI.Reveal("appearance.classLook")
 		if not UI.RowShown("appearance.classLook") then fail(scenario, "the switch is not shown") end
 		local a, b = UI.Where("appearance.classLook"), UI.Where("appearance.style")
-		-- First in the gallery's own section, over the cards.
-		if not (a and b and a.sec.key == "appearance.themes" and b.sec.key == "appearance.themes") then
-			fail(scenario, "the switch is not in the section over the cards")
+		if not (a and b and a.sec.key == "appearance.about" and a.sec.fold and b.sec.key == "appearance.themes") then
+			fail(scenario, "the switch is not in the fold after the cards")
 		end
 		local sections = ns.WindowLayout.pages.appearance.sections
 		local found
 		for _, sec in ipairs(sections) do
-			if sec.key == "appearance.themes" then found = sec end
+			if sec.key == "appearance.about" then found = sec end
 		end
-		if not (found and found.items[1] == "appearance.classLook" and found.items[#found.items][1] == "appearance.style") then
-			fail(scenario, "the section's items do not lead with the switch")
+		if not (found and found.items[1] == "appearance.classLook") then
+			fail(scenario, "the fold does not begin with the switch")
 		end
 		local name = ns.WindowBind.Text(UI.Item("appearance.classLook"), "name")
 		if name ~= "Use my class's look on each character" then fail(scenario, "the name is " .. tostring(name)) end

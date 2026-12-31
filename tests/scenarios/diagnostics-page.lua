@@ -62,12 +62,12 @@ end
 
 -- ------------------------------------------------------------------ the tabs
 do
-	local scenario = P .. "the five things and the steps first, then the errors and the report, the rest folded, on one page"
+	local scenario = P .. "the five things and the errors first, then the steps and the report, the rest folded, on one page"
 	with(scenario, "MAGE", function(ns, UI)
 		if not (UI.RowShown("diagnostics.holdDiag") and UI.RowShown("diagnostics.reportBug")) then
 			fail(scenario, "no verdict or no bug button over the page")
 		end
-		local order = { "diagnostics.now", "diagnostics.help", "diagnostics.errors", "diagnostics.report", "diagnostics.see", "diagnostics.support", "diagnostics.tools" }
+		local order = { "diagnostics.now", "diagnostics.errors", "diagnostics.help", "diagnostics.report", "diagnostics.see", "diagnostics.support", "diagnostics.tools" }
 		local at = {}
 		for i, key in ipairs(order) do at[key] = i end
 		local last = 0
@@ -402,7 +402,7 @@ end
 
 -- ------------------------------------------------------------------ The report
 do
-	local scenario = P .. "the report: Full check-up until it is run, Short summary on a press, and Select all"
+	local scenario = P .. "the report: two buttons that run at once, the one shown marked, and Select all"
 	with(scenario, "MAGE", function(ns, UI)
 		UI.ShowPart("diagnostics", "diagnostics.report")
 		local seg = UI.RowFor("diagnostics.copyReport")
@@ -410,9 +410,10 @@ do
 		if not (text(UI.RowFor("diagnostics.reportHint").text) or ""):find(ns.L["Run a full check-up"], 1, true) then
 			fail(scenario, "the hint does not name Run a full check-up")
 		end
-		if not seg.full.chosen or seg.short.chosen then fail(scenario, "Full check-up is not the one chosen") end
+		if seg.full.chosen or seg.short.chosen then fail(scenario, "one is marked before either was pressed") end
 		if seg.select:IsShown() then fail(scenario, "Select all with nothing to select") end
-		press(seg.run)
+		press(seg.full)
+		if not seg.full.chosen or seg.short.chosen then fail(scenario, "the full check-up is not the one marked") end
 		if type(ns.OptionsPage.fullText) ~= "string" or not ns.OptionsPage.fullText:find("== Self-test ==", 1, true) then
 			fail(scenario, "Run a full check-up ran no check-up")
 		end
@@ -420,7 +421,6 @@ do
 		local box = UI.RowFor("diagnostics.report")
 		if box.box:GetText() ~= ns.OptionsPage.fullText then fail(scenario, "the box does not hold the check-up") end
 		if not (text(seg.tag) or ""):find("%d+") then fail(scenario, "no count of lines and characters: " .. tostring(text(seg.tag))) end
-		if text(seg.run.label) ~= ns.L["Run it again"] then fail(scenario, "the button reads " .. tostring(text(seg.run.label))) end
 		-- Select all puts the cursor in the box with everything selected.
 		local selected
 		box.box.HighlightText = function() selected = true end
@@ -437,7 +437,11 @@ do
 		if UI.RowFor("diagnostics.report").box:GetText():find("== Self-test ==", 1, true) then
 			fail(scenario, "the short summary holds the whole check-up")
 		end
-		if seg.run:IsShown() then fail(scenario, "Run it again beside the short summary") end
+		if seg.full.chosen or not seg.short.chosen then fail(scenario, "the short summary is not the one marked") end
+		-- And back to the check-up, run again.
+		ns.OptionsPage.fullText = "old"
+		press(seg.full)
+		if ns.OptionsPage.reportOpen or ns.OptionsPage.fullText == "old" then fail(scenario, "a second press does not run it again") end
 		-- The window shut forgets both.
 		UI.Close()
 		if ns.OptionsPage.fullText ~= nil or ns.OptionsPage.reportOpen then fail(scenario, "the window shut kept the report") end

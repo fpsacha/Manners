@@ -582,7 +582,7 @@ end
 ---------------------------------------------------------------------------
 
 -- What the part would do while its switch, in its heading, is off (the layout's `off`):
--- a picture, a sentence and the button that works all the same. Over the whole width the
+-- a picture and a sentence. Over the whole width the
 -- picture has the left half and the words the right; in a half they stand under it.
 local OFF_H, OFF_HALF_H = 100, 150
 
@@ -597,8 +597,6 @@ local function OffCell(sec, width)
 		f.says = W.Wrapping(W.Text(f, T.fonts.label, T.inkSoft))
 		sec.offPart = f
 	end
-	local press = off.press and UI.Where(off.press)
-	press = press and Usable(press.e) and press.e or nil
 	local two = UI.ColumnsFor(width) == 2
 	local half = two and math.floor((width - between) / 2) or width
 	local h = two and OFF_H or OFF_HALF_H
@@ -621,7 +619,7 @@ local function OffCell(sec, width)
 	if not two then
 		f.says:SetText(type(off.says) == "function" and off.says() or off.says)
 		f.says:SetWidth(math.min(W.NOTE_W, width))
-		h = math.max(h, OFF_H + math.ceil(W.TextHeight(f.says)) + 14 + (press and T.button or 0))
+		h = math.max(h, OFF_H + math.ceil(W.TextHeight(f.says)) + 14)
 	end
 	return { h = h + 2 * AIR, kind = "loose", w = width, place = function(x, y, w, high)
 		y = y + AIR
@@ -632,22 +630,9 @@ local function OffCell(sec, width)
 		f.art:Draw(off.picture, two and half or math.min(w, half))
 		f.says:SetText(type(off.says) == "function" and off.says() or off.says)
 		f.says:ClearAllPoints()
-		local bw = press and NaturalWidth(press) or 0
 		local left = two and half + between or 0
-		-- The button at the end of the words, or under them where that leaves them no room.
-		local beside = press ~= nil and w - left - bw - 24 >= 220
-		f.says:SetWidth(math.min(W.NOTE_W, w - left - (beside and bw + 24 or 0)))
-		if not two then
-			f.says:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 8)
-		elseif press and not beside then
-			f.says:SetPoint("TOPLEFT", f, "TOPLEFT", left, -10)
-		else
-			f.says:SetPoint("LEFT", f, "LEFT", left, 0)
-		end
-		if press then
-			press.row:Layout(bw)
-			Put(press, beside and x + w - bw or x + left, y + (beside and two and (h - T.button) / 2 or h - T.button), bw, T.button)
-		end
+		f.says:SetWidth(math.min(W.NOTE_W, w - left))
+		f.says:SetPoint(two and "LEFT" or "BOTTOMLEFT", f, two and "LEFT" or "BOTTOMLEFT", left, two and 0 or 8)
 	end }
 end
 
@@ -693,7 +678,7 @@ local function Units(sec)
 	if sec.offPart then sec.offPart:Hide() end
 	while i <= #list do
 		local e = list[i]
-		if not Usable(e) or e == sec.head or off and e.path == sec.def.off.press then
+		if not Usable(e) or e == sec.head then
 			if e.row and e ~= sec.head then e.row.frame:Hide() end
 			if e.row and e == sec.head and not Usable(e) then e.row.frame:Hide() end
 			i = i + 1

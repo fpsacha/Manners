@@ -179,7 +179,7 @@ do
 		end
 		if not (card and plain) then fail(scenario, "Extras has no card for the companion or the achievements") return end
 		-- On, how it is set; without a setting to name, what it is.
-		if card.line:GetText() ~= "Nothing picked yet" then fail(scenario, "Pets says " .. tostring(card.line:GetText())) end
+		if card.line:GetText() ~= "None yet" then fail(scenario, "Pets says " .. tostring(card.line:GetText())) end
 		if plain.line:GetText() ~= "Small goals for good manners." then fail(scenario, "Achievements says " .. tostring(plain.line:GetText())) end
 		card:GetScript("OnClick")(card)
 		UI.Refresh()
