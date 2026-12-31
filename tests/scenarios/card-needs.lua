@@ -398,10 +398,10 @@ end
 
 do
 	local scenario = "card-needs: a ward lights for the hit whoever is targeted, and a friend's cast lights none"
-	for _, flavour in ipairs({ "vanilla", "tbc" }) do
+	for _, flavour in ipairs({ "vanilla", "tbc", "camelot" }) do
 		run(scenario, { flavour = flavour, class = "MAGE", known = { 543, 6143 }, on = { "fireward" } }, function(_, w)
 			w.pull()
-			w.event("UNIT_COMBAT", "player", "WOUND", "", 100, 4)
+			w.event("UNIT_COMBAT", "player", "WOUND", "", flavour == "camelot" and Mock.secretOf("number") or 100, 4)
 			w.look()
 			w.is("fireward", "lit", "a fire hit with nobody targeted")
 			w.target = "foe"

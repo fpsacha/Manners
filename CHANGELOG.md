@@ -44,7 +44,7 @@
 - On WoW Forever and retail the card for your own buff stands dim while the buff is on, and lights when it is clicked off or used up too.
 - Two missed interrupts no longer switch the interrupt card off for a whole boss fight.
 - Mana Shield lights again as soon as it breaks. Cold Snap waits for Ice Block to end. Spell Lock no longer cancels your cast.
-- Fire Ward and Frost Ward need no target. Slow Fall on a friend no longer hides your own card.
+- Fire Ward and Frost Ward need no target, on WoW Forever too. Slow Fall on a friend no longer hides your own card.
 - Heals skip friends out of reach, and Earth Shield those who have it.
 - The move screen's bar has *Same size for all*, *Snap*, *Undo* and *Cancel* when they apply. If a fight starts, what you placed is kept and the screen comes back after it.
 - In the move screen the arrow keys move a group, or take one chosen card a place along. *Usual place* brings a moved row back. **Enter** or a second **Escape** keeps your changes.

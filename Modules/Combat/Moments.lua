@@ -431,8 +431,9 @@ function Moments.Command(key)
 end
 
 -- Whether a card can light on this client at all: false where what it waits for is hidden
--- from Lua in a fight and the game has no way to draw it either.
-local HIDDEN = { schoolhit = true, partylowhealth = true, impaired = true, selfimpaired = true }
+-- from Lua in a fight and the game has no way to draw it either. A hit's school is not: of UNIT_COMBAT
+-- only the amount is a SecretValue (UnitDocumentation.lua, forever and live branches, read 2026-12-30).
+local HIDDEN = { partylowhealth = true, impaired = true, selfimpaired = true }
 local BOXED = { removable = true, stealable = true, selfcleanse = true }
 function Moments.CanLight(row)
 	if caps.secretRestrictions ~= true then return true end

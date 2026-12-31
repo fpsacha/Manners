@@ -185,14 +185,14 @@ mutate(OPTIONS,
 # ------------------------------------------------ the tiles
 WHEN = P + "every tile says when its card lights"
 mutate(MOMENTS,
-       "local HIDDEN = { schoolhit = true, ",
-       "local HIDDEN = { ",
-       P + "a ward is offered where no hit can be read",
+       "local HIDDEN = { partylowhealth",
+       "local HIDDEN = { schoolhit = true, partylowhealth",
+       P + "a ward is grey where a hit's school is plain",
        expect=WHEN, script=S)
 mutate(MOMENTS,
        "\tif caps.secretRestrictions ~= true then return true end\n\tfor _, need",
        "\tfor _, need",
-       P + "a ward is grey where every hit is read",
+       P + "Dispel Magic is grey where every buff is read",
        expect=WHEN, script=S)
 mutate(SENSE,
        "return ns.caps.secretRestrictions == true and L[\"Stunned\"] or L[\"Stunned or rooted\"]",

@@ -416,21 +416,28 @@ do
 			local tile = seen[key] and seen[key][1]
 			if not tile or tile.word:GetText() ~= words then fail(scenario, key .. " says " .. tostring(tile and tile.word:GetText())) end
 		end
-		local ward = seen.fireward
-		if not ward or ward[2] < #r.shown - 1 or ward[1].lit then fail(scenario, "Fire Ward is not among the last, grey") end
-		if not r.neverHead:IsShown() then fail(scenario, "nothing says this client hides it") end
-		local n = #r.shown - 2
-		if r.count:GetText() ~= L["%d of %d on"]:format(n, n) then fail(scenario, "the count reads " .. tostring(r.count:GetText())) end
-		run(ward[1], "OnEnter")
+		if not seen.fireward[1].lit then fail(scenario, "Fire Ward is grey, and a hit's school is no secret") end
+		run(seen.fireward[1], "OnEnter")
 		if not GameTooltip:IsShown() then fail(scenario, "a tile's tip waits") end
+	end)
+	with(scenario, { on = 40, class = "PRIEST" }, function(ns, UI)
+		local r, at = row(UI, "Status")
+		for i, tile in ipairs(r.shown) do if tile.entry.key == "dispel" then at = i end end
+		if not at or at ~= #r.shown or r.shown[at].lit then fail(scenario, "Dispel Magic, with no box from the game, does not stand last, grey") end
+		if not r.neverHead:IsShown() then fail(scenario, "nothing says this client hides it") end
+		local n = #r.shown - 1
+		if r.count:GetText() ~= ns.L["%d of %d on"]:format(n, n) then fail(scenario, "the count reads " .. tostring(r.count:GetText())) end
 	end)
 	with(scenario, { on = 40, flavour = "vanilla" }, function(ns, UI)
 		local r = row(UI, "Status")
 		if r.neverHead:IsShown() then fail(scenario, "Classic Era hides nothing, and a tile says it does") end
 		for _, tile in ipairs(r.shown) do
 			if tile.entry.key == "blink" and tile.word:GetText() ~= ns.L["Stunned or rooted"] then fail(scenario, "Blink there says " .. tostring(tile.word:GetText())) end
-			if tile.entry.key == "fireward" and not tile.lit then fail(scenario, "Fire Ward is grey on Classic Era") end
 		end
+	end)
+	with(scenario, { on = 40, flavour = "vanilla", class = "PRIEST" }, function(_, UI)
+		local tile = tileOf(UI, "dispel")
+		if not tile or not tile.lit then fail(scenario, "Dispel Magic is grey on Classic Era") end
 	end)
 end
 
