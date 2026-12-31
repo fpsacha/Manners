@@ -12,7 +12,8 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 - **The options window made new (branch `hall`, not merged).** Owner's yes to the design, 31 December.
   Its rules: `.agents/context/DESIGN.md`. Done: textures, colours, type, every control's states, and the frame
-  (rail, banner, head, foot, search), and the rows (`WindowFlow.lua`: halves, folds, off parts). Still to come: each page. To see in the client:
+  (rail, banner, head, foot, search), the rows (`WindowFlow.lua`: halves, folds, off parts), and Home (`WindowHome.lua`). Still to come: the other pages. To see in the client:
+  the character's framing by race (`CAMERA` in `WidgetsFigure.lua`, one entry for all so far),
   the hollowed corners (four masks a texture, `CLAMPTOWHITE`) and the text at a small interface scale.
 - **1.17.4 (30 December, his word: release, with the full changelog).** All of the below down to 1.17.1. Two
   reviewers' finds went in: a favour on file no longer ends a remembered cure, a pet put away stays away. The

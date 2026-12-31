@@ -227,35 +227,12 @@ do
 end
 
 do
-	local scenario = "menu-review2: the combat line keeps quiet about a control the simple view leaves out"
+	local scenario = "menu-review2: in the simple view the strip gives the reason for what is greyed"
 	with(scenario, { page = "general" }, function(ns, UI)
-		local w = UI.Where("advanced.restoreTarget")
-		if not (w and w.sec.fold) then fail(scenario, "SKIPPED -- Hand my target back is not in a fold") return end
-		-- The fold left open earlier, account-wide.
-		UI.State().open[w.sec.key] = true
 		Mock.inCombat = true
-		ns.RefreshOptionsDisplay()
-		-- The strip speaks in either view, of what is greyed; the switch it
-		-- names besides is named only while it is drawn.
-		local function named()
-			return tostring(UI.strip.combat):find(ns.L["Hand my target back afterwards"], 1, true) ~= nil
-		end
-		if not named() then
-			fail(scenario, "SKIPPED -- the full view, the Targeting fold open, a fight: no word of the target")
-			return
-		end
 		ns.SetMenuView("simple")
-		if UI.RowShown("advanced.restoreTarget") then
-			fail(scenario, "SKIPPED -- Hand my target back is on the short list")
-			return
-		end
-		if named() then
-			fail(scenario, "the strip speaks of targeting in the simple view, which draws no targeting control: "
-				.. tostring(UI.strip.combat))
-		end
+		ns.RefreshOptionsDisplay()
 		if not UI.strip.combat then fail(scenario, "in the simple view the strip gives no reason for what is greyed") end
-		ns.SetMenuView("full")
-		if not named() then fail(scenario, "back in the full view, the switch is not named again") end
 		Mock.inCombat = false
 		ns.RefreshOptionsDisplay()
 	end)

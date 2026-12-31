@@ -780,6 +780,7 @@ function BEFORE.platesoff()
 	rawset(_G, "GetCVar", function(name)
 		if name == "nameplateShowFriendlyPlayers" or name == "nameplateShowFriends" then return "0" end
 		if type(real) == "function" then return real(name) end
+		return nil
 	end)
 end
 

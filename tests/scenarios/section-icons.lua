@@ -22,14 +22,14 @@ local WANT = {
 	["general.minimap"] = "INV_Letter_15", ["profiles.share"] = "INV_Letter_15",
 	["click.asking"] = "INV_Letter_15",
 	["who.order"] = "Spell_Holy_SurgeOfLight", ["people.first"] = "Spell_Holy_SurgeOfLight",
-	["appearance.key"] = "INV_Misc_Key_03", ["combat.rota"] = "INV_Misc_Key_03",
+	["combat.rota"] = "INV_Misc_Key_03",
 	["quiet.towns"] = "Spell_Arcane_PortalStormWind", ["quiet.busy"] = "Ability_Mount_RidingHorse",
 	["combat.buttons"] = "Spell_Shadow_RaiseDead",
 	["people.skip"] = "Spell_Nature_Sleep",
 }
 -- Every titled section that wears one whatever the class and client.
 local WORN = {
-	general = { "minimap" }, appearance = { "key" }, diagnostics = { "support" },
+	general = { "minimap" }, diagnostics = { "support" },
 	who = { "cast", "order", "orderClass", "topUps", "beyond", "castFine", "timing" },
 	people = { "group", "groupBuffs", "first", "rightClick", "skip", "never", "favours" },
 	quiet = { "towns", "busy" },

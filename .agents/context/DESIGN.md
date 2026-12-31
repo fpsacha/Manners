@@ -8,10 +8,11 @@ Sizes are units of the window. People, times and figures are examples.
 
 **Built so far:** the plates, the colours, the type and every control's states; the frame: rail,
 banner, search, head on cloth with its links, foot, strip; the rows: one shape, two halves that
-share them, how a page fills, headings, folds, notes, lists of ticks, off parts (`WindowFlow.lua`).
-**Still as they were, in the new rows:** Home, People and Words, Fight, Extras and its pages, The prompt,
+share them, how a page fills, headings, folds, notes, lists of ticks, off parts (`WindowFlow.lua`);
+Home in all its states, with the first questions (`WindowHome.lua`).
+**Still as they were, in the new rows:** People and Words, Fight, Extras and its pages, The prompt,
 Profiles, Help and the first setup. What is written of those below is what they are to become.
-The order: Home, People and Words,
+The order: People and Words,
 Fight, Extras with Achievements, Services, Myself, Buffs I give and Hold back, then The prompt,
 Profiles, Help, the search, what I changed and the first setup window, and last the motion, the
 gamepad and the move screen's colours.
@@ -203,7 +204,7 @@ Each with a mutation. Run by step, `--jobs 4` at most.
 | Shared rows | row n of both halves has the same y and height |
 | Fills | at each size what is empty under the last part is the rule's; the rail's pitch is the same on every page |
 | One gold thing | gold buttons and the lit prompt together are 0 or 1, in each state of Home (nobody, off, snoozed, unlocked, no key, key, fight, new player) |
-| Home's facts | `menu-home.lua`: ledger empty, only today empty, 5 and 10,100 entries; module off; `pickedFrom` empty, with `covers`; secret names; no zero drawn |
+| Home's facts | `home-hall.lua`: ledger empty, 5 and 10,100 entries; module off; `pickedFrom` empty, with `covers`; secret names; no zero drawn |
 | Character | mock `PlayerModel`: no `HasAnimation`, no model loaded, unit changed; falls back; cleared on close; no `OnUpdate` left |
 | Modules | each switch works from Home, its page and Extras, and says the same in all three; waiting for Reload; greyed in a fight |
 | One question, one control | on each page no two shown controls write the same path, without exception but the first questions |

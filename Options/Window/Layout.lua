@@ -43,6 +43,13 @@
 -- once, by shelf, no filter chips) }. tests/scenarios/layout.lua holds every
 -- control to being placed exactly once.
 --
+-- Home alone (WindowHome.lua): `hero` on the page (its head is the scene), `split` (the left
+-- half's share), and on a section `cloth` (its rows stand on the head, each at its item's `slot`),
+-- `half` (1 or 2), `beside` (a fold that ends its half in a tall window, and the page in a low
+-- one), `aside` (a function giving the words at a heading's end, and a press that makes them a
+-- link). `shows`, on a section or an item, is a function for when it is there at all; an item with
+-- `again` draws a switch that has its own place on another page.
+--
 -- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first
 -- and then the other in the order they are listed here, never cut in two. So that order is the
 -- reading order, and a section should be a group that stands on its own. `spans` names the
@@ -125,7 +132,6 @@ local ICONS = {
 -- none, or an untitled one, lays out as it always has.
 local SECTION_ICONS = {
 	["general.moduleChooser"] = "Interface\\Icons\\INV_Misc_Bag_10",
-	["appearance.key"] = "Interface\\Icons\\INV_Misc_Key_03",
 	["general.minimap"] = "Interface\\Icons\\INV_Letter_15",
 	["diagnostics.support"] = "Interface\\Icons\\INV_Misc_Note_02",
 	-- What to cast wears the buff it casts (CastIcon); this when there is none.

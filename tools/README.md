@@ -641,7 +641,7 @@ library only.
 ## make_whatsnew.py
 
 Writes `WhatsNew.lua`, the notes behind the *What's new* fold at the foot of
-Home (Release notes and support), from the first four `## ` sections of `CHANGELOG.md` that hold an
+Help (Release notes and support), from the first four `## ` sections of `CHANGELOG.md` that hold an
 entry: per release its version, its date, each `###` title (of the three
 older ones their Highlights alone, or their first section), and each entry as
 its bold lead and first sentence in the game's colour codes. A release's date
@@ -989,6 +989,7 @@ and can be given more than once:
 | `record SHARE` | the Achievements record of somebody who has done about that share of it (0 to 1), with dates, a journal, a week's counts and goals, weeks kept, regulars and two more characters |
 | `pick FIELD=VALUE` | a choice of the Achievements board (`theme`, `filter`, `sort`, `search`, `others=1`, `account=1`), or `pin=ID`, the star on that card |
 | `banner SIZE` | the achievements' notice over the window, a second in: `small`, `large`, or `rank` for a new rank's |
+| `home WORDS` | Home as it can stand, words joined by commas: `owed`, `key`, `off`, `snoozed`, `fight`, `long`, `none` (an empty ledger), `record`, `nobody`, `bare`, `thanks`, `nudge`, `asking`, `practised`, `noface`, `old`. The character is `figure.png` of `MANNERS_GAME_ART`, a picture to stand in for the 3D one |
 | `hover PATH` | the pointer resting on that setting's row |
 | `ticks PATH` | that setting's list of ticks opened over the page |
 | `small NAME` | one of the small windows drawn in the options window's place: `bug` (Report a bug as it opens), `made` (its report made), `fight` (asked for in a fight), `links`, `names` (the ledger's Copy names) |

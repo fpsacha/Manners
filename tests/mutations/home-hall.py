@@ -108,3 +108,4 @@ _m(FLOW, "\tif sec.def.aside then says, press = sec.def.aside() end\n", "", "a h
 ASIDE = "a setting of Home that is looked for is shown while the first questions wait, which come back after"
 _m(PAGE, "\tif gone and not gone() then UI.askedPast = true end\n", "", "the search leads to nothing on a first Home", ASIDE)
 _m("Options/Window/Window.lua", "\tUI.askedPast = nil\n", "", "the first questions do not come back", ASIDE)
+_m(CHROME, "\tif key ~= \"simple\" and UI.Asking() then\n", "\tif false then\n", "Snooze is found where it is not shown", ASIDE)

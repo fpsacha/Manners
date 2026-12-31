@@ -537,6 +537,14 @@ do
 		ns.OpenOptions("people")
 		ns.OpenOptions("general")
 		if not section(UI, "firstRun").visible or UI.RowShown("general.silentChat") then fail(scenario, "the questions do not come back") end
+		-- The head's own controls and the foot's reset too, which wait as well.
+		for key, frame in pairs({ snooze = UI.header.snooze, enabled = UI.header.enabled.frame, reset = UI.footer.reset }) do
+			ns.OpenOptions("people")
+			ns.OpenOptions("general")
+			if frame:IsVisible() then fail(scenario, "SKIPPED -- " .. key .. " does not wait") end
+			UI.Choose({ header = key })
+			if not frame:IsVisible() then fail(scenario, "found, " .. key .. " is not there") end
+		end
 		if not UI.Reveal("general.firstVoice") then fail(scenario, "a question itself is not found") end
 	end)
 end

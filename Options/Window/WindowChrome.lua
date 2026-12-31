@@ -84,6 +84,11 @@ function UI.FlashHeader(key)
 		or key == "simple" and UI.rail.view or key == "reset" and UI.footer.reset or nil
 	local frame = target and (target.frame or target)
 	if not frame or not frame.CreateTexture then return end
+	-- The head's controls and the foot wait behind a new profile's questions, unless looked for.
+	if key ~= "simple" and UI.Asking() then
+		UI.askedPast = true
+		UI.Refresh()
+	end
 	if not frame.flashWash then
 		frame.flashWash = UI.Solid(frame, "BACKGROUND", C.gold, -8)
 		frame.flashWash:SetPoint("TOPLEFT", frame, "TOPLEFT", -3, 3)

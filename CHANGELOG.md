@@ -5,7 +5,7 @@
 ### Highlights
 - **Your fight cards stand where you want them:** in a row, in groups or one by one, each as big as you like. Yours stay where you had them, with the same actions and limits.
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help*.
-- **A new options window,** a guest hall by candlelight. The menu at the left says how each part is set, a small ribbon marks what you changed, and one click puts it back. *Home* previews your prompt. Click a card under *People* or *Extras* to switch a feature on or off. Settings stand in two halves of even rows, and what few people change is folded into rows that say how they stand. Search knows the old names.
+- **A new options window,** a guest hall by candlelight. The menu at the left says how each part is set, a small ribbon marks what you changed, and one click puts it back. *Home* greets you with your own character, who is on your prompt, the last kindnesses and what is on. Click a card under *People* or *Extras* to switch a feature on or off. Settings stand in two halves of even rows, and what few people change is folded into rows that say how they stand. Search knows the old names.
 
 ### Fight cards
 - **One page for all of it.** Under *Fight*, click a tile to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.

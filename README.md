@@ -178,9 +178,17 @@ Press **Ctrl+F** to search. Use the up and down arrows and **Enter** to open a s
 Below, "off" means off until you turn it on.
 
 ### Home
-A new profile starts with two questions. Then the prompt as it is now, or why it is empty, a key and what a
-press does to your target, the bar macro, the favour ledger, the minimap button and chat lines, and the
-game's friendly nameplates.
+Home greets you, with your own character beside the prompt as it is now: who is on it and who comes after, or
+why it is empty and the button that helps. With no key yet, *Set a key* stands on it. A new profile starts with
+two questions and a sample to practise on. Under it:
+
+- *Kindness, lately*: the last buffs given and returned, off the favour ledger.
+- *What is on*: *My own buffs*, *Thank-yous*, *Fight cards* and *Services*, each with its switch.
+- *Chat and minimap*: the chat lines, the minimap button and the small box of buffs given.
+- The candles of your rank, with what is nearest (**Manners: Achievements**), or else one thing worth a look next.
+
+The key, the bar macro and what a press does to your target are under *Key* on *The prompt*.
+
 
 - *Offer held-back buffs again* is there while the game has refused a buff on somebody.
 - *Move* shows everything Manners puts on screen, where it is and as big as it is. The white outline is

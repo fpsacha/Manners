@@ -35,13 +35,13 @@ mutate("Options/Window/WindowPage.lua",
        'not captioned and not m.page.noCaption and not folds[1].def.plain and m.finer or nil\n',
        'not captioned and m.finer or nil\n',
        "hunt3-menu-milestones: the fine-print caption over What's new",
-       expect="hunt3-menu-milestones: no fine-print heading over What's new on Start here", script=S)
+       expect="hunt3-menu-milestones: no fine-print heading over What's new on Help", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\tnoCaption = true,\n",
-       "",
+       "title = L[\"Release notes and support\"], fold = true, plain = true,\n",
+       "title = L[\"Release notes and support\"], fold = true,\n",
        "hunt3-menu-milestones: What's new is fine print",
-       expect=P + "no fine-print heading over What's new on Start here", script=S)
+       expect=P + "no fine-print heading over What's new on Help", script=S)
 
 # 7: a row further out between the switch and what it governs.
 mutate("Options/Window/Layout.lua",

@@ -409,8 +409,10 @@ with no buff to give, Home's next steps), `every-page.lua` (every page for a cha
 gilt `window-dress.lua` is gone), `menu-tooltips.lua` (the delayed tooltip and
 the sub-menus), `look-studio.lua` (the Prompt look's eight tabs and its sample)
 and `move-editor.lua` with `move-motion.lua` and `move-free.lua` (the move screen's hand and look; how it moves, sounds
-and ends; several groups at once, typed numbers, shapes that keep clear). Home,
-Diagnostics and Achievements are held by `menu-overhaul.lua`, `options-diagnostics.lua`
+and ends; several groups at once, typed numbers, shapes that keep clear). Home
+is held by `home-hall.lua`, `home.lua` and `third-page-home.lua` (`Mock.modelLoads`, `Mock.modelMoves`: a character that
+never loads, or cannot bow),
+Diagnostics and Achievements by `menu-overhaul.lua`, `options-diagnostics.lua`
 and `achievements*.lua`.
 
 The menu put in order (after 1.15.28) has five more, each with its mutation file:
