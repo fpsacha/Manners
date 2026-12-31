@@ -44,7 +44,7 @@ mutate("Options/Shared.lua",
 
 # The strip and the line under it, one sentence twice; and the line gone for
 # the nameplates, which hold nobody back.
-ONCE = N + "snoozed, People says it once, and the line is back with the snooze over"
+ONCE = N + "snoozed, Buffs I give says it once, and the line is back with the snooze over"
 mutate("Options/Shared.lua",
        "\t\t\treturn held == true and ns.WindowUI.StripSays()\n",
        "\t\t\treturn false\n",
@@ -72,8 +72,8 @@ mutate("Options/Advanced.lua",
 mutate("Options/Window/Window.lua",
        "who = true, people = true, when = true, quiet = true, diagnostics = true }\n",
        "who = true, when = true, quiet = true, diagnostics = true }\n",
-       "menu-home: People's Right now line painted once and left",
-       expect=N + "the Right now line on People follows the prompt", script=S)
+       "menu-home: Buffs I give's Right now line painted once and left",
+       expect=N + "the Right now line on Buffs I give follows the prompt", script=S)
 
 # The rows of a card's own section, which stay, greyed, with the card off.
 mutate(LAYOUT,

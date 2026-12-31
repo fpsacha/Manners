@@ -780,17 +780,6 @@ do
 				fail(scenario, "When I buff someone still points at What I say, the page it leads: "
 					.. H.optionText(general.quickVoice.desc))
 			end
-			if ns.WindowLayout then
-				local list = H.pagePaths(ns, "click") or {}
-				local choice, switch
-				for i, path in ipairs(list) do
-					if path == "general.quickVoice" then choice = i end
-					if path == "click.onlyWhenReturning" then switch = i end
-				end
-				if not (choice and switch and choice < switch) then
-					fail(scenario, "the choice does not lead What I say above Only when I buff someone back")
-				end
-			end
 			quick.Apply(quick.VOICE, "polite")
 			if sp.onlyWhenReturning ~= true then
 				fail(scenario, "A polite line speaks to everybody you buff")

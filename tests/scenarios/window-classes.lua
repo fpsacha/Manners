@@ -246,12 +246,12 @@ do
 		ns.OpenOptions("people")
 		if UI.page ~= "people" then fail(scenario, "without My Buffs a hunter has no People") return end
 		for _, sec in ipairs(UI.Model("people").sections) do
-			if sec.visible and sec.key ~= "people.rightClick" then
+			if sec.visible and sec.key ~= "people.sources" then
 				fail(scenario, "a hunter's People is kept by " .. tostring(sec.key))
 			end
 		end
 		local lengths = UI.Where("advanced.skipSeconds")
-		if not (lengths and lengths.sec.visible and lengths.sec.key == "people.rightClick") then
+		if not (lengths and lengths.sec.visible and lengths.sec.key == "people.sources" and UI.SectionText(lengths.sec) == ns.L["After a right-click"]) then
 			fail(scenario, "a hunter's People does not show After a right-click")
 		end
 	end, true)

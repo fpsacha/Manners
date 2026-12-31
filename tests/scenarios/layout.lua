@@ -76,7 +76,7 @@ local STAND_IN = {
 	["general.nextSteps"] = true,
 	-- The prompt on Home's cloth, there whatever the buttons beside it do.
 	["general.promptNow"] = true,
-	["general.noBuffs"] = true, ["general.quickWhoSummary"] = true, ["who.autoNote"] = true,
+	["general.noBuffs"] = true, ["who.autoNote"] = true,
 	["who.strangersNote"] = true, ["advanced.noTargetNote"] = true,
 	-- Errors this session, with or without errors to list; the client's facts
 	-- and the class's reason keep What Manners sees for a class with no buffs.
@@ -101,7 +101,7 @@ local FLAGS = { indent = true, standIn = true, short = true, lead = true, widget
 	buttons = true, match = true, right = true, primary = true, hoverPreview = true,
 	-- A part's own switch in its heading, a list of ticks that stands on the row, and the button at
 	-- the end of the warning before it (WindowFlow.lua).
-	head = true, pills = true, mends = true,
+	head = true, pills = true, mends = true, state = true, waits = true,
 	-- Where a row stands on Home's cloth (WindowHome.lua), a rule of the page's own for showing it,
 	-- and a switch of another page drawn there once more.
 	slot = true, shows = true, again = true,

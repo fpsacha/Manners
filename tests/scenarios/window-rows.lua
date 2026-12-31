@@ -138,17 +138,19 @@ end
 
 do
 	local scenario = P .. "a tall thing stands beside several rows, which keep their own height"
-	with(scenario, { page = "people" }, function(_, UI)
-		local e = UI.Where("who.neverPaste").e
+	with(scenario, { page = "click", before = function(ns)
+		ns.db.profile.prompt.thankWhisper, ns.db.profile.speech.enabled = true, true
+	end }, function(_, UI)
+		local e = UI.Where("click.thankOwn").e
 		local least, beside = UI.Measures().row, 0
-		if e.h < 2 * least then fail(scenario, "SKIPPED -- the box of names is no taller than two rows") return end
+		if e.h < 2 * least then fail(scenario, "SKIPPED -- the box of lines is no taller than two rows") return end
 		rows(UI, function(other)
-			if other ~= e and other.row.lined and other.x < e.x and other.y + other.h > e.y and other.y < e.y + e.h then
+			if other ~= e and other.row.lined and other.x > e.x and other.y + other.h > e.y and other.y < e.y + e.h then
 				beside = beside + 1
 				if other.h > 1.5 * least then fail(scenario, ("%s is %s high beside the box"):format(other.path, tostring(other.h))) end
 			end
 		end)
-		if beside == 0 then fail(scenario, "SKIPPED -- nothing stands beside the box of names") end
+		if beside == 0 then fail(scenario, "SKIPPED -- nothing stands beside the box of lines") end
 	end)
 end
 

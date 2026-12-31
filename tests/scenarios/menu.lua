@@ -187,6 +187,8 @@ do
 		-- to its end" to mean anything. People too.
 		local early = false
 		local cases = { { "who", 1320 }, { "people", 1320 } }
+		-- (Fewer about passers-by, so that the first column is the taller.)
+		for _, key in ipairs({ "skipNearbyClasses", "passersPicked", "lowRankPassers", "strangerPets" }) do H.findOption(ns.optionsTable, key).hidden = true end
 		for _, case in ipairs(cases) do
 			local id = case[1]
 			UI.SetWindowSize(case[2], 620)
@@ -245,10 +247,10 @@ end
 
 do
 	local scenario = "menu: the line a page opens with runs across the columns"
-	with(scenario, { page = "people", class = "PRIEST" }, function(ns, UI)
+	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
 		UI.SetWindowSize(1320, 720)
-		local w = UI.Where("who.rightNowSkip")
-		if not (w and w.e.row and UI.RowShown("who.rightNowSkip")) then fail(scenario, "SKIPPED -- no Right now line on People") return end
+		local w = UI.Where("who.rightNow")
+		if not (w and w.e.row and UI.RowShown("who.rightNow")) then fail(scenario, "SKIPPED -- no Right now line on Buffs I give") return end
 		if not near(w.e.row.frame:GetWidth(), contentWidth(UI)) then
 			fail(scenario, ("Right now is %s wide in a page of %s"):format(tostring(w.e.row.frame:GetWidth()), tostring(contentWidth(UI))))
 		end
@@ -379,7 +381,7 @@ do
 		-- Check the shared pause in its current position and as a child of
 		-- the emote switch alone (no `needs` of its own there, which would
 		-- answer first). The whisper still uses it in either position.
-		local nested = setmetatable({ parent = UI.Where("click.thankEmote").e, layout = { indent = true } },
+		local nested = setmetatable({ parent = { item = UI.Item("click.thankEmote"), kind = "toggle", path = "click.thankEmote" }, layout = { indent = true } },
 			{ __index = UI.Where("click.thankDelay").e })
 		if not UI.RowShown("click.thankDelay") or not UI.EntryShown(nested) then
 			fail(scenario, "the pause is gone with the /thank off, though the whispered thank-you still waits it out")
@@ -432,12 +434,12 @@ end
 do
 	local scenario = "menu: Who to buff asks who before what, and every section has a heading"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
-		-- People says who (the sources, the group and its casts, passers-by, who is never
-		-- offered, who is skipped, for how long, and, folded, favours and who comes first);
+		-- People says who (the cards, the group and its casts, passers-by, and, folded, who is
+		-- skipped, who is never offered, favours and who comes first);
 		-- Buffs I give says what: the buff, its order, topping it up, and the fine print.
 		for _, pair in ipairs({
-			{ "people", { "people.now", "people.sources", "people.group", "people.groupBuffs", "people.passers",
-				"people.never", "people.rightClick", "people.skip", "people.favours", "people.first" } },
+			{ "people", { "people.sources", "people.group", "people.passers",
+				"people.skip", "people.never", "people.favours", "people.first" } },
 			{ "who", { "who.now", "who.cast", "who.orderClass", "who.order", "who.topUps", "who.beyond", "who.castFine", "who.timing" } },
 		}) do
 			local at = {}
@@ -471,8 +473,6 @@ do
 					-- Home's card is what the page's own title names; Quick setup
 					-- stands over it only while it asks.
 					and section.key ~= "general.now"
-					-- The painted cards say what they are.
-					and section.key ~= "people.sources"
 					-- What a page shows of itself at its top: the verdict, the crest, the cards.
 					and section.key ~= "diagnostics.see" and section.key ~= "achievements.standing"
 					and not (id == "combat" and i < 6) then
@@ -745,11 +745,11 @@ do
 			for page, paths in pairs({ general = { "general.promptNow", "general.moveToggle" }, people = { "who.owed", "who.group", "who.strangers", "who.neverAdd" },
 				who = { "when.whenBuffed" }, profiles = { "profiles.choose" },
 				self = { "who.self" }, quiet = { "who.quietInTowns", "who.quietInInstances", "when.battleTeam", "when.hideMounted" },
-				click = { "click.thankEmote", "click.thankWhisper", "click.enabled", "who.ask", "who.askNow", "general.quickVoice" }, appearance = { "appearance.style", "appearance.scale", "general.bindKey" },
+				click = { "click.thankEmote", "click.thankWhisper", "click.enabled", "who.ask", "who.askNow", "click.channel" }, appearance = { "appearance.style", "appearance.scale", "general.bindKey" },
 				diagnostics = { "diagnostics.reportBug" } }) do
 				ns.OpenOptions(page)
 				for _, path in ipairs(paths) do
-					if page == "appearance" then UI.Reveal(path) end
+					if page == "appearance" or path == "who.neverAdd" then UI.Reveal(path) end
 					-- (A warrior's shout reaches no passer-by, learned or not.)
 					if not UI.RowShown(path) and not (class == "WARRIOR" and path == "who.strangers") then fail(scenario, class .. ": " .. path .. " is off the simple view") end
 				end

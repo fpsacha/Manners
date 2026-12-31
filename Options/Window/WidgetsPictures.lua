@@ -800,6 +800,7 @@ local SIZES = { hero = { 440, 250 }, press = { 354, 230 }, where = { 380, 214 },
 	three = { 322, 100 }, nothing = { 322, 100 }, emote = { 322, 100 }, aloud = { 322, 100 } }
 
 local function SizeOf(name)
+	if FLEX[name] then return 230, 138 end
 	if CARD[name] then return 230, 140 end
 	if OFF[name] then return 480, 100 end
 	local own = SIZES[name]
@@ -816,7 +817,14 @@ local Picture = {}
 function Picture:Draw(name, width, height, card)
 	local kit, flex = self.kit, FLEX[name]
 	local w, h = SizeOf(name)
-	if flex then w, h = width, height end
+	if flex then
+		w, h = width, height or math.floor(width * 0.6)
+		-- By itself, on no card (the first setup).
+		if not card then
+			card = {}
+			Pictures.Read(card)
+		end
+	end
 	local used = kit.used
 	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates = 0, 0, 0, 0, 0, 0
 	kit.k, kit.left = width / w, w

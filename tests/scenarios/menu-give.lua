@@ -138,40 +138,27 @@ end
 
 -- ------------------------------------------------------------------ 3
 do
-	local scenario = "menu-give: Group buffs turn on My party and raid in one press while it is off"
+	local scenario = "menu-give: Group buffs stand with the party's settings, and go with its card"
 	with(scenario, "MAGE", "people", function(ns, UI)
 		local s = ns.db.profile.sources
-		-- Beside the switch they follow, under a key of their own and no switch.
-		local sec, at = section(ns, "people", "people.groupBuffs")
-		local _, group = section(ns, "people", "people.group")
-		if not sec or section(ns, "who", "who.groupBuffs") then
-			fail(scenario, "Group buffs are not on People alone")
-			return
+		if UI.Where("who.groupBuffsUse").sec.key ~= "people.group" or UI.Where("who.groupBuffsUse").sec.def.under ~= "who.group" then
+			fail(scenario, "Group buffs are not among My party and raid's settings")
 		end
-		if at ~= group + 1 or sec.under then fail(scenario, "Group buffs do not stand by themselves after My party and raid") end
 		for _, old in ipairs({ "who.group", "who.groupBuffs" }) do
-			if ns.WindowLayout.renamedFolds[old] ~= "people.groupBuffs" then fail(scenario, "the old key " .. old .. " is forgotten") end
+			if ns.WindowLayout.renamedFolds[old] ~= "people.group" then fail(scenario, "the old key " .. old .. " is forgotten") end
 		end
-		if UI.RowShown("who.groupBuffsFix") then fail(scenario, "the button shows with My party and raid on") end
-		s.group = false
-		ns.RefreshOptionsDisplay()
 		-- Mists and retail have no group version, and none of its controls.
 		if not ns.FindBuff("MAGE", "intellect").groupCast then
-			if UI.RowShown("who.groupBuffsFix") or UI.RowShown("who.groupBuffsUse") then
-				fail(scenario, "a mage with no group version is shown its controls")
-			end
+			if UI.RowShown("who.groupBuffsUse") then fail(scenario, "a mage with no group version is shown its controls") end
 			return
 		end
-		if not UI.RowShown("who.groupBuffsFix") then fail(scenario, "no button with My party and raid off") return end
-		local item = ns.WindowBind.Item("who.groupBuffsFix")
-		if not nameOf(ns, "who.groupBuffsFix"):find(ns.L["My party and raid"], 1, true) then
-			fail(scenario, "the button reads " .. nameOf(ns, "who.groupBuffsFix"))
-		end
-		ns.WindowBind.Run(item)
+		if not UI.RowShown("who.groupBuffsUse") then fail(scenario, "no Use group buffs with My party and raid on") end
+		s.group = false
 		ns.RefreshOptionsDisplay()
-		if s.group ~= true then fail(scenario, "the press did not turn My party and raid on") end
-		if UI.RowShown("who.groupBuffsFix") then fail(scenario, "the button stays once it is on") end
-		if ns.WindowBind.Disabled(ns.WindowBind.Item("who.groupBuffsUse")) then fail(scenario, "Use group buffs stays greyed") end
+		if UI.RowShown("who.groupBuffsUse") then fail(scenario, "Use group buffs stays with My party and raid off") end
+		-- The search still finds it, and says which switch is first.
+		local first = UI.SwitchFor("who.groupBuffsUse")
+		if not (first and first.path == "who.group") then fail(scenario, "the search does not lead to My party and raid: " .. tostring(first and first.path)) end
 	end)
 end
 

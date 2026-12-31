@@ -298,15 +298,15 @@ do
 					fail(scenario, path .. " is not on Words and emotes")
 				else
 					local item = section.items[index]
-					if type(item) ~= "table" or item.indent ~= true then
-						fail(scenario, path .. " is not indented under Say a line when I buff someone")
+					if type(item) ~= "table" or not item.needs or item.needs[1] ~= "click.enabled" then
+						fail(scenario, path .. " does not go with Say a line when I buff someone")
 					end
-					if section.key ~= "click.said" then
-						fail(scenario, path .. " is in " .. tostring(section.key) .. ", not A line when I buff")
+					if section.key ~= "click.line" then
+						fail(scenario, path .. " is in " .. tostring(section.key) .. ", not When you buff somebody")
 					end
 				end
 				if layout.parents and layout.parents[path] ~= nil then
-					fail(scenario, path .. " is named to search as hidden by a switch, which the indent already says")
+					fail(scenario, path .. " is named to search as hidden by a switch, which `needs` already says")
 				end
 			end
 		end

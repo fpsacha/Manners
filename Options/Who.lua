@@ -1109,8 +1109,6 @@ function Page.BuildWhoTab()
 		return true
 	end
 
-	Page.GroupUnlearned = GroupUnlearned
-
 	-- One line per reagent the group spells this character would cast eat, as
 	-- the bags hold it now: a group buff that is never offered is most often a
 	-- bag with no candles in it, and nothing else on the page says so.
@@ -1152,6 +1150,15 @@ function Page.BuildWhoTab()
 	local function ReagentText()
 		local ok, text = pcall(ReagentLines)
 		return ok and text or ""
+	end
+
+	-- The same in the words after the switch itself, in the window.
+	function Page.GroupState()
+		if GroupUnlearned() then return L["none learned yet"] end
+		if not (S().group and ns.db.profile.groupBuffs.use) then return nil end
+		local text = ReagentText()
+		-- (In the row's own quiet colour, and what is wrong in red.)
+		return text ~= "" and text:gsub("|cff888888(.-)|r", "%1") or nil
 	end
 
 	local who = {

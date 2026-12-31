@@ -265,7 +265,7 @@ do
 end
 
 do
-	local scenario = "thankdelay: What I say has the switch under the /thank"
+	local scenario = "thankdelay: Words has the switch right after Ask me before thanking"
 	with(scenario, { delay = false, thank = false }, function(ns)
 		local control = findOption(ns.optionsTable, "thankDelay")
 		if not control then fail(scenario, "What I say has no switch for the pause") return end
@@ -293,16 +293,14 @@ do
 			for i, item in ipairs(section.items) do
 				local path = type(item) == "table" and item[1] or item
 				if path == "click.thankDelay" then
-					-- Right after the whisper, drawn at the section's own level: the
+					-- After the switch that greys it, at the section's own level: the
 					-- pause is live while either thank is on, so no one switch owns it.
-					-- (the whisper's own lines box, indented under it, may sit between)
 					local before = section.items[i - 1]
-					if type(before) == "table" and before[1] == "click.thankOwn" then before = section.items[i - 2] end
-					found = section.key == "click.speech" and not (type(item) == "table" and item.indent) and before == "click.thankWhisper"
+					found = section.key == "click.thanks" and not (type(item) == "table" and item.indent) and before[1] == "click.thankAsk"
 				end
 			end
 		end
-		if not found then fail(scenario, "the switch is not right after the whisper, at the section's own level") end
+		if not found then fail(scenario, "the switch is not right after Ask me before thanking, at the section's own level") end
 	end)
 end
 

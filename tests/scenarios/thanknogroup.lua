@@ -277,13 +277,13 @@ do
 			fail(scenario, "turning it on was not kept")
 		end
 		local found
-		-- In the window it is one choice with the raid's, under Thank-yous.
+		-- In the window it is one choice with the raid's, under When somebody buffs you.
 		for _, section in ipairs(ns.WindowLayout.pages.click.sections) do
 			for _, item in ipairs(section.items) do
 				if (type(item) == "table" and item[1] or item) == "click.thankGrouped" then found = section.key end
 			end
 		end
-		if found ~= "click.speech" then fail(scenario, "Thank people while grouped is in " .. tostring(found) .. ", not under Thank-yous") end
+		if found ~= "click.thanks" then fail(scenario, "Thank people while grouped is in " .. tostring(found) .. ", not under When somebody buffs you") end
 		local choice = findOption(ns.optionsTable, "thankGrouped")
 		if not (choice and choice.get() == "group") then fail(scenario, "the choice does not read the switch") end
 		-- Words and emotes' reset puts it back off.

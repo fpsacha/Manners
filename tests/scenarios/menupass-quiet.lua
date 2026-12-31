@@ -19,8 +19,8 @@ local QUIET = {
 }
 -- And the rules for what is said, on Words and emotes: path -> its section.
 local SAID = {
-	["click.lineGrouped"] = "click.said", ["when.battleSpeak"] = "click.said",
-	["click.thankGrouped"] = "click.speech", ["click.battleThank"] = "click.speech",
+	["click.lineGrouped"] = "click.line", ["when.battleSpeak"] = "click.line",
+	["click.thankGrouped"] = "click.thanks", ["click.battleThank"] = "click.thanks",
 }
 
 local function noErrors(scenario, ns)
@@ -93,7 +93,7 @@ do
 		local enabled = UI.Where("click.enabled")
 		for _, path in ipairs({ "click.lineGrouped", "when.battleSpeak" }) do
 			local at = UI.Where(path)
-			if at and enabled and at.e.x <= enabled.e.x then fail(scenario, path .. " is not indented under Say a line") end
+			if at and enabled and (at.sec ~= enabled.sec or at.e.y <= enabled.e.y) then fail(scenario, path .. " is not under the heading with Say a line") end
 		end
 		-- The line off takes its rules away; the thanks' stay.
 		db.speech.enabled = false
@@ -124,7 +124,7 @@ do
 			end
 		end
 		for _, raw in ipairs(ns.WindowLayout.pages.click.sections) do
-			if raw.key == "click.speech" then
+			if raw.key == "click.thanks" then
 				for _, item in ipairs(raw.items) do
 					local path = type(item) == "table" and item[1] or item
 					if (path == "click.thankDelay" or path == "click.thankAsk" or path == "click.thankUnseen")
@@ -166,7 +166,7 @@ do
 		local row = UI.RowFor("click.thankDelay")
 		if not (UI.RowShown("click.thankDelay") and row and row.off) then
 			fail(scenario, "the pause is not greyed while the thanks wait for a press")
-		elseif not (W.OffNote(row) or ""):find(ns.L["Ask me before thanking"], 1, true) then
+		elseif W.OffNote(row) ~= ns.L["Off while you are asked first."] then
 			fail(scenario, "the pause does not say what greys it: " .. tostring(W.OffNote(row)))
 		end
 		db.prompt.thankAsk = false

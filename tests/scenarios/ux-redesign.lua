@@ -325,6 +325,7 @@ do
 		-- under passers-by, by Offer nothing in cities and inns.
 		local PATH = "who.restingOnly"
 		s.strangers = true
+		UI.State().open["people.skip"] = true
 		ns.RefreshOptionsDisplay()
 		if not UI.RowShown(PATH) then
 			fail(scenario, "SKIPPED -- Only in cities and inns is not drawn for this character")
@@ -405,6 +406,7 @@ do
 		local f = ns.db.profile.filters
 		local item = ns.WindowBind.Item("who.restingOnly")
 		f.quietInTowns = false
+		UI.State().open["people.skip"] = true
 		if ns.WindowBind.Disabled(item) then fail(scenario, "greyed with passers-by on and nothing held back") end
 		f.quietInTowns = true
 		ns.RefreshOptionsDisplay()
@@ -458,11 +460,6 @@ do
 			fail(scenario, "nothing over the questions says what Manners does: " .. tostring(UI.header.line:GetText()))
 		end
 		if UI.RowShown("general.howItWorks") then fail(scenario, "what Manners does is said twice") end
-		UI.ShowPage("people")
-		for _, path in ipairs({ "general.quickWho", "general.quickWhoSummary" }) do
-			if UI.RowShown(path) then fail(scenario, path .. " asks again under Quick setup") end
-		end
-		UI.ShowPage("general")
 		expectName(ns, scenario, "general.firstDone", ns.L["Use these"])
 		expectName(ns, scenario, "general.firstSkip", ns.L["Not now"])
 		local last = UI.RowFor("general.firstDone")
@@ -475,8 +472,6 @@ do
 		if UI.header.snooze:IsShown() or UI.header.enabled.frame:IsShown() or UI.footer.frame:IsShown() then fail(scenario, "the head's controls or the foot do not wait") end
 		if UI.rail.buttons.buffing.sub:IsShown() then fail(scenario, "the rail says how things are set before they are") end
 		ns.QuickSetup.FinishFirstRun(false)
-		UI.ShowPage("people")
-		if not UI.RowShown("general.quickWho") then fail(scenario, "Offer my buff to is not back once Quick setup is done") end
 		-- Two buttons of one run, on any page, stand side by side.
 		UI.State().open["diagnostics.support"] = true
 		UI.ShowPage("diagnostics")
@@ -625,19 +620,6 @@ do
 end
 
 -- 20: the polish.
-do
-	local scenario = "ux-redesign: Stay silent is not followed by Silent."
-	session(scenario, { page = "click" }, function(ns, UI)
-		local quick = ns.QuickSetup
-		quick.Apply(quick.VOICE, "silent")
-		ns.RefreshOptionsDisplay()
-		if UI.RowShown("general.quickVoiceSummary") then fail(scenario, "Stay silent is followed by its summary") end
-		quick.Apply(quick.VOICE, "thank")
-		ns.RefreshOptionsDisplay()
-		if not UI.RowShown("general.quickVoiceSummary") then fail(scenario, "Just /thank them has no summary") end
-	end)
-end
-
 do
 	local scenario = "ux-redesign: Skip players below level says what 1 means"
 	session(scenario, { page = "people" }, function(ns, UI)

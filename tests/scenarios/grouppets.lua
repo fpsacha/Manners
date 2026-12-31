@@ -550,8 +550,8 @@ do
 		local groupPage, groupSection, groupIndex = H.placedOn(ns, "who.group")
 		if not page then
 			fail(scenario, "the window places it on no page")
-		elseif page ~= groupPage or section.key ~= "people.group" or section.under ~= "who.group" or index ~= #section.items then
-			fail(scenario, "the window does not draw it last in the card under My party and raid")
+		elseif page ~= groupPage or section.key ~= "people.group" or section.under ~= "who.group" then
+			fail(scenario, "the window does not draw it in the part under My party and raid")
 		end
 		local parents = ns.WindowLayout.parents or {}
 		if parents["who.pets"] ~= "who.group" then

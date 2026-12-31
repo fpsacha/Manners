@@ -100,7 +100,7 @@ mutate("Options/Say.lua",
        expect=ROGUE, script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t\t{ \"who.askNow\", buttons = true },\n",
+       "\t\t\t\t\t{ \"who.askNow\", buttons = true, short = L[\"Ask now\"] },\n",
        "\t\t\t\t\t{ \"who.askNow\", indent = true },\n",
        "menu-holdback: the one-minute ask indented under the switch it does not need",
        expect=ROGUE, script=S)

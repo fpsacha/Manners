@@ -152,7 +152,7 @@ do
 		-- The rule's name is in gold, and the grey comes back after it.
 		if line:find("|r[^|]") then fail(scenario, "the line loses its grey after the gold: " .. line) end
 		-- In the window the strip says it, so the pages' own line does not.
-		for page, path in pairs({ people = "who.rightNowSkip", who = "who.rightNow" }) do
+		for page, path in pairs({ who = "who.rightNow", quiet = "when.rightNowPlaces" }) do
 			ns.db.profile.filters.quietInTowns = false
 			ns.OpenOptions(page)
 			ns.Prompt:ExitTest()
@@ -169,16 +169,16 @@ do
 end
 
 do
-	local scenario = "menu-home: snoozed, People says it once, and the line is back with the snooze over"
+	local scenario = "menu-home: snoozed, Buffs I give says it once, and the line is back with the snooze over"
 	with(scenario, "MAGE", function(ns, UI)
 		ns.Prompt:ApplyTarget(nil)
-		ns.OpenOptions("people")
+		ns.OpenOptions("who")
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
 		local nobody = ns.L["Right now: nobody to offer."]
-		if timesSaid(UI, "people", nobody) ~= 1 then
-			fail(scenario, "SKIPPED -- nobody about, and People says " .. timesSaid(UI, "people", nobody) .. " times "
-				.. rowText(UI, "who.rightNowSkip"))
+		if timesSaid(UI, "who", nobody) ~= 1 then
+			fail(scenario, "SKIPPED -- nobody about, and Buffs I give says " .. timesSaid(UI, "who", nobody) .. " times "
+				.. rowText(UI, "who.rightNow"))
 			return
 		end
 		ns.StartSnooze(30)
@@ -186,13 +186,13 @@ do
 		ns.RefreshOptionsDisplay()
 		local card = ns.OptionsPage.PromptNow()
 		if not card.held then fail(scenario, "snoozed, and nothing holds offers back: " .. card.reason) end
-		local n = timesSaid(UI, "people", card.reason)
+		local n = timesSaid(UI, "who", card.reason)
 		if n ~= 1 then fail(scenario, "the snooze is said " .. n .. " times: " .. card.reason) end
 		if not UI.strip.line then fail(scenario, "the strip says nothing of the snooze") end
-		if UI.RowShown("who.rightNowSkip") then fail(scenario, "People keeps a line of its own: " .. rowText(UI, "who.rightNowSkip")) end
+		if UI.RowShown("who.rightNow") then fail(scenario, "Buffs I give keeps a line of its own: " .. rowText(UI, "who.rightNow")) end
 		ns.StopSnooze(true)
 		ns.Prompt:Refresh()
-		if timesSaid(UI, "people", nobody) ~= 1 then fail(scenario, "the snooze over, and the line is not back") end
+		if timesSaid(UI, "who", nobody) ~= 1 then fail(scenario, "the snooze over, and the line is not back") end
 		-- The nameplates' line in the strip holds nobody back: both are said.
 		local real = ns.LauncherState
 		ns.LauncherState = function() return true, "plates off", 1, 0.82, 0, nil, nil, "plates" end
@@ -219,23 +219,23 @@ do
 end
 
 do
-	local scenario = "menu-home: the Right now line on People follows the prompt"
+	local scenario = "menu-home: the Right now line on Buffs I give follows the prompt"
 	with(scenario, "MAGE", function(ns, UI)
 		H.freshPrompt(ns, scenario)
 		ns.Prompt:ExitTest()
 		ns.addon:Tick()
-		ns.OpenOptions("people")
+		ns.OpenOptions("who")
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
-		local before = rowText(UI, "who.rightNowSkip")
+		local before = rowText(UI, "who.rightNow")
 		H.owe(ns, "Zora Zeal")
 		H.owe(ns, "Yuri Yew")
 		ns.addon:Tick()
 		local want = ns.OptionsPage.RightNow() or ""
 		if want == before then
 			fail(scenario, "SKIPPED -- two favours did not change the line: " .. want)
-		elseif rowText(UI, "who.rightNowSkip") ~= ns.WindowBind.Text({ def = { name = want } }, "name") then
-			fail(scenario, "after the scan People still reads " .. rowText(UI, "who.rightNowSkip") .. ", not " .. want)
+		elseif rowText(UI, "who.rightNow") ~= ns.WindowBind.Text({ def = { name = want } }, "name") then
+			fail(scenario, "after the scan Buffs I give still reads " .. rowText(UI, "who.rightNow") .. ", not " .. want)
 		end
 	end)
 end
@@ -254,13 +254,17 @@ do
 				"who.skipHigherPassers", "who.restingOnly" },
 			["who.group"] = { "who.pets", "who.skipRaidGroups", "who.share" },
 		}
+		-- Two of them are among the players to skip.
+		local FOLDED = { ["who.skipHigherPassers"] = true, ["who.restingOnly"] = true }
+		UI.State().open["people.skip"] = true
+		ns.RefreshOptionsDisplay()
 		-- Mists and retail have one spell to a buff: no lowest rank to give.
 		local ranked = #ns.FindBuff("PRIEST", "fortitude").ranks > 1
 		for switch, rows in pairs(under) do
 			local at = UI.Where(switch)
 			for _, path in ipairs(rows) do
 				local w = UI.Where(path)
-				if not (w and w.page == at.page and w.e.parent and w.e.parent.path == switch) then
+				if not (w and w.page == at.page and (FOLDED[path] and w.e.layout.needs[1] == switch or w.e.parent and w.e.parent.path == switch)) then
 					fail(scenario, path .. " does not stand under " .. switch)
 				elseif path == "who.lowRankPassers" and not ranked then
 					if UI.RowShown(path) then fail(scenario, path .. " is drawn where a buff has no ranks") end

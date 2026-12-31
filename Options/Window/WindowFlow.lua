@@ -820,8 +820,14 @@ function Flow.Run(run)
 		for _, cell in ipairs(list) do column[#column + 1] = cell end
 	end
 	Band(columns[1], columns[2])
-	-- An opened one has its settings under both halves.
-	for _, sec in ipairs(run) do if UI.AsFold(sec) and UI.SectionOpen(sec) then Alone(sec) end end
+	-- An opened one has its settings under both halves, with room over them: they are no more
+	-- of the first half's.
+	for _, sec in ipairs(run) do
+		if UI.AsFold(sec) and UI.SectionOpen(sec) then
+			Row(OPEN_GAP)
+			Alone(sec)
+		end
+	end
 end
 
 -- Folds, two by two, under one heading where the page has one for them (`caption`); an open

@@ -92,13 +92,13 @@ mutate("Options/Say.lua",
        "\t\t\t\tset = function(_, v) P().thankDelay = v end,\n",
        "\t\t\t\tset = function() end,\n",
        "thankdelay: the switch stores nothing",
-       expect="thankdelay: What I say has the switch under the /thank", script=S)
+       expect="thankdelay: Words has the switch right after Ask me before thanking", script=S)
 
 mutate("Options/Say.lua",
        "\t\t\t\tdisabled = function() return not (P().thankEmote or P().thankWhisper) or P().thankAsk == true end,\n",
        "\t\t\t\tdisabled = function() return not P().thankEmote or P().thankAsk == true end,\n",
        "thankdelay: greyed with the whisper alone on",
-       expect="thankdelay: What I say has the switch under the /thank", script=S)
+       expect="thankdelay: Words has the switch right after Ask me before thanking", script=S)
 
 mutate("Options/Say.lua",
        "THANKS_ONLY.thankDelay = true\n",
@@ -110,7 +110,7 @@ mutate("Options/Window/Layout.lua",
        "\t\t\t\t\t{ \"click.thankDelay\", needs = THANKS },\n",
        "",
        "thankdelay: the switch is not placed on What I say",
-       expect="thankdelay: What I say has the switch under the /thank", script=S)
+       expect="thankdelay: Words has the switch right after Ask me before thanking", script=S)
 
 mutate("Options/Advanced.lua",
        "\t\t\"prompt.thankDelay\",\n",

@@ -50,6 +50,7 @@
 -- one), `aside` (a function giving the words at a heading's end, and a press that makes them a
 -- link). `shows`, on a section or an item, is a function for when it is there at all; an item with
 -- `again` draws a switch that has its own place on another page.
+-- `waits` on cards that stay while their part is off names its switch, for the search.
 -- `state` on a switch is a function for how it stands, a few words after its label.
 --
 -- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first
@@ -789,9 +790,8 @@ ns.WindowLayout = {
 					{ "who.share", short = L["Split the group with others of my class"] },
 					-- HOME: the group's pets (anything more about them goes here).
 					"who.pets",
-					{ "who.groupBuffsUse", state = function() return ns.OptionsPage.GroupUnlearned() and L["none learned yet"] or nil end },
-					-- What is in the bags: read before the settings about it.
-					{ "who.reagentNote", indent = true, shows = function() return not ns.OptionsPage.GroupUnlearned() end },
+					-- That none is learned yet, or what is in the bags.
+					{ "who.groupBuffsUse", state = function() return ns.OptionsPage.GroupState() end },
 					{ "who.groupBuffsAtLeast", indent = true },
 					{ "who.groupBuffsLowStock", indent = true },
 					{ "who.groupBuffsRestNote", indent = true },
@@ -943,7 +943,7 @@ ns.WindowLayout = {
 				{ key = "click.line", title = L["When you buff somebody"], off = { says = L["Nothing is said when you buff somebody."] }, items = {
 					{ "click.enabled", head = true },
 					-- Out loud, with the way it is said, or whispered (WidgetsSpeech.lua).
-					{ composite = "voice", ids = { "click.channel" } },
+					{ composite = "voice", ids = { "click.channel" }, waits = "click.enabled" },
 					-- While speaking with friendly nameplates off (Speech.lua).
 					"click.platesNote",
 					{ "click.showPlates", mends = true },
@@ -1903,6 +1903,8 @@ ns.WindowLayout = {
 		["general.quickVoice"] = true, ["general.quickVoiceHelp"] = true, ["general.quickVoiceSummary"] = true,
 		-- Who the prompt is on: Home says it.
 		["who.rightNowSkip"] = true,
+		-- What is in the bags: said after the switch it is about.
+		["who.reagentNote"] = true,
 		-- "Turn on My party and raid": its card is over the group's settings.
 		["who.groupBuffsFix"] = true,
 		-- The two switches click.thankGrouped is the one choice for, and

@@ -105,9 +105,12 @@ end
 do
 	local scenario = P .. "the tooltip says what the label leaves out"
 	session(scenario, "MAGE", "click", function(ns, UI)
-		local row = UI.RowFor("click.enabled")
-		if not row then fail(scenario, "SKIPPED -- no Say a line row") return end
-		local want = ns.WindowLayout.tips["click.enabled"]
+		ns.db.profile.prompt.thankEmote = true
+		ns.RefreshOptionsDisplay()
+		local row = UI.RowFor("click.thankAsk")
+		if not (row and UI.RowShown("click.thankAsk")) then fail(scenario, "SKIPPED -- no Ask me before thanking row") return end
+		ns.WindowLayout.tips["click.thankAsk"] = "Nothing goes out until you press."
+		local want = ns.WindowLayout.tips["click.thankAsk"]
 		local lines = hover(row, 1.2)
 		if table.concat(lines, "\n") ~= want then
 			fail(scenario, "the tooltip says " .. table.concat(lines, " / ") .. ", not the layout's tip")
@@ -117,10 +120,10 @@ do
 			if line == name then fail(scenario, "the tooltip repeats the label") end
 		end
 		-- A tip that only says the label says nothing.
-		local saved = ns.WindowLayout.tips["click.enabled"]
-		ns.WindowLayout.tips["click.enabled"] = name .. "."
+		local saved = ns.WindowLayout.tips["click.thankAsk"]
+		ns.WindowLayout.tips["click.thankAsk"] = name .. "."
 		lines = hover(row, 1.2)
-		ns.WindowLayout.tips["click.enabled"] = saved
+		ns.WindowLayout.tips["click.thankAsk"] = saved
 		if #lines > 0 then fail(scenario, "a tip that is the label said it again: " .. table.concat(lines, " / ")) end
 	end)
 end

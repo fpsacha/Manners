@@ -38,7 +38,7 @@ end
 
 -- `off`: it cannot be used now.
 function PictureCard:Look(on, off)
-	self.on = on == true
+	self.on, self.stale = on == true, true
 	self.cloth:SetShown(self.on)
 	self.sheen:SetShown(self.on)
 	self.stitches:SetShown(self.on)
@@ -94,8 +94,14 @@ function PictureCard:Lay(x, w, h)
 	-- The picture in the middle of what is over the words, no larger than it was drawn for.
 	local over = h - words - FOOT - 12
 	local k = math.min(1.06, w / self.wide, over / self.tall)
-	self.art:Draw(self.picture, math.floor(self.wide * k))
-	self.art:SetPoint("CENTER", self, "TOP", 0, -(10 + over / 2))
+	-- Drawn again only after a Refresh: a drag of the window's grip scales the drawing.
+	if self.stale or not self.art.drawn then
+		self.art:Draw(self.picture, math.floor(self.wide * k))
+		self.stale = nil
+	else
+		self.art:Fit(math.floor(self.wide * k))
+	end
+	self.art:SetPoint("CENTER", self, "TOP", 0, -(10 + over / 2) / (self.art:GetScale() or 1))
 end
 
 -- `picture`: a drawing of WidgetsPictures.lua; `switched`: it has a switch of its own.

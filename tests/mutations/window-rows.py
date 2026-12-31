@@ -41,8 +41,8 @@ _m(FLOW, "local ORDER = { \"row\", \"card\", \"gap\" }\n", "local ORDER = { \"ro
 _m("Options/Window/Window.lua", "\tUI.PaintPage(\"reflow\")\nend\n", "\tUI.SetContentHeight(UI.view.content)\nend\n",
    "a page whose links went does not fill their room", FILLS)
 CARDS = "picture cards grow after the rows, to 279 at the most"
-_m("Options/Window/WidgetsCards.lua", "\tMost = function() return MOST end,\n", "", "the cards never grow", CARDS)
-_m("Options/Window/WidgetsCards.lua", "local MOST = 279\n", "local MOST = 420\n", "the cards grow without end", CARDS)
+_m("Options/Window/WidgetsCards.lua", "\tMost = function(row) return (row.item.layout or {}).most or MOST end,\n", "", "the cards never grow", CARDS)
+_m("Options/Window/WidgetsCards.lua", "local MOST, PICTURE = 279,", "local MOST, PICTURE = 420,", "the cards grow without end", CARDS)
 
 # ------------------------------------------------ folds
 FOLDS = "folds stand two by two under one heading, and one that is opened takes the page's width"

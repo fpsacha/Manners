@@ -17,7 +17,7 @@ local FT = FrameTree
 local ICON = "Interface\\Icons\\"
 local WANT = {
 	["people.favours"] = "INV_Misc_Coin_01",
-	["people.rightClick"] = "INV_Misc_PocketWatch_01", ["who.timing"] = "INV_Misc_PocketWatch_01",
+	["who.timing"] = "INV_Misc_PocketWatch_01",
 	["self.when"] = "INV_Misc_PocketWatch_01",
 	["general.minimap"] = "INV_Letter_15", ["profiles.share"] = "INV_Letter_15",
 	["click.asking"] = "INV_Letter_15",
@@ -31,9 +31,9 @@ local WANT = {
 local WORN = {
 	general = { "minimap" }, diagnostics = { "support" },
 	who = { "cast", "order", "orderClass", "topUps", "beyond", "castFine", "timing" },
-	people = { "group", "groupBuffs", "first", "rightClick", "skip", "never", "favours" },
+	people = { "group", "first", "skip", "never", "favours" },
 	quiet = { "towns", "busy" },
-	click = { "speech", "said", "lines", "asking" },
+	click = { "thanks", "line", "asking" },
 	profiles = { "pick", "start", "auto", "share" },
 	combat = { "rota", "buttons" },
 	self = { "myself", "when", "weapons", "items", "use", "custom" },

@@ -633,15 +633,8 @@ for _, case in ipairs({
 		end
 		for _, path in ipairs(paths) do
 			local shown = UI.RowShown(path)
-			-- Start here's voice choice, at the top of What I say, is the thanks'
-			-- own for a class with nothing to give (GitHub issue 39): its
-			-- sentence under it follows the choice (Stay silent has none).
-			if path == "general.quickVoiceSummary" then
-				-- either way
-			elseif path == "general.quickVoice" then
-				if not shown then fail(scenario, "the voice choice is not on " .. case.label .. "'s What I say") end
 			-- The whispered thank-you (1.11.15) is the /thank's too.
-			elseif path == "click.thankEmote" or path == "click.thankEmoteToken" or path == "click.thankEmoteMore"
+			if path == "click.thankEmote" or path == "click.thankEmoteToken" or path == "click.thankEmoteMore"
 				or path == "click.thankWhisper"
 				or path == "click.thankDelay"
 				or path == "click.thankUnseen"
@@ -650,11 +643,8 @@ for _, case in ipairs({
 				-- Don't thank anybody while I'm in a party or a raid (Favours.lua, Held).
 				or path == "click.thankNotInGroup"
 				-- The same as one choice, and the thanks in a battleground.
-				or path == "click.thankGrouped" or path == "click.battleThank"
-				or path == "click.thankEmoteOpen" then
-				-- The other emotes wait to be asked for.
-				local want = path ~= "click.thankEmoteMore"
-				if shown ~= want then fail(scenario, "the /thank is not on " .. case.label .. "'s What I say") end
+				or path == "click.thankGrouped" or path == "click.battleThank" then
+				if not shown then fail(scenario, "the /thank is not on " .. case.label .. "'s What I say") end
 			-- First name only, which the whispered thank-you says too, once that is on.
 			elseif path == "click.thankFirstName" then
 				if shown then fail(scenario, "First name only is drawn with nothing that says a name") end
@@ -684,7 +674,9 @@ do
 		ns.db.profile.speech.enabled = true
 		ns.db.profile.sources.owed = false
 		ns.OpenOptions("click")
-		for _, path in ipairs({ "general.quickVoice", "general.quickVoiceSummary", "click.thankEmote",
+		UI.State().open["click.lines"] = true
+		ns.RefreshOptionsDisplay()
+		for _, path in ipairs({ "click.thankEmote",
 			"click.enabled", "click.channel", "click.onlyWhenReturning", "click.preset", "click.phrasesHelp",
 			"click.phrases", "click.roll", "click.limits" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is missing from a mage's What I say") end

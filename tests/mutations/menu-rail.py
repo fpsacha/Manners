@@ -61,8 +61,8 @@ mutate("Options/Window/WidgetsCards.lua",
        expect='menu-rail: a card is its switch', script=S)
 
 mutate("Options/Window/WidgetsCards.lua",
-       '\t\t\tcard.line:SetText(waits or state or says or "")\n',
-       '\t\t\tcard.line:SetText(state or says or "")\n',
+       'waits or state or card.says or "")\n',
+       'state or card.says or "")\n',
        'menu-rail: a card says nothing of the reload it waits for',
        expect="menu-rail: a module's card says when a reload waits", script=S)
 

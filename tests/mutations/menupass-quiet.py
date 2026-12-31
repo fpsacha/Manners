@@ -8,8 +8,8 @@ S = "runscenarios.py"
 SHARED = "menupass-quiet: what the two thanks share is not drawn with both off"
 # One of the five rows left behind, greyed, with both thanks off.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"click.battleThank\", indent = true, needs = THANKS },\n",
-       "\t\t\t\t\t{ \"click.battleThank\", indent = true },\n",
+       "\t\t\t\t\t{ \"click.battleThank\", needs = THANKS },\n",
+       "\t\t\t\t\t\"click.battleThank\",\n",
        "menupass-quiet: a row of the thanks stays greyed with both off",
        expect=SHARED, script=S)
 

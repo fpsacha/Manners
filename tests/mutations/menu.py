@@ -59,9 +59,9 @@ mutate(PAGE,
        expect="menu: the line a page opens with runs across the columns", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "[\"people.now\"] = true, ",
+       "[\"who.now\"] = true, ",
        "",
-       "menu: Who to buff's Right now line not named as running across",
+       "menu: Buffs I give's Right now line not named as running across",
        expect="menu: the line a page opens with runs across the columns", script=S)
 
 # ------------------------------------------------ live while the grip is dragged
@@ -154,7 +154,7 @@ mutate(PAGE,
        expect="asked for Sound, the window showed", script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t{ key = \"people.skip\", title = L[\"Players to skip\"], fold = true, items = {\n",
+       "\t\t\t\t{ key = \"people.skip\", title = L[\"Players to skip\"], fold = true, summary = Standing(\"Skip\"), items = {\n",
        "\t\t\t\t{ key = \"people.skip\", items = {\n",
        "menu: Who to skip's switches under no heading",
        expect="menu: Who to buff asks who before what, and every section has a heading", script=S)

@@ -50,7 +50,6 @@ mutate(LAYOUT, "\t\t\t\t\t\"who.kingsFirst\",\n\t\t\t\t\t{ composite = \"order\"
        "ux-redesign: Kings first not on top of the order list",
        expect="ux-redesign: Kings first sits on top of the Buff order list", script=S)
 
-
 mutate(LAYOUT, "\t\t\t\t\t\"diagnostics.reportHint\",\n",
        "",
        "ux-redesign: Reporting a bug says nothing of which button",
@@ -179,11 +178,6 @@ mutate("Options/Profiles.lua", "\t\tif type(option) == \"table\" then\n\t\t\tfor
        "\t\tif false then\n",
        "ux-redesign: Profiles in the library's developer English",
        expect="ux-redesign: Profiles speaks the player's words", script=S)
-
-mutate(START, "hidden = function() return Quick.Match(Quick.VoiceList()) == \"silent\" end,",
-       "hidden = function() return true end,",
-       "ux-redesign: Stay silent then Silent.",
-       expect="ux-redesign: Stay silent is not followed by Silent.", script=S)
 
 mutate("Options/Who.lua", "hidden = function() return (tonumber(F().minLevel) or 1) > 1 end,",
        "hidden = function() return true end,",

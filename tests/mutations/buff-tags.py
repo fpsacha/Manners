@@ -50,7 +50,7 @@ line("ns.PinnedBuff() and { first } or ns.CastableBuffs()", "{ first }",
      "the first spell is the only sample", PREVIEW)
 line("ns.PinnedBuff() and { first } or ns.CastableBuffs()", "ns.CastableBuffs()",
      "a preview ignores the pin", PREVIEW)
-mutate("Options/Window/WidgetsPictures.lua", "if p.speech.buffTags then", "if false then",
+mutate("Options/Window/WidgetsPictures.lua", "if speech.buffTags then", "if false then",
        P + "unexpanded tags in the speech bubble", expect="tagged bubble says", script=S)
 mutate("Options/Say.lua", "or not (p.thankWhisper and p.thankUnseen)", "or true",
        P + "no explanation for unseen thanks", expect="wrong emote hint", script=S)
@@ -58,7 +58,7 @@ line("db.sources.group and db.groupBuffs.use and ns.GroupBuffInfo(db, buff)", "n
      "preview includes a disabled group spell", "previews respect group switches")
 mutate("Speech.lua", "\t\tif ns.safecall(ns.UnitFullName, who.unit) ~= who.name then return false end\n", "",
        P + "a stale unit borrows a friend verdict", expect="a recycled nameplate names a stranger", script=S)
-mutate("Options/Window/WidgetsPictures.lua", 'if sample and p.speech.channel == "WHISPER" then', 'if false then',
+mutate("Options/Window/WidgetsPictures.lua", 'if sample and speech.channel == "WHISPER" then', 'if false then',
        P + "a whisper drops its first word", expect="whisper bubble says", script=S)
 mutate("Options/Window/Widgets.lua", 'local MARK_X, MARK_Y = -15, 9', 'local MARK_X, MARK_Y = -8, 9',
        "buff-tags: the ribbon lies on the switch's words", expect='third-window: the ribbon of a changed setting is level with its words, in a gutter of its own', script=S)

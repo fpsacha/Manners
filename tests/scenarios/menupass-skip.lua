@@ -1,4 +1,4 @@
--- How long a right-click skips is on People, under After a right-click (on My own
+-- How long a right-click skips is on People, under its cards (on My own
 -- buffs for a class with nothing for others), and for your own buffs on My own buffs, with the reminders; the two boxes read seconds and minutes ("12 s", "5 min", "1 h 30 min")
 -- and take a typed unit ("5m", "1h"). Each page's reset puts its own back,
 -- People's with a rescan; Buffs I give's leaves them.
@@ -45,10 +45,10 @@ local function type_(row, text)
 end
 
 -- ------------------------------------------------------------------ 1
-local scenario = "menupass-skip: the right-click lengths follow Players to skip, open"
+local scenario = "menupass-skip: the right-click length stands under the cards of who gets the buff, open"
 for _, class in ipairs({ "MAGE", "HUNTER" }) do
 	-- A hunter buffs nobody else: his is with the reminders it quiets.
-	local home, section = "people", "people.rightClick"
+	local home, section = "people", "people.sources"
 	if class == "HUNTER" then home, section = "self", "self.when" end
 	with(scenario, class, home, function(ns, UI)
 		local layout = ns.WindowLayout
@@ -67,9 +67,7 @@ for _, class in ipairs({ "MAGE", "HUNTER" }) do
 			else
 				if at.sec.key ~= section then fail(scenario, class .. ": " .. path .. " is in " .. tostring(at.sec.key)) end
 				if at.sec.fold then fail(scenario, class .. ": " .. path .. " is in a fold") end
-				if home == "people" and not (spot["people.skip"] and at.index == spot["people.skip"].index - 1) then
-					fail(scenario, class .. ": After a right-click does not come right before Players to skip")
-				end
+				if home == "people" and at.index ~= 1 then fail(scenario, class .. ": the cards do not open the page") end
 			end
 			-- 1.12.1: the Simple view keeps only the essentials; the lengths are in the full view.
 			if UI.PageOf(path) ~= home then fail(scenario, class .. ": " .. path .. " is on the page " .. tostring(UI.PageOf(path))) end

@@ -40,7 +40,7 @@ mutate('Options/Window/WidgetsDiag.lua',
        "third-window: the author's whisper rests on the client's retired name",
        expect=P + "a click on the author's name opens the whisper without the client's retired names", script=S)
 mutate('Options/Window/WindowChrome.lua',
-       'sec.visible and (sec.def.title or sec.headerItem) then out',
+       'sec.visible and not sec.def.asRow and (sec.def.title or sec.headerItem) then out',
        'sec.visible then out',
        'third-window: a link to a part with no heading',
        expect='third-window: every link over a page has a name', script=S)
@@ -143,16 +143,19 @@ mutate(SEARCH,
        expect=NAMES, script=S)
 EVERYDAY = P + "an everyday word finds the setting it means"
 for _path, _what in (("appearance.alpha", "transparency"), ("general.moveToggle", "unlock"),
-                     ("appearance.soundFile", "volume"), ("click.preset", "role play"),
+                     ("appearance.soundFile", "volume"),
                      ("diagnostics.fullReport", "error"), ("general.welcomeAgain", "what's new")):
     _text = {"appearance.alpha": "transparency transparent alpha see through",
              "general.moveToggle": "unlock lock drag position place",
              "appearance.soundFile": "volume alert noise",
-             "click.preset": "role play roleplay character",
              "diagnostics.fullReport": "error errors broken problem lua",
              "general.welcomeAgain": "what's new changelog version update release notes"}[_path]
     mutate(LAYOUT, '\t\t["%s"] = L["%s"],\n' % (_path, _text), "",
            "third-window: %s finds nothing" % _what, expect=EVERYDAY, script=S)
+mutate(LAYOUT,
+       "[\"click.preset\"] = L[\"role play roleplay character\"] .. \" \" .. ",
+       "[\"click.preset\"] = ",
+       "third-window: role play finds nothing", expect=EVERYDAY, script=S)
 mutate(LAYOUT,
        " .. \" \" .. L[\"gamepad controller\"],\n",
        ",\n",

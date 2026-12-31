@@ -739,7 +739,7 @@ do
 		if not (delay and delay.disabled()) then fail(scenario, "the pause is live while the thanks wait for a press") end
 		local note = ns.WindowLayout.offNotes["click.thankDelay"]
 		local text = type(note) == "function" and note() or note
-		if type(text) ~= "string" or not text:find(ns.L["Ask me before thanking"], 1, true) then
+		if text ~= ns.L["Off while you are asked first."] then
 			fail(scenario, "the pause's greyed note reads " .. tostring(text))
 		end
 		ns.db.profile.prompt.thankAsk = "yes"

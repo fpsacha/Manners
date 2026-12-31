@@ -114,6 +114,7 @@ end
 do
 	local scenario = "window: a name typed into the never-offer list joins it, and its X takes it off"
 	with(scenario, "skip", function(ns, UI)
+		UI.Reveal("who.neverAdd")
 		local row = UI.RowFor("who.neverAdd")
 		if not (row and row.add and row.add.box and UI.RowShown("who.neverAdd")) then
 			fail(scenario, "SKIPPED -- no never-offer list on Who to skip")

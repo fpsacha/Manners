@@ -276,6 +276,9 @@ end
 function UI.SwitchFor(path)
 	local w = UI.Where(path)
 	if not w or w.e.path ~= path or not ShownByModel(w.e) then return nil end
+	-- Cards that stay on the page while their part is off (`waits`): its switch first.
+	local waits = w.e.layout.waits and UI.Item(w.e.layout.waits)
+	if waits then return SwitchedOff(waits) and waits or nil end
 	local p = UnderOff(w.e)
 	return p and p.item or nil
 end

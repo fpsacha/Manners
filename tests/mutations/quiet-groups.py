@@ -68,15 +68,15 @@ mutate("Core.lua",
        expect="quiet-groups: the switches sit under Say a line, off by default", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"click.lineGrouped\", indent = true },\n",
+       "\t\t\t\t\t{ \"click.lineGrouped\", needs = LINE },\n",
        "",
        "quiet-groups: the choice for a party and a raid has no place",
        expect="quiet-groups: the switches sit under Say a line, off by default", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"click.lineGrouped\", indent = true },\n",
+       "\t\t\t\t\t{ \"click.lineGrouped\", needs = LINE },\n",
        "\t\t\t\t\t\"click.lineGrouped\",\n",
-       "quiet-groups: the choice for a party and a raid stands beside Say a line, not under it",
+       "quiet-groups: the choice for a party and a raid stays with Say a line off",
        expect="menupass-quiet: what is said in a group sits under the switch it goes with", script=S)
 
 mutate("Commands.lua",

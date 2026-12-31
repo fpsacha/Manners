@@ -104,6 +104,7 @@ do
 	with(scenario, "MAGE", "click", function(ns, UI)
 		local sp = ns.db.profile.speech
 		sp.enabled = true
+		UI.State().open["click.lines"] = true
 		local function height(text)
 			sp.phrases = text
 			ns.RefreshOptionsDisplay()
@@ -125,6 +126,7 @@ do
 	with(scenario, "MAGE", "click", function(ns, UI)
 		local sp, L = ns.db.profile.speech, ns.L
 		sp.enabled = true
+		UI.State().open["click.lines"] = true
 		ns.RefreshOptionsDisplay()
 		if ns.InCharacter.Active(sp) then fail(scenario, "SKIPPED -- In character is the set of a new profile") return end
 		if UI.RowShown("click.leaveOutLast") then fail(scenario, "Never say my last line again is drawn with a set that has none to leave out") end
@@ -138,25 +140,24 @@ end
 
 -- ------------------------------------------------------------------ the emotes
 do
-	local scenario = "third-page-hold: the other emotes are drawn once asked for"
-	with(scenario, "MAGE", "click", function(ns, UI, B)
+	local scenario = "third-page-hold: the other emotes are a field that says how many, counted as one change"
+	with(scenario, "MAGE", "click", function(ns, UI)
 		local p = ns.db.profile.prompt
-		p.thankEmote, p.thankEmoteToken = true, "THANK"
+		p.thankEmote, p.thankEmoteToken, p.thankEmoteMore = true, "THANK", {}
+		ns.RefreshOptionsDisplay()
+		local more = "click.thankEmoteMore"
+		local row = UI.RowFor(more)
+		if not (UI.RowShown(more) and row.field) then fail(scenario, "there is no field for them") return end
+		if row.value:GetText() ~= ns.L["None"] then fail(scenario, "with none chosen it says " .. tostring(row.value:GetText())) end
+		local changes = UI.PageChanges()
 		-- The one picked above is always among them: not counted as another.
 		p.thankEmoteMore = { BOW = true, WAVE = true, THANK = true }
 		ns.RefreshOptionsDisplay()
-		local open, grid = "click.thankEmoteOpen", "click.thankEmoteMore"
-		if UI.RowShown(grid) then fail(scenario, "the boxes are drawn unasked") end
-		if not UI.RowShown(open) then fail(scenario, "nothing opens them") return end
-		if not nameOf(ns, open):find("2", 1, true) then fail(scenario, "two others chosen, it reads " .. nameOf(ns, open)) end
-		B.Run(B.Item(open))
-		if not UI.RowShown(grid) then fail(scenario, "asked for, the boxes are not drawn") end
-		B.Run(B.Item(open))
-		if UI.RowShown(grid) then fail(scenario, "put away, the boxes are still drawn") end
-		if not (p.thankEmoteMore.BOW and p.thankEmoteMore.WAVE) then fail(scenario, "putting them away took a choice with it") end
+		if row.value:GetText() ~= ns.L["%d chosen"]:format(2) then fail(scenario, "two others chosen, it reads " .. tostring(row.value:GetText())) end
+		if UI.PageChanges() ~= changes + 1 or not (row.mark and row.mark:IsShown()) then fail(scenario, "the choice is not counted as a change") end
 		p.thankEmote = false
 		ns.RefreshOptionsDisplay()
-		if UI.RowShown(open) then fail(scenario, "the way to them is drawn with the /thank off") end
+		if UI.RowShown(more) then fail(scenario, "it is drawn with the emote off") end
 	end)
 end
 
@@ -170,7 +171,7 @@ do
 		ns.RefreshOptionsDisplay()
 		if UI.Where("click.enabled").sec.visible then fail(scenario, "the card about the line is drawn") end
 		local path = "click.thankFirstName"
-		if not UI.RowShown(path) or UI.Where(path).sec.key ~= "click.speech" then
+		if not UI.RowShown(path) or UI.Where(path).sec.key ~= "click.thanks" then
 			fail(scenario, "First name only is not drawn with the thanks")
 			return
 		end

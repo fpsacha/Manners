@@ -308,7 +308,7 @@ mutate("Options/Say.lua",
        "thank: the emote choice live with the switch off",
        expect="thank: What I say offers the emotes and writes the choice", script=S)
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"click.thankEmoteToken\", indent = true },\n",
+       "\t\t\t\t\t{ \"click.thankEmoteToken\", needs = EMOTE },\n",
        "",
        "thank: the emote choice not placed",
        expect="thankEmoteToken", script=S)

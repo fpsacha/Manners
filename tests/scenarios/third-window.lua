@@ -525,7 +525,7 @@ do
 	local scenario = "third-window: a switch's name is whole after the window is made wider"
 	with(scenario, { page = "people" }, function(ns, UI)
 		local W = ns.WindowWidgets
-		local path = "who.skipSameClass"
+		local path = "when.verifiedOnly"
 		-- (In the fold Players to skip.)
 		UI.State().open["people.skip"] = true
 		UI.Refresh()
@@ -799,6 +799,7 @@ do
 		ns.WindowBind.Commit(UI.Item("who.neverAdd"), ANNA)
 		ns.WindowBind.Commit(UI.Item("who.neverAdd"), "Anna")
 		ns.RefreshOptionsDisplay()
+		UI.Reveal("who.neverAdd")
 		local never, cyr, latin = UI.RowFor("who.neverPick"), nil, nil
 		for i = 1, never.count do
 			local line = never.lines[i]
@@ -820,16 +821,17 @@ do
 		end
 		local now = Page.RightNow
 		Page.RightNow = function() return "Right now: " .. who end
+		ns.OpenOptions("who")
 		ns.OpenOptions("general")
 		local card = UI.RowFor("general.promptNow")
 		UI.Refresh()
 		if face(card.box.lines.name) ~= FRIZ_CYR then fail(scenario, "Home's card draws the name in " .. tostring(face(card.box.lines.name))) end
-		local note = UI.RowFor("who.rightNowSkip")
+		local note = UI.RowFor("who.rightNow")
 		note:Refresh()
 		if (note.text:GetText() or ""):find(ANNA, 1, true) and face(note.text) ~= FRIZ_CYR then
-			fail(scenario, "People's line draws it in " .. tostring(face(note.text)))
+			fail(scenario, "the page's line draws it in " .. tostring(face(note.text)))
 		elseif not (note.text:GetText() or ""):find(ANNA, 1, true) then
-			fail(scenario, "SKIPPED -- People's line says " .. tostring(note.text:GetText()))
+			fail(scenario, "SKIPPED -- the page's line says " .. tostring(note.text:GetText()))
 		end
 		who = "Anna"
 		card:Refresh()

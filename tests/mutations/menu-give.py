@@ -15,7 +15,7 @@ LAUNCHER = "Options/Launcher.lua"
 
 OPENS = N + "Buffs I give opens with who the prompt is on and says what is done about somebody who has the buff"
 CLASS = N + "a blessing for each class stands open over the order it steps out of"
-GROUP = N + "Group buffs turn on My party and raid in one press while it is off"
+GROUP = N + "Group buffs stand with the party's settings, and go with its card"
 RESET = N + "Buffs I give's reset leaves whom you buff and the fight alone"
 BLOCKED = N + "every buff switched off, the fix opens the switch that did it"
 PASSERS = N + "passers-by left alone out here, the fix shows their rules on People"
@@ -43,11 +43,9 @@ mutate(LAYOUT, "{ key = \"who.orderClass\", title = L[\"A blessing for each clas
        "{ key = \"who.orderClass\", title = L[\"A blessing for each class\"], fold = true, items = {",
        "menu-give: the blessing for each class shut in a fold again", expect=CLASS, script=S)
 
-mutate(LAYOUT, "\t\t\t\t\t{ \"who.groupBuffsFix\", buttons = true },\n", "",
-       "menu-give: no way from Group buffs to the switch they follow", expect=GROUP, script=S)
+mutate(LAYOUT, "title = L[\"My party and raid\"], under = \"who.group\", items", "title = L[\"My party and raid\"], items",
+       "menu-give: the party's settings stay with its card off", expect=GROUP, script=S)
 
-mutate(WHO, "hidden = function() return NoGroupBuffs() or S().group == true end,", "hidden = NoGroupBuffs,",
-       "menu-give: the button that turns it on stays once it is on", expect=GROUP, script=S)
 
 mutate("Options/Advanced.lua", "\t\t\"sources.res\", \"sources.resStrangers\",\n",
        "\t\t\"sources.strangers\", \"sources.res\", \"sources.resStrangers\",\n",

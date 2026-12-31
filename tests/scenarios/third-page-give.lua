@@ -99,7 +99,7 @@ do
 	local scenario = P .. "the part with the skip switches is called Players to skip"
 	window(scenario, "PALADIN", "people", {}, function(_, UI)
 		local bar = tabs(UI)
-		if bar ~= "My party and raid, Group buffs, Passers-by, Never buff these people, After a right-click, Players to skip, Returning favours, Who comes first" then
+		if bar ~= "Who gets your buff, My party and raid, Passers-by, Players to skip, Never buff these people, Returning favours, Who comes first" then
 			fail(scenario, "a paladin's parts read: " .. bar)
 		end
 	end)
@@ -123,6 +123,7 @@ do
 	window(scenario, "SHAMAN", "people", { flavour = "camelot", before = function(ns) ns.NeverOffer("Aldric Vale", true) end },
 		function(ns, UI)
 			if ns.HasClassBuffs and ns.HasClassBuffs() then fail(scenario, "SKIPPED -- a shaman has a buff for others here") return end
+			UI.Reveal(NEVER)
 			local row = UI.RowShown(NEVER) and UI.RowFor(NEVER) or nil
 			if not row then
 				fail(scenario, "a shaman who raises the dead has no list")
@@ -143,6 +144,7 @@ do
 		end)
 	-- A rogue's prompt holds asks alone, and only while asking is on.
 	window(scenario, "ROGUE", "people", { before = function(ns) ns.db.profile.sources.ask = true end }, function(ns, UI)
+		UI.Reveal(NEVER)
 		if not UI.RowShown(NEVER) then fail(scenario, "a rogue who asks people has no list") end
 		UI.State().open["people.skip"] = true
 		UI.Refresh()
@@ -158,6 +160,7 @@ end
 do
 	local scenario = P .. "the never-offer list: no Clear while it is empty, and columns once it is long"
 	window(scenario, "PALADIN", "people", {}, function(ns, UI)
+		UI.Reveal("who.neverAdd")
 		local row = UI.RowShown("who.neverAdd") and UI.RowFor("who.neverAdd") or nil
 		if not (row and row.clear) then fail(scenario, "SKIPPED -- no list on People") return end
 		if row.clear.frame:IsShown() then fail(scenario, "Clear the list stands beside an empty list") end
@@ -414,8 +417,10 @@ do
 		for _, path in ipairs(ROWS) do
 			if UI.RowShown(path) then fail(scenario, path .. " is shown with no group version learned") end
 		end
-		if not (note(UI, "who.reagentNote") or ""):find("not learned a group version", 1, true) then
-			fail(scenario, "nothing says why: " .. tostring(note(UI, "who.reagentNote")))
+		-- Said after the switch's own words, or under them; and in no line of its own.
+		local use = UI.RowFor("who.groupBuffsUse")
+		if use.how ~= ns.L["none learned yet"] or not (use.howText and use.howText:IsShown() or use.offNote and use.offNote:IsShown()) then
+			fail(scenario, "nothing says why: " .. tostring(use.how))
 		end
 		known[25782] = true
 		ns.Guard("probe", ns.ProbeCapabilities)
@@ -423,6 +428,7 @@ do
 		for _, path in ipairs(ROWS) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not shown with Greater Blessing of Might learned") end
 		end
+		if use.how == ns.L["none learned yet"] then fail(scenario, "learned, and the switch still says none is") end
 	end)
 end
 
@@ -433,16 +439,15 @@ do
 	local ROWS = { "who.groupBuffsAtLeast", "who.groupBuffsLowStock", "who.groupBuffsRestNote" }
 	for _, flavour in ipairs({ "vanilla", "tbc", "camelot" }) do
 		window(scenario, "PRIEST", "people", { flavour = flavour }, function(ns, UI)
-			if not UI.RowShown("who.reagentNote") then fail(scenario, "SKIPPED -- no line about the candles on " .. flavour) return end
+			local use = UI.RowFor("who.groupBuffsUse")
+			if not use.how then fail(scenario, "SKIPPED -- no word about the candles on " .. flavour) return end
 			for _, buff in ipairs(ns.GetClassBuffs("PRIEST")) do ns.db.profile.buff.skip[buff.key] = true end
 			ns.RefreshOptionsDisplay()
 			for _, path in ipairs(ROWS) do
 				if not UI.RowShown(path) then fail(scenario, path .. " is gone on " .. flavour .. " with the buffs off") end
 			end
 			-- No candle is about to be used, so nothing to say, and no empty row.
-			if UI.RowShown("who.reagentNote") then
-				fail(scenario, "with the buffs off on " .. flavour .. ", the line reads: |" .. tostring(note(UI, "who.reagentNote")) .. "|")
-			end
+			if use.how then fail(scenario, "with the buffs off on " .. flavour .. ", the switch says: |" .. tostring(use.how) .. "|") end
 		end)
 	end
 end

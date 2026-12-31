@@ -17,8 +17,8 @@ mutate(LAYOUT,
        expect=N + "First name only is there while", script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\t\t\t\tif not SwitchedOff(w.e.item) then return nil end\n\t\t\t\tfirst = first or w.e\n",
-       "\t\t\t\tif SwitchedOff(w.e.item) then return w.e end\n",
+       "\t\t\t\tif not SwitchedOff(on.item) then return nil end\n\t\t\t\tfirst = first or on\n",
+       "\t\t\t\tif SwitchedOff(on.item) then return on end\n",
        "third-page-hold: one switch off of the two takes a shared row away",
        expect="menupass-quiet: what the two thanks share is not drawn with both off", script=S)
 
@@ -54,15 +54,15 @@ mutate(SAY,
        "third-page-hold: In character's examples called your lines",
        expect=OWN, script=S)
 
-EMOTES = N + "the other emotes are drawn once asked for"
-mutate(SAY,
-       "\t\t\t\thidden = function() return windowShown() and not Page.emotesOpen end,\n",
+EMOTES = N + "the other emotes are a field that says how many, counted as one change"
+mutate("Options/Window/WindowPage.lua",
+       "\t[\"click.thankEmoteMore\"] = function() return next(Profile().prompt.thankEmoteMore or {}) ~= nil end,\n",
        "",
-       "third-page-hold: two dozen boxes with the /thank",
+       "third-page-hold: the other emotes are no change",
        expect=EMOTES, script=S)
 mutate(SAY,
-       "if on == true and token ~= P().thankEmoteToken then",
-       "if on == true then",
+       "if token ~= P().thankEmoteToken then values[token]",
+       "if true then values[token]",
        "third-page-hold: the emote picked counted among the others",
        expect=EMOTES, script=S)
 
