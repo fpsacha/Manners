@@ -526,6 +526,24 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		get = PlaceNow,
 		set = function(_, value) ns.Guard("combat row place", Groups.SavePlace, Group(), value) end,
 	}
+	-- Whether what `read` answers of each group differs between them, while the page is about
+	-- all of them: one number would even them out unasked.
+	local function Differ(read)
+		if Groups.Chosen() then return false end
+		local seen
+		for i in pairs(Groups.placed) do
+			local value = read(i)
+			if seen ~= nil and value ~= seen then return true end
+			seen = value
+		end
+		return false
+	end
+	local function OfAll(words, read)
+		return function()
+			if not Differ(read) then return words end
+			return words .. "\n\n" .. L["Your groups differ here. Click a group to set it by itself."]
+		end
+	end
 	-- The groups a size, a gap or a line is set for: the chosen one, else all.
 	local function Each(what, change)
 		local one = Groups.Chosen()
@@ -538,40 +556,68 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		min = ns.Moments.Groups.SIZE_MIN, max = ns.Moments.Groups.SIZE_MAX, step = 1, width = "full",
 		hidden = Off,
 		disabled = function() return InCombatLockdown() end,
+		-- Of all the groups it is the smallest card's; the page's box says the largest too.
 		get = function()
+			if Groups.Count() > 1 and not Groups.Chosen() then return (Groups.Sizes()) end
 			local p, g = Groups.placed[Group()], Groups.List()[Group()]
 			return p and p.size or g and g.size or Groups.UsualFor(#Groups.Keys())
 		end,
-		-- A card with a size of its own keeps its share of it.
-		set = function(_, value) Each("combat row size", function(i) Groups.Resize(i, value) end) end,
+		-- A card with a size of its own keeps its share of it; all the groups go by as much each.
+		set = function(_, value)
+			if Groups.Count() > 1 and not Groups.Chosen() then return ns.Guard("combat row size", Groups.Spread, value) end
+			Each("combat row size", function(i) Groups.Resize(i, value) end)
+		end,
 	}
+	local function GapOf(i)
+		local g = Groups.List()[i]
+		return g and g.gap or Groups.GAP
+	end
 	args.combatActionGap = {
 		type = "range", name = L["Gap"], order = 32.50351,
-		desc = L["The space between two cards."],
+		desc = OfAll(L["The space between two cards."], GapOf),
 		min = 0, max = Groups.GAP_MAX, step = 1, width = "full",
-		hidden = Off, disabled = function() return InCombatLockdown() end,
-		get = function()
-			local g = Groups.List()[Group()]
-			return g and g.gap or Groups.GAP
-		end,
+		hidden = Off, disabled = function() return InCombatLockdown() or Differ(GapOf) end,
+		get = function() return GapOf(Group()) end,
 		set = function(_, value) Each("combat row gap", function(i) Groups.SetGap(i, value) end) end,
 	}
-	-- How many cards a group shows, and how many stand on a line of it by itself.
-	local function Many(i) return Groups.placed[i] and Groups.placed[i].n or #Groups.Keys() end
+	-- How many stand on a line of a group by itself; with no card on yet, as a row begins.
+	local function Usual(i)
+		local n = Groups.placed[i] and Groups.placed[i].n or #Groups.Keys()
+		return n > 0 and Groups.Lines(n)[1] or Groups.ONE_LINE
+	end
+	local function LineOf(i)
+		local g = Groups.List()[i]
+		return math.max(1, math.min(8, g and g.perLine or Usual(i)))
+	end
 	args.combatActionPerLine = {
 		type = "range", name = L["Cards per line"], order = 32.50352,
-		desc = L["How many cards stand on one line before the next begins."],
+		desc = OfAll(L["How many cards stand on one line before the next begins."], LineOf),
 		min = 1, max = 8, step = 1, width = "full",
-		hidden = Off, disabled = function() return InCombatLockdown() end,
-		get = function()
-			local g = Groups.List()[Group()]
-			return math.max(1, math.min(8, g and g.perLine or Groups.Lines(Many(Group()))[1]))
-		end,
+		hidden = Off, disabled = function() return InCombatLockdown() or Differ(LineOf) end,
+		get = function() return LineOf(Group()) end,
 		set = function(_, value)
 			Each("combat row lines", function(i)
 				local p = Groups.placed[i]
-				Groups.SetShape(i, p and p.upright or false, value ~= Groups.Lines(Many(i))[1] and value or nil)
+				Groups.SetShape(i, p and p.upright or false, value ~= Usual(i) and value or nil)
 			end)
+		end,
+	}
+	-- One row and Tidy up change every place at once: what was there is kept until the page is
+	-- left, and one press has it back.
+	local kept
+	local function Undoable(what, change)
+		local before = Groups.Keep()
+		ns.Guard(what, function() if change() then kept = before end end)
+	end
+	function ns.Moments.KeepPlaces() kept = nil end
+	args.combatActionBack = {
+		type = "execute", name = L["Put it back"], order = 32.50355,
+		desc = L["Every card back where it stood, and as big, before One row or Tidy up."],
+		hidden = function() return Off() or kept == nil end,
+		disabled = function() return InCombatLockdown() end,
+		func = function()
+			ns.Guard("cards put back", Groups.Restore, kept)
+			kept = nil
 		end,
 	}
 	args.combatActionOneRow = {
@@ -579,14 +625,14 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		desc = L["Puts every card back in one row under you, at the usual size."],
 		hidden = function() return Off() or Groups.IsOneRow() end,
 		disabled = function() return InCombatLockdown() end,
-		func = function() ns.Guard("one row", Groups.OneRow) end,
+		func = function() Undoable("one row", Groups.OneRow) end,
 	}
 	args.combatActionTidy = {
 		type = "execute", name = L["Tidy up"], order = 32.50354,
 		desc = L["Joins cards that stand side by side, and gives them all one size and one gap. Each group stays where it is."],
 		hidden = function() return Off() or not Groups.CanTidy() end,
 		disabled = function() return InCombatLockdown() end,
-		func = function() ns.Guard("tidy the cards", Groups.Tidy) end,
+		func = function() Undoable("tidy the cards", Groups.Tidy) end,
 	}
 	args.combatActionFrame = {
 		type = "select", name = L["Frame"], order = 32.5036,
@@ -739,7 +785,7 @@ do
 		return out
 	end
 	local HEAD = Paths("On", "News")
-	local ROW = Paths("OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Size", "Gap", "PerLine", "OneRow", "Tidy", "Move", "Try")
+	local ROW = Paths("OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Size", "Gap", "PerLine", "OneRow", "Tidy", "Back", "Move", "Try")
 	local LINE = Paths("Frame", "Words", "ClickCasts", "Sound")
 	local cards = { "combat.head", "combat.switch", "combat.row", "combat.tiles", "combat.line", title = L["Fight cards"] }
 	local sections = {

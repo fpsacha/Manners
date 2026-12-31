@@ -498,7 +498,9 @@ run("sixteen cards are two lines, one to eight a line by their side", { n = 12, 
 	w.to(x + 900, y)
 	if w.M.Find(id).across ~= 8 then bad("far out there are " .. w.M.Find(id).across .. " a line") end
 	w.to(x - 900, y)
-	if w.M.Find(id).across ~= 1 then bad("far in there are " .. w.M.Find(id).across .. " a line") end
+	-- One column of sixteen is longer than the screen: two, whole on it.
+	p = w.G.placed[1]
+	if not p.upright or p.lines ~= 2 or p.box[3] < -450 or p.box[4] > 450 then bad(("far in they stand on %d lines, from %d to %d"):format(p.lines, p.box[3], p.box[4])) end
 	w.up()
 end)
 
@@ -617,14 +619,33 @@ run("the keys: arrows, Shift, plus and minus, undo, and every other key is the g
 	end
 	w.click(500, 300)
 	if w.key("LEFT") then bad("with nothing chosen it keeps the arrows") end
-	-- One card nudged is one card moved.
+	-- With nothing chosen, Shift over a group is ten for the group, not that card alone.
 	while w.M.CanUndo() do w.M.Undo() end
+	w.click(500, 300)
+	local before = places(w)
+	Mock.modifiers.shift = true
+	w.to(w.card(w.k[2]))
+	w.key("UP")
+	Mock.modifiers.shift = nil
+	for i = 1, 3 do
+		if not near(w.G.at[w.k[i]].y, before[w.k[i]][2] + 10) or not near(w.G.at[w.k[i]].x, before[w.k[i]][1]) then bad("Shift and an arrow over a group do not move all of it by ten") break end
+	end
+	w.M.Undo()
+	-- One card of a row changes places with its neighbour, and never covers one.
 	w.click(w.tag(w.k[2]))
 	w.key("UP")
-	w.key("UP")
-	if w.G.Of(w.k[2]) == w.G.Of(a) or not near(w.G.at[w.k[2]].y, 102) or w.G.at[a].y ~= 100 then bad("a chosen card is not nudged alone") end
+	if not same(before, places(w)) or w.M.CanUndo() then bad("an arrow across the row did something to its card") end
+	w.key("RIGHT")
+	if table.concat(w.m.groups[1].keys, " ") ~= table.concat({ a, w.k[3], w.k[2] }, " ") or w.G.at[w.k[2]].x ~= before[w.k[3]][1] then
+		bad("an arrow does not take a chosen card one along: " .. table.concat(w.m.groups[1].keys, " "))
+	end
+	if not w.M.Chosen() or w.M.Chosen().key ~= w.k[2] then bad("it is not chosen any more") end
+	w.key("RIGHT")
+	w.key("LEFT")
+	w.key("LEFT")
+	if w.m.groups[1].keys[1] ~= w.k[2] or #w.m.groups[1].keys ~= 3 then bad("two back it is not the first") end
 	w.M.Undo()
-	if w.M.CanUndo() then bad("a run of nudges is more than one step") end
+	if w.M.CanUndo() or not same(before, places(w)) then bad("a run of arrows is more than one step") end
 	w.click(w.card(a))
 	if not w.key("ENTER") or w.M.IsOpen() then bad("Enter is not Done") end
 end)
@@ -649,11 +670,20 @@ run("Escape puts back what is held, then chooses nothing, then asks, and Stay st
 	w.press("stay")
 	if not w.M.IsOpen() or w.M.BarPart("ask") then bad("Stay does not stay") end
 	w.key("ESCAPE")
-	w.key("ESCAPE")
-	if not w.M.IsOpen() or w.M.BarPart("ask") then bad("Escape at the question is not Stay") end
-	w.key("ESCAPE")
 	w.press("drop")
 	if w.M.IsOpen() or not same(before, places(w)) then bad("Drop kept something, or the screen") end
+	-- Pressed until everything is shut, as players do, it shuts and keeps; Enter is Keep.
+	for _, last in ipairs({ "ESCAPE", "ENTER" }) do
+		w.ns.PromptMove.Begin()
+		w.drag(w.card(w.k[1]), 100, 50, 100)
+		local moved = places(w)
+		w.key("ESCAPE")
+		w.key("ESCAPE")
+		if not w.M.BarPart("ask") then bad("SKIPPED -- it does not ask") end
+		if not w.key(last) or w.M.IsOpen() or not same(moved, places(w)) then bad(last .. " at the question does not keep and close") end
+		w.m.groups = lines(w.k)
+		w.retick()
+	end
 	-- With nothing changed it closes at once.
 	w.ns.PromptMove.Begin()
 	w.key("ESCAPE")
@@ -919,5 +949,109 @@ for _, flavour in ipairs({ "camelot", "tbc", "mists", "mainline" }) do
 		x, y = w.corner("g:" .. w.k[2], 1, 1)
 		w.drag(x, y, x + 20, y + 20)
 		if w.G.at[w.k[2]].size <= 50 then bad("the corner did nothing") end
+	end)
+end
+
+run("a press that changes nothing is no step", { groups = function(k)
+	return { { x = 0, y = 100, size = 112, gap = 0, keys = { k[1], k[2] } }, { x = 738, y = 0, size = 100, keys = { k[3] } } }
+end, n = 3 }, function(w, bad)
+	w.click(w.card(w.k[1]))
+	for _ = 1, 6 do
+		w.press("nearer")
+		w.press("more")
+		w.tick(1)
+	end
+	if w.M.CanUndo() then bad("a gap at nothing or a size at its most is a step") end
+	-- Beside the edge of the screen there is no room for more.
+	w.click(w.card(w.k[3]))
+	for _ = 1, 40 do
+		w.press("more")
+		w.tick(1)
+	end
+	local size, n = w.G.at[w.k[3]].size, 0
+	if size >= 112 then bad("SKIPPED -- the screen did not stop it") end
+	while w.M.CanUndo() do
+		w.M.Undo()
+		n = n + 1
+		if w.G.at[w.k[3]].size == size then bad("an undo that undoes nothing") return end
+	end
+	if n == 0 or w.G.at[w.k[3]].size ~= 100 then bad(n .. " steps back it is " .. w.G.at[w.k[3]].size) end
+	-- Of no size chosen, where the screen allows no more than the usual one.
+	w.ns.PromptMove.Leave()
+	w.m.groups = { { x = 766, y = 0, keys = { w.k[1] } }, { x = 0, y = 0, size = 112, keys = { w.k[2], w.k[3] } } }
+	w.retick()
+	w.ns.PromptMove.Begin()
+	w.click(w.card(w.k[1]))
+	w.press("more")
+	if w.G.at[w.k[1]].size ~= 56 then bad("SKIPPED -- there is room for " .. w.G.at[w.k[1]].size) end
+	if w.M.CanUndo() then bad("a usual size stopped by the screen is a step") end
+	w.click(500, -300)
+	w.tick(1)
+	w.press("more")
+	if w.M.CanUndo() then bad("all the cards at their most is a step") end
+end)
+
+run("the one row has a way back to its usual place", { n = 3 }, function(w, bad)
+	local before = places(w)
+	w.click(w.card(w.k[1]))
+	if w.M.BarPart("home") then bad("at its usual place it is offered") end
+	local x, y = w.card(w.k[1])
+	w.drag(x, y, x - 296, y + 200)
+	if not w.M.BarPart("home") then return bad("dragged away, the bar has " .. w.bar()) end
+	w.press("home")
+	if w.m.groups[1].place ~= "under" or not same(before, places(w)) then bad("it did not go back") end
+	if w.M.BarPart("home") then bad("back there it is offered still") end
+	w.M.Undo()
+	if w.m.groups[1].place then bad("it is no step of undo") end
+end)
+
+for _, n in ipairs({ 5, 8, 12 }) do
+	run("a row or column turned, or drawn by its side, stays whole on the screen, and clear of the prompt where it was at a usual place (" .. n .. ")",
+		{ n = n, sw = 1365, sh = 768 }, function(w, bad)
+		local function again(groups)
+			w.ns.PromptMove.Leave()
+			if groups then w.m.groups = groups end
+			w.retick()
+			w.ns.PromptMove.Begin()
+		end
+		w.p.x, w.p.y = 0, -62
+		w.ns.Prompt:ApplyStyle()
+		again()
+		local function whole(what)
+			local p = w.G.placed[1]
+			if p.n ~= n then bad(what .. ": SKIPPED -- " .. p.n .. " cards") end
+			if p.box[1] < -682.6 or p.box[2] > 682.6 or p.box[3] < -384.1 or p.box[4] > 384.1 then
+				bad(("%s: it reaches %d to %d, %d to %d"):format(what, p.box[1], p.box[2], p.box[3], p.box[4]))
+			end
+			return p
+		end
+		local function clear(what)
+			local p = whole(what)
+			if p.box[1] < 110 and p.box[2] > -110 and p.box[3] < -40 and p.box[4] > -84 then bad(("%s: it lies on the buff prompt: %d to %d, %d to %d"):format(what, p.box[1], p.box[2], p.box[3], p.box[4])) end
+			return p
+		end
+		w.click(w.card(w.k[1]))
+		w.press("turn")
+		local p = clear("turned into a column")
+		if not p.upright then bad("it does not stand") end
+		if n == 12 and p.lines ~= 2 then bad("twelve cards stand on " .. p.lines .. " lines") end
+		w.press("turn")
+		whole("and back")
+		w.M.Undo()
+		w.M.Undo()
+		local x, y = w.side("g:" .. w.G.placed[1].keys[1], "bottom")
+		w.drag(x, y, x, y - 700)
+		if not clear("drawn by its foot").upright then bad("drawn far down it is no column") end
+		-- One of the player's own beside the edge, laid down.
+		again({ { x = n == 5 and 560 or 500, y = 0, upright = true, keys = { unpack(w.k) } } })
+		w.click(w.card(w.k[1]))
+		if whole("SKIPPED").upright then w.press("turn") end
+		if whole("a column at the edge laid down").upright then bad("it still stands") end
+		-- Put half off the screen, it is where the player wants it.
+		if n > 5 then return end
+		again({ { x = 690, y = 0, upright = true, size = 40, keys = { unpack(w.k, 1, 3) } } })
+		w.click(w.G.at[w.k[1]].x - 10, w.G.at[w.k[1]].y)
+		w.press("turn")
+		if w.G.placed[w.G.at[w.k[1]].group].x ~= 690 then bad("one put half off the screen was pulled in") end
 	end)
 end

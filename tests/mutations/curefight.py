@@ -354,7 +354,7 @@ mutate(CF,
        "\t\t\ttwo:Show(true)\n",
        "",
        "curefight: the snippet never shows the second button",
-       expect="curefight: the second button sits below the first", script=S)
+       expect="curefight: the second button stands beside the first", script=S)
 
 mutate(CF,
        "\t\tlocal harmful = Secret(added)\n",

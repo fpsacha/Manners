@@ -856,14 +856,16 @@ KIND.fightrow = {
 		row.toRight = OrderArrow(row, Part(row, "combatActionOrderRight"), false)
 		row.empty = W.Wrapping(W.Text(row.frame, T.fonts.label, T.hint))
 		row.empty:SetJustifyH("CENTER")
-		-- One option, two faces: the gold button of the offer, and its way back.
+		-- One option, two faces: the gold button of the offer, and its way back. In that place
+		-- too the way back from One row and Tidy up.
 		local start = Part(row, "combatActionStart")
+		row.undo = Part(row, "combatActionBack")
 		row.start = Press(row, row.left, start)
 		row.start.primary = true
 		row.own_ = W.Text(row.left, T.fonts.label, T.hint)
 		row.own_:SetText(L["or pick your own below"])
-		row.back = Link(row, function() if not W.Off(start) then W.Run(start) end end,
-			function() return Bind().Text(start.item, "name"), Bind().Text(start.item, "desc") end)
+		row.back = Link(row, function() if not W.Off(row.back.part) then W.Run(row.back.part) end end,
+			function() return Bind().Text(row.back.part.item, "name"), Bind().Text(row.back.part.item, "desc") end)
 		row.line = W.Solid(row.frame, "BORDER", 1, T.fieldEdge)
 		row.line:SetWidth(1)
 		Map(row)
@@ -882,6 +884,7 @@ KIND.fightrow = {
 		-- What was started here is the player's own once the page is left, and no group stays chosen.
 		row.frame:HookScript("OnHide", function()
 			ns.Moments.KeepStart()
+			ns.Moments.KeepPlaces()
 			Groups.Choose(nil)
 		end)
 	end,
@@ -911,7 +914,8 @@ KIND.fightrow = {
 		row.high = (row.grouped or lines > 2 or lines == 2 and row.worded) and ROW_TALL or ROW_H
 		tall = row.high > ROW_H
 		row.head1:SetText(blank and L["Your cards"] or row.group and L["This group"] or L["Your row"])
-		local started = ns.Moments.Started() ~= nil
+		local undo = There(row.undo)
+		local started = undo or ns.Moments.Started() ~= nil
 		row.hint:SetText(picked and (select(2, Face(row.picked)) or "") or n > 1 and not started and not W.Off(row.pick) and L["Drag to reorder"] or "")
 		W.TextColour(row.hint, picked and T.ink or T.hint)
 		for _, b in ipairs({ row.toLeft, row.toRight }) do
@@ -923,8 +927,8 @@ KIND.fightrow = {
 		end
 		Offer(row)
 		PaintPress(row.start)
-		row.back.part = row.start.part
-		PaintLink(row.back, Name(row.start.part), started and not picked, W.Off(row.start.part), 200)
+		row.back.part = undo and row.undo or row.start.part
+		PaintLink(row.back, Name(row.back.part), started and not picked, W.Off(row.back.part), 200)
 		row.empty:SetText(blank and L["Click a group to set it by itself, or move them all on the screen."]
 			or n == 0 and row.offered == 0 and L["Turn on a card below, and it stands here."]
 			or n > 0 and waits == n and L["Ready the day you learn it."] or "")
@@ -933,6 +937,9 @@ KIND.fightrow = {
 		row.size:Refresh()
 		row.size.low:Hide()
 		row.size.high:Hide()
+		-- Of all the groups: from the smallest card to the largest, which go by as much each.
+		local low, high = Groups.Sizes()
+		if blank and low ~= high and not row.size.box:HasFocus() then row.size.box:SetText(low .. "-" .. high) end
 		PaintPress(row.move)
 		PaintPress(row.try)
 		if more and more:IsShown() then LayMore(row) end

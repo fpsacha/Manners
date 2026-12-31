@@ -417,6 +417,30 @@ function Mover.Checkpoint(run)
 	Mover.Push(Mover.Snapshot())
 end
 
+-- Whether two of a tracker's answers say the same.
+local function Same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if not Same(v, b[k]) then return false end end
+	for k in pairs(b) do if a[k] == nil then return false end end
+	return true
+end
+
+-- `change` made as one step (`run` as for Checkpoint), and as none where it changed nothing:
+-- a gap already at nothing, a size the screen allows no more of.
+function Mover.Stepped(run, change)
+	if InCombatLockdown() or not open then return end
+	local now = GetTime()
+	local before = not (run == lastRun and now - lastStep < RUN) and Mover.Snapshot() or nil
+	local answer, more = change()
+	if not before then
+		lastStep = now
+	elseif not Same(before, Mover.Snapshot()) then
+		lastRun, lastStep = run, now
+		Mover.Push(before)
+	end
+	return answer, more
+end
+
 local function Back(from, to)
 	if #from == 0 or InCombatLockdown() or held then return false end
 	to[#to + 1] = Mover.Snapshot()
@@ -675,8 +699,7 @@ function Mover.Grow(id, steps)
 	local want = math.max(low, math.min(high, now + steps * step))
 	if step < 1 then want = Round(want / step) * step end
 	if want == now then return false end
-	Mover.Checkpoint("size " .. p.id)
-	local size, limited = p.by.SetSize(p, want)
+	local size, limited = Mover.Stepped("size " .. p.id, function() return p.by.SetSize(p, want) end)
 	Mover.Stale()
 	Mover.Note(id, size, limited)
 	Mover.Repaint()
@@ -690,18 +713,18 @@ function Mover.Wheel(delta)
 	if Mover.over then Mover.Grow(Mover.over.id, delta) end
 end
 
+-- By an arrow key. One card of a group changes places with its neighbour that way: only the
+-- hand takes it out, or the group would close up under it.
 function Mover.Nudge(id, dx, dy)
 	local p = Find(id)
 	if not p or held or InCombatLockdown() then return false end
-	Mover.Checkpoint("nudge " .. p.id)
-	-- A card nudged out of its group is a group of its own from the first step: the same run.
-	local was = p.id
-	local now = p.by.Save(p, p.x + dx, p.y + dy)
+	if p.key then
+		Mover.Stepped("order " .. p.id, function() return p.by.Order(p, dx, dy) end)
+	else
+		Mover.Checkpoint("nudge " .. p.id)
+		p.by.Save(p, p.x + dx, p.y + dy)
+	end
 	Mover.Stale()
-	p = Find(now)
-	if p and lastRun == "nudge " .. was then lastRun = "nudge " .. p.id end
-	if chosen == was then chosen = p and p.id or nil end
-	if pointed == was then pointed = p and p.id or nil end
 	Mover.Repaint()
 	return true
 end
@@ -714,15 +737,14 @@ local ARROWS = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1,
 local SIZES = { ["+"] = 1, ["="] = 1, NUMPADPLUS = 1, ["-"] = -1, NUMPADMINUS = -1 }
 
 -- Escape: what is held goes back; else nothing is chosen; else the screen closes, asking
--- first once something changed.
+-- first once something changed. Pressed again there, it closes and keeps, as Enter does:
+-- everything was kept as it was made, and nobody presses Escape round in a ring.
 local function Escape()
 	if held then
 		LetGo()
-	elseif asking then
-		Mover.Ask(false)
-	elseif chosen then
+	elseif chosen and not asking then
 		Mover.Choose(nil)
-	elseif Mover.Dirty() then
+	elseif Mover.Dirty() and not asking then
 		Mover.Ask(true)
 	else
 		return host and host.done and host.done()
@@ -734,6 +756,7 @@ end
 local function Does(key)
 	if trying then return Mover.EndTry end
 	if key == "ESCAPE" then return Escape end
+	if key == "ENTER" and asking then return host and host.done end
 	if asking then return nil end
 	local ctrl = IsControlKeyDown and IsControlKeyDown()
 	if ctrl and key == "Z" then return Shift() and Mover.Redo or Mover.Undo end
@@ -744,6 +767,8 @@ local function Does(key)
 	if not target then return nil end
 	if ARROWS[key] then
 		local far = Shift() and BIG or STEP
+		-- Shift is by ten here, not the one card under the pointer.
+		if far == BIG and target ~= chosen then target = target:gsub("^c:", "g:") end
 		return function() Mover.Nudge(target, ARROWS[key][1] * far, ARROWS[key][2] * far) end
 	end
 	if SIZES[key] then return function() Mover.Grow(target, SIZES[key]) end end
@@ -891,7 +916,9 @@ function Mover.Discard() if host and host.discard then host.discard() end end
 local PromptMove = {}
 ns.PromptMove = PromptMove
 
-local fighting = false
+local fighting, starting = false, false
+-- Whether it is being opened, which unlocks the prompt: the bar says how it ends, not chat.
+function PromptMove.Starting() return starting end
 -- Where it was begun from: the options page to come back to, nil for none.
 local returnPage
 -- What comes back after the fight that closed it.
@@ -1146,9 +1173,9 @@ function PromptMove.Begin(page, id)
 	-- The window sits over the spot the prompt starts at: out of the way, whenever there is
 	-- a prompt up to drag.
 	if window and ns.CloseOptions and db.enabled then ns.Guard("options close", ns.CloseOptions) end
-	choose = id
-	if ns.addon and ns.addon.HandleSlash then ns.addon:HandleSlash("unlock") end
-	choose = nil
+	choose, starting = id, true
+	if ns.addon and ns.addon.HandleSlash then ns.Guard("move screen", ns.addon.HandleSlash, ns.addon, "unlock") end
+	choose, starting = nil, false
 	if not Mover.IsOpen(HOST) then
 		-- Nothing to drag (the addon is off): the window stays as it was.
 		if window and not (ns.OptionsOpen and ns.OptionsOpen()) and ns.OpenOptions then

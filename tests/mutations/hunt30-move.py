@@ -29,10 +29,10 @@ mutate("Options/Shared.lua",
 # /manners unlock says, and nothing to tell a switched-off addon's owner why
 # there is no prompt.
 mutate("Prompt/Move.lua",
-       "\tif ns.addon and ns.addon.HandleSlash then ns.addon:HandleSlash(\"unlock\") end\n",
+       "\tif ns.addon and ns.addon.HandleSlash then ns.Guard(\"move screen\", ns.addon.HandleSlash, ns.addon, \"unlock\") end\n",
        "\tdb.prompt.locked = false\n\tPrompt:ApplyStyle()\n",
        "hunt30-move: the button unlocks without saying what /manners unlock says",
-       expect=WORDS + " (on)", script=S)
+       expect=WORDS + " (off)", script=S)
 
 # And locking the same way.
 mutate("Prompt/Move.lua",
@@ -165,7 +165,7 @@ mutate("Commands.lua",
        script=S)
 
 mutate("Commands.lua",
-       "\t{ word = \"move\", group = \"setup\",\n\t\thelp = L[\"move things on screen: drag the prompt, the combat cards and the buttons, then Save and close\"] },\n",
+       "\t{ word = \"move\", group = \"setup\",\n\t\thelp = L[\"move things on screen: drag the prompt, the combat cards and the buttons, then Done\"] },\n",
        "",
        "hunt30-move: /manners move not in the help",
        expect=SLASH, script=S)
@@ -232,3 +232,9 @@ mutate("Prompt/Button.lua",
        "hunt30-move: the drag tooltip up while the addon is off",
        expect=TIP,
        script=S)
+
+mutate("Commands.lua",
+       "ns.FirstSetup.dragging or ns.PromptMove.Starting()) then\n",
+       "ns.FirstSetup.dragging) then\n",
+       "hunt30-move: chat names another way out than the move screen's bar",
+       expect=WORDS + " (on)", script=S)

@@ -305,7 +305,7 @@ mutate(OPTIONS,
        "\t\tfor i = 1, #Groups.List() do ns.Guard(what, change, i) end\n",
        "\t\tns.Guard(what, change, 1)\n",
        P + "with none chosen only the first group is set",
-       expect=ROUND, script=S)
+       expect=P + "with none of the groups chosen their sizes go up and down together", script=S)
 mutate(DRAWN,
        "row.mapW / 2 + p.x * row.share",
        "row.mapW / 2",
@@ -321,3 +321,16 @@ mutate("Modules/Combat/MomentsData.lua",
        "\"counterspel\", \"iceblock\",",
        P + "a card is offered that no client has",
        expect="which is no fight card of any client", script="validate.py")
+
+TOGETHER = P + "with none of the groups chosen their sizes go up and down together, and what differs is not evened out"
+mutate(OPTIONS, "if Groups.Count() > 1 and not Groups.Chosen() then return ns.Guard(\"combat row size\", Groups.Spread, value) end\n", "\n",
+       P + "one size evens out every group", expect=TOGETHER, script=S)
+mutate(ROW, "\tGroups.From(pulled.base)\n", "", P + "a size pulled out and back has evened them out", expect=TOGETHER, script=S)
+mutate(OPTIONS, "disabled = function() return InCombatLockdown() or Differ(GapOf) end", "disabled = function() return InCombatLockdown() end",
+       P + "one gap evens out every group", expect=TOGETHER, script=S)
+mutate(OPTIONS, "return n > 0 and Groups.Lines(n)[1] or Groups.ONE_LINE\n", "return Groups.Lines(n)[1]\n",
+       P + "with no card on a line holds none", expect=TOGETHER, script=S)
+mutate(DRAWN, 'row.size.box:SetText(low .. "-" .. high) end\n', "end\n", P + "nothing says the sizes differ", expect=TOGETHER, script=S)
+BACK = P + "One row and Tidy up can be taken back until the page is left"
+mutate(OPTIONS, "if change() then kept = before end end)", "change() end)", P + "One row on the page cannot be taken back", expect=BACK, script=S)
+mutate(DRAWN, "\t\t\tns.Moments.KeepPlaces()\n", "", P + "it is offered for ever", expect=BACK, script=S)

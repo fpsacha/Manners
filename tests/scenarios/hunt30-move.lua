@@ -90,9 +90,8 @@ do
 
 		press(move)
 		if p.locked ~= false then fail(scenario, "pressing Move the prompt left the prompt locked") end
-		if not said():find("unlocked -- drag the prompt", 1, true) then
-			fail(scenario, "Move the prompt said nothing about dragging in chat: " .. said())
-		end
+		-- Its bar says how it ends; chat would name another way.
+		if said() ~= "" then fail(scenario, "Move the prompt wrote in chat: " .. said()) end
 		if ns.OptionsOpen() then
 			fail(scenario, "the options window stayed up over the prompt it was asked to move")
 		end
@@ -271,6 +270,8 @@ for _, case in ipairs({ "on", "off", "snoozed" }) do
 		if p.locked ~= false then fail(scenario, "the button left the prompt locked") end
 		if viaSlash == "" then
 			fail(scenario, "SKIPPED -- /manners unlock said nothing")
+		elseif case ~= "off" then
+			if viaButton ~= "" or not ns.PromptMove.Active() then fail(scenario, "with the move screen there, the button said " .. viaButton) end
 		elseif viaButton ~= viaSlash then
 			fail(scenario, ("the button said %q where /manners unlock says %q"):format(viaButton, viaSlash))
 		end
@@ -408,8 +409,8 @@ do
 		Mock.printed = {}
 		ns.addon:HandleSlash("move")
 		if p.locked ~= false then fail(scenario, "/manners move left the prompt locked") end
-		if said() ~= viaUnlock or viaUnlock == "" then
-			fail(scenario, ("/manners move said %q where /manners unlock says %q"):format(said(), viaUnlock))
+		if said() ~= "" or viaUnlock == "" then
+			fail(scenario, ("/manners move said %q over the move screen, /manners unlock %q"):format(said(), viaUnlock))
 		end
 		local open = UI.RowFor("general.moveToggle")
 		if label(open and open.button) ~= "Move" then

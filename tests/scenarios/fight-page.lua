@@ -684,3 +684,67 @@ do
 		if math.abs(now - last) ~= 1 then fail(scenario, "a step moved it from " .. last .. " to " .. now) end
 	end)
 end
+
+-- Two groups of the first four cards: one of 50 with a card of 90, one of 40.
+local function two(ns, m)
+	local k = ns.Moments.Groups.Keys()
+	m.groups = { { x = 0, y = 100, size = 50, sizes = { [k[2]] = 90 }, gap = 20, keys = { k[1], k[2] } }, { x = -400, y = 0, size = 40, keys = { k[3], k[4] } } }
+	ns.Moments.Place()
+	ns.WindowUI.Refresh()
+	return k
+end
+
+do
+	local scenario = P .. "with none of the groups chosen their sizes go up and down together, and what differs is not evened out"
+	with(scenario, { on = 4 }, function(ns, UI, m)
+		local k = two(ns, m)
+		local r, at = row(UI, "Place"), ns.Moments.Groups.at
+		local function sizes() return at[k[1]].size .. " " .. at[k[2]].size .. " " .. at[k[3]].size end
+		if r.size.box:GetText() ~= "40-90" then fail(scenario, "the size reads " .. tostring(r.size.box:GetText())) end
+		local size = UI.Item("appearance.combatActionSize").def
+		size.set({}, 42)
+		if sizes() ~= "52 92 42" then fail(scenario, "two more made them " .. sizes()) end
+		-- Pulled out to the end and back in one go: as they were.
+		for _, value in ipairs({ 60, 100, 112, 70, 40 }) do size.set({}, value) end
+		if sizes() ~= "50 90 40" then fail(scenario, "out and back they are " .. sizes()) end
+		for _, name in ipairs({ "Gap", "PerLine" }) do
+			local item = UI.Item("appearance.combatAction" .. name)
+			if name == "Gap" and not item.def.disabled() then fail(scenario, name .. " would even out groups that differ") end
+			if name == "Gap" and not item.def.desc():find(ns.L["Your groups differ here. Click a group to set it by itself."], 1, true) then fail(scenario, "nothing says why it is grey") end
+			ns.Moments.Groups.Choose(1)
+			if item.def.disabled() then fail(scenario, name .. " is grey for a group chosen") end
+			ns.Moments.Groups.Choose(nil)
+		end
+		m.groups[2].gap = 20
+		if UI.Item("appearance.combatActionGap").def.disabled() then fail(scenario, "two gaps alike are grey") end
+		UI.Item("appearance.combatActionGap").def.set({}, 12)
+		if m.groups[1].gap ~= 12 or m.groups[2].gap ~= 12 then fail(scenario, "a gap for all of them went to one") end
+	end)
+	with(scenario, { on = 0 }, function(ns, UI)
+		local per = UI.Item("appearance.combatActionPerLine").def.get()
+		if per ~= 6 then fail(scenario, "with no card on yet a line is said to hold " .. tostring(per)) end
+	end)
+end
+
+do
+	local scenario = P .. "One row and Tidy up can be taken back until the page is left"
+	with(scenario, { on = 4 }, function(ns, UI, m)
+		local r, k, L = row(UI, "Place"), two(ns, m), ns.L
+		if r.back:IsShown() then fail(scenario, "there is something to take back before anything was done") end
+		for _, name in ipairs({ "OneRow", "Tidy" }) do
+			UI.Item("appearance.combatAction" .. name).def.func()
+			UI.Refresh()
+			if ns.Moments.Groups.at[k[2]].size == 90 then fail(scenario, "SKIPPED -- " .. name .. " did nothing") return end
+			if not r.back:IsShown() or r.back.label:GetText() ~= L["Put it back"] then fail(scenario, name .. " has no way back") return end
+			r.back:Click()
+			UI.Refresh()
+			local at = ns.Moments.Groups.at
+			if #m.groups ~= 2 or at[k[2]].size ~= 90 or m.groups[2].x ~= -400 or m.groups[1].gap ~= 20 or m.row.ordered then fail(scenario, name .. " taken back left something else") end
+			if r.back:IsShown() then fail(scenario, "it can be taken back twice") end
+		end
+		UI.Item("appearance.combatActionOneRow").def.func()
+		ns.OpenOptions("general")
+		ns.OpenOptions("combat")
+		if row(UI, "Place").back:IsShown() then fail(scenario, "it is offered still after the page was left") end
+	end)
+end

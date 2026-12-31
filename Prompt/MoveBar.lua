@@ -1,7 +1,7 @@
 -- Manners -- the move screen's one bar (Move.lua): one line at the top of the screen, or at
 -- its foot where a piece lies under it. Only what applies is on it, nothing greyed:
 --   nothing chosen   All cards - 48 +, One row, Tidy up, Snap, Try it
---   a group          Size, Gap, Row or Column, Same size for all
+--   a group          Size, Gap, Row or Column, Same size for all; Usual place for the only one
 --   one card         Size, Same size for all
 --   anything else    Size where it has one, Usual place when it is elsewhere
 -- and Undo, Cancel once something changed, and Done, which never moves: the right end is
@@ -85,13 +85,11 @@ end
 local function Size(by)
 	local p = Mover.Chosen()
 	if p then return Mover.Grow(p.id, by) end
-	Mover.Checkpoint("size all")
-	Mover.Cards().Step(by * 2)
+	Mover.Stepped("size all", function() return Mover.Cards().Step(by * 2) end)
 end
 local function Gap(by)
 	local p = Mover.Chosen()
-	Mover.Checkpoint("gap " .. p.id)
-	p.by.SetGap(p, by)
+	Mover.Stepped("gap " .. p.id, function() return p.by.SetGap(p, by) end)
 end
 
 local function Build()
@@ -134,7 +132,7 @@ local function Build()
 		Do(function()
 			local p = Mover.Chosen()
 			Mover.Checkpoint()
-			Mover.Steady(p.thing.back)
+			if p.thing then Mover.Steady(p.thing.back) else p.by.Home(p) end
 		end)
 	end))
 	Add("rule", Mover.Solid(bar, "ARTWORK", EDGE))
@@ -183,7 +181,7 @@ local function Wanted()
 			parts.turn:Say(p.upright and L["Row"] or L["Column"])
 		end
 		if p.group and not cards.AllOf(size) then Put("same") end
-		if p.thing and p.thing.away and p.thing.away() then Put("home") end
+		if p.away or p.thing and p.thing.away and p.thing.away() then Put("home") end
 	else
 		if any then
 			local low, high = cards.Sizes()

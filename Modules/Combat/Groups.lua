@@ -49,6 +49,7 @@ local GAP, GAP_MAX = 8, 40
 Groups.SIZE_MIN, Groups.SIZE_MAX, Groups.USUAL, Groups.GAP, Groups.GAP_MAX = SIZE_MIN, SIZE_MAX, USUAL, GAP, GAP_MAX
 -- How many stand on one line before there are two, and the most a line holds by itself.
 local ONE_LINE, LINE_MAX, PER_LINE_MAX = 6, 8, 64
+Groups.ONE_LINE = ONE_LINE
 -- Round what a usual place keeps clear of, and from the edge of the screen.
 local CLEAR, MARGIN = 4, 4
 -- The smallest a group at a usual place is drawn, on a screen with no room for its size.
@@ -894,10 +895,11 @@ function Groups.Resize(i, size)
 	local want = Clamp(size)
 	local fits = Groups.Largest(i, want)
 	local done = Change(function(list)
-		if not list[i] then return false end
+		-- Stopped by the screen at the size it has: nothing changed.
+		if not list[i] or fits < want and fits == SizeOf(list[i]) then return false end
 		SetSize(list[i], fits)
 	end)
-	return done and fits, fits < want
+	return (done or fits < want) and fits, fits < want
 end
 
 -- One card made this big, alone or in its group, where it stands: its neighbours make
@@ -931,9 +933,23 @@ function Groups.Step(by)
 			local own = SizeOf(g)
 			local size = by > 0 and Groups.Largest(i, own + by) or Clamp(own + by)
 			for key, mine in pairs(g.sizes or {}) do g.sizes[key] = Fine(mine + by) end
-			g.size = size
+			if size ~= own then g.size = size end
 		end
 	end)
+end
+
+-- Every card bigger or smaller by as much as makes the smallest `size`, for a slider: while it
+-- goes on being pulled it is reckoned from the sizes it began at, so that what reached a
+-- limit on the way comes back as it was.
+local pulled
+function Groups.Spread(size)
+	if not Number(size) then return false end
+	local low, now = (Groups.Sizes()), GetTime()
+	if not pulled or now - pulled.at > 2 or pulled.low ~= low then pulled = { base = Groups.Copy(), from = low } end
+	Groups.From(pulled.base)
+	local done = Groups.Step(size - pulled.from)
+	pulled.at, pulled.low = now, (Groups.Sizes())
+	return done
 end
 
 -- The usual size again, for a group and every card of it.
@@ -953,8 +969,33 @@ function Groups.SetGap(i, gap)
 	end)
 end
 
+-- A group that was whole on the screen (`was`, as Groups.placed said it) and has another shape
+-- now: more lines where one is too long for the screen, and pushed whole onto it. One that
+-- was at a usual place keeps clear of the buff prompt and the other groups too, as there.
+local function KeepWhole(g, i, was)
+	local sw, sh = Groups.Screen()
+	local b, keys = was.box, Shown(g)
+	if b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2 then return end
+	local s = ShapeOf(g, keys)
+	local function Long() return Side(g) and s.h > sh - 2 * MARGIN or not Side(g) and s.w > sw - 2 * MARGIN end
+	while Long() and Groups.Lines(#keys, g.perLine)[1] > 1 do
+		g.perLine = Groups.Lines(#keys, g.perLine)[1] - 1
+		s = ShapeOf(g, keys)
+	end
+	local around, w, h = {}, s.l + s.r, s.t + s.b
+	local prompt = was.place and PromptMove.Box()
+	if prompt then around[1] = { prompt[1], prompt[2], prompt[3], prompt[4], "the buff prompt" } end
+	for n, p in pairs(was.place and Groups.placed or {}) do
+		local b = p.box
+		if n ~= i then around[#around + 1] = { (b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[2] - b[1]) / 2, (b[4] - b[3]) / 2, "the other cards" } end
+	end
+	local x, y = Groups.Settle(g.x + (s.r - s.l) / 2, g.y + (s.t - s.b) / 2, w, h, around)
+	g.x, g.y = Tenth(x + (s.l - s.r) / 2), Tenth(y + (s.b - s.t) / 2)
+end
+
 -- Lying or standing, and how many on a line (nil: as many as is usual), round its middle.
-function Groups.SetShape(i, upright, perLine)
+-- `was`: how it stood when the hand took hold of it (now, by default).
+function Groups.SetShape(i, upright, perLine, was)
 	return Change(function(list)
 		local g, p = list[i], Groups.placed[i]
 		if not g then return false end
@@ -962,6 +1003,7 @@ function Groups.SetShape(i, upright, perLine)
 		if g.place and p and (upright == true) ~= p.upright then g.x, g.y, g.place = p.x, p.y, nil end
 		if not g.place then g.upright = upright == true or nil end
 		g.perLine = perLine
+		if not g.place and p then KeepWhole(g, i, was or p) end
 	end)
 end
 

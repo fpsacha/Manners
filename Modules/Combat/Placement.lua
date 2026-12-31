@@ -59,6 +59,8 @@ local function Group(i)
 	local across, down = Grid(p, g)
 	return { id = "g:" .. p.keys[1], by = HANDS, group = i, placed = p, n = p.n, x = p.x, y = p.y, w = p.w, h = p.h, box = p.box, cells = cells,
 		gap = g.gap or Groups.GAP, upright = p.upright, across = across, down = down, single = p.n == 1, first = p.keys[1],
+		-- The one row somebody has, not where a new player has it. With more, One row does it.
+		away = g.place == nil and Groups.Count() == 1 or nil,
 		-- The right side of a column, the foot of a row, both of a block.
 		sides = p.n > 1 and { right = down > 1, bottom = across > 1 } or nil }
 end
@@ -246,6 +248,20 @@ function HANDS.Save(p, x, y)
 	return IdOf(p.first)
 end
 
+-- One card of a group a place along, the way of the arrow; false where there is none.
+function HANDS.Order(p, dx, dy)
+	local by = p.placed.upright and -dy or not p.placed.upright and dx or 0
+	local keys, at = p.placed.keys, 1
+	for k, key in ipairs(keys) do if key == p.key then at = k end end
+	at = at + (by > 0 and 1 or by < 0 and -1 or 0)
+	if by == 0 or not keys[at] then return false end
+	return Sliding(function()
+		return Groups.ByHand(p.first, function() return Groups.Order(p.key, at) end)
+	end)
+end
+
+function HANDS.Home(p) Sliding(function() return Groups.SavePlace(p.group, "under") end) end
+
 ---------------------------------------------------------------------------
 -- joining
 ---------------------------------------------------------------------------
@@ -398,9 +414,9 @@ end
 -- `across` cards side by side: one is a column, all of them a row.
 local function Shape(p, across)
 	local n, many = p.n, p.n > 6
-	if across <= 1 then return Groups.SetShape(p.group, true, many and n or nil) end
-	if across >= n then return Groups.SetShape(p.group, false, many and n or nil) end
-	return Groups.SetShape(p.group, false, across)
+	if across <= 1 then return Groups.SetShape(p.group, true, many and n or nil, p.placed) end
+	if across >= n then return Groups.SetShape(p.group, false, many and n or nil, p.placed) end
+	return Groups.SetShape(p.group, false, across, p.placed)
 end
 
 -- Row, or Column: the other one of what it is.
@@ -419,8 +435,9 @@ function HANDS.SetSide(p, side, travel, base)
 		across = math.ceil(p.n / math.max(1, math.min(p.n, p.down + math.floor(travel / cell + 0.5))))
 	end
 	across = math.max(1, math.min(p.n, COLUMNS, across))
-	local now = Group(p.group)
-	if across == now.across then return false end
+	-- A column too long for the screen stands on two lines: what was asked for counts.
+	if across == (p.asked or p.across) then return false end
+	p.asked = across
 	Groups.ByHand(p.first, function()
 		Groups.From(base)
 		Groups.Own(p.group, p.placed)

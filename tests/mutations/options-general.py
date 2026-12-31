@@ -43,7 +43,7 @@ mutate("Options/Look.lua",
 
 # Unlocked while off, without a word.
 mutate("Prompt/Move.lua",
-       "\tif ns.addon and ns.addon.HandleSlash then ns.addon:HandleSlash(\"unlock\") end\n",
+       "\tif ns.addon and ns.addon.HandleSlash then ns.Guard(\"move screen\", ns.addon.HandleSlash, ns.addon, \"unlock\") end\n",
        "\tdb.prompt.locked = false\n\tPrompt:ApplyStyle()\n",
        "start here: moving while off says nothing",
        expect="moving while off, and chat said nothing", script=S)

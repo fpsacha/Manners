@@ -2206,7 +2206,7 @@ ns.COMMANDS = {
 		help = L["what Manners does, and where the prompt is"] },
 	{ word = "macro", group = "setup", help = L["put the macro for your action bar on your cursor"] },
 	{ word = "move", group = "setup",
-		help = L["move things on screen: drag the prompt, the combat cards and the buttons, then Save and close"] },
+		help = L["move things on screen: drag the prompt, the combat cards and the buttons, then Done"] },
 	{ word = "unlock", group = "setup", help = L["unlock the prompt so it can be dragged"] },
 	{ word = "lock", group = "setup", help = L["lock it again -- an unlocked prompt never casts"] },
 	{ word = "never", group = "everyday", args = " [name]",
@@ -2661,7 +2661,8 @@ function addon:HandleSlash(rawInput)
 			end
 		elseif db.enabled then
 			-- The first setup's own drag says how it ends, on its bar.
-			if not (ns.FirstSetup and ns.FirstSetup.dragging) then
+			-- And so does the move screen, opened by a button or /manners move.
+			if not (ns.FirstSetup and ns.FirstSetup.dragging or ns.PromptMove.Starting()) then
 				self:Print(L["unlocked -- drag the prompt, then |cffffd100/manners lock|r."])
 			end
 		else

@@ -63,8 +63,8 @@ _m(B, "	if Mover.Dirty() then\n		if", "	if true then\n		if", "Cancel is there wi
 _m(B, "Mover.Steady(p.thing.back)", "", "Usual place does nothing", _B)
 _m(B, "			if cards.CanTidy() then Put(\"tidy\") end\n", "			Put(\"tidy\")\n", "Tidy up stays with nothing to tidy", "One row and Tidy up are one step each, and Tidy up goes once all is tidy")
 _R = "the bar's steps: all cards by two, a gap from nothing to forty, a run of them one step"
-_m(M, "	if run and run == lastRun and now - lastStep < RUN then\n", "	if false then\n", "every press is a step", _R)
-_m(M, "	if run and run == lastRun and now - lastStep < RUN then\n", "	if run and lastRun and now - lastStep < RUN then\n", "a size and a gap are one step", _R)
+_m(M, "	local before = not (run == lastRun and now - lastStep < RUN) and", "	local before =", "every press is a step", _R)
+_m(M, "	local before = not (run == lastRun and now - lastStep < RUN) and", "	local before = not (lastRun and now - lastStep < RUN) and", "a size and a gap are one step", _R)
 _m(P, "	if by < 0 and p.gap > Groups.GAP_MAX then gap = Groups.GAP_MAX end\n", "", "a large gap comes down by two", _R)
 _F = "the bar fades and lets the mouse through while something is moved, and stands at the foot where a piece is under it"
 _m(B, "	bar:EnableMouse(not away)\n", "", "the faded bar takes the mouse", _F)
@@ -73,11 +73,12 @@ _m(B, "UIParent, atFoot and \"BOTTOM\" or \"TOP\", right, 0)", "UIParent, atFoot
 _E = "the keys: arrows, Shift, plus and minus, undo, and every other key is the game's"
 _m(M, "	self:SetPropagateKeyboardInput(does == nil)\n", "	self:SetPropagateKeyboardInput(false)\n", "every key is kept from the game", _E)
 _m(M, "		local far = Shift() and BIG or STEP\n", "		local far = STEP\n", "Shift nudges one", _E)
-_m(M, "	if p and lastRun == \"nudge \" .. was then lastRun = \"nudge \" .. p.id end\n", "", "a card nudged out of its group is two steps", _E)
+_m(M, "	if p.key then\n		Mover.Stepped(", "	if false then\n		Mover.Stepped(", "an arrow pulls a card out of its group", _E)
+_m(M, "		if far == BIG and target ~= chosen then", "	if false then", "Shift and an arrow pull out the card under the pointer", _E)
 _m(M, "	if key == \"ENTER\" then return host and host.done end\n", "", "Enter does nothing", _E)
 _X = "Escape puts back what is held, then chooses nothing, then asks, and Stay stays"
 _m(M, "	if not InCombatLockdown() then Restore(d.snap) end\n	Mover.Stale()\nend\n", "	Mover.Stale()\nend\n", "Escape leaves a held thing where it is", _X)
-_m(M, "	elseif Mover.Dirty() then\n		Mover.Ask(true)\n", "", "Escape does not ask", _X)
+_m(M, "	elseif Mover.Dirty() and not asking then\n		Mover.Ask(true)\n", "", "Escape does not ask", _X)
 _m(M, "	if Mover.Dirty() then Mover.Revert() end\n", "", "Drop keeps the changes", _X)
 _m(M, "	undo, redo, lastRun = {}, {}, nil\n	Restore(base)\n", "	undo, redo, lastRun = {}, {}, nil\n", "Cancel puts nothing back", "Cancel puts back everything there was, sizes and shapes too")
 _U = "undo and redo go through every change of the hand"
@@ -111,3 +112,16 @@ _m(M, "	if trying then return Mover.EndTry end\n", "", "a key does not end Try i
 _m(M, "	if trying then return Mover.EndTry() end\n	local x, y = Pointer()\n", "	local x, y = Pointer()\n", "a click does not end Try it", _Q)
 _m("Modules/Combat/TryIt.lua", "		if over then return over() end\n", "", "Try it never ends in the move screen", _Q)
 _m(M, "	return x / s - sw / 2, y / s - sh / 2\n", "	return x - sw / 2, y - sh / 2\n", "at a small UI scale the hand is elsewhere", "at UI scale 0.64 the hand and the pieces meet")
+_m(M, "	elseif chosen and not asking then\n", "	elseif asking then\n		Mover.Ask(false)\n	elseif chosen then\n", "Escape goes round in a ring", _X)
+_m(M, '	if key == "ENTER" and asking then return host and host.done end\n', "", "Enter at the question opens the chat", _X)
+_I = "a press that changes nothing is no step"
+_m(M, "	elseif not Same(before, Mover.Snapshot()) then\n", "	else\n", "a gap already at nothing is a step", _I)
+_m(G, "if not list[i] or fits < want and fits == SizeOf(list[i]) then return false end", "if not list[i] then return false end",
+   "a size the screen stopped is a step", _I)
+_H = "the one row has a way back to its usual place"
+_m(P, "away = g.place == nil and Groups.Count() == 1 or nil,", "", "a row dragged away has no way back", _H)
+_K2 = "a row or column turned, or drawn by its side, stays whole on the screen, and clear of the prompt where it was at a usual place"
+_m(G, "		if not g.place and p then KeepWhole(g, i, was or p) end\n", "", "a column hangs below the screen", _K2)
+_m(G, "	local prompt = was.place and PromptMove.Box()\n", "	local prompt = nil\n", "a column runs through the buff prompt", _K2)
+_m(G, "		g.perLine = Groups.Lines(#keys, g.perLine)[1] - 1\n", "		break\n", "twelve cards are one column too long for the screen", _K2)
+_m(G, "	if b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2 then return end\n", "", "a group put half off the screen is pulled in by its turn", _K2)
