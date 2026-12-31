@@ -47,6 +47,9 @@
 - Fire Ward and Frost Ward need no target. Slow Fall on a friend no longer hides your own card.
 - Heals skip friends out of reach, and Earth Shield those who have it.
 - The move screen's bar has *Same size for all*, *Snap*, *Undo* and *Cancel* when they apply. If a fight starts, what you placed is kept and the screen comes back after it.
+- In the move screen the arrow keys move a group, or take one chosen card a place along. *Usual place* brings a moved row back. **Enter** or a second **Escape** keeps your changes.
+- *One row* and *Tidy up* on the *Fight* page can be taken back with *Put it back*.
+- Your cards come over from an older version where they stood, for each of your characters on the profile.
 - A card dropped on another group joins it. Where two cards overlap, the more urgent one is on top, and breaking free is over all.
 - The cure and the other fight buttons say why they are up: *Cursed*, *Feared*, *Pet low*. They no longer follow the buff prompt or its size.
 - *Frame* shows the eighteen painted frames. *Fight buttons* and *The buff prompt in a fight*, over the tiles, lead to the rest.

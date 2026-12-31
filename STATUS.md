@@ -85,6 +85,10 @@ stands now. Keep it short: what ships goes to the history file or away.
   behind *More*. Tiles say when they light (`Card.WhenOf`), what this client hides stands last (`Moments.CanLight`), a tip tells
   what a card did (`Moments.Told`), and somebody with no card is offered a few (`ns.MOMENT_STARTERS`). *Fight cards on* is
   `moments.cardsOff` now, no longer the module's switch. While it is off the page shows groups as one row.
+  **The review (30 December), mended:** old places are worked out by the released version's own rules (`CarryOld.lua`: a row that
+  wrapped, stepped over the prompt or was attached), for every class on a shared profile (`moments.row.was`); nothing new joins a
+  group before the actions were gone through. Left as it is: icons that lay edge on edge in an old row need a few points more now, and
+  a racial two classes share stands where the first of them had it.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), now the frames a row may wear.
   `tools/render_cards.py` draws the cards. Out in 1.17.3.

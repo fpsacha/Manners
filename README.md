@@ -184,7 +184,7 @@ game's friendly nameplates.
 - *Offer held-back buffs again* is there while the game has refused a buff on somebody.
 - *Move* shows everything Manners puts on screen, where it is and as big as it is. The white outline is
   what will move: drag it, or drag a corner to make it bigger or smaller (the mouse wheel does it too).
-  The arrow keys nudge, with Shift ten points. Things line up with each other; hold Alt, or switch *Snap*
+  The arrow keys nudge, with Shift ten points; one card chosen in a group they take a place along. Things line up with each other; hold Alt, or switch *Snap*
   off, to put one exactly where you like. *Undo* takes back one step, *Cancel* all of them, *Done* keeps them.
   If a fight starts, everything you placed is kept, and the screen comes back after it.
 - *Show a line in my chat window when I log in* (on) is under *Chat and minimap*.
