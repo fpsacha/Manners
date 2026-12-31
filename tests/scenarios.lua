@@ -3138,7 +3138,8 @@ if ns then
 		end
 		db.enabled = true
 		said = unlocking(function() option.func({ "locked" }) end)
-		if not said:find("drag the prompt", 1, true) then
+		-- The move screen says it on its own bar, and chat does not name another way.
+		if said ~= "" or not (ns.PromptMove.Active() and ns.Mover.BarPart("done")) then
 			fail(scenario, "the Move button stopped telling you what to do: " .. said)
 		end
 		ns.addon:HandleSlash("lock")
