@@ -120,8 +120,7 @@ moment racial_leyline: not learned
 moment racial_stoneform: not learned
 moment racial_willtosurvive: not learned
 moment slowfall: not learned
-moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it)
-moments: class MAGE, 17 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
+moments: class MAGE, 17 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; no cards placed; global cooldown: unreadable
 moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet
 not listening for requests -- |cffffd100People who ask me in chat|r is switched off.
 owes returning: |cffffffffPetra|r (T s left, buffed you T s ago)
@@ -162,8 +161,7 @@ moment combat-self_defense-vanish: not learned
 moment racial_escapeartist: not learned
 moment racial_stoneform: not learned
 moment racial_willtosurvive: not learned
-moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it)
-moments: class ROGUE, 7 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
+moments: class ROGUE, 7 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; no cards placed; global cooldown: unreadable
 moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet
 nobody is measured in a fight: dropped somebody during a fight, on a distance the client will not answer during one
 one landing seen twice, aura scan first: one courtesy was announced 2 times

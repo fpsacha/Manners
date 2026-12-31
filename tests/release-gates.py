@@ -283,6 +283,9 @@ def rule_breaks():
               % (looks, looks))
         write("Core.lua", "-- See Prompt/Gone.lua and Prompt/Here.lua.\n")
         write("Prompt/Here.lua", "")
+        write("Modules/Combat/ActionsData.lua", 'Row { key = "a-made-card" }\n')
+        write("Modules/Combat/MomentsData.lua", 'Row { key = "blink" }\nns.MOMENT_STARTERS = {\n'
+              '	MAGE = { "blink", "a-made-card", "no-card" },\n}\n')
         for flavour, most in project_rules.CEILING.items():
             write("tests/baselines/%s.txt" % flavour,
                   "# a header\n" + "a failure\n" * (most + (flavour == "tbc")))
@@ -426,10 +429,11 @@ broken = rule_breaks()
 for said, fault in (("a.yml:3: c/branch@master is not pinned", "an action that follows a branch was accepted"),
                     ("a.lua:1: a list of looks by hand", "a list of looks that leaves some out was accepted"),
                     ("Core.lua:1: names Prompt/Gone.lua", "a comment naming a file that is not there was accepted"),
-                    ("tbc.txt: %d failures" % (project_rules.CEILING["tbc"] + 1), "a baseline that grew was accepted")):
+                    ("tbc.txt: %d failures" % (project_rules.CEILING["tbc"] + 1), "a baseline that grew was accepted"),
+                    ("offers no-card to begin with", "a first card that no client has was accepted")):
     if not any(said in line for line in broken):
         failures.append(fault)
-if len(broken) > 4:
+if len(broken) > 5:
     failures.append("the project rules object to what keeps them: " + " | ".join(broken))
 for line in project_rules.problems():
     failures.append("a project rule is broken: " + line)
