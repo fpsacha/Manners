@@ -499,12 +499,11 @@ do
 		for _, key in ipairs({ "appearance.hover" }) do
 			if not (byKey[key] and byKey[key].fold) then fail(scenario, key .. " is not a fold on Look") end
 		end
-		-- The colours, folded while the picker was one long shelf of cards,
-		-- stand open with the chosen look's own settings under the gallery
-		-- since the picker has tabs (tests/scenarios/lookpage.lua): the page
-		-- is still held to its three screens below.
-		if not byKey["appearance.lookOwn"] or byKey["appearance.lookOwn"].fold then
-			fail(scenario, "the chosen look's own settings are folded away")
+		-- The key and the gallery stand open, everything else is folded.
+		for key, sec in pairs(byKey) do
+			if sec.fold ~= (key ~= "appearance.key" and key ~= "appearance.themes") then
+				fail(scenario, key .. (sec.fold and " is folded" or " is not folded"))
+			end
 		end
 		local prompt = ns.db.profile.prompt
 		local bg = prompt.bgColor

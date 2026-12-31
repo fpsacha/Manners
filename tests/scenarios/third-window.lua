@@ -282,9 +282,9 @@ do
 		if #hits < 18 then fail(scenario, "only the first few matches were kept") return end
 		local function shown(i) return s.buttons[i]:IsShown() and s.buttons[i].ref end
 		local function page(n)
-			local start = 8 * (n - 1) + 1
+			local start = s.rows * (n - 1) + 1
 			if shown(1) ~= hits[start].ref then fail(scenario, "wrong first result on page " .. n) end
-			if s.moreLine:GetText() ~= ("%d - %d  /  %d"):format(start, math.min(start + 7, #hits), #hits) then
+			if s.moreLine:GetText() ~= ("%d - %d  /  %d"):format(start, math.min(start + s.rows - 1, #hits), #hits) then
 				fail(scenario, "wrong range on page " .. n)
 			end
 		end
@@ -300,14 +300,14 @@ do
 		page(2)
 		wheel(s.results, 1)
 		page(1)
-		for i = 1, 8 do key(UI, "DOWN") end
+		for i = 1, s.rows do key(UI, "DOWN") end
 		page(2)
-		if marked(UI) ~= 1 then fail(scenario, "Down missed the ninth result") end
+		if marked(UI) ~= 1 then fail(scenario, "Down missed the first result of the next page") end
 		key(UI, "UP")
-		if marked(UI) ~= 8 or shown(8) ~= hits[8].ref then fail(scenario, "Up missed the eighth result") end
+		if marked(UI) ~= s.rows or shown(s.rows) ~= hits[s.rows].ref then fail(scenario, "Up missed the last result of the page before") end
 		key(UI, "DOWN")
 		key(UI, "DOWN")
-		local wanted = hits[10].ref
+		local wanted = hits[s.rows + 2].ref
 		key(UI, "ENTER")
 		if s.results:IsShown() or UI.page ~= wanted.page then fail(scenario, "Enter missed the chosen page") end
 		UI.FocusSearch()
@@ -316,12 +316,12 @@ do
 		end
 		hits = s.found
 		for i = 1, #hits do key(UI, "DOWN") end
-		page(math.ceil(#hits / 8))
-		local last = (#hits - 1) % 8 + 1
+		page(math.ceil(#hits / s.rows))
+		local last = (#hits - 1) % s.rows + 1
 		if s.changedMore:IsShown() or marked(UI) ~= last or shown(last) ~= hits[#hits].ref then
 			fail(scenario, "the last row is unreachable or Next ran past it")
 		end
-		for i = last + 1, 8 do if shown(i) then fail(scenario, "old row " .. i .. " remains") end end
+		for i = last + 1, s.rows do if shown(i) then fail(scenario, "old row " .. i .. " remains") end end
 		local fresh = type_(UI, "sound")
 		if shown(1) ~= fresh[1].ref or marked(UI) ~= 1 or s.previous:IsShown() then fail(scenario, "old page on new search") end
 		type_(UI, "zzqqxx")
@@ -670,15 +670,7 @@ do
 		UI.ShowPart("appearance", "appearance.attention")
 		Stage.PlayAlert()
 		local function note()
-			local found
-			local function walk(frame)
-				for _, kid in ipairs(frame._kids or {}) do
-					if kid.note and kid.eyebrow then found = kid end
-					walk(kid)
-				end
-			end
-			walk(UI.frame)
-			return found and found.note:GetText()
+			return Stage.Frame().note:GetText()
 		end
 		local said = note()
 		if not (said and said:find(ns.L["Sound is off."], 1, true)) then
@@ -845,21 +837,26 @@ do
 		ns.OpenOptions("profiles", true)
 		UI.Refresh()
 		local pick = UI.RowFor("profiles.choose")
-		local current = UI.RowFor("profiles.current")
-		if not (current and (current.text:GetText() or ""):find(ANNA, 1, true)) then
-			fail(scenario, "SKIPPED -- the page says " .. tostring(current and current.text:GetText()))
-		elseif face(current.text) ~= FRIZ_CYR then
-			fail(scenario, "the page draws the profile in " .. tostring(face(current.text)))
+		local head = UI.header.line
+		if not (head:GetText() or ""):find(ANNA, 1, true) then
+			fail(scenario, "SKIPPED -- the head says " .. tostring(head:GetText()))
+		elseif face(head) ~= FRIZ_CYR then
+			fail(scenario, "the head draws the profile in " .. tostring(face(head)))
 		end
 		if not pick then
 			fail(scenario, "SKIPPED -- no list of profiles")
 		else
+			local list = ns.Profiles.List
+			ns.Profiles.List = function() return { { name = ANNA, inUse = true, who = "this character" } } end
 			pick:Refresh()
-			if not (pick.value:GetText() or ""):find(ANNA, 1, true) then
-				fail(scenario, "SKIPPED -- the list of profiles says " .. tostring(pick.value:GetText()))
-			elseif face(pick.value) ~= FRIZ_CYR then
-				fail(scenario, "the list draws the profile in " .. tostring(face(pick.value)))
+			ns.Profiles.List = list
+			if pick.cards[1].name:GetText() ~= ANNA then
+				fail(scenario, "SKIPPED -- the card says " .. tostring(pick.cards[1].name:GetText()))
+			elseif face(pick.cards[1].name) ~= FRIZ_CYR then
+				fail(scenario, "the card draws the profile in " .. tostring(face(pick.cards[1].name)))
 			end
+			-- (In a dropdown of profiles.)
+			pick = UI.RowFor("profiles.newCharacters")
 			-- And in the list Manners opens under it with a gamepad on: the names
 			-- take turns on its buttons, so each is looked at in the other's place.
 			local pad, values = ns.GamepadActive, ns.WindowBind.Values

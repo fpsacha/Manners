@@ -639,6 +639,7 @@ end
 do
 	local scenario = "ux-redesign: a rogue's Diagnostics has no error colour and no distance"
 	session(scenario, { class = "ROGUE", page = "diagnostics" }, function(ns, UI)
+		UI.ShowPart("diagnostics", "diagnostics.see")
 		if UI.RowShown("diagnostics.proximityDiag") then fail(scenario, "a rogue is shown how passers-by are measured") end
 		local row = UI.RowFor("diagnostics.noDiag")
 		local text = row and row.text and row.text:GetText() or ""

@@ -260,8 +260,8 @@ do
 	with(scenario, "MAGE", function(ns, UI)
 		local host = CreateFrame("Frame", nil, UIParent)
 		local pic = ns.WindowPictures.New(host)
-		for _, name in ipairs({ "friend", "party", "passer", "services", "achievements", "companion", "pets", "mirror", "ask", "silent",
-			"thank", "polite", "character", "who", "quiet", "click", "self", "combat", "pet", "give", "play", "profiles", "hero", "press", "where" }) do
+		for _, name in ipairs({ "friend", "party", "passer", "services", "achievements", "companion", "pets", "mirror", "ask", "asking", "places",
+			"who", "quiet", "click", "self", "combat", "pet", "give", "play", "profiles", "hero", "press", "where" }) do
 			if not ns.WindowPictures.Has(name) then fail(scenario, "no picture called " .. name) return end
 			pic:Draw(name, 300)
 			for _, file in ipairs(files(pic)) do

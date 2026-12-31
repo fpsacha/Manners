@@ -39,6 +39,7 @@ do
 			if ns.AUTHOR ~= "Mort Defrette" then fail(scenario, "ns.AUTHOR is " .. tostring(ns.AUTHOR)) end
 			-- On Help, the line whole, however long the name in it.
 			ns.OpenOptions("diagnostics")
+			ns.WindowUI.ShowPart("diagnostics", "diagnostics.tools")
 			local UI = ns.WindowUI
 			local row = UI.RowFor("diagnostics.aboutNote")
 			local shown = row and UI.RowShown("diagnostics.aboutNote") and row.words:GetText()

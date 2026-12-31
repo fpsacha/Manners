@@ -653,6 +653,7 @@ local function BuildGrip(f)
 	-- Over the foot, in the window's corner.
 	local grip = CreateFrame("Button", nil, f)
 	UI.grip = grip
+	grip.padSkip = true
 	grip:SetSize(16, 16)
 	grip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -9, 8)
 	grip:SetFrameLevel(f:GetFrameLevel() + 40)
@@ -794,6 +795,7 @@ function UI.Build()
 		if event == "PLAYER_REGEN_ENABLED" then return UI.EnableFindKey(f) end
 		return FightStarting()
 	end))
+	UI.Pad.Follow(f)
 	-- Last: anything that throws above leaves no half-built window behind for
 	-- tools and tests to find.
 	ns.OptionsWindow = f
@@ -868,6 +870,11 @@ function UI.ShowPage(id)
 	if was and was ~= id then UI.HidePage(was) end
 	-- ...and ends when its page is left.
 	UI.Refresh()
+	-- A new page comes from clear, where it stands.
+	if was and was ~= id and UI.Shown() then
+		ns.WindowWidgets.FadeIn(UI.view.child, 0.12)
+		ns.WindowWidgets.FadeIn(UI.rail.ribbon, 0.15)
+	end
 	if id == "appearance" and was ~= id and UI.Shown() then UI.LookOpened() end
 end
 

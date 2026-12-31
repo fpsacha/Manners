@@ -155,6 +155,7 @@ Options\Window\WindowChrome.lua
 Options\Window\WindowPage.lua
 Options\Window\WindowFlow.lua
 Options\Window\WindowSearch.lua
+Options\Window\WindowPad.lua
 Options\Window\FirstSetup.lua
 Options\Register.lua
 Options\BugReport.lua

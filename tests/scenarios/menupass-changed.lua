@@ -195,22 +195,24 @@ with(scenario, "MAGE", "general", function(ns, UI)
 		if n < last then fail(scenario, "the list is out of page order at " .. tostring(hit.ref.path)) end
 		last = math.max(last, n)
 	end
-	-- Eight at a time.
+	-- As many at a time as the window has room for.
+	local most = search.rows
+	if #list <= most then fail(scenario, "SKIPPED -- all " .. #list .. " fit at once") return end
 	local shown = 0
-	for i = 1, 8 do if search.buttons[i]:IsShown() then shown = shown + 1 end end
-	if shown ~= 8 then fail(scenario, shown .. " rows are shown, not 8") end
+	for i = 1, most do if search.buttons[i]:IsShown() then shown = shown + 1 end end
+	if shown ~= most then fail(scenario, shown .. " rows are shown, not " .. most) end
 	local more = search.changedMore
-	if not more:IsShown() or more.label:GetText() ~= ns.L["%d more"]:format(#list - 8) then
+	if not more:IsShown() or more.label:GetText() ~= ns.L["%d more"]:format(#list - most) then
 		fail(scenario, "the last line reads " .. tostring(more.label:GetText()))
 	else
 		click(more)
-		local expect = math.min(8, #list - 8)
+		local expect = math.min(most, #list - most)
 		shown = 0
-		for i = 1, 8 do if search.buttons[i]:IsShown() then shown = shown + 1 end end
+		for i = 1, most do if search.buttons[i]:IsShown() then shown = shown + 1 end end
 		if shown ~= expect then fail(scenario, "the next page shows " .. shown .. " rows, not " .. expect) end
-		if search.buttons[1].ref ~= list[9].ref then fail(scenario, "the next page does not start at the ninth change") end
-		if #list - 16 > 0 and not more:IsShown() then fail(scenario, "no more line though there are more") end
-		if #list - 16 <= 0 and more:IsShown() then fail(scenario, "a more line at the end of the list") end
+		if search.buttons[1].ref ~= list[most + 1].ref then fail(scenario, "the next page does not start at the change after them") end
+		if #list - 2 * most > 0 and not more:IsShown() then fail(scenario, "no more line though there are more") end
+		if #list - 2 * most <= 0 and more:IsShown() then fail(scenario, "a more line at the end of the list") end
 		if not search.previous or not search.previous:IsShown() then
 			fail(scenario, "no way back to the first eight changes")
 		else

@@ -1,7 +1,7 @@
 -- The prompt look studio (Options/Window/WidgetsStage.lua, Layout.lua's
--- appearance page): eight tabs under a stage that holds a sample of the
--- prompt, the look worn or tried on, the four moments, the alert tried on the
--- sample, a small map of the screen, the colours as they are, and the Font
+-- appearance page): the cloth over The prompt, with a sample of the
+-- prompt, the look worn or tried on in the line under the name, the four moments, the alert tried
+-- on the sample; a small map of the screen, the colours as they are, and the Font
 -- list in each font's own face.
 --
 -- Every scenario name starts with "look-studio:".
@@ -38,7 +38,7 @@ local function with(scenario, spec, body)
 		local UI = ns.WindowUI
 		local stage = ns.WindowStage and ns.WindowStage.Frame()
 		if not stage then
-			fail(scenario, "no stage over the Look tabs")
+			fail(scenario, "no sample over The prompt")
 			return
 		end
 		body(ns, UI, stage)
@@ -55,6 +55,13 @@ local function click(b)
 end
 
 local function text(fs) return fs:GetText() or "" end
+
+-- What the line under the page's name says of a look.
+local function says(ns, key, trying)
+	local title = ns.Looks.Card(key)
+	return ns.L[trying and "Trying on" or "Wearing"] .. " |cfffff5e4" .. ns.WindowWidgets.Trim(title) .. "|r: "
+end
+local function named(UI, words) return text(UI.header.line):sub(1, #words) == words end
 
 -- Whether a frame is secure, as the mock records it.
 local function secure(f)
@@ -113,15 +120,24 @@ end
 
 -- ------------------------------------------------------------------ the stage
 do
-	local scenario = P .. "the sample stands over the page's rows and goes with them, on The prompt alone"
+	local scenario = P .. "the sample stands on the cloth over the page's rows and does not scroll, on The prompt alone"
 	with(scenario, "MAGE", function(ns, UI, stage)
 		if not stage:IsShown() then fail(scenario, "the sample is not shown on The prompt") end
-		local first = UI.Where("appearance.classLook").e
-		if first.y < stage:GetHeight() then fail(scenario, ("the first row starts at %d, in the sample %d high"):format(first.y, stage:GetHeight())) end
-		local p = stage
-		while p and p ~= UI.view.child do p = p:GetParent() end
-		if not p then fail(scenario, "the sample does not scroll with the page") end
+		if stage:GetParent() ~= UI.hall.cloth then fail(scenario, "the sample does not stand on the cloth") end
+		-- As deep a head for any look tried under the pointer: a change of head moves the page.
+		local deep, row = UI.HEADER, UI.RowFor("appearance.style")
+		for _, c in ipairs(row.cards) do
+			if c:IsShown() then
+				c:GetScript("OnEnter")(c)
+				ns.RefreshOptionsDisplay()
+				if UI.HEADER ~= deep then fail(scenario, c.key .. " tried on makes the head " .. UI.HEADER .. " deep, not " .. deep) end
+				local s = UI.Measures().studio
+				if stage.pic:GetHeight() > s.band + 1 then fail(scenario, c.key .. " is " .. stage.pic:GetHeight() .. " high in a band of " .. s.band) end
+				c:GetScript("OnLeave")(c)
+			end
+		end
 		ns.OpenOptions("who", true)
+		if UI.HEADER >= deep then fail(scenario, "Buffs I give keeps the deep head") end
 		if stage:IsShown() then fail(scenario, "the sample stays over Buffs I give") end
 		ns.OpenOptions("appearance", true)
 		if not stage:IsShown() then fail(scenario, "the sample does not come back with The prompt") end
@@ -143,13 +159,7 @@ do
 		if pic.shot:IsShown() then fail(scenario, "the card's picture is drawn under the painting") end
 		if not text(pic.lines.name):find("Anna Aim", 1, true) then fail(scenario, "the name line reads " .. text(pic.lines.name)) end
 		if text(pic.lines.reason) ~= ns.L["buffed you"] then fail(scenario, "the reason line reads " .. text(pic.lines.reason)) end
-		if text(stage.name) ~= (ns.Looks.Card("frost")) then fail(scenario, "the name reads " .. text(stage.name)) end
-		if text(stage.eyebrow):lower() ~= ns.L["Wearing"]:lower() then fail(scenario, "the label reads " .. text(stage.eyebrow)) end
-		-- Wearing on the name's line, the name after it.
-		local np = stage.name.points and stage.name.points[1]
-		if not (np and np[2] == stage.eyebrow and np[1] == "BOTTOMLEFT" and np[3] == "BOTTOMRIGHT") then
-			fail(scenario, "the name is not on Wearing's line")
-		end
+		if not named(UI, says(ns, "frost")) then fail(scenario, "the head reads " .. text(UI.header.line)) end
 		if not stage.pic:IsShown() or secure(stage) or secure(stage.pic) then
 			fail(scenario, "the sample is secure or hidden")
 		end
@@ -210,8 +220,7 @@ do
 		click(card)
 		ns.RefreshOptionsDisplay()
 		if p.style ~= card.key then fail(scenario, ("a click on %s left the style %s"):format(card.key, tostring(p.style))) end
-		if text(stage.name) ~= (ns.Looks.Card(card.key)) then fail(scenario, "the stage still names the old look: " .. text(stage.name)) end
-		if text(stage.eyebrow):lower() ~= ns.L["Wearing"]:lower() then fail(scenario, "after the click the label reads " .. text(stage.eyebrow)) end
+		if not named(UI, says(ns, card.key)) then fail(scenario, "after the click the head reads " .. text(UI.header.line)) end
 	end)
 end
 
@@ -228,13 +237,12 @@ do
 		if not card then fail(scenario, "SKIPPED -- no other card") return end
 		local enter, leave = card:GetScript("OnEnter"), card:GetScript("OnLeave")
 		enter(card)
-		if text(stage.eyebrow):lower() ~= ns.L["Trying on"]:lower() then fail(scenario, "the label reads " .. text(stage.eyebrow)) end
-		if text(stage.name) ~= (ns.Looks.Card(card.key)) then fail(scenario, "the stage names " .. text(stage.name)) end
+		if not named(UI, says(ns, card.key, true)) then fail(scenario, "tried on, the head reads " .. text(UI.header.line)) end
+		if text(stage.note) ~= ns.L["Trying on. Click the look to wear it."] then fail(scenario, "the note reads " .. text(stage.note)) end
 		if stage.pic.bar.data ~= ns.PaintedData[card.key] then fail(scenario, "the sample does not wear the look tried") end
 		leave(card)
 		if p.style ~= own then fail(scenario, "the look tried stays on the prompt") end
-		if text(stage.eyebrow):lower() ~= ns.L["Wearing"]:lower() then fail(scenario, "back, the label reads " .. text(stage.eyebrow)) end
-		if text(stage.name) ~= (ns.Looks.Card(own)) then fail(scenario, "back, the stage names " .. text(stage.name)) end
+		if not named(UI, says(ns, own)) then fail(scenario, "back, the head reads " .. text(UI.header.line)) end
 	end)
 end
 
@@ -263,17 +271,14 @@ do
 			if r:IsShown() then n = n + 1 end
 		end
 		if n ~= 4 then fail(scenario, ("the list has %d rows, not the 4 asked for"):format(n)) end
-		-- The well holds the room any look's sample may take, and the list under it.
-		local pic = stage.band
-		if not (pic >= stage.pic:GetHeight()) or stage.well:GetHeight() ~= pic + 4 * 17 + 6 + 16 then
-			fail(scenario, ("with the list the well is %s high"):format(tostring(stage.well:GetHeight())))
-		end
+		-- Beside the sample, clear of it and of the page's end.
+		local _, picRight = FT.span(stage.pic, "x")
+		local listLeft, listRight = FT.span(stage.list, "x")
+		if not (picRight and listLeft and listLeft > picRight + 16) then fail(scenario, "the list stands on the sample") end
+		if listRight - (FT.span(stage, "x")) > stage.left + stage.room + 1 then fail(scenario, "the list runs past the page") end
 		p.showQueue = false
 		ns.RefreshOptionsDisplay()
 		if stage.list:IsShown() then fail(scenario, "the list is drawn with List the next few below off") end
-		if stage.well:GetHeight() ~= pic + 16 then
-			fail(scenario, ("without the list the well is %s high, not %s"):format(tostring(stage.well:GetHeight()), tostring(pic + 16)))
-		end
 		click(chosen.owed)
 		if text(stage.pic.lines.reason) ~= ns.L["buffed you"] then fail(scenario, "Buffed me says " .. text(stage.pic.lines.reason)) end
 	end)
@@ -289,12 +294,12 @@ do
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
 		if text(stage.show.label) ~= ns.L["Show a sample"] or text(stage.move.label) ~= ns.L["Move"] then fail(scenario, "the button reads " .. text(stage.show.label)) end
-		-- Both at the right, under the well: Move ends where the well does.
-		local _, wellRight = FT.span(stage.well, "x")
+		-- Both at the page's left edge under the sample, Move the page's gold button.
+		if stage.move.primary ~= true or stage.show.primary then fail(scenario, "Move is not the gold button") end
 		local showLeft, showRight = FT.span(stage.show, "x")
 		local moveLeft, moveRight = FT.span(stage.move, "x")
-		if not (wellRight and moveRight and math.abs(moveRight - wellRight) < 1) then
-			fail(scenario, ("Move ends at %s, the well at %s"):format(tostring(moveRight), tostring(wellRight)))
+		if not (showLeft and math.abs(showLeft - (FT.span(stage, "x")) - stage.left) < 1 and moveRight) then
+			fail(scenario, ("Show a sample starts at %s"):format(tostring(showLeft)))
 		end
 		if not (showRight and moveLeft and showRight < moveLeft and showLeft) then fail(scenario, "Show a sample is not left of Move") end
 		click(stage.show)

@@ -743,7 +743,7 @@ do
 			return
 		end
 		for _, path in ipairs({ "profiles.autoEnabled", "profiles.new", "profiles.create", "profiles.duplicate",
-			"profiles.rename", "profiles.choose", "profiles.resetProfile", "profiles.current" }) do
+			"profiles.rename", "profiles.choose", "profiles.resetProfile" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Profiles") end
 		end
 		if UI.RowShown("profiles.auto_raid") or UI.RowShown("profiles.autoSay") or UI.RowShown("profiles.switchNote") then

@@ -1299,7 +1299,8 @@ ns.WindowLayout = {
 			-- Which one this character is on, and what a profile is.
 			blurbNow = function()
 				local now = ns.Profiles and ns.Profiles.Current()
-				return now and L["This character is on %s."]:format("|cfffff5e4" .. now .. "|r") .. " " .. L["Every page shows and changes the profile in use."]
+				if not now then return L["Share settings between characters, or switch them by where you are."] end
+				return L["This character is on %s."]:format("|cfffff5e4" .. now .. "|r") .. " " .. L["Every page shows and changes the profile in use."]
 			end,
 			icon = ICONS.profiles,
 			sections = {

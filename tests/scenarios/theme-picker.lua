@@ -124,14 +124,14 @@ end
 
 -- ------------------------------------------------------------------ the page
 do
-	local scenario = "theme-picker: the Look page leads with the gallery, in place of the dropdown"
+	local scenario = "theme-picker: the gallery stands in place of the dropdown"
 	with(scenario, function(ns, UI, row)
 		local where = UI.Where("appearance.style")
 		if where.e.kind ~= "themes" then fail(scenario, "Panel style is drawn as " .. tostring(where.e.kind)) end
 		if row.field then fail(scenario, "the dropdown is drawn as well as the cards") end
-		-- The Look tab's first section, over the look's own settings.
-		local first = UI.Model("appearance").sections[1]
-		if where.sec ~= first then fail(scenario, "the gallery is not the page's first section") end
+		-- The part after the key, open.
+		local second = UI.Model("appearance").sections[2]
+		if where.sec ~= second or second.fold then fail(scenario, "the gallery does not follow the key") end
 		local entry = styleEntry(ns)
 		if not (entry and entry.widget == "themes" and entry.dense == true) then
 			fail(scenario, "the layout does not place Panel style as widget = \"themes\", dense = true")
@@ -231,20 +231,13 @@ do
 					fail(scenario, ("with %s chosen, the %s card is %s"):format(key, card.key,
 						card.selected and "marked" or "not marked"))
 				end
-				if card.badge:IsShown() ~= want then
-					fail(scenario, ("with %s chosen, the tick on %s is %s"):format(key, card.key,
-						card.badge:IsShown() and "up" or "down"))
+				if card.cloth:IsShown() ~= want or card.stitches.over:IsShown() ~= want then
+					fail(scenario, ("with %s chosen, the cloth of %s is %s"):format(key, card.key,
+						card.cloth:IsShown() and "up" or "away"))
 				end
-				if card.inner[1]:IsShown() ~= want then
-					fail(scenario, ("with %s chosen, the gold edge on %s is %s"):format(key, card.key,
-						card.inner[1]:IsShown() and "up" or "down"))
-				end
-				local gold = card.edges[1]._color
-				local G = ns.WindowWidgets.Theme.gold
-				local isGold = gold and math.abs(gold[1] - G[1]) < 0.01 and math.abs(gold[3] - G[3]) < 0.01
-				if want ~= (isGold == true) then
-					fail(scenario, ("with %s chosen, the border of %s is %s"):format(key, card.key,
-						isGold and "gold" or "not gold"))
+				if card.plate:IsShown() == want then
+					fail(scenario, ("with %s chosen, the plate of %s is %s"):format(key, card.key,
+						card.plate:IsShown() and "up" or "away"))
 				end
 			end
 		end
@@ -252,25 +245,20 @@ do
 end
 
 do
-	local scenario = "theme-picker: the card under the pointer lights up and lets go"
+	local scenario = "theme-picker: the card under the pointer is known and let go, and the chosen one keeps its cloth"
 	with(scenario, function(ns, UI, row)
 		ns.db.profile.prompt.style = "glass"
 		ns.RefreshOptionsDisplay()
 		local other = cardFor(row, "luxe")
-		local rest = other.edges[1]._color
 		enter(other)
-		if not other.wash:IsShown() then fail(scenario, "a card under the pointer has no wash") end
-		local hot = other.edges[1]._color
-		if not (hot and rest and hot[1] > rest[1]) then fail(scenario, "its border did not lighten") end
+		if other.hover ~= true or other.on then fail(scenario, "a card under the pointer is not known, or taken for the chosen one") end
 		leave(other)
-		if other.wash:IsShown() then fail(scenario, "the wash stayed after the pointer left") end
-		local back = other.edges[1]._color
-		if not (back and back[1] == rest[1]) then fail(scenario, "its border did not go back") end
+		if other.hover then fail(scenario, "the pointer has left and the card has not heard") end
 		-- The chosen card keeps its own look under the pointer.
 		local chosen = cardFor(row, "glass")
 		enter(chosen)
-		if not chosen.badge:IsShown() or not chosen.inner[1]:IsShown() then
-			fail(scenario, "the chosen card lost its mark under the pointer")
+		if not chosen.cloth:IsShown() then
+			fail(scenario, "the chosen card lost its cloth under the pointer")
 		end
 		leave(chosen)
 	end)
@@ -414,7 +402,7 @@ do
 		local prompt = ns.Prompt:GetButton()
 		local function parts(card)
 			-- The live icon and its mask are regions of the card too.
-			return { card, card.badge, card.icon, card.mask }
+			return { card, card.newTag, card.icon, card.mask }
 		end
 		local function check(when)
 			for _, card in ipairs(row.cards) do
@@ -591,8 +579,8 @@ do
 					fail(scenario, where .. ": the first row stops short of the page's right edge")
 				end
 				for k = 2, #first do
-					if first[k].x - (first[k - 1].x + first[k - 1].w) ~= 10 then
-						fail(scenario, where .. ": the gap between two cards is not 10")
+					if first[k].x - (first[k - 1].x + first[k - 1].w) ~= 12 then
+						fail(scenario, where .. ": the gap between two cards is not 12")
 					end
 				end
 			end

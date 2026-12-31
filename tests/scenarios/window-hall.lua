@@ -241,9 +241,10 @@ do
 		-- Every link in turn, wherever the row stands.
 		for i = 1, jumps.count do
 			local sec = jumps.links[i].section
-			if sec.fold and not UI.SectionOpen(sec) then fold = fold or jumps.links[i] elseif i > 1 then plain = plain or jumps.links[i] end
+			if i > 1 then plain = plain or jumps.links[i] end
 		end
-		if not (plain and fold) then fail(scenario, "SKIPPED -- no link to both kinds") return end
+		for _, sec in ipairs(UI.Model("appearance").sections) do if sec.fold and not UI.SectionOpen(sec) then fold = fold or sec end end
+		if not (plain and fold) then fail(scenario, "SKIPPED -- no link and no fold") return end
 		local function visible()
 			local n = 0
 			for _, sec in ipairs(UI.Model("appearance").sections) do if sec.visible then n = n + 1 end end
@@ -257,8 +258,8 @@ do
 		if not sec.wash:IsShown() then fail(scenario, "the heading is not washed") end
 		Mock.runTimers(1)
 		if sec.wash:IsShown() then fail(scenario, "the wash stays") end
-		fold:GetScript("OnClick")(fold)
-		if not UI.SectionOpen(fold.section) then fail(scenario, "the fold did not open") end
+		UI.JumpTo(fold)
+		if not UI.SectionOpen(fold) then fail(scenario, "the fold did not open") end
 		if visible() ~= before then fail(scenario, "a part of the page went") end
 	end)
 end

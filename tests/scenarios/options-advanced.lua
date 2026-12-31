@@ -92,13 +92,13 @@ local PLACED = {
 		{ "advanced.ownSkipMinutes" }, { "advanced.ownSkipChoices" },
 	},
 	appearance = {
+		-- With the key, which opens the page: what a press does to your target.
+		{ "advanced.restoreTarget" }, { "advanced.noTargetNote" },
 		{ "advanced.formatHelp", folded = true }, { "advanced.format", folded = true },
 		{ "advanced.reasonTarget", folded = true }, { "advanced.reasonOwed", folded = true },
 		{ "advanced.reasonAsked", folded = true }, { "advanced.reasonSelf", folded = true },
 		{ "advanced.reasonGroup", folded = true }, { "advanced.reasonNearby", folded = true },
 		{ "advanced.reasonRefresh", folded = true }, { "advanced.reasonUnknown", folded = true },
-		-- With the key: what a press does to your target.
-		{ "advanced.restoreTarget", folded = true }, { "advanced.noTargetNote", folded = true },
 		-- Exact position sits with Size and place (the mock-up's LOOK_TAB_KEYS),
 		-- after the reason boxes in the page's order.
 		{ "advanced.x", folded = true }, { "advanced.y", folded = true },

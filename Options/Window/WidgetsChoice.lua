@@ -944,6 +944,12 @@ function W.ListOpen()
 	return list ~= nil and list.screen:IsShown() or cover ~= nil and cover:IsShown()
 end
 
+-- The one that is, for what must stay in it (WindowPad.lua).
+function W.ListPanel()
+	if list and list.screen:IsShown() then return list.panel end
+	return ticking and cover and cover:IsShown() and ticking.ticks or nil
+end
+
 function W.CloseList()
 	CloseList()
 	W.CloseTicks()

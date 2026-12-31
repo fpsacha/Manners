@@ -254,7 +254,7 @@ local function ask(v, ...) if type(v) == "function" then return v(...) end retur
 
 page("a colour the look does not take is greyed, with why, and never lost", {}, function(ns, p, scenario, UI)
 	local L = ns.L
-	UI.ShowPart("appearance", "appearance.panel")
+	UI.ShowPart("appearance", "appearance.colour")
 	local mine = { 0.8, 0.1, 0.1, 1 }
 	p.bgColor = { mine[1], mine[2], mine[3], mine[4] }
 	local function note(style, earlier)
@@ -351,9 +351,10 @@ page("the preview follows Width, Height, Icon size and the key, as the prompt do
 	local w, h, icon = size({})
 	local wide = size({ width = 330 })
 	if math.abs(wide / w - 1.5) > 0.02 then fail(scenario, ("half as wide again, the preview is %.1f wide, not %.1f"):format(wide, w * 1.5)) end
-	local _, tall, big = size({ height = 60 })
-	if math.abs(tall / h - 60 / 44) > 0.02 or big <= icon then
-		fail(scenario, ("at 60 high the preview is %.1f high and its icon %.1f, from %.1f and %.1f"):format(tall, big, h, icon))
+	-- (As far as the band has room: 48 high is still drawn at the same scale.)
+	local _, tall, big = size({ height = 48 })
+	if math.abs(tall / h - 48 / 44) > 0.02 or big <= icon then
+		fail(scenario, ("at 48 high the preview is %.1f high and its icon %.1f, from %.1f and %.1f"):format(tall, big, h, icon))
 	end
 	local _, _, small = size({ iconSize = 18 })
 	if math.abs(small / icon - 0.6) > 0.02 then fail(scenario, ("Icon size 18 is drawn %.1f from %.1f"):format(small, icon)) end
@@ -363,13 +364,13 @@ page("the preview follows Width, Height, Icon size and the key, as the prompt do
 	if math.abs(on / pic.ground:GetWidth() - real) > 0.002 then
 		fail(scenario, ("the icon is %.3f of the preview's width and %.3f of the prompt's"):format(on / pic.ground:GetWidth(), real))
 	end
-	-- Never more than the well has room for, however large, and the page keeps its place.
+	-- Never more than the band has room for, however large, and the page keeps its place.
 	size({ width = 500, height = 120, scale = 3 })
-	if pic:GetWidth() > stage.maxSample or pic:GetHeight() > 131 or stage.well:GetHeight() > 170 then
-		fail(scenario, ("at its largest the preview is %.0f x %.0f in a well %.0f high"):format(pic:GetWidth(), pic:GetHeight(), stage.well:GetHeight()))
+	if pic:GetWidth() > stage.maxSample or pic:GetHeight() > ns.WindowUI.Measures().studio.band + 1 then
+		fail(scenario, ("at its largest the preview is %.0f x %.0f"):format(pic:GetWidth(), pic:GetHeight()))
 	end
 	-- The note says drawn smaller only where the sample is smaller than the prompt.
-	for _, case in ipairs({ { 1, 44, false }, { 1, 80, false }, { 1, 100, true }, { 1.6, 44, false }, { 2, 80, true } }) do
+	for _, case in ipairs({ { 1, 44, false }, { 1, 100, true }, { 0.6, 80, false }, { 2, 80, true } }) do
 		size({ scale = case[1], height = case[2] })
 		local at = ("Scale %s at %d high"):format(tostring(case[1]), case[2])
 		if ((stage.note:GetText() or "") ~= "") ~= case[3] then
@@ -394,7 +395,7 @@ end)
 page("the preview shows the earlier art where the prompt puts the painting away", {}, function(ns, p, scenario, _, stage)
 	local Looks, pic = ns.Looks, stage.pic
 	Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
-	local away, rooms = 0, {}
+	local away = 0
 	for _, style in ipairs({ "framed", "minimal", "glass" }) do
 		for _, shape in ipairs({ { 220, 44 }, { 80, 36, 1.5 }, unpack(AWAY) }) do
 			draw(ns, p, { style = style, width = shape[1], height = shape[2], scale = shape[3] or 1, keycap = "show" })
@@ -421,14 +422,8 @@ page("the preview shows the earlier art where the prompt puts the painting away"
 				end
 				if pic.key:IsShown() then fail(scenario, at .. ": a key the prompt does not draw") end
 			end
-			if pic:GetHeight() > stage.band then
-				fail(scenario, ("%s: the sample is %.0f high in room for %.0f"):format(at, pic:GetHeight(), stage.band))
-			end
-			-- The same room whatever is worn: a card under the pointer moves nothing.
-			local shaped = shape[1] .. " x " .. shape[2]
-			rooms[shaped] = rooms[shaped] or stage.band
-			if rooms[shaped] ~= stage.band then
-				fail(scenario, ("%s: the room is %d high, on another look %d"):format(at, stage.band, rooms[shaped]))
+			if pic:GetHeight() > ns.WindowUI.Measures().studio.band then
+				fail(scenario, ("%s: the sample is %.0f high in room for %.0f"):format(at, pic:GetHeight(), ns.WindowUI.Measures().studio.band))
 			end
 		end
 	end

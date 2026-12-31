@@ -672,6 +672,7 @@ do
 		-- Links: a button on Help opens the links to copy, each box
 		-- holding its own and putting it back when typed over.
 		ns.OpenOptions("diagnostics")
+		UI.ShowPart("diagnostics", "diagnostics.tools")
 		local about = UI.RowFor("diagnostics.aboutNote")
 		if not (about and UI.RowShown("diagnostics.aboutNote")) then
 			fail(scenario, "Help has no way to the links")

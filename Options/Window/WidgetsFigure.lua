@@ -156,9 +156,7 @@ function Figure:Bow()
 		return false
 	end
 	self.bowing = nil
-	local p = ns.db.profile.moments
-	-- (Less motion, the move screen's switch, holds here too.)
-	if p and p.moveCalm == true or Tell(model, "HasAnimation", BOW) ~= true then return false end
+	if W.Calm() or Tell(model, "HasAnimation", BOW) ~= true then return false end
 	Tell(model, "SetAnimation", BOW)
 	return true
 end

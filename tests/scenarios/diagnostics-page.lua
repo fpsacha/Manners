@@ -1,10 +1,9 @@
 -- The Diagnostics page (Options/Window/WidgetsDiag.lua, Options/Diagnostics.lua's
--- Page.DiagState, Layout.lua's diagnostics page): four parts, a hero over the
--- first. The hero says whether Manners is working (a lamp, a headline, the five things a
--- prompt needs with the one that stops it lit, one fix) and gives the two
--- steps to a bug report; the tabs are Check-up (the client, a table
--- of every buff, how far a passer-by can be), Errors, The report (Full
--- check-up or Short summary over one box) and Tools.
+-- Page.DiagState, Layout.lua's diagnostics page). The head says whether Manners is working, in
+-- the line under the page's name and with a candle that is lit while it is; the page has the five
+-- things a prompt needs (the one that stops it with its fix), the two steps to a bug report,
+-- Errors, The report (Full check-up or Short summary over one box), and folded: What Manners
+-- sees (the client, a table of every buff, how far a passer-by can be), the news and Tools.
 --
 -- Every scenario name starts with "diagnostics-page:" so the mutations in
 -- tests/mutations/diagnostics-page.py can name the one that has to catch them.
@@ -23,8 +22,15 @@ end
 
 local function text(fs) return fs and fs.GetText and fs:GetText() or nil end
 
+-- The line under the page's name, and what the page's fold is opened with.
+local function verdict(UI) return text(UI.header.line) or "" end
+local function open(UI, key)
+	UI.State().open[key] = true
+	UI.Refresh()
+end
+
 -- One session as `class` with the window open on Diagnostics; body(ns, UI,
--- hero); the fight, the snooze, the mount and the failing scan put away.
+-- the five things' row); the fight, the snooze, the mount and the failing scan put away.
 local function with(scenario, class, body)
 	Mock.reset()
 	Mock.class = class or "MAGE"
@@ -56,12 +62,12 @@ end
 
 -- ------------------------------------------------------------------ the tabs
 do
-	local scenario = P .. "the verdict first, then what Manners sees, the errors, the report and the tools, on one page"
+	local scenario = P .. "the five things and the steps first, then the errors and the report, the rest folded, on one page"
 	with(scenario, "MAGE", function(ns, UI)
 		if not (UI.RowShown("diagnostics.holdDiag") and UI.RowShown("diagnostics.reportBug")) then
 			fail(scenario, "no verdict or no bug button over the page")
 		end
-		local order = { "diagnostics.now", "diagnostics.see", "diagnostics.errors", "diagnostics.report", "diagnostics.support", "diagnostics.tools" }
+		local order = { "diagnostics.now", "diagnostics.help", "diagnostics.errors", "diagnostics.report", "diagnostics.see", "diagnostics.support", "diagnostics.tools" }
 		local at = {}
 		for i, key in ipairs(order) do at[key] = i end
 		local last = 0
@@ -76,7 +82,7 @@ do
 		end
 		-- Where each old control went.
 		local partOf = {
-			["diagnostics.holdDiag"] = "now", ["diagnostics.reportBug"] = "now", ["diagnostics.markNow"] = "now", ["diagnostics.markKey"] = "now",
+			["diagnostics.holdDiag"] = "now", ["diagnostics.reportBug"] = "help", ["diagnostics.markNow"] = "help", ["diagnostics.markKey"] = "help",
 			["diagnostics.facts"] = "see", ["diagnostics.diag"] = "see", ["diagnostics.leadDiag"] = "see", ["diagnostics.proximityDiag"] = "see",
 			["diagnostics.errorList"] = "errors", ["diagnostics.noErrors"] = "errors", ["diagnostics.allErrors"] = "errors",
 			["diagnostics.fullReport"] = "report", ["diagnostics.copyReport"] = "report", ["diagnostics.report"] = "report", ["diagnostics.reportHint"] = "report",
@@ -108,7 +114,7 @@ end
 
 -- ------------------------------------------------------------------ the hero
 do
-	local scenario = P .. "working: a green lamp, all five steps passed, no fix"
+	local scenario = P .. "working: a lit candle, all five steps passed, no fix"
 	with(scenario, "MAGE", function(ns, UI, hero)
 		if not hero then
 			fail(scenario, "no hero row")
@@ -116,12 +122,13 @@ do
 		end
 		local S = hero.S
 		if S.tone ~= "ok" or S.stop ~= 0 then fail(scenario, "tone " .. tostring(S.tone) .. ", stop " .. tostring(S.stop)) end
-		if text(hero.head) ~= ns.L["Watching for people to buff"] then fail(scenario, "the head reads " .. tostring(text(hero.head))) end
+		if not verdict(UI):find(ns.L["Watching for people to buff"], 1, true) then fail(scenario, "the head reads " .. verdict(UI)) end
+		if not (UI.header.candle and UI.header.candle.lit) then fail(scenario, "the candle is not lit") end
 		if hero.fix:IsShown() then fail(scenario, "a fix with nothing to fix") end
 		for i = 1, 5 do
 			if text(hero.nodes[i].name) ~= S.steps[i] then fail(scenario, "step " .. i .. " reads " .. tostring(text(hero.nodes[i].name))) end
 			-- Nobody needs a buff in the mock: the last one waits, which is no fault.
-			if i < 5 and not hero.nodes[i].node.tick:IsShown() then fail(scenario, "step " .. i .. " is not ticked") end
+			if i < 5 and hero.nodes[i].sign.glyph ~= "tick" then fail(scenario, "step " .. i .. " is not ticked") end
 		end
 		local nobody = ns.OptionsPage.PromptNow().kind == "empty"
 		local want = nobody and ns.L["Nobody needs one now"] or ns.L["Someone is waiting"]
@@ -138,11 +145,12 @@ do
 		repaint(ns)
 		local S = hero.S
 		if S.stop ~= 1 or S.tone ~= "bad" then fail(scenario, "stop " .. tostring(S.stop) .. ", tone " .. tostring(S.tone)) end
-		if text(hero.head) ~= ns.L["Switched off"] then fail(scenario, "the head reads " .. tostring(text(hero.head))) end
+		if not verdict(UI):find(ns.L["Switched off"], 1, true) then fail(scenario, "the head reads " .. verdict(UI)) end
+		if UI.header.candle.lit then fail(scenario, "the candle burns over a Manners that is off") end
 		if text(hero.nodes[1].word) ~= ns.L["Off"] then fail(scenario, "step 1 says " .. tostring(text(hero.nodes[1].word))) end
 		for i = 2, 5 do
 			if text(hero.nodes[i].word) ~= ns.L["Not reached"] then fail(scenario, "step " .. i .. " is reached") end
-			if hero.nodes[i].node.tick:IsShown() then fail(scenario, "step " .. i .. " is ticked") end
+			if hero.nodes[i].sign:IsShown() then fail(scenario, "step " .. i .. " is ticked") end
 		end
 		if not hero.fix:IsShown() or text(hero.fix.label) ~= ns.L["Turn Manners on"] then
 			fail(scenario, "the fix reads " .. tostring(text(hero.fix.label)))
@@ -183,7 +191,7 @@ do
 		local S = hero.S
 		if S.stop ~= 3 or S.tone ~= "warn" then fail(scenario, "stop " .. tostring(S.stop) .. ", tone " .. tostring(S.tone)) end
 		if text(hero.nodes[3].word) ~= ns.L["Mounted"] then fail(scenario, "step 3 says " .. tostring(text(hero.nodes[3].word))) end
-		if not hero.nodes[2].node.tick:IsShown() or hero.nodes[3].node.tick:IsShown() then fail(scenario, "the ticks are wrong") end
+		if hero.nodes[2].sign.glyph ~= "tick" or hero.nodes[3].sign.glyph ~= "cross" then fail(scenario, "the ticks are wrong") end
 		if text(hero.fix.label) ~= ns.L["Open the setting"] then fail(scenario, "the fix reads " .. tostring(text(hero.fix.label))) end
 		local asked
 		local reveal = UI.Reveal
@@ -220,8 +228,8 @@ do
 	with(scenario, "MAGE", function(ns, UI, hero)
 		Mock.inCombat = true
 		repaint(ns)
-		if hero.S.stop ~= 3 or text(hero.head) ~= ns.L["Held for this fight"] then
-			fail(scenario, "in a fight: stop " .. tostring(hero.S.stop) .. ", head " .. tostring(text(hero.head)))
+		if hero.S.stop ~= 3 or not verdict(UI):find(ns.L["Held for this fight"], 1, true) then
+			fail(scenario, "in a fight: stop " .. tostring(hero.S.stop) .. ", head " .. verdict(UI))
 		end
 		Mock.inCombat = false
 		ns.Broken = function() return "the scan" end
@@ -229,8 +237,8 @@ do
 		if hero.S.stop ~= 1 or hero.S.tone ~= "bad" then fail(scenario, "failing: stop " .. tostring(hero.S.stop) .. " " .. tostring(hero.S.tone)) end
 		if text(hero.fix.label) ~= ns.L["Report a bug"] then fail(scenario, "the fix reads " .. tostring(text(hero.fix.label))) end
 		-- The page the launcher's line sends to is this one.
-		if (text(hero.line) or ""):find(ns.L["Run a full check-up"], 1, true) then
-			fail(scenario, "Diagnostics sends the player to Diagnostics: " .. text(hero.line))
+		if verdict(UI):find(ns.L["Run a full check-up"], 1, true) then
+			fail(scenario, "Diagnostics sends the player to Diagnostics: " .. verdict(UI))
 		end
 		press(hero.fix)
 		local bug = ns.BugReport.Window()
@@ -256,15 +264,16 @@ do
 		ns.errorCount = 0
 		ns.db.profile.enabled = false
 		ns.Prompt:Refresh()
-		if text(hero.head) ~= ns.L["Switched off"] then
-			fail(scenario, "a scan's repaint left the hero reading " .. tostring(text(hero.head)))
+		if not verdict(UI):find(ns.L["Switched off"], 1, true) then
+			fail(scenario, "a scan's repaint left the page reading " .. verdict(UI))
 		end
 	end)
 end
 
 do
 	local scenario = P .. "two steps to a report: the key and Report a bug, and the key waits for nothing"
-	with(scenario, "MAGE", function(ns, UI, hero)
+	with(scenario, "MAGE", function(ns, UI)
+		local hero = UI.RowFor("diagnostics.reportBug")
 		if not (hero.key and hero.key.button) then
 			fail(scenario, "SKIPPED -- no key row on this client")
 			return
@@ -295,6 +304,7 @@ end
 do
 	local scenario = P .. "the client in one line and a table of every buff"
 	with(scenario, "MAGE", function(ns, UI)
+		open(UI, "diagnostics.see")
 		local facts = UI.RowFor("diagnostics.facts")
 		local said = facts and text(facts.text) or ""
 		for _, want in ipairs({ ns.L["Client"], ns.L["Interface"], ns.L["The game hides some buffs"], ns.L["Friendly nameplates"], tostring(ns.BUILD) }) do
@@ -331,6 +341,7 @@ end
 do
 	local scenario = P .. "a class with nothing to give still has its part, with the reason"
 	with(scenario, "ROGUE", function(ns, UI)
+		open(UI, "diagnostics.see")
 		if not UI.RowShown("diagnostics.noDiag") then fail(scenario, "the reason is not drawn") end
 		if UI.RowShown("diagnostics.diag") then fail(scenario, "a table for nothing") end
 		if UI.RowShown("diagnostics.proximityDiag") then fail(scenario, "a rogue is shown how passers-by are measured") end
@@ -340,6 +351,7 @@ end
 do
 	local scenario = P .. "how far a passer-by can be, as a ruler with the setting and what really measures"
 	with(scenario, "MAGE", function(ns, UI)
+		open(UI, "diagnostics.see")
 		local row = UI.RowFor("diagnostics.proximityDiag")
 		local d = ns.ProximityRuler()
 		if not (row and d) then

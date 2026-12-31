@@ -172,6 +172,56 @@ function W.StitchRound(f, inset)
 end
 
 ---------------------------------------------------------------------------
+-- motion
+---------------------------------------------------------------------------
+
+-- All of it: a switch slides (Widgets.lua), a ribbon and a new page's rows come from clear, a
+-- favour returned takes its colour, the newest candle breathes and the character bows
+-- (WidgetsFigure.lua). The client's own animations: nothing here runs a frame of Lua.
+
+-- Whether less of it was asked for (*Less motion*, the move screen's switch): then no bow, no
+-- breath, and nothing travels.
+function W.Calm()
+	local p = ns.db and ns.db.profile and ns.db.profile.moments
+	return p ~= nil and p.moveCalm == true
+end
+
+-- From `from` (clear) to what it is, once. `most` is the alpha it has at rest, 1 where none is given.
+function W.FadeIn(region, seconds, from, most)
+	local group = region.fadeIn
+	if not group then
+		group = region:CreateAnimationGroup()
+		group.step = group:CreateAnimation("Alpha")
+		region.fadeIn = group
+	end
+	group:Stop()
+	group.step:SetFromAlpha(from or 0)
+	group.step:SetToAlpha(most or 1)
+	group.step:SetDuration(seconds)
+	group:Play()
+end
+
+-- Up and down between two alphas, `seconds` for both; or no longer.
+function W.Breathe(region, on, low, high, seconds)
+	local group = region.breath
+	on = on == true and not W.Calm()
+	if not group then
+		if not on then return end
+		group = region:CreateAnimationGroup()
+		group:SetLooping("BOUNCE")
+		local step = group:CreateAnimation("Alpha")
+		step:SetFromAlpha(low)
+		step:SetToAlpha(high)
+		step:SetDuration(seconds / 2)
+		if step.SetSmoothing then step:SetSmoothing("IN_OUT") end
+		region.breath = group
+	end
+	if on == (group.on == true) then return end
+	group.on = on
+	if on then group:Play() else group:Stop() end
+end
+
+---------------------------------------------------------------------------
 -- a card's ground
 ---------------------------------------------------------------------------
 
@@ -247,7 +297,10 @@ function W.Candle(parent)
 		self.glow:SetAlpha(newest and 0.62 or 0.36)
 		self:SetShown(true)
 	end
+	-- The newest one lit of a rank breathes, for as long as it is shown.
+	function c:Breathe(on) W.Breathe(self.glow, on and self.lit, 0.45, 0.62, 4) end
 	function c:SetShown(on)
+		if not on then self:Breathe(false) end
 		for _, t in ipairs({ self.left, self.right, self.foot }) do t:SetShown(on) end
 		self.flame:SetShown(on and self.lit)
 		self.glow:SetShown(on and self.lit)

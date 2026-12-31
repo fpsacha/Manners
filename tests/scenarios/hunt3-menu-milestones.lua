@@ -150,8 +150,8 @@ do
 end
 
 -- ------------------------------------------------------------------ 2
--- The line over a page's folds introduces fine print. What's new is a fold
--- with no setting in it: nothing is drawn over it on Start here.
+-- The line over a page's folds introduces fine print. What Help folds is no fine print of its
+-- own: its heading says More.
 do
 	local scenario = P .. "no fine-print heading over What's new on Help"
 	session(scenario, "MAGE", "diagnostics", function(ns, UI)
@@ -160,7 +160,8 @@ do
 			fail(scenario, "SKIPPED -- What's new is no fold drawn on Help")
 			return
 		end
-		if UI.Model("diagnostics").finer.title:IsShown() then fail(scenario, "Help has a heading over its folds") end
+		local finer = UI.Model("diagnostics").finer
+		if finer.title:GetText() ~= ns.L["More"] then fail(scenario, "Help's folds are headed " .. tostring(finer.title:GetText())) end
 	end)
 	-- Buffs I give holds fine print.
 	session(scenario, "MAGE", "who", function(ns, UI)

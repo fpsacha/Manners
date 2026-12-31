@@ -82,8 +82,6 @@ local STAND_IN = {
 	-- and the class's reason keep What Manners sees for a class with no buffs.
 	["diagnostics.errorList"] = true, ["diagnostics.noErrors"] = true,
 	["diagnostics.facts"] = true, ["diagnostics.noDiag"] = true,
-	-- Profiles' overview, while Undo and the button under it are away.
-	["profiles.current"] = true,
 	-- Services, for a class with none to give.
 	["who.servicesNone"] = true,
 	-- In a fight, how many actions are on, for a character with one or none.

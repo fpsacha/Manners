@@ -1178,6 +1178,7 @@ local function ResetLink(row)
 		TextColour(self.text, T.gold)
 		ns.Guard("options reset", W.RowHover, row, false)
 	end)
+	b.padSkip = true
 	b:Hide()
 	row.reset = b
 	return b
@@ -1221,6 +1222,8 @@ function W.ChangedMark(row)
 	b:SetSize(9, 18)
 	b:SetHitRectInsets(-3, -3, -4, -4)
 	b.row = row
+	-- (A gamepad reaches it by a button of its own: WindowPad.lua.)
+	b.padSkip = true
 	b.ribbon = W.Picture(b, "ARTWORK", 1, "Ribbon")
 	b.ribbon:SetAllPoints(b)
 	b:SetScript("OnClick", function(self) ns.Guard("options changed mark", PutBack, self.row) end)
@@ -1246,11 +1249,15 @@ function W.PaintChanged(row, path)
 		show = show or (row.inside or 0) > 0
 	end
 	if show then
-		W.ChangedMark(row):Show()
+		local mark = W.ChangedMark(row)
+		-- One that comes while the row is looked at comes from clear.
+		if row.marked == false and not mark:IsShown() then W.FadeIn(mark, 0.15) end
+		mark:Show()
 	elseif row.mark then
 		row.mark:Hide()
 		if row.reset then row.reset:Hide() end
 	end
+	row.marked = show
 end
 
 -- The same before each changed part of a row that draws several (a card, a tile): beside the
@@ -1534,7 +1541,7 @@ function W.SwitchLook(box, on, off)
 	if box.sliding and was == on then return end
 	local from = box.p or (was and 1 or 0)
 	SwitchAt(box, on and 1 or 0)
-	if painted and was ~= on and box.track:IsVisible() then
+	if painted and was ~= on and box.track:IsVisible() and not W.Calm() then
 		box.from, box.slid, box.sliding = from, 0, true
 		box.track:SetScript("OnUpdate", Slide)
 	else

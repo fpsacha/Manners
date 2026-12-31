@@ -104,6 +104,8 @@ local function FillKind(r, e, now)
 	local given = e.kind == "given"
 	local got, gave = not given and (e.spells[1] or 0) or nil, given and e.spell or e.gave
 	local owed = e.state == "owed"
+	-- The same kindness as at the last paint, and returned since.
+	local back = r.owed == true and not owed and r.entry ~= nil and r.entry.name == e.name and r.entry.at == e.at and gave ~= nil
 	r.owed, r.entry = owed, e
 	r.warm:SetShown(owed)
 	r.face:Show_(e)
@@ -113,9 +115,11 @@ local function FillKind(r, e, now)
 	r.what = ns.Ledger.SpellName(given and gave or got) or L["a buff"]
 	r.ago = ns.Ledger.Ago(now - e.at)
 	IconAt(r.icons[1], got and ns.Ledger.SpellIcon(got ~= 0 and got or nil))
-	local back = gave and ns.Ledger.SpellIcon(gave) or owed and MineIcon() or nil
-	IconAt(r.icons[2], back, owed)
-	r.arrow:SetShown(got ~= nil and back ~= nil)
+	local mine = gave and ns.Ledger.SpellIcon(gave) or owed and MineIcon() or nil
+	IconAt(r.icons[2], mine, owed)
+	-- Its icon takes its colour.
+	if back and mine then W.FadeIn(r.icons[2], 0.3, 0.35) end
+	r.arrow:SetShown(got ~= nil and mine ~= nil)
 	W.Colour(r.arrow, owed and T.barThumb or T.gold)
 	r.state:SetText(given and L["Your gift"] or STATE[e.state] or "")
 	W.TextColour(r.state, owed and T.gold or T.inkSoft)
@@ -574,6 +578,7 @@ KIND.rank = {
 		local step, wax = width / CANDLES, m.candles > 100 and 16 or 11
 		for i, c in ipairs(row.candles) do
 			c:Lay(math.floor(step * (i - 0.5) + 0.5), high - 9, wax, math.floor(m.candles * (0.30 + (i - 1) * 0.026)), i <= row.lit, i == row.lit)
+			c:Breathe(i == row.lit)
 		end
 		row.rule:ClearAllPoints()
 		row.rule:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -high)

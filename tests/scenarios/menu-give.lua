@@ -317,7 +317,7 @@ do
 			local again, hero = bothFixes(scenario, ns, UI, L["Reload now"])
 			local line = L["Reload pending: this module turns on at the next Reload UI."]
 			if text(again.hint) ~= line then fail(scenario, "Home's card says " .. tostring(text(again.hint))) end
-			if text(hero.line) ~= line then fail(scenario, "Diagnostics says " .. tostring(text(hero.line))) end
+			if not (text(UI.header.line) or ""):find(line, 1, true) then fail(scenario, "Diagnostics says " .. tostring(text(UI.header.line))) end
 			-- Turned off this session, its reload still to come: on again at once.
 			state_ = "disabling"
 			local label = ns.OptionsPage.FixOf("ownoff")
@@ -380,8 +380,8 @@ end
 do
 	local scenario = "menu-give: Diagnostics marks this moment with a press, under the key for it"
 	with(scenario, "MAGE", "diagnostics", function(ns, UI)
-		local hero = UI.RowFor("diagnostics.holdDiag")
-		if not (hero and hero.markNow and hero.markNow:IsShown()) then fail(scenario, "no button in the hero") return end
+		local hero = UI.RowFor("diagnostics.markNow")
+		if not (hero and hero.markNow and hero.markNow:IsShown()) then fail(scenario, "no button for it") return end
 		if text(hero.markNow.label) ~= ns.L["Mark this moment"] then fail(scenario, "it reads " .. tostring(text(hero.markNow.label))) end
 		local real, marked = ns.MarkMoment, 0
 		ns.MarkMoment = function() marked = marked + 1 end

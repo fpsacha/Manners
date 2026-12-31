@@ -235,7 +235,7 @@ local function Fit(p, d, room, tall, zoom)
 	local k = any
 	if d then
 		local g = ns.Looks.Painted.Layout(d, W, H, size)
-		k = math.min(any, room / (g.right - g.left))
+		k = math.min(any, room / (g.right - g.left), (tall or TALL) / (g.y1 - g.y0))
 	end
 	return k, any, k < scale - 0.01
 end

@@ -280,10 +280,10 @@ do
 				fail(scenario, page .. "'s strip says " .. tostring(UI.strip.line))
 			end
 		end
-		-- Diagnostics says it in its panel, over every tab, and once.
+		-- Diagnostics says it in its head, and once.
 		ns.OpenOptions("diagnostics")
-		local said = UI.RowFor("diagnostics.holdDiag").line:GetText() or ""
-		if not said:find("Offer nothing in cities and inns", 1, true) then fail(scenario, "Diagnostics' panel says " .. said) end
+		local said = UI.header.line:GetText() or ""
+		if not said:find("Offer nothing in cities and inns", 1, true) then fail(scenario, "Diagnostics' head says " .. said) end
 		if UI.strip.line ~= nil then fail(scenario, "Diagnostics says it twice: " .. tostring(UI.strip.line)) end
 		ns.db.profile.filters.quietInTowns = false
 		ns.RefreshOptionsDisplay()

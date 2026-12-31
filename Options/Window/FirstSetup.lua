@@ -908,6 +908,7 @@ local function Build()
 		end
 		ns.RefreshOptionsDisplay()
 	end)
+	ns.WindowUI.Pad.Follow(window)
 end
 
 -- The button put up on the screen for the place step, taken down with it.

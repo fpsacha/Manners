@@ -636,7 +636,7 @@ do
 			fail(scenario, "SKIPPED -- the options window did not open")
 			return
 		end
-		for _, path in ipairs({ "profiles.current", "profiles.choose", "profiles.name", "profiles.duplicate",
+		for _, path in ipairs({ "profiles.choose", "profiles.name", "profiles.duplicate",
 			"profiles.rename", "profiles.new", "profiles.create", "profiles.newCharacters",
 			"profiles.resetProfile", "profiles.pasteInto", "profiles.sharePaste" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Profiles") end

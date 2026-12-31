@@ -277,6 +277,7 @@ local function LayoutRank(row, width, top)
 		Place(s, f, x, top, math.floor(step))
 		s:SetHeight(tall)
 		s.candle:Lay(math.floor(step / 2), tall - 4, wax, math.floor(tall * (0.32 + (i - 1) * 0.026)), s.reached, s.newest)
+		if s.candle.Breathe then s.candle:Breathe(s.newest) end
 	end
 	local y = top + tall + GAP
 	local nameW = math.ceil(W.Measure(row.rank)) + 2
