@@ -890,10 +890,10 @@ end
 -- Diagnostics' verdict.
 local RIGHT_NOW_PAGES = { general = true, who = true, people = true, when = true, quiet = true, diagnostics = true }
 
--- How long the page is, and which of its parts have something to show, is known once it is
--- laid: the links down it come or go with that, and the head with them. No row is read again.
+-- Which parts of the page have something to show is known once it is laid: its tabs come or go
+-- with that, and the head with them. No row is read again.
 local function Rehead()
-	if not UI.JumpsStale() then return end
+	if not UI.TabsStale() then return end
 	UI.PaintHeader()
 	PlaceBody()
 	-- The page's rows fill the room it now has.

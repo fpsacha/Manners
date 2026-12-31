@@ -46,15 +46,15 @@ SLICE.__index = SLICE
 
 -- A square file round `f` whose corners keep their shape at any size. `corner`: how many units
 -- a corner is, two texels each; `out`: how far outside the frame it stands, `down`: how much
--- lower.
-function W.Slice(f, layer, sub, file, corner, out, down, blend)
+-- lower; `on`: the frame that draws it, where that is not the one it stands round.
+function W.Slice(f, layer, sub, file, corner, out, down, blend, on)
 	local s = setmetatable({ file = file, shown = true }, SLICE)
 	local share = corner * 2 / 64
 	local cuts = { 0, share, 1 - share, 1 }
 	out, down = out or 0, down or 0
 	for i = 1, 9 do
 		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-		local t = W.Picture(f, layer, sub, file, nil, nil, blend)
+		local t = W.Picture(on or f, layer, sub, file, nil, nil, blend)
 		t:SetTexCoord(cuts[col + 1], cuts[col + 2], cuts[row + 1], cuts[row + 2])
 		local top, foot = out - down, -out - down
 		t:SetPoint("TOPLEFT", f, (row == 2 and "BOTTOM" or "TOP") .. (col == 2 and "RIGHT" or "LEFT"),

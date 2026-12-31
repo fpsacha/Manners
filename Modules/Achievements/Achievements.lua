@@ -573,11 +573,11 @@ end, {
 		{ key = "achievements.next", title = L["Next up"], shows = function() return not session.account end, items = {
 			{ "achievements.achievementStanding", again = true, widget = "achievementNext" },
 		} },
-		{ key = "achievements.week", title = L["This week"], shows = function() return not session.account and Database().weekly end,
+		{ key = "achievements.week", with = true, title = L["This week"], shows = function() return not session.account and Database().weekly end,
 			aside = function() return A.WeekDone() end, items = {
 			{ "achievements.achievementStanding", again = true, widget = "achievementWeek" },
 		} },
-		{ key = "achievements.lately", title = L["Lately earned"], shows = function() return not session.account end, items = {
+		{ key = "achievements.lately", with = true, title = L["Lately earned"], shows = function() return not session.account end, items = {
 			{ "achievements.achievementStanding", again = true, widget = "achievementLately", wide = true },
 		} },
 		{ key = "achievements.board", title = L["All goals"], items = {

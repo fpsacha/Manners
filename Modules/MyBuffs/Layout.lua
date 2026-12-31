@@ -89,10 +89,10 @@ local layout = {
 					-- The spells of those families you know, to leave out one by one.
 					"who.own_leave",
 					-- How each stands now, and why one is not being offered.
-					"diagnostics.ownDiag",
+					{ "diagnostics.ownDiag", widget = "standsnow" },
 				} },
 				-- Where, how early, and how long a right-click holds one back.
-				{ key = "self.when", title = L["When reminders appear"], items = {
+				{ key = "self.when", with = true, title = L["When reminders appear"], items = {
 					"who.ownCities",
 					"when.selfTopUp",
 					{ "when.selfLead", indent = true },
@@ -175,7 +175,7 @@ local layout = {
 				} },
 				-- How what your bags hold comes up, whichever of the two boxes above it
 				-- is from, one box beside them.
-				{ key = "self.use", title = L["How my consumables are offered"], items = {
+				{ key = "self.use", with = true, title = L["How my consumables are offered"], items = {
 					"who.ownItemsLast",
 					-- Food and elixirs after the rest, asked for on GitHub (issue 101).
 					"who.ownFoodLast",

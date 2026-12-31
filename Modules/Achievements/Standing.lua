@@ -1,6 +1,5 @@
--- Manners: Achievements -- where you stand, over everything else on the page: the twelve candles
--- of the ranks, as many lit as this character has, the newest with the larger flame; then the
--- rank's name, the bar to the next with its words, and a line of figures. What is next, this
+-- Manners: Achievements -- where you stand, over everything else on the page: a thin mark
+-- for each of the twelve ranks, gold as far as this character has come; then the rank's name, the bar to the next with its words, and a line of figures. What is next, this
 -- week's three and the last ones earned stand under it as lists (Goals.lua).
 --
 -- With more than one character recorded, a switch at the top right tells of all of them instead:
@@ -17,7 +16,7 @@ local W, Art = ns.WindowWidgets, A.Art
 if not (W and W.KIND and Art) then return end
 local T, KIND = W.Theme, W.KIND
 
-local BAR_H, SWITCH_H, GAP = 5, 28, 12
+local BAR_H, SWITCH_H = 5, 28
 local CHARACTER_H, CHARACTER_MIN, FACE = 70, 330, 46
 -- The bar to the next rank, as every other bar of the window.
 local RANK_FILL = { 0.745, 0.525, 0.282 }
@@ -107,13 +106,16 @@ end
 
 local function BuildStanding(row)
 	local f = row.frame
-	row.candles = {}
+	row.steps = {}
 	for i = 1, #A.Ladder(0) do
 		local step = CreateFrame("Frame", nil, f)
 		step:EnableMouse(true)
-		step.candle = W.Candle(step)
+		step.mark = W.Solid(step, "ARTWORK")
+		step.mark:SetPoint("LEFT", step, "LEFT", 0, 0)
+		step.mark:SetPoint("RIGHT", step, "RIGHT", -4, 0)
+		step.mark:SetHeight(5)
 		Art.Later(step, StepTip)
-		row.candles[i] = step
+		row.steps[i] = step
 	end
 	row.rank = W.Text(f, T.fonts.large, T.heading)
 	row.over = W.Text(f, T.fonts.small, T.inkSoft)
@@ -181,7 +183,7 @@ local function RefreshRank(row, st, stand)
 		row.rankText:SetText(beyond > 0 and L["%s points, %s past the highest rank"]:format(Art.Num(points), Art.Num(beyond))
 			or L["%s points, the highest rank"]:format(Art.Num(points)))
 	end
-	for i, step in ipairs(row.candles) do step.rank, step.reached, step.newest = stand.ladder[i], i <= at, i == at end
+	for i, step in ipairs(row.steps) do step.rank, step.reached, step.newest = stand.ladder[i], i <= at, i == at end
 	row.figures = Figures(st, stand)
 	row.points, row.rankAt = points, at
 end
@@ -269,19 +271,18 @@ local function LayoutCharacters(row, y, width)
 	return y + math.ceil(row.characterCount / cols) * CHARACTER_H
 end
 
--- The candles over the whole width, and under them the rank with its bar and its figures.
+-- A thin mark for each rank, the reached ones gold, and under them the rank with its bar and its
+-- figures.
+local STEP_H = 16
 local function LayoutRank(row, width, top)
-	local f, m = row.frame, Measures()
-	local tall = math.floor(m.candles * 1.25)
-	local step, wax = width / #row.candles, m.candles > 100 and 18 or 12
-	for i, s in ipairs(row.candles) do
-		local x = math.floor(step * (i - 1))
-		Place(s, f, x, top, math.floor(step))
-		s:SetHeight(tall)
-		s.candle:Lay(math.floor(step / 2), tall - 4, wax, math.floor(tall * (0.32 + (i - 1) * 0.026)), s.reached, s.newest)
-		if s.candle.Breathe then s.candle:Breathe(s.newest) end
+	local f = row.frame
+	local step = width / #row.steps
+	for i, s in ipairs(row.steps) do
+		Place(s, f, math.floor(step * (i - 1)), top, math.floor(step) + (i == #row.steps and 4 or 0))
+		s:SetHeight(STEP_H)
+		W.Colour(s.mark, s.reached and T.gold or W.TRACK)
 	end
-	local y = top + tall + GAP
+	local y = top + STEP_H + 6
 	local nameW = math.ceil(W.Measure(row.rank)) + 2
 	row.rank:SetWidth(nameW)
 	Place(row.rank, f, 0, y)
@@ -309,7 +310,7 @@ local function LayoutStanding(row, width)
 	local switchW = LayoutSwitch(row, width)
 	local own = not row.account
 	for _, region in ipairs({ row.rank, row.over, row.rankBar }) do region:SetShown(own) end
-	for _, s in ipairs(row.candles) do s:SetShown(own) end
+	for _, s in ipairs(row.steps) do s:SetShown(own) end
 	for _, b in ipairs(row.characters) do b:Hide() end
 	if own then return LayoutRank(row, width, row.many and SWITCH_H or 0) end
 	PlaceFigures(row.facts, row.figures, width - switchW - 12)

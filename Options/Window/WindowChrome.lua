@@ -1,5 +1,5 @@
 -- Manners -- options window: what stands round the page. On the cloth over it: the page's name
--- and its line, the switch of a page that is a module, the links that lead down a long page,
+-- and its line, the switch of a page that is a module, the tabs of a page of several parts,
 -- and at the right Snooze, the master switch and the cross. Under it the foot: the status
 -- strip, how many settings of the page were changed, its reset, and what is new. The cloth
 -- itself is WindowHall.lua's, the rail beside it WindowRail.lua's.
@@ -222,142 +222,157 @@ local function PaintModuleSwitch()
 end
 
 ---------------------------------------------------------------------------
--- the links down a long page
+-- the tabs of a page
 ---------------------------------------------------------------------------
 
--- An arrow, then every heading of the page in its own words and order. A click scrolls there
--- and washes the heading: nothing is hidden and nothing is selected. Too many for the row, they
--- go sideways, by the wheel or the caret at its end.
-local LINK_GAP = 20
+-- A strip on the lower edge of the head, a tab for each part of the page (WindowPage.lua,
+-- FindTabs). The chosen one is of the page's own dark and runs down over the hem into the page,
+-- with a gold line along its top; the others are a deeper red, and lit under the pointer. Too many
+-- for the strip, they go sideways, by the wheel or the carets at its ends.
+local TAB_GAP, TAB_PAD, TAB_H, HEM = 4, 16, 30, 11
 
-local function JumpLink(i)
-	local jumps = header.jumps
-	local b = jumps.links[i]
+local function TabLook(b)
+	local T = ns.WindowWidgets.Theme
+	local on = b.on
+	b.plate:Tint(on and T.tabOn or b.hot and T.tabHot or T.tabOff)
+	b.line:SetShown(on)
+	b.foot:SetShown(on)
+	b.edge:SetShown(not on)
+	ns.WindowWidgets.TextColour(b.label, on and T.heading or b.hot and T.onCloth or T.onClothSoft)
+end
+
+local function Tab(i)
+	local tabs = header.tabs
+	local b = tabs.list[i]
 	if b then return b end
 	local W = ns.WindowWidgets
 	local T = W.Theme
-	b = CreateFrame("Button", nil, jumps)
+	b = CreateFrame("Button", nil, tabs)
 	b:RegisterForClicks("LeftButtonUp")
-	b.label = W.Text(b, T.fonts.small, T.onClothSoft)
-	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+	b.plate = W.Plate(b, "Fill")
+	b.edge = W.Plate(b, "Line", "BORDER", 0)
+	b.edge:Tint(T.tabEdge, 0.7)
+	-- The chosen one has no lower corners: it goes on into the page.
+	b.foot = b:CreateTexture(nil, "BACKGROUND", nil, 2)
+	W.Gradient(b.foot, "VERTICAL", T.tabFoot, T.tabOn)
+	b.foot:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -10)
+	b.foot:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+	b.line = W.Solid(b, "BORDER", 1, T.gold)
+	b.line:SetPoint("TOPLEFT", b, "TOPLEFT", 5, 0)
+	b.line:SetPoint("TOPRIGHT", b, "TOPRIGHT", -5, 0)
+	b.line:SetHeight(2)
+	b.label = W.Text(b, T.fonts.label, T.onClothSoft)
+	b.label:SetPoint("CENTER", b, "TOP", 0, -TAB_H / 2)
 	b.label:SetWordWrap(false)
-	b.line = W.Solid(b, "ARTWORK", nil, { T.onClothSoft[1], T.onClothSoft[2], T.onClothSoft[3], 0.34 })
-	b.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
-	b.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
-	b.line:SetHeight(1)
-	b:SetScript("OnClick", UI.Guarded(function(self) UI.JumpTo(self.section) end))
-	b:SetScript("OnEnter", function(self) W.TextColour(self.label, T.onCloth) end)
-	b:SetScript("OnLeave", function(self) W.TextColour(self.label, T.onClothSoft) end)
-	jumps.links[i] = b
+	b:SetScript("OnClick", UI.Guarded(function(self) if not self.on then UI.ShowTab(self.part.key) end end))
+	b:SetScript("OnEnter", function(self) self.hot = true TabLook(self) end)
+	b:SetScript("OnLeave", function(self) self.hot = nil TabLook(self) end)
+	tabs.list[i] = b
 	return b
 end
 
--- The links from the `at`-th on, as many as have room: none is ever cut.
+-- The tabs from the `at`-th on, as many as have room: none is ever cut.
 local function Shift(by)
-	local jumps = header.jumps
-	local room, count = jumps.room or 0, jumps.count or 0
+	local tabs = header.tabs
+	local room, count = tabs.room or 0, tabs.count or 0
 	-- The last ones all in view is as far as it goes.
 	local last, w = count, 0
 	for i = count, 1, -1 do
-		w = w + jumps.links[i]:GetWidth() + (i < count and LINK_GAP or 0)
+		w = w + tabs.list[i]:GetWidth() + (i < count and TAB_GAP or 0)
 		if w <= room then last = i end
 	end
-	jumps.at = math.max(1, math.min((jumps.at or 1) + by, last))
+	tabs.at = math.max(1, math.min((tabs.at or 1) + by, last))
+	local left = tabs.at > 1 and 20 or 0
 	local x, more = 0, false
 	for i = 1, count do
-		local b = jumps.links[i]
-		local fits = i >= jumps.at and not more and x + b:GetWidth() <= room
+		local b = tabs.list[i]
+		local fits = i >= tabs.at and not more and x + b:GetWidth() <= room
 		b:SetShown(fits)
+		b.fits = fits
 		if fits then
 			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", jumps, "TOPLEFT", 20 + x, 0)
-			x = x + b:GetWidth() + LINK_GAP
-		elseif i >= jumps.at then
+			b:SetPoint("TOPLEFT", tabs, "TOPLEFT", left + x, 0)
+			x = x + b:GetWidth() + TAB_GAP
+		elseif i >= tabs.at then
 			more = true
 		end
 	end
-	jumps.more:SetShown(more)
-	jumps.back:SetShown(jumps.at > 1)
-	jumps.arrow:SetShown(jumps.at == 1)
+	tabs.more:SetShown(more)
+	tabs.back:SetShown(tabs.at > 1)
 end
 
-local function BuildJumps(h)
+local function BuildTabs(h)
 	local W = ns.WindowWidgets
-	local jumps = CreateFrame("Frame", nil, h)
-	header.jumps = jumps
-	jumps.links = {}
-	jumps:SetHeight(20)
-	jumps.arrow = W.Glyph(jumps, "down", 16)
-	jumps.arrow:SetPoint("LEFT", jumps, "LEFT", -3, 0)
+	local tabs = CreateFrame("Frame", nil, h)
+	header.tabs = tabs
+	tabs.list = {}
+	tabs:SetHeight(TAB_H + HEM)
 	local function Caret(name, by)
-		local b = CreateFrame("Button", nil, jumps)
-		b:SetSize(18, 20)
-		b:SetHitRectInsets(-4, -4, -6, -6)
+		local b = CreateFrame("Button", nil, tabs)
+		b:SetSize(18, TAB_H)
 		b.sign = W.Glyph(b, "right", 16)
 		if by < 0 then b.sign:SetTexCoord(2 / 8, 1 / 8, 0, 1) end
 		b.sign:SetPoint("CENTER", b, "CENTER", 0, 0)
-		b:SetScript("OnClick", UI.Guarded(function() Shift(by * 2) end))
-		jumps[name] = b
+		b:SetScript("OnClick", UI.Guarded(function() Shift(by) end))
+		tabs[name] = b
 		return b
 	end
-	Caret("more", 1):SetPoint("RIGHT", jumps, "RIGHT", 0, 0)
-	-- In the arrow's place once the row was moved.
-	Caret("back", -1):SetPoint("LEFT", jumps, "LEFT", -4, 0)
-	jumps:EnableMouseWheel(true)
-	jumps:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) Shift((delta or 0) > 0 and -1 or 1) end))
-	jumps:Hide()
+	Caret("more", 1):SetPoint("TOPRIGHT", tabs, "TOPRIGHT", 0, 0)
+	Caret("back", -1):SetPoint("TOPLEFT", tabs, "TOPLEFT", -2, 0)
+	tabs:EnableMouseWheel(true)
+	tabs:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) Shift((delta or 0) > 0 and -1 or 1) end))
+	tabs:Hide()
 end
 
--- The headings of the page in view, where it has two or more and would not fit the window
--- under a head without them.
-local function Headings()
-	local view = UI.view
-	if UI.page == "general" or UI.Searching() or UI.changedOnly
-		or (view.content or 0) <= UI.HEIGHT - (header.base or UI.HEADER) - UI.FOOTER then return {} end
-	local out, m, finer = {}, UI.Model(UI.page), false
-	for _, sec in ipairs(m.sections) do
-		-- Folds under one heading are found by it; a page that is all folds has a link to each.
-		if sec.visible and UI.AsFold(sec) and m.finer and m.finer.visible then finer = true
-		elseif sec.visible and not sec.def.asRow and (sec.def.title or sec.headerItem) then out[#out + 1] = sec end
-	end
-	if finer then out[#out + 1] = m.finer end
-	return #out > 1 and out or {}
+-- The tabs of the page in view, as its last paint found them.
+local function Parts()
+	if UI.Searching() then return {} end
+	local m = UI.Model(UI.page)
+	return m.tabs or {}, m.tab
 end
 
-local function Signature(list)
-	local s = tostring(UI.page)
-	for _, sec in ipairs(list) do s = s .. "," .. sec.key .. "=" .. UI.SectionText(sec) end
+local function Signature(list, chosen)
+	local s = tostring(UI.page) .. ":" .. (chosen and chosen.key or "")
+	for _, part in ipairs(list) do s = s .. "," .. part.key .. "=" .. UI.TabText(part) end
 	return s
 end
 
--- Whether the links painted are no longer the page's: asked once the page is laid, which is
--- what says how long it is and which of its parts are there.
-function UI.JumpsStale() return Signature(Headings()) ~= header.jumps.sig end
+-- Whether the tabs painted are no longer the page's: asked once the page is laid, which is what
+-- says which of its parts are there.
+function UI.TabsStale() return Signature(Parts()) ~= header.tabs.sig end
 
-local function PaintJumps(m)
-	local jumps, list = header.jumps, Headings()
+local function PaintTabs(m)
+	local tabs = header.tabs
+	local list, chosen = Parts()
 	local shown = #list > 0
-	if jumps.page ~= UI.page then jumps.page, jumps.at = UI.page, 1 end
-	jumps.sig = Signature(list)
-	jumps:SetShown(shown)
-	UI.HEADER = header.base + (shown and m.jumps or 0)
-	for i = #list + 1, #jumps.links do
-		jumps.links[i]:Hide()
-	end
+	if tabs.page ~= UI.page then tabs.page, tabs.at = UI.page, 1 end
+	tabs.sig = Signature(list, chosen)
+	tabs:SetShown(shown)
+	UI.HEADER = header.base + (shown and m.tabs or 0)
+	for i = #list + 1, #tabs.list do tabs.list[i]:Hide() end
 	if not shown then return end
 	local width = UI.PageWidth()
-	jumps:SetWidth(width)
-	jumps:ClearAllPoints()
-	jumps:SetPoint("TOPLEFT", header.frame, "TOPLEFT", m.x, -(UI.HEADER - m.jumps - 1))
-	for i, sec in ipairs(list) do
-		local b = JumpLink(i)
-		b.section = sec
-		b.label:SetText(UI.Plain(UI.SectionText(sec)))
-		b:SetSize(math.ceil(UI.TextWidth(b.label)) + 1, 19)
+	tabs:SetWidth(width)
+	tabs:ClearAllPoints()
+	tabs:SetPoint("TOPLEFT", header.frame, "TOPLEFT", m.x, -(UI.HEADER - TAB_H - HEM))
+	local now, all = 1, -TAB_GAP
+	for i, part in ipairs(list) do
+		local b = Tab(i)
+		b.part, b.on = part, part == chosen
+		if b.on then now = i end
+		b.label:SetText(UI.TabText(part))
+		b:SetSize(math.ceil(UI.TextWidth(b.label)) + 2 * TAB_PAD, b.on and TAB_H + HEM or TAB_H - 3)
+		all = all + b:GetWidth() + TAB_GAP
+		TabLook(b)
 	end
-	-- Less the arrow at one end and the caret at the other.
-	jumps.count, jumps.room = #list, width - 20 - 24
+	tabs.count, tabs.room = #list, all > width and width - 44 or width
 	Shift(0)
+	-- The chosen one is always in view.
+	while not tabs.list[now].fits and tabs.at ~= now do
+		local was = tabs.at
+		Shift(now < tabs.at and -1 or 1)
+		if tabs.at == was then break end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -374,7 +389,7 @@ function UI.BuildHeader()
 	header.title:SetShadowOffset(0, -2)
 	header.line = W.Wrapping(W.Text(h, T.fonts.label, T.onClothSoft))
 	header.module = ModuleSwitch(h)
-	BuildJumps(h)
+	BuildTabs(h)
 
 	header.close = W.CloseButton(h, HEAD_H - 2, function() UI.frame:Hide() end)
 
@@ -473,7 +488,7 @@ end
 local NAME_LEAST = 24
 
 -- Sets how tall the head is (UI.HEADER). Painted before the page, and again after it where the
--- links down the page changed with it (UI.JumpsStale).
+-- tabs of the page changed with it (UI.TabsStale).
 function UI.PaintHeader()
 	local W = ns.WindowWidgets
 	local T = W.Theme
@@ -529,7 +544,7 @@ function UI.PaintHeader()
 	else
 		header.base = m.head + (tall > m.line * 1.6 and math.ceil(math.max(m.line * 1.15, tall - m.line * 1.3)) or 0)
 	end
-	PaintJumps(m)
+	PaintTabs(m)
 end
 
 ---------------------------------------------------------------------------

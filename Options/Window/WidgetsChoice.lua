@@ -346,7 +346,7 @@ KIND.select = {
 	end,
 	Layout = function(row, width)
 		row.field:SetHeight(FIELD_H)
-		return W.PlaceLine(row, width, W.FieldWidth(row, width, row.fieldNeed), row.field)
+		return W.PlaceLine(row, width, W.FieldWidth(row, width, row.fieldNeed), row.field, nil, 132)
 	end,
 	Natural = function(row) return math.max((row.textX or 0) + W.Measure(row.label), Widest(row) + 40) end,
 	Grown = W.BigMost,
@@ -543,7 +543,7 @@ KIND.multiselect = {
 	Layout = function(row, width)
 		if row.field then
 			row.field:SetHeight(FIELD_H)
-			return W.PlaceLine(row, width, W.FieldWidth(row, width), row.field)
+			return W.PlaceLine(row, width, W.FieldWidth(row, width), row.field, nil, 132)
 		end
 		local n = row.count or 0
 		local h = W.PlaceLine(row, width, n * PILL_STEP - (PILL_STEP - PILL_W))

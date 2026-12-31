@@ -57,13 +57,13 @@ function PictureCard:Words(w)
 	local text, size = self.name:GetText() or "", T.cardSize
 	if self.named ~= text .. room then
 		self.named = text .. room
-		self.name:SetFont(T.display, size, "")
+		self.name:SetFont(W.FontPath(), size, "")
 		self.name:SetWidth(0)
 		for word in text:gmatch("[^ ]+") do
 			self.name:SetText(word)
 			while size > 16 and W.Measure(self.name) > room do
 				size = size - 1
-				self.name:SetFont(T.display, size, "")
+				self.name:SetFont(W.FontPath(), size, "")
 			end
 		end
 		self.name:SetText(text)
@@ -81,7 +81,7 @@ function PictureCard:LayAcross(w, h)
 	local left = math.floor(w * 0.46)
 	local side = self.side or self.box
 	local room = w - left - PAD - (side and side:GetWidth() + 24 or 0)
-	self.name:SetFont(T.display, T.cardSize, "")
+	self.name:SetFont(W.FontPath(), T.cardSize, "")
 	self.name:SetWidth(room)
 	self.line:SetWidth(math.min(W.NOTE_W, room))
 	local words = math.ceil(W.TextHeight(self.name)) + 4 + math.ceil(W.TextHeight(self.line))
@@ -150,7 +150,7 @@ function W.PictureCard(parent, picture, switched, press)
 	card.picture, card.art = picture, ns.WindowPictures.New(card)
 	card.wide, card.tall = ns.WindowPictures.Size(picture)
 	card.name = W.Wrapping(W.Text(card, T.fonts.large, T.ink))
-	card.name:SetFont(T.display, T.cardSize, "")
+	card.name:SetFont(W.FontPath(), T.cardSize, "")
 	card.line = W.Wrapping(W.Text(card, T.fonts.small, T.hint))
 	card.box = switched and W.Switch(card) or nil
 	card:SetScript("OnClick", function() ns.Guard("options card", press) end)

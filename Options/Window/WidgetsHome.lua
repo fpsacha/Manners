@@ -1,7 +1,7 @@
 -- Manners -- options window: what stands on Home under its cloth (WidgetsHomeHead.lua has what is
 -- on it). Kindness, lately, read off the favour ledger; What is on, four switches of other pages
--- with how each stands; and at the foot the twelve candles of your rank with the two goals
--- nearest, or, without Achievements, the next thing worth a look. The ledger is read when it
+-- with how each stands; and at the foot, in one slim row, the goal of Achievements that is nearest,
+-- or, without them, the next thing worth a look. The ledger is read when it
 -- changed and not again.
 
 local _, ns = ...
@@ -321,7 +321,7 @@ KIND.ison = {
 	end,
 	Layout = function(row, width)
 		local m = UI().Measures()
-		local size = m.foldIcon
+		local size = m.listIcon
 		local x, room = size + 12, width - size - 12 - W.SWITCH_W - 14
 		row.icon:SetSize(size, size)
 		row.label:SetWidth(room)
@@ -419,27 +419,6 @@ function Home.Foot()
 	return NextStep() and "step" or nil
 end
 
--- Read once a paint, for the heading, its count and the candles: where the character stands.
-local standing
-local function Standing()
-	local A = Ranked()
-	if not A then return nil end
-	local st = A.State()
-	standing = A.Standing(st)
-	return standing, A, st
-end
-
-function Home.FootTitle()
-	local s = Standing()
-	return s and s.ladder[s.rank].name or L["Next steps"]
-end
-
-function Home.FootCount()
-	if not Ranked() then return nil end
-	local s = standing or Standing()
-	return L["%d of %d candles"]:format(s.rank, #s.ladder)
-end
-
 -- An empty bar still shows how far it goes.
 W.TRACK = { 0.925, 0.741, 0.471, 0.20 }
 
@@ -519,15 +498,12 @@ function W.LayGoal(g, x, y, width, h, icon, right)
 	g.line:SetPoint("TOPLEFT", g.name, "BOTTOMLEFT", 0, -W.UNDER)
 end
 
-local CANDLES = 12
-
+-- One slim row: the goal of Achievements that is nearest, with how far it is, and the way to all of
+-- them; or the next thing worth a look, with the button that leads there.
 KIND.rank = {
 	Build = function(row)
-		row.candles, row.goals = {}, {}
-		for i = 1, CANDLES do row.candles[i] = W.Candle(row.frame) end
-		for i = 1, 2 do row.goals[i] = W.GoalLine(row.frame, function(self) ns.Achievements.Open(self.def) end) end
-		row.rule = W.Solid(row.frame, "BORDER", nil, T.rule)
-		row.rule:SetHeight(1)
+		row.goal = W.GoalLine(row.frame, function(self) ns.Achievements.Open(self.def) end)
+		row.all = UI().Words(row.frame, L["Achievements"], T.gold, function() UI().ShowPage("achievements") end)
 		row.name = W.Text(row.frame, T.fonts.label, T.ink)
 		row.line = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
 		row.go = W.Button(row.frame, "", function() if row.step then row.step.go() end end)
@@ -538,24 +514,22 @@ KIND.rank = {
 	end,
 	Refresh = function(row)
 		row.foot = Home.Foot()
-		local s, A, st = Standing()
+		local A = row.foot == "rank" and Ranked() or nil
 		row.step = row.foot == "step" and NextStep() or nil
-		row.lit = s and s.rank or 0
-		local near = s and A.NextUp(st, 2) or {}
-		for i, g in ipairs(row.goals) do
-			local def = near[i]
-			g.def = def
-			g:SetShown(def ~= nil)
-			if def then
-				local goal, value = def.goals[A.TierOf(st, def) + 1] or def.goals[#def.goals], A.Value(st, def)
-				g.icon:SetTexture(A.ICONS .. def.icon)
-				g.name:SetText(def.name)
-				g.line:SetText(def.desc)
-				g.share = math.max(0, math.min(1, value / math.max(1, goal)))
-				g.count:SetText(L["%d of %d"]:format(math.min(value, goal), goal))
-			end
+		local st = A and A.State()
+		local def = A and A.NextUp(st, 1)[1] or nil
+		local g = row.goal
+		g.def = def
+		g:SetShown(def ~= nil)
+		row.all:SetShown(A ~= nil)
+		if def then
+			local goal, value = def.goals[A.TierOf(st, def) + 1] or def.goals[#def.goals], A.Value(st, def)
+			g.icon:SetTexture(A.ICONS .. def.icon)
+			g.name:SetText(L["Next goal: %s"]:format(def.name))
+			g.line:SetText(def.desc)
+			g.share = math.max(0, math.min(1, value / math.max(1, goal)))
+			g.count:SetText(L["%d of %d"]:format(math.min(value, goal), goal))
 		end
-		row.rule:SetShown(s ~= nil and near[1] ~= nil)
 		for _, part in ipairs({ row.name, row.line, row.go, row.away }) do part:SetShown(row.step ~= nil) end
 		if row.step then
 			row.name:SetText(row.step.name)
@@ -565,43 +539,32 @@ KIND.rank = {
 	end,
 	Layout = function(row, width)
 		local m = UI().Measures()
-		local ranked = row.foot == "rank"
-		for _, c in ipairs(row.candles) do c:SetShown(ranked) end
 		if row.step then
-			local right = row.go:GetWidth()
+			local room = width - row.go:GetWidth() - 18 - row.away:GetWidth() - 24
+			row.line:SetWidth(room)
+			local words = math.ceil(W.TextHeight(row.name)) + W.UNDER + math.ceil(W.TextHeight(row.line))
+			local h = math.max(m.fold, words + 10)
 			row.go:ClearAllPoints()
-			row.go:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -8)
+			row.go:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, -h / 2)
 			row.away:ClearAllPoints()
 			row.away:SetPoint("RIGHT", row.go, "LEFT", -18, 0)
-			local room = width - right - 18 - row.away:GetWidth() - 24
 			row.name:ClearAllPoints()
-			row.name:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -4)
-			row.line:SetWidth(math.min(W.NOTE_W, room))
+			row.name:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -math.floor((h - words) / 2))
 			row.line:ClearAllPoints()
-			row.line:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -1)
-			return math.max(T.button + 16, 5 + math.ceil(W.TextHeight(row.name)) + math.ceil(W.TextHeight(row.line)) + 6)
+			row.line:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -W.UNDER)
+			return h
 		end
-		if not ranked then return 1 end
-		local goals = row.goals[1].def and m.goal or 0
-		local high = m.candles
-		if row.fill then high = math.max(high, row.fill - goals) end
-		local step, wax = width / CANDLES, m.candles > 100 and 16 or 11
-		for i, c in ipairs(row.candles) do
-			c:Lay(math.floor(step * (i - 0.5) + 0.5), high - 9, wax, math.floor(m.candles * (0.30 + (i - 1) * 0.026)), i <= row.lit, i == row.lit)
-			c:Breathe(i == row.lit)
+		if row.foot ~= "rank" then return 1 end
+		row.all:ClearAllPoints()
+		if not row.goal.def then
+			row.all:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -m.fold / 2)
+			return m.fold
 		end
-		row.rule:ClearAllPoints()
-		row.rule:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -high)
-		row.rule:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -high)
-		local half = math.floor((width - m.columns) / 2)
-		for i, g in ipairs(row.goals) do
-			if g.def then W.LayGoal(g, (i - 1) * (half + m.columns), high + 1, half, goals - 1) end
-		end
-		return high + goals
-	end,
-	Most = function(row)
-		local m = UI().Measures()
-		return row.foot == "rank" and m.candles * 1.25 + m.goal or nil
+		local right = row.all:GetWidth() + 24
+		local h = math.max(m.fold, W.GoalNeed(row.goal, width - right, m.listIcon) - 4)
+		row.all:SetPoint("RIGHT", row.frame, "TOPRIGHT", 2, -h / 2)
+		W.LayGoal(row.goal, 0, 0, width - right, h, m.listIcon)
+		return h
 	end,
 	Natural = function() return 480 end,
 }

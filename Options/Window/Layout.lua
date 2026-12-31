@@ -61,6 +61,11 @@
 -- a page is the heading over its folds in place of The finer points. `across` on a row of one
 -- card gives it the page's width. `drawn`: the section's row draws the heading itself.
 --
+-- A page of several parts has a tab for each and shows one at a time (WindowPage.lua, FindTabs):
+-- a named section begins one, `with` on the next keeps it in the same, `tab` is another word for it
+-- than its name; the folds of a page are one, its last. `whole` on a page: no tabs, all of it.
+-- `box` on a section: a panel, or none, whatever it holds.
+--
 -- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first
 -- and then the other in the order they are listed here, never cut in two. So that order is the
 -- reading order, and a section should be a group that stands on its own. `spans` names the
@@ -747,10 +752,9 @@ ns.WindowLayout = {
 					"general.minimap",
 					"general.givenBox",
 				} },
-				-- Your rank with its candles and the two goals nearest; without Achievements the
+				-- The goal of Achievements that is nearest, in a row; without them the
 				-- next thing worth a look (WidgetsHome.lua, Home.Foot).
-				{ key = "general.next", title = function() return ns.WindowHome.FootTitle() end,
-					aside = function() return ns.WindowHome.FootCount() end, items = {
+				{ key = "general.next", box = true, items = {
 					{ "general.nextSteps", widget = "rank", standIn = true },
 				} },
 			},
@@ -764,6 +768,7 @@ ns.WindowLayout = {
 			heading = L["Extras"],
 			blurb = L["Turn on what you use. The rest stays out of your way."],
 			icon = ICONS.extras,
+			whole = true,
 			sections = {
 				{ key = "extras.cards", items = {
 					-- A hunter's pet is under Myself, with its switch.
@@ -806,7 +811,7 @@ ns.WindowLayout = {
 				-- definitions drawn as one piece); for a class with two buffs or more
 				-- and no spell pinned. A paladin's Blessing of Kings first sits on
 				-- top of the list it reorders, so the two read together.
-				{ key = "who.order", header = "who.orderHeader", items = {
+				{ key = "who.order", with = true, header = "who.orderHeader", items = {
 					"who.kingsFirst",
 					{ composite = "order", ids = {
 						"who.orderNote", "who.orderPick", "who.orderUp", "who.orderDown", "who.orderReset",
@@ -824,7 +829,7 @@ ns.WindowLayout = {
 				-- with its own sub-options indented under it. (The courtesies
 				-- on request are under People who ask me in chat, above.) Shut
 				-- under a long list of buffs.
-				{ key = "who.beyond", title = L["Resurrection and cures"], home = true, fold = ManyBuffs(), items = {
+				{ key = "who.beyond", with = true, title = L["Resurrection and cures"], home = true, fold = ManyBuffs(), items = {
 					-- Your resurrection for the group's dead (Resurrect.lua), and
 					-- for a dead passer-by under it.
 					"who.res",
@@ -995,7 +1000,7 @@ ns.WindowLayout = {
 					{ "when.hideFishing", big = true, icon = GAME .. "Trade_Fishing", short = L["Fishing"], says = L["The prompt goes away."] },
 					{ "when.hideCrafting", big = true, icon = GAME .. "INV_Misc_Gear_01", short = L["Crafting"], says = L["The prompt goes away."] },
 				} },
-				{ key = "quiet.mana", title = L["Low on mana"],
+				{ key = "quiet.mana", with = true, title = L["Low on mana"],
 					off = { picture = "manalow", says = L["Below the share you set, your mana is kept for your own spells and nothing is offered."],
 						when = function() return (tonumber(ns.db.profile.filters.manaFloor) or 0) <= 0 end }, items = {
 					"when.manaFloor",
@@ -1133,7 +1138,7 @@ ns.WindowLayout = {
 					{ "appearance.cureFightCtrl", indent = true },
 					"appearance.reactiveWards",
 				} },
-				{ key = "combat.rota", title = L["The buff prompt in a fight"], items = {
+				{ key = "combat.rota", with = true, title = L["The buff prompt in a fight"], items = {
 					{ "appearance.fightRota", short = L["Each press buffs the next in line"] },
 					"appearance.hideInFight",
 					-- What the prompt's key casts in a fight (Combat module).
@@ -1197,7 +1202,7 @@ ns.WindowLayout = {
 				-- The step most players skip, and then can only click the prompt: what a
 				-- press does and where it stands first (No key yet, or the key), then the box
 				-- that sets it, its chip for a look that draws one, and what becomes of your target.
-				{ key = "appearance.key", title = L["Key"], items = {
+				{ key = "appearance.key", title = L["Key"], tab = L["Key and look"], items = {
 					"general.howItWorks",
 					"general.bindStatus",
 					"general.bindKey",
@@ -1212,7 +1217,7 @@ ns.WindowLayout = {
 				} },
 				-- Every look at once: the one worn now, then shelf by shelf (WidgetsTheme.lua, `dense`),
 				-- one tried on the sample and the prompt under the pointer.
-				{ key = "appearance.themes", title = L["Look"], items = {
+				{ key = "appearance.themes", with = true, title = L["Look"], items = {
 					{ "appearance.style", widget = "themes", dense = true },
 				} },
 				-- What goes for whichever look is worn (the old drawings and their line only for a look
@@ -1349,7 +1354,7 @@ ns.WindowLayout = {
 				} },
 				-- A new profile from the defaults, where a new character starts,
 				-- and the profile in use back to the defaults.
-				{ key = "profiles.start", title = L["Start afresh"], items = {
+				{ key = "profiles.start", with = true, title = L["Start afresh"], items = {
 					"profiles.new",
 					{ "profiles.create", buttons = true },
 					"profiles.newCharacters",
@@ -1404,7 +1409,7 @@ ns.WindowLayout = {
 				{ key = "diagnostics.now", title = L["What the prompt needs"], items = {
 					{ composite = "diagchecks", shownByNotes = true, ids = { "diagnostics.holdDiag" } },
 				} },
-				{ key = "diagnostics.errors", title = function()
+				{ key = "diagnostics.errors", with = true, title = function()
 					local n = #ns.errors
 					return n > 0 and (L["Errors"] .. " " .. n) or L["Errors"]
 				end, items = {
@@ -1413,7 +1418,7 @@ ns.WindowLayout = {
 					{ "diagnostics.noErrors", widget = "diagclean", standIn = true },
 					{ "diagnostics.allErrors", buttons = true },
 				} },
-				{ key = "diagnostics.help", title = L["Something went wrong?"], breaks = true, items = {
+				{ key = "diagnostics.help", with = true, title = L["Something went wrong?"], breaks = true, items = {
 					{ composite = "diaghelp", ids = { "diagnostics.markKey", "diagnostics.markNow", "diagnostics.reportBug" } },
 				} },
 				-- The report: a full check-up or the short summary, in one box.

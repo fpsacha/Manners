@@ -83,7 +83,7 @@ local function Pick(parent, picture, onPick)
 	card:RegisterForClicks("LeftButtonUp")
 	W.CardGround(card)
 	if picture then card.art, card.picture = ns.WindowPictures.New(card), picture end
-	card.name = Words(card, T.cardSize, T.ink, T.display)
+	card.name = Words(card, T.cardSize, T.ink)
 	card.line = Words(card, 16, T.hint)
 	if card.line.SetSpacing then card.line:SetSpacing(1) end
 	card.tag = Words(card, 16, T.hint)
@@ -687,7 +687,7 @@ Step("ready", {
 		page.pic:EnableMouse(false)
 		page.done = W.Glyph(page.try, "tick", 64)
 		page.done:SetPoint("LEFT", page.try, "LEFT", 150, 0)
-		page.say = Words(page.try, 20, T.heading, T.display)
+		page.say = Words(page.try, 16, T.heading)
 		page.hint = Words(page.try, 16, T.inkSoft)
 	end,
 	Paint = function(page)

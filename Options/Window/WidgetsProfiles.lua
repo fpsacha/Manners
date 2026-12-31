@@ -49,7 +49,7 @@ KIND.profiles = {
 			local card = Card(row, i)
 			card.key, card.picked, card.inUse = it.name, it.name == picked, it.inUse
 			card:Dress(card.picked)
-			card.name:SetFont(T.display, T.cardSize, "")
+			card.name:SetFont(W.FontPath(), T.cardSize, "")
 			card.name.nameBase = nil
 			W.SetName(card.name, it.name)
 			local says = { Line(it.who) .. "." }

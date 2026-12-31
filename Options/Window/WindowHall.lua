@@ -14,11 +14,11 @@ local T = W.Theme
 ---------------------------------------------------------------------------
 
 local SHORT = {
-	rail = 208, head = 102, jumps = 34, foot = 42, x = 24, right = 26, top = 14,
-	row = 36, rowMost = 40, fold = 54, foldMost = 60, foldIcon = 38, headLine = 38,
-	title = 36, titleY = 17, line = 17.5, columns = 28,
+	rail = 208, head = 100, tabs = 24, foot = 42, x = 24, right = 26, top = 14,
+	row = 36, rowMost = 40, fold = 42, foldMost = 46, foldIcon = 26, listIcon = 28, headLine = 32,
+	title = 36, titleY = 17, line = 14, columns = 16,
 	banner = 134, mark = 60, markY = 10, name = 27, nameY = 75, search = 146, searchH = 30, nav = 180,
-	icon = 36, kid = 24, footRow = 32, footIcon = 27, view = 32,
+	icon = 30, kid = 24, footRow = 32, footIcon = 24, view = 32,
 	-- Home's cloth (WindowHome.lua): how deep it is, and a new player's; the prompt; who comes
 	-- next, beside it; the buttons under it; the character at the page's right end.
 	hero = { head = 262, first = 262, bar = { 3, 98, 392, 80 }, next = { 418, 92, 38, 30 }, buttons = 200, button = 32,
@@ -27,25 +27,23 @@ local SHORT = {
 	-- stands in, the buttons under it, how much larger than the prompt the sample is.
 	studio = { head = 228, y = 82, band = 88, buttons = 178, zoom = 1.1 },
 	-- The rows of Kindness, lately: how many, how high each, the face, the icons, the words.
-	kind = { count = 3, row = 72, face = 48, icon = 38, words = 184, arrow = 48, says = false },
-	candles = 82, goal = 64,
+	kind = { count = 4, row = 42, face = 30, icon = 28, words = 184, arrow = 32, says = false },
 	-- The Fight page: the small screen's share of the width and how high it is, the panel beside
 	-- it (its heading, its rows, the air over its buttons and the main one's height where it
 	-- stands by itself), the letters of a card's word; and the icon of a card to pick.
-	stage = { share = 0.596, gap = 28, high = 266, headY = 17, rowsY = 34, row = 35, air = 8, word = 15, tile = 38 },
+	stage = { share = 0.596, gap = 28, high = 266, headY = 17, rowsY = 34, row = 35, air = 8, word = 15, tile = 28 },
 }
 local TALL = {
-	rail = 214, head = 114, jumps = 43, foot = 45, x = 30, right = 32, top = 26,
-	row = 46, rowMost = 54, fold = 68, foldMost = 87, foldIcon = 46, headLine = 34,
-	title = 41, titleY = 21, line = 18, columns = 40,
+	rail = 214, head = 112, tabs = 26, foot = 45, x = 30, right = 32, top = 26,
+	row = 38, rowMost = 40, fold = 44, foldMost = 50, foldIcon = 26, listIcon = 30, headLine = 34,
+	title = 41, titleY = 21, line = 14, columns = 20,
 	banner = 168, mark = 77, markY = 14, name = 31, nameY = 102, search = 182, searchH = 32, nav = 226,
-	icon = 46, kid = 28, footRow = 46, footIcon = 30, view = 39,
+	icon = 30, kid = 24, footRow = 36, footIcon = 24, view = 36,
 	hero = { head = 379, first = 343, bar = { 3, 134, 464, 95 }, next = { 505, 128, 36, 28 }, buttons = 264, button = 36,
 		figure = { 361, 27, 45 } },
 	studio = { head = 336, y = 98, band = 160, buttons = 272, zoom = 2 },
-	kind = { count = 5, row = 62, face = 54, icon = 41, words = 227, arrow = 43, says = true },
-	candles = 138, goal = 71,
-	stage = { share = 0.667, gap = 32, high = 394, headY = 12, rowsY = 27, row = 47, air = 21, main = 39, word = 16, tile = 48 },
+	kind = { count = 7, row = 46, face = 34, icon = 30, words = 227, arrow = 36, says = true },
+	stage = { share = 0.667, gap = 32, high = 394, headY = 12, rowsY = 27, row = 47, air = 21, main = 39, word = 16, tile = 30 },
 }
 -- The page's widest: past it the cloth and the hem go on, and the page does not.
 UI.PAGE_MOST = 1160

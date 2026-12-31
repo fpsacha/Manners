@@ -988,6 +988,60 @@ local function LeavesOut(m)
 	return false
 end
 
+---------------------------------------------------------------------------
+-- the tabs of a page
+---------------------------------------------------------------------------
+
+-- A page of several parts has a tab for each, in the page's order, and shows one at a time. A part
+-- is a section with a name and those that stand with it: a nameless one, a fold that is a row of
+-- it, one that says so (the layout's `with`). The folds of a page are one part, the last. A page
+-- with one part has no tabs, nor one the layout wants `whole`; the changed settings alone have
+-- none either. What each part is follows from which sections show, so it is asked at every paint.
+-- `m.want`: the section to be led to, whose tab is the next paint's.
+UI.session.tabs = {}
+
+local function FindTabs(m, alone)
+	local list, finer, early = {}, nil, {}
+	for _, sec in ipairs(m.sections) do
+		sec.tab, sec.away = nil, nil
+		if sec.visible and not sec.def.cloth then
+			local last = list[#list]
+			if sec.fold and not sec.def.asRow then
+				finer = finer or { key = m.finer.key, title = m.finer }
+				sec.tab = finer
+			elseif last and (sec.def.with or sec.def.asRow or not (sec.def.title or sec.headerItem)) then
+				sec.tab = last
+			elseif sec.def.title or sec.headerItem then
+				sec.tab = { key = sec.key, title = sec }
+				list[#list + 1] = sec.tab
+			else
+				early[#early + 1] = sec
+			end
+		end
+	end
+	if finer then list[#list + 1] = finer end
+	for _, sec in ipairs(early) do sec.tab = list[1] end
+	local want = m.want
+	m.want, m.tabs, m.tab = nil, nil, nil
+	if m.page.whole or m.page.hero or alone or #list < 2 then return end
+	local chosen = UI.session.tabs
+	if want == m.finer then chosen[m.id] = m.finer.key elseif want and want.tab then chosen[m.id] = want.tab.key end
+	m.tabs, m.tab = list, list[1]
+	for _, tab in ipairs(list) do if tab.key == chosen[m.id] then m.tab = tab end end
+	for _, sec in ipairs(m.sections) do sec.away = sec.tab ~= nil and sec.tab ~= m.tab or nil end
+end
+
+-- What a tab says: the layout's own word for it (`tab`), or the name of its first section.
+function UI.TabText(tab) return UI.Plain(tab.title.def.tab or UI.SectionText(tab.title)) end
+
+-- The tab with this key, from the top of it.
+function UI.ShowTab(key)
+	UI.session.tabs[UI.page] = key
+	UI.view.scrollY = 0
+	UI.Refresh()
+	if UI.Shown() then ns.WindowWidgets.FadeIn(UI.view.child, 0.12) end
+end
+
 -- What is left free under the last thing on a page.
 local PAGE_FOOT = 24
 -- A list with the ones that are on first (the layout's `onFirst`), each with what is indented under
@@ -1034,6 +1088,7 @@ local function Paint(mode)
 		end
 	end
 	m.judged = true
+	if mode ~= "reflow" then FindTabs(m, alone) end
 	local clothed = {}
 	for _, sec in ipairs(m.sections) do if sec.def.cloth then clothed[#clothed + 1] = sec end end
 	-- A module's page with nothing for this character still says what it is, with its switch.
@@ -1053,7 +1108,7 @@ local function Paint(mode)
 		if #run > 0 then Flow.Run(run) end
 		if #folds > 0 then
 			-- (A page may be all folds: no heading.)
-			local caption = not captioned and not m.page.noCaption and m.finer or nil
+			local caption = not captioned and not m.tabs and not m.page.noCaption and m.finer or nil
 			captioned = captioned or caption ~= nil
 			Flow.Folds(folds, caption)
 		end
@@ -1067,7 +1122,7 @@ local function Paint(mode)
 	end
 	for _, sec in ipairs(after) do list[#list + 1] = sec end
 	for _, sec in ipairs(list) do
-		if mode == nil and sec.visible then
+		if mode == nil and sec.visible and not sec.away then
 			-- A shut fold's rows are not drawn, so not read either.
 			-- (But for its own switch, which stands on it.)
 			if UI.SectionOpen(sec) then RefreshRows(sec)
@@ -1075,7 +1130,7 @@ local function Paint(mode)
 		end
 		if sec.def.cloth then
 			-- (Laid once the page is, below.)
-		elseif not sec.visible then
+		elseif not sec.visible or sec.away then
 			Flow.HideSection(sec)
 		elseif UI.AsFold(sec) and (sec.def.beside and not short or sec.def.asRow and #run > 0) then
 			run[#run + 1] = sec
@@ -1094,7 +1149,7 @@ local function Paint(mode)
 		end
 	end
 	Flush()
-	m.finer.visible = captioned
+	m.finer.visible = captioned or m.tabs ~= nil and m.tabs[#m.tabs].title == m.finer
 	if not captioned then Flow.HideSection(m.finer) end
 	-- Under the page: the way to the rest of its settings, or back to the few, where it has more.
 	local more = MenuSections().more
@@ -1111,19 +1166,20 @@ local function Paint(mode)
 	return m, UI.view.height - foot - Flow.Least(top)
 end
 
--- A page with room to spare opens a few of its folds by itself (the layout's `roomy`), as many as
+-- A page with room to spare opens a few of its folds by itself (the layout's `roomy`, and all of
+-- those that have a tab of their own), as many as
 -- stand on it without scrolling, the first ones first. Asked as the page is opened and as the window
 -- is another size, never in between, or a fold would shut while something else is set; and not of a
 -- fold the player shut.
 function UI.PaintPage(mode)
 	local m, spare = Paint(mode)
 	if mode ~= nil or flat then return end
-	local size = UI.view.height .. "x" .. UI.PageWidth()
+	local size = UI.view.height .. "x" .. UI.PageWidth() .. (m.tab and m.tab.key or "")
 	if m.roomFor == size then return end
 	m.roomFor = size
 	local folds = {}
 	for _, sec in ipairs(m.sections) do
-		if sec.def.roomy then
+		if (sec.def.roomy or m.tabs) and sec.fold and not sec.def.asRow and not sec.away then
 			local was = sec.roomed
 			sec.roomed = nil
 			if sec.visible and UI.AsFold(sec) and UI.State().open[sec.key] == nil then folds[#folds + 1] = sec end
@@ -1158,6 +1214,7 @@ function UI.Reveal(path)
 	local gone = w.sec.def.shows or w.e.layout.shows
 	if gone and not gone() then UI.askedPast = true end
 	if w.sec.fold and w.e ~= w.sec.head then UI.State().open[w.sec.key] = true end
+	UI.Model(w.page).want = w.sec
 	if w.e.layout.submenu then UI.State().open[ns.WindowWidgets.SubKey(w.e.layout.submenu)] = true end
 	UI.Refresh()
 	-- Left out by the simple view: nothing is lost, the full view opens on it.
@@ -1189,7 +1246,7 @@ end
 -- Whether the row is drawn on the open page right now.
 function UI.RowShown(path)
 	local w = UI.Where(path)
-	if not (w and w.page == UI.page and w.e.row and w.e.visible and w.sec.visible) then return false end
+	if not (w and w.page == UI.page and w.e.row and w.e.visible and w.sec.visible and not w.sec.away) then return false end
 	-- One of several drawn as one row: its own rule too (a card a class has no use for).
 	for _, sub in ipairs(w.e.subs or {}) do
 		if sub.path == path and UI.Hidden(sub) then return false end
@@ -1198,15 +1255,17 @@ function UI.RowShown(path)
 	return w.e == w.sec.head or UI.SectionOpen(w.sec)
 end
 
--- A heading of the open page brought to the top and washed, its fold opened: what a link in the
--- head does, and the words that open a part of a page.
+-- A part of the open page brought into view, its tab chosen, its fold opened, and its heading
+-- washed: what the words that lead to a part of a page do.
 function UI.JumpTo(sec)
 	if not sec or not sec.visible then return end
-	if sec.fold and not UI.SectionOpen(sec) then
-		UI.State().open[sec.key] = true
-		UI.Refresh()
-	end
-	UI.ScrollTo((sec.y or sec.top or 0) - 6)
+	local m = UI.Model(UI.page)
+	m.want = sec
+	if sec.fold and not UI.SectionOpen(sec) then UI.State().open[sec.key] = true end
+	UI.view.scrollY = 0
+	UI.Refresh()
+	-- The first of its tab is at the top of the page.
+	if not (m.tab and m.tab.title == sec) then UI.ScrollTo((sec.y or sec.top or 0) - 10) end
 	local wash = sec.title and sec.title:IsShown() and sec.wash or nil
 	if not wash or not C_Timer then return end
 	wash:SetAlpha(1)

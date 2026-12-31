@@ -507,12 +507,13 @@ function FLEX.services(kit, w, h, card)
 	kit:Icon(ICONS .. goods[1][2], x + s + said + 55, y - icon / 2, icon)
 end
 
--- The candles of the rank, as many lit as it has.
-function FLEX.achievements(kit, w, h, card)
-	local rank = card.on and card.rank or 0
-	local step = math.min(23, (w - 16) / 12)
-	for i = 1, 12 do
-		kit:Candle((w - 12 * step) / 2 + (i - 0.5) * step, h / 2 + 46, 12, 36 + (i - 1) * 3.2, i <= rank, i == rank)
+-- Four goals by their own icons, those reached in gold and one still to come.
+local GOALS = { "Spell_Holy_PrayerOfHealing02", "INV_Misc_Gift_01", "INV_Letter_15", "INV_Misc_Ribbon_01" }
+function FLEX.achievements(kit, w, h)
+	local s = math.floor(math.min(48, h - 20, (w - 60) / 4))
+	local gap = math.floor(math.min(20, (w - 4 * s) / 5))
+	for i, icon in ipairs(GOALS) do
+		kit:Icon(ICONS .. icon, (w - 4 * s - 3 * gap) / 2 + (i - 1) * (s + gap), (h - s) / 2, s, i < #GOALS and "lit" or "none")
 	end
 end
 

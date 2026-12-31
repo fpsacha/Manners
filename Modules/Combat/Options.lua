@@ -779,7 +779,7 @@ do
 		{ key = "combat.row", title = function() return ns.Moments.Page.Title() end, drawn = true,
 			items = { { composite = "fightstage", ids = STAGE } } },
 		-- The switch of all the cards, in the heading, and how many are on.
-		{ key = "combat.tiles", title = L["Pick your cards"],
+		{ key = "combat.tiles", with = true, title = L["Pick your cards"],
 			aside = function()
 				if ns.db.profile.moments.cardsOff == true then return L["Off. Your picks are kept."] end
 				local long, short = Page.CardCount()

@@ -272,8 +272,8 @@ end
 ---------------------------------------------------------------------------
 
 -- The least and the most from one row to the next; and the least once the live words are gone.
-local PITCH_LEAST, PITCH_MOST = 48, 81
-local PITCH_BARE = 42
+local PITCH_LEAST, PITCH_MOST = 42, 50
+local PITCH_BARE = 36
 -- The room under the pages of the open section, before the next.
 local KIDS_FOOT = 6
 
@@ -350,7 +350,7 @@ local function PaintSection(b, sec, m, at, open)
 		local room = m.rail - left - 21
 		-- A word is never cut: the shorter one, or a size down, or none, and the tip has it whole.
 		if UI.TextWidth(b.sub) > room and less then ns.WindowWidgets.SetName(b.sub, less) end
-		b.sub:SetFont((b.sub:GetFont()), UI.TextWidth(b.sub) > room and 15.5 or 16, "")
+		b.sub:SetFont((b.sub:GetFont()), UI.TextWidth(b.sub) > room and 11.5 or 12, "")
 		b.sub:SetWidth(room)
 		b.sub:SetShown(UI.TextWidth(b.sub) <= room)
 		b.sub:ClearAllPoints()

@@ -853,3 +853,68 @@ KIND.about = {
 	end,
 	Natural = function() return 420 end,
 }
+
+---------------------------------------------------------------------------
+-- how things stand now
+---------------------------------------------------------------------------
+
+-- A note of several lines, the first its heading (Right now, on Myself): a quiet block of its own,
+-- a line for each thing, its name in one column and how it stands in the next.
+local NOW_PAD, NOW_GAP, NOW_AIR = 12, 14, 5
+
+KIND.standsnow = {
+	Build = function(row)
+		row.well = W.Plate(row.frame, "Fill")
+		row.well:Tint(T.tabFoot, 0.55)
+		row.head = W.Text(row.frame, T.fonts.label, T.heading)
+		row.head:SetPoint("TOPLEFT", row.frame, "TOPLEFT", NOW_PAD, -9)
+		row.lines = {}
+	end,
+	Refresh = function(row)
+		local n = 0
+		for line in (W.Trim(W.Name(row)):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "\n"):gmatch("(.-)\n") do
+			if n == 0 then
+				row.head:SetText(line)
+			elseif line ~= "" then
+				local r = row.lines[n]
+				if not r then
+					r = { name = W.Wrapping(W.Text(row.frame, T.fonts.small, T.ink)), says = W.Wrapping(W.Text(row.frame, T.fonts.small, T.inkSoft)) }
+					row.lines[n] = r
+				end
+				-- A sentence with no name before it takes the whole line.
+				local name, says = line:match("^([^:]+):%s+(.+)$")
+				r.name:SetText(name or "")
+				r.says:SetText(says or line)
+				r.named = name ~= nil
+			end
+			n = n + 1
+		end
+		row.count = math.max(0, n - 1)
+		for i, r in ipairs(row.lines) do
+			r.name:SetShown(i <= row.count and r.named)
+			r.says:SetShown(i <= row.count)
+		end
+	end,
+	Layout = function(row, width)
+		local room, names = width - 2 * NOW_PAD, 0
+		for i = 1, row.count do
+			local r = row.lines[i]
+			if r.named then names = math.max(names, math.ceil(W.Measure(r.name)) + 1) end
+		end
+		names = math.min(names, math.floor(room * 0.42))
+		local y = 9 + math.ceil(W.TextHeight(row.head)) + 7
+		for i = 1, row.count do
+			local r = row.lines[i]
+			local x = r.named and names + NOW_GAP or 0
+			r.name:SetWidth(math.max(1, names))
+			r.says:SetWidth(math.max(1, room - x))
+			r.name:ClearAllPoints()
+			r.name:SetPoint("TOPLEFT", row.frame, "TOPLEFT", NOW_PAD, -y)
+			r.says:ClearAllPoints()
+			r.says:SetPoint("TOPLEFT", row.frame, "TOPLEFT", NOW_PAD + x, -y)
+			y = y + math.ceil(math.max(r.named and W.TextHeight(r.name) or 0, W.TextHeight(r.says))) + NOW_AIR
+		end
+		return y + 5
+	end,
+	Natural = function() return 300 end,
+}

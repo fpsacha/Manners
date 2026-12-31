@@ -66,7 +66,7 @@ local function Each(row, width)
 	local high = m.fold
 	for i = 1, row.count do
 		local g = row.lines[i]
-		high = math.max(high, W.GoalNeed(g, width, m.foldIcon, g.star:IsShown() and STAR or 0))
+		high = math.max(high, W.GoalNeed(g, width, m.listIcon, g.star:IsShown() and STAR or 0))
 	end
 	return high
 end
@@ -100,7 +100,7 @@ local function List(kind, Fill, empty, note)
 			for i = 1, row.count do
 				local g = row.lines[i]
 				local top, foot = math.floor((i - 1) * high + 0.5), math.floor(i * high + 0.5)
-				W.LayGoal(g, 0, top, width, foot - top, m.foldIcon, g.star:IsShown() and STAR or 0)
+				W.LayGoal(g, 0, top, width, foot - top, m.listIcon, g.star:IsShown() and STAR or 0)
 			end
 			return all
 		end,
@@ -215,7 +215,7 @@ do
 		for i = 1, row.count do
 			local col, line = (i - 1) % 2, math.floor((i - 1) / 2)
 			local top, foot = math.floor(line * high + 0.5), math.floor((line + 1) * high + 0.5)
-			W.LayGoal(row.lines[i], col * (w + m.columns), top, w, foot - top, m.foldIcon, 0)
+			W.LayGoal(row.lines[i], col * (w + m.columns), top, w, foot - top, m.listIcon, 0)
 		end
 		return all
 	end

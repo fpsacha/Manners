@@ -2,9 +2,11 @@
 --
 -- A page is a list of bands, one under the other. A band is one column over the whole width,
 -- or two equal halves whose rows are shared: row n at the left and row n at the right are
--- equally high. A section with neighbours takes a half with them (UI.ColumnBreaks says where
--- the halves are cut); one alone deals its rows over both. Folds stand two by two, and one that
--- is opened takes the whole width with its settings under it.
+-- equally high. A section is a panel: a ground a little lighter than the page, one fine line round
+-- it, and a bar of the cloth's red with its name at the left and its switch, its count or its link
+-- at the right. One with neighbours takes a half with them (UI.ColumnBreaks says where the halves
+-- are cut); one alone deals its rows over both. A fold is a panel that is shut; folds stand two by
+-- two, and one that is opened takes the whole width with its settings under it.
 --
 -- Everything is laid at its least height first; what the window has over goes to the rows, then
 -- to the cards, then to the room over the headings, each up to its most, and what is still over
@@ -26,14 +28,18 @@ UI.Flow = Flow
 -- A half is never narrower than this: below two of them the page is one column.
 local MIN_HALF = 380
 -- One step in, for a choice that belongs to the switch over it.
-local INDENT = 16
--- Over a heading, from and to; between a page's untitled parts; under the settings of an open
--- fold; over and under what is no row (a note, a run of buttons, a long box).
-local HEAD_GAP, HEAD_GAP_MOST, PART_GAP, OPEN_GAP, AIR = 28, 41, 12, 20, 6
+local INDENT = 22
+-- From a panel's line to what stands in it, which is the gutter of the ribbons too, and under its
+-- last row; from its bar to its first row.
+local PAD, PANEL_FOOT, BAR_FOOT = 16, 1, 3
+UI.PANEL_PAD = PAD
+-- Over a panel, from and to; between a page's untitled parts; over and under what is no row (a
+-- note, a run of buttons, a long box).
+local HEAD_GAP, HEAD_GAP_MOST, PART_GAP, AIR = 18, 22, 12, 6
 -- Under a row of picture cards.
 local CARD_AIR = 10
 -- And from a heading to the cards under it.
-local CARD_DOWN = 8
+local CARD_DOWN = 9
 local RULE_GAP = 14
 
 -- What the paint under way is laid by: the page's left edge, its width, the room between the
@@ -85,7 +91,7 @@ local function Band(...)
 		local n = base
 		for _, cell in ipairs(column) do
 			local spans = Spans(cell, #columns == 1)
-			cell.x, cell.w = cell.x or x0 + (c - 1) * (half + between), cell.w or half
+			cell.x, cell.w = (cell.x or x0 + (c - 1) * (half + between)) + (cell.inset or 0), cell.w or half
 			cell.column, cell.from, cell.to = c, n + 1, n + spans
 			cells[#cells + 1] = cell
 			for _ = 1, spans do
@@ -148,6 +154,26 @@ local function Level(e)
 	return not n and 0 or n == true and 1 or tonumber(n) or 1
 end
 
+-- A setting that belongs to the one over it has a thin line at its left, as long as its row, so
+-- that those of one switch hang on one line.
+local function Thread(e, level, over, high)
+	local line = e.thread
+	if level == 0 then
+		if line then line:Hide() end
+		return
+	end
+	local frame = e.row.frame
+	if not line then
+		line = W.Solid(frame, "BORDER", nil, T.thread)
+		line:SetWidth(2)
+		e.thread = line
+	end
+	line:ClearAllPoints()
+	line:SetPoint("TOPLEFT", frame, "TOPLEFT", 7 - INDENT, over)
+	line:SetHeight(math.max(1, high))
+	line:Show()
+end
+
 local function RowCell(e, width)
 	local row, dx = e.row, Level(e) * INDENT
 	row.fill = nil
@@ -159,6 +185,7 @@ local function RowCell(e, width)
 		return { h = h, most = math.max(h, grown), kind = "row", w = width, place = function(x, y, w, high)
 			row.fill = high
 			Put(e, x + dx, y, w - dx, row:Layout(w - dx))
+			Thread(e, Level(e), 0, high)
 		end }
 	end
 	-- A row of picture cards has a most of its own.
@@ -175,6 +202,7 @@ local function RowCell(e, width)
 		-- In the middle of a row it has to itself, at the top of several.
 		local down = not most and high <= 1.6 * W.LINE and math.floor((high - h) / 2) or air
 		Put(e, x + dx, y + down, w - dx, h)
+		Thread(e, Level(e), down, high)
 	end }
 end
 
@@ -211,7 +239,10 @@ local function ButtonsCell(list, width)
 	local h = y + tallest
 	return { h = h + 2 * AIR, kind = "loose", w = width + dx, place = function(x, top, _, high)
 		local down = high <= 1.6 * W.LINE and math.floor((high - h) / 2) or AIR
-		for _, p in ipairs(parts) do Put(p.e, x + dx + p.x, top + down + p.y, p.w, p.h) end
+		for _, p in ipairs(parts) do
+			Put(p.e, x + dx + p.x, top + down + p.y, p.w, p.h)
+			Thread(p.e, p.x == 0 and p.y == 0 and Level(p.e) or 0, down, high)
+		end
 	end }
 end
 
@@ -228,6 +259,65 @@ local function WarnCell(note, press, width)
 	end }
 end
 
+---------------------------------------------------------------------------
+-- panels
+---------------------------------------------------------------------------
+
+-- The ground, the line and the bar of a section. They are drawn on the page itself, under every
+-- row; the frame they hang on draws nothing.
+local GROUND, EDGE, CLOTH = { 0.200, 0.145, 0.160 }, { 0.420, 0.318, 0.290 }, { 0.392, 0.125, 0.204 }
+
+local function BuildBox(child)
+	local box = CreateFrame("Frame", nil, child)
+	box:EnableMouse(false)
+	box.head = CreateFrame("Frame", nil, box)
+	box.head:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
+	box.head:SetPoint("TOPRIGHT", box, "TOPRIGHT", -1, -1)
+	box.ground = W.Slice(box, "BACKGROUND", 1, "Fill", 7, nil, nil, nil, child)
+	box.ground:Tint(GROUND)
+	box.bar = W.Slice(box.head, "BACKGROUND", 2, "Fill", 7, nil, nil, nil, child)
+	box.bar:Tint(CLOTH)
+	box.line = W.Slice(box, "BORDER", 1, "Line", 7, nil, nil, nil, child)
+	box.line:Tint(EDGE)
+	box.parts = { box.ground, box.bar, box.line }
+	return box
+end
+
+local function HideBox(sec)
+	if not sec.box then return end
+	sec.box:Hide()
+	for _, part in ipairs(sec.box.parts) do part:Hide() end
+end
+
+-- `p`: { sec, x, w, bar (how high its bar is, none without a name), top, bottom }, the last two found
+-- as its cells are placed.
+local function LayBox(p)
+	local box = p.sec.box
+	if not box then
+		box = BuildBox(UI.view.child)
+		p.sec.box = box
+	end
+	box:ClearAllPoints()
+	box:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", p.x, -p.top)
+	box:SetSize(p.w, p.bottom - p.top + PANEL_FOOT)
+	box:Show()
+	box.ground:Show()
+	box.line:Show()
+	box.head:SetHeight(math.max(1, (p.bar or 1) - 1))
+	box.bar:SetShown(p.bar ~= nil)
+end
+
+local function Panel(sec, x, w) return { sec = sec, x = x, w = w } end
+
+-- The cells of a panel, a step in from its line.
+local function In(p, list)
+	for _, cell in ipairs(list) do
+		cell.panel = p
+		cell.inset = cell.inset or PAD
+	end
+	return list
+end
+
 local function HideTitle(sec)
 	if sec.beside then sec.beside:Hide() end
 	if sec.title then
@@ -237,10 +327,10 @@ local function HideTitle(sec)
 	end
 end
 
--- A heading: its words in the display face and a hairline beside them to the end of its
--- column, or to the part's own switch where it has one there (the layout's `head`).
--- Words too long for one line take a second one, and have no hairline.
-local function TitleCell(sec, width)
+-- A heading: its words in a panel's bar, and the part's own switch at the right where it has one
+-- there (the layout's `head`). Words too long for one line take a second one. The one over a
+-- page's folds has no panel (none given): a hairline beside it.
+local function TitleCell(sec, width, p)
 	local title = sec.title
 	title:SetText(UI.SectionText(sec))
 	local head = sec.head and Usable(sec.head) and sec.head or nil
@@ -260,26 +350,27 @@ local function TitleCell(sec, width)
 		end
 		sec.beside.press = press
 		sec.beside:EnableMouse(press ~= nil)
-		sec.beside:Say(says, press and T.gold or T.inkSoft)
-		if less and width - far - sec.beside:GetWidth() - 60 < UI.TextWidth(title, 23) then sec.beside:Say(less, T.inkSoft) end
+		sec.beside:Say(says, press and T.gold or T.onClothSoft)
+		if less and width - far - sec.beside:GetWidth() - 60 < UI.TextWidth(title, 16) then sec.beside:Say(less, T.onClothSoft) end
 		room = width - far - sec.beside:GetWidth() - 16
 		if leads then UI.view.everything = sec.beside end
 	elseif sec.beside then
 		sec.beside:Hide()
 	end
-	local tw = math.ceil(UI.TextWidth(title, 23)) + 1
+	local tw = math.ceil(UI.TextWidth(title, 16)) + 1
 	local tall = M.headLine
 	title:SetWordWrap(tw > room)
 	if tw > room then
 		tw = room
 		title:SetWidth(tw)
-		tall = tall - 23 + math.ceil(W.TextHeight(title))
+		tall = tall - 16 + math.ceil(W.TextHeight(title))
 	end
-	return { h = tall, kind = "title", w = width, sec = sec, place = function(x, y, w, high)
+	if p then p.bar = tall end
+	return { h = tall + BAR_FOOT, kind = "title", w = width, sec = sec, place = function(x, y, w, high)
 		local child, rule = UI.view.child, sec.rule
 		if sec.button then sec.button:Hide() end
 		sec.y = y
-		local middle = -(y + high - tall / 2)
+		local middle = -(y + tall / 2)
 		title:SetWidth(tw)
 		title:ClearAllPoints()
 		title:SetPoint("LEFT", child, "TOPLEFT", x, middle)
@@ -287,20 +378,20 @@ local function TitleCell(sec, width)
 		rule:ClearAllPoints()
 		rule:SetPoint("LEFT", child, "TOPLEFT", x + tw + RULE_GAP, middle - 3)
 		rule:SetPoint("RIGHT", child, "TOPLEFT", x + room, middle - 3)
-		rule:SetShown(tw + RULE_GAP + 24 < room)
+		rule:SetShown(not p and tw + RULE_GAP + 24 < room)
 		if says then
 			sec.beside:ClearAllPoints()
-			sec.beside:SetPoint("RIGHT", child, "TOPLEFT", x + w - far + 2, middle - 1)
+			sec.beside:SetPoint("RIGHT", child, "TOPLEFT", x + w - far + 2, middle)
 			sec.beside:Show()
 		end
 		sec.wash:ClearAllPoints()
-		sec.wash:SetPoint("TOPLEFT", child, "TOPLEFT", x - 6, -y)
-		sec.wash:SetSize(w + 12, high)
+		sec.wash:SetPoint("TOPLEFT", child, "TOPLEFT", x - PAD, -y)
+		sec.wash:SetSize(w + 2 * PAD, tall)
 		if head then
 			head.row.fill = tall
 			-- Its row runs under the words of the heading, for the ribbon before them.
 			head.row.frame:SetFrameLevel(child:GetFrameLevel() + 3)
-			Put(head, x, y + high - tall, w, head.row:Layout(w))
+			Put(head, x, y, w, head.row:Layout(w))
 		end
 	end }
 end
@@ -339,7 +430,7 @@ local function FoldReset(sec, b)
 	link.text:SetPoint("CENTER", link, "CENTER", 0, 0)
 	link.text:SetText(L["Reset"])
 	link:SetSize(math.ceil(W.Measure(link.text)) + 12, 24)
-	link:SetPoint("RIGHT", b, "RIGHT", sec.head and -(28 + W.SWITCH_W + 10) or -28, 0)
+	link:SetPoint("RIGHT", b, "RIGHT", -(28 + PAD + (sec.head and W.SWITCH_W + 10 or 0)), 0)
 	link:SetScript("OnClick", UI.Guarded(function() ns.OptionsPage.ResetFields(sec.page, sec.def.reset) end))
 	-- The fold stays lit under it: it is part of it.
 	link:SetScript("OnEnter", UI.Guarded(function(self)
@@ -360,14 +451,11 @@ function Flow.FoldButton(sec, child)
 	b.hover = W.Solid(b, "BACKGROUND", nil, T.rowHover)
 	b.hover:SetAllPoints()
 	b.hover:Hide()
-	b.rule = W.Solid(b, "BORDER", nil, T.rule)
-	b.rule:SetPoint("BOTTOMLEFT")
-	b.rule:SetPoint("BOTTOMRIGHT")
-	b.rule:SetHeight(1)
+	-- It runs from line to line of its panel, and its words are a step in as a row's are.
 	b.chevron = W.Glyph(b, "caret", 18)
-	b.chevron:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+	b.chevron:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
+	b.icon:SetPoint("LEFT", b, "LEFT", PAD, 0)
 	W.Framed(b.icon)
 	b.label = W.Text(b, T.fonts.label, T.ink)
 	b.label:SetWordWrap(false)
@@ -376,7 +464,7 @@ function Flow.FoldButton(sec, child)
 	b.dot = CreateFrame("Button", nil, b)
 	b.dot:SetSize(9, 18)
 	b.dot:SetHitRectInsets(-3, -3, -4, -4)
-	b.dot:SetPoint("LEFT", b, "LEFT", -15, 0)
+	b.dot:SetPoint("LEFT", b, "LEFT", 4, 0)
 	W.Picture(b.dot, "ARTWORK", 1, "Ribbon"):SetAllPoints()
 	function b.Lit(on)
 		on = on or b:IsMouseOver() == true
@@ -432,23 +520,28 @@ local function FoldWords(sec, width)
 	return math.ceil(W.TextHeight(b.label)) + W.UNDER + math.ceil(W.TextHeight(b.summary))
 end
 
-local function FoldCell(sec, width)
+local function FoldCell(sec, width, p)
 	local words = FoldWords(sec, width)
 	local row = sec.def.asRow
 	local least = math.max(row and M.row or M.fold, words + 2 * AIR)
+	-- Open, it is the bar of what is under it.
+	local mine = p ~= nil and not row and UI.SectionOpen(sec)
 	return { h = least, most = math.max(least, row and M.rowMost or M.foldMost), kind = "row", w = width, sec = sec, place = function(x, y, w, high)
 		local b = sec.button
 		HideTitle(sec)
 		sec.y = y
 		b:ClearAllPoints()
-		b:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", x, -y)
-		b:SetSize(w, high)
+		b:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", x - PAD, -y)
+		b:SetSize(w + 2 * PAD, high)
+		if mine then p.bar = high end
+		W.TextColour(b.label, mine and T.heading or T.ink)
+		W.TextColour(b.summary, mine and T.onClothSoft or T.hint)
 		local top = (high - words) / 2
 		b.label:ClearAllPoints()
-		b.label:SetPoint("TOPLEFT", b, "TOPLEFT", row and 0 or b.textX, -top)
+		b.label:SetPoint("TOPLEFT", b, "TOPLEFT", PAD + (row and 0 or b.textX), -top)
 		b.summary:ClearAllPoints()
 		if row then
-			b.summary:SetPoint("RIGHT", b, "RIGHT", -CARET, 0)
+			b.summary:SetPoint("RIGHT", b, "RIGHT", -CARET - PAD, 0)
 		else
 			b.summary:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -W.UNDER)
 		end
@@ -493,6 +586,7 @@ local function OffCell(sec, width)
 	local press = off.press and UI.Where(off.press)
 	press = press and Usable(press.e) and press.e or nil
 	local two = UI.ColumnsFor(width) == 2
+	local half = two and math.floor((width - between) / 2) or width
 	local h = two and OFF_H or OFF_HALF_H
 	-- One whose cards stay where they are has the sentence alone.
 	if not off.picture then
@@ -652,18 +746,32 @@ end
 -- (One whose row draws the heading itself, beside a picture, has its name for the links alone.)
 local function Titled(sec) return sec.title ~= nil and not sec.def.drawn and not UI.AsFold(sec) end
 
--- All of a section in one column; a fold that stands there as a row is that row.
+-- Whether it is a panel: one with a name, a fold, or a nameless one of settings. Pictures and
+-- notes that stand by themselves are none, nor what the window adds under a page.
+local PLAIN = { toggle = true, select = true, range = true, input = true, submenu = true, multiselect = true }
+local function Boxed(sec)
+	if sec.def.box ~= nil then return sec.def.box end
+	if UI.AsFold(sec) or Titled(sec) then return true end
+	if sec.def.drawn or sec.chrome then return false end
+	for _, e in ipairs(sec.entries) do if Usable(e) and PLAIN[e.kind] then return true end end
+	return false
+end
+
+-- All of a section in one column, `x` from the page's edge where it is not the column's own.
 local function Column(sec, width)
+	local p = Boxed(sec) and Panel(sec, nil, width) or nil
+	local inner = p and width - 2 * PAD or width
 	local out = {}
 	if UI.AsFold(sec) then
 		if not UI.SectionOpen(sec) then PutAway(sec) end
-		return Of(sec, { FoldCell(sec, width) })
+		out[1] = FoldCell(sec, inner, p)
+	else
+		if Titled(sec) then out[1] = TitleCell(sec, inner, p) end
+		for _, unit in ipairs(Units(sec)) do
+			for _, cell in ipairs(CellsOf(sec, unit, inner)) do out[#out + 1] = cell end
+		end
 	end
-	if Titled(sec) then out[1] = TitleCell(sec, width) end
-	for _, unit in ipairs(Units(sec)) do
-		for _, cell in ipairs(CellsOf(sec, unit, width)) do out[#out + 1] = cell end
-	end
-	return Of(sec, out)
+	return p and In(p, Of(sec, out)) or Of(sec, out)
 end
 
 local function Height(list)
@@ -672,12 +780,14 @@ local function Height(list)
 	return h
 end
 
--- Units dealt over the two halves, a switch never parted from what is indented under it nor a
--- row from the note under it. A switch with more under it than half of all there is stands
+-- Units dealt over the two halves of a panel, a switch never parted from what is indented under it
+-- nor a row from the note under it. A switch with more under it than half of all there is stands
 -- over the two halves of its own.
 local MANY = 4
-local function Deal(sec, units)
+local function Deal(sec, units, p)
 	if #units == 0 then return end
+	local inset = p and PAD or 0
+	local half = math.floor((wide - 2 * inset - between) / 2)
 	local blocks, least = {}, math.huge
 	for _, unit in ipairs(units) do least = math.min(least, unit.level) end
 	for _, unit in ipairs(units) do
@@ -703,32 +813,42 @@ local function Deal(sec, units)
 					else after[#after + 1] = unit end
 				end
 			end
-			Deal(sec, before)
-			Deal(sec, under)
-			return Deal(sec, after)
+			Deal(sec, before, p)
+			Deal(sec, under, p)
+			return Deal(sec, after, p)
 		end
 	end
 	local cut = UI.ColumnBreaks(heights, 2)[2] or #blocks + 1
-	local left, right = {}, {}
+	local columns = { {}, {} }
 	for i, part in ipairs(parts) do
-		for _, cell in ipairs(part) do table.insert(i < cut and left or right, cell) end
+		local c = i < cut and 1 or 2
+		for _, cell in ipairs(part) do
+			cell.x, cell.inset, cell.panel, cell.w = x0 + inset + (c - 1) * (half + between), 0, p, cell.w or half
+			table.insert(columns[c], cell)
+		end
 	end
-	Band(Of(sec, left), Of(sec, right))
+	Band(Of(sec, columns[1]), Of(sec, columns[2]))
 end
 
--- The rows of a section that has the page's width to itself.
-local function Alone(sec)
+-- The rows of a section that has the page's width to itself, in its panel where it has one.
+local function Alone(sec, p)
+	local inner = p and wide - 2 * PAD or wide
+	local function Across(list)
+		if #list == 0 then return end
+		if p then In(p, list) end
+		Band(Of(sec, list))
+	end
 	if half == wide then
 		local list = {}
 		for _, unit in ipairs(Units(sec)) do
-			for _, cell in ipairs(CellsOf(sec, unit, wide)) do list[#list + 1] = cell end
+			for _, cell in ipairs(CellsOf(sec, unit, inner)) do list[#list + 1] = cell end
 		end
-		if #list > 0 then Band(Of(sec, list)) end
-		return
+		return Across(list)
 	end
+	local column = math.floor((inner - between) / 2)
 	local units = {}
 	local function Out()
-		Deal(sec, units)
+		Deal(sec, units, p)
 		units = {}
 	end
 	for _, unit in ipairs(Units(sec)) do
@@ -736,7 +856,7 @@ local function Alone(sec)
 		if narrow and unit.kind == "buttons" then
 			local w = 0
 			for _, e in ipairs(unit.list) do w = w + NaturalWidth(e) + T.gap end
-			narrow = w - T.gap <= half
+			narrow = w - T.gap <= column
 		end
 		-- A note over the rows is read across them; one after a row belongs to it.
 		if unit.kind == "description" and #units == 0 and unit.level == 0 then narrow = false end
@@ -744,7 +864,7 @@ local function Alone(sec)
 			units[#units + 1] = unit
 		else
 			Out()
-			Band(Of(sec, CellsOf(sec, unit, wide)))
+			Across(CellsOf(sec, unit, inner))
 		end
 	end
 	Out()
@@ -761,23 +881,35 @@ function Flow.Begin(m)
 	if UI.changedOnly == m.id then led = false end
 	split = m.page.split
 	x0, wide, between = M.x, UI.PageWidth(), M.columns
+	for _, sec in ipairs(m.sections) do Flow.HideBox(sec) end
 	W.LINE = M.row
 	rows, cells = {}, {}
 	m.columns = UI.ColumnsFor(wide)
 	half = m.columns == 2 and math.floor((wide - between) / 2) or wide
 end
 
-local function Before(sec) if Titled(sec) then Gap(HEAD_GAP, HEAD_GAP_MOST) else Gap(sec.def.close and 0 or PART_GAP) end end
+local function Before(sec) if Boxed(sec) then Gap(HEAD_GAP, HEAD_GAP_MOST) else Gap(sec.def.close and 0 or PART_GAP) end end
 
--- A section over the page's whole width.
-function Flow.Whole(sec)
+-- A section over the page's whole width, with the folds that are the last rows of it.
+function Flow.Whole(sec, rest)
 	Before(sec)
-	if Titled(sec) then Band({ TitleCell(sec, wide) }) end
-	Alone(sec)
+	local p = Boxed(sec) and Panel(sec, x0, wide) or nil
+	local inner = p and wide - 2 * PAD or wide
+	if UI.AsFold(sec) then
+		Band(In(p, Of(sec, { FoldCell(sec, inner, p) })))
+		if UI.SectionOpen(sec) then Alone(sec, p) else PutAway(sec) end
+	else
+		if Titled(sec) then Band(In(p, { TitleCell(sec, inner, p) })) end
+		Alone(sec, p)
+	end
+	for _, fold in ipairs(rest or {}) do
+		Band(In(p, Of(fold, { FoldCell(fold, inner, p) })))
+		if UI.SectionOpen(fold) then Alone(fold, p) else PutAway(fold) end
+	end
 end
 
--- Two halves of unequal width, each section in the one it names; a fold among them stands as a
--- row at the end of its half, and opened has its settings under both.
+-- Two halves of unequal width, each section in the one it names; a fold among them stands at the
+-- end of its half, and opened has its settings under both.
 local function Uneven(run)
 	local first = math.floor((wide - between) * split)
 	local widths, at = { first, wide - between - first }, { x0, x0 + first + between }
@@ -787,15 +919,14 @@ local function Uneven(run)
 	for side = 2, 1, -1 do
 		for _, sec in ipairs(run) do
 			if (sec.def.half or 1) == side then
-				local cells
-				if UI.AsFold(sec) then
-					cells = { FoldCell(sec, widths[side]) }
-					if UI.SectionOpen(sec) then opened[#opened + 1] = sec else PutAway(sec) end
-				else
-					cells = Column(sec, widths[side])
+				local cells = Column(sec, widths[side])
+				if UI.AsFold(sec) and UI.SectionOpen(sec) then opened[#opened + 1] = sec end
+				if #columns[side] > 0 then
+					table.insert(columns[side], { h = HEAD_GAP, most = HEAD_GAP_MOST, kind = "gap", x = at[side], w = widths[side], place = function() end })
 				end
 				for _, cell in ipairs(cells) do
-					cell.x, cell.w = at[side], widths[side]
+					cell.x, cell.w = at[side], widths[side] - 2 * (cell.inset or 0)
+					if cell.panel then cell.panel.x = at[side] end
 					table.insert(columns[side], cell)
 				end
 			end
@@ -805,51 +936,63 @@ local function Uneven(run)
 	end
 	shared = 1
 	Band(columns[1], columns[2])
-	for _, sec in ipairs(opened) do Alone(sec) end
+	for _, sec in ipairs(opened) do
+		Gap(HEAD_GAP)
+		local p = Panel({ box = sec.under }, x0, wide)
+		Alone(sec, p)
+		sec.under = p.sec
+	end
 end
 
 -- Sections beside each other: in order, each whole, the first half filled first.
 function Flow.Run(run)
-	if #run == 1 or half == wide then
-		for _, sec in ipairs(run) do
-			if UI.AsFold(sec) then
-				Band(Column(sec, wide))
-				if UI.SectionOpen(sec) then Alone(sec) end
-			else
-				Flow.Whole(sec)
-			end
+	-- (A fold that is a row stays with the part it ends.)
+	local parts = {}
+	for _, sec in ipairs(run) do
+		if #parts > 0 and sec.def.asRow and UI.AsFold(sec) then
+			local part = parts[#parts]
+			part.rest = part.rest or {}
+			table.insert(part.rest, sec)
+		else
+			parts[#parts + 1] = { sec = sec }
 		end
+	end
+	if #parts == 1 or half == wide then
+		for _, part in ipairs(parts) do Flow.Whole(part.sec, part.rest) end
 		return
 	end
 	if split then return Uneven(run) end
 	Before(run[1])
 	local lists, heights = {}, {}
-	for i, sec in ipairs(run) do
-		lists[i] = Column(sec, half)
+	for i, part in ipairs(parts) do
+		lists[i] = Column(part.sec, half)
+		local p = lists[i][1] and lists[i][1].panel
+		for _, fold in ipairs(part.rest or {}) do
+			local cells = In(p, Of(fold, { FoldCell(fold, half - 2 * PAD, p) }))
+			if UI.SectionOpen(fold) then
+				for _, unit in ipairs(Units(fold)) do
+					for _, cell in ipairs(In(p, Of(fold, CellsOf(fold, unit, half - 2 * PAD)))) do cells[#cells + 1] = cell end
+				end
+			else
+				PutAway(fold)
+			end
+			for _, cell in ipairs(cells) do table.insert(lists[i], cell) end
+		end
 		heights[i] = Height(lists[i]) + HEAD_GAP
 	end
 	local cut = UI.ColumnBreaks(heights, 2)[2]
-	-- (A fold that is a row stays with the part it ends.)
-	while run[cut] and UI.AsFold(run[cut]) and cut > 2 do cut = cut - 1 end
 	local columns = { {}, {} }
 	for i, list in ipairs(lists) do
-		local column = columns[i < cut and 1 or 2]
-		if #column > 0 and not UI.AsFold(run[i]) then
-			local titled = Titled(run[i])
-			column[#column + 1] = { h = titled and HEAD_GAP or PART_GAP, most = titled and HEAD_GAP_MOST or PART_GAP,
+		local c = i < cut and 1 or 2
+		local column, boxed = columns[c], list[1] and list[1].panel
+		if boxed then boxed.x = x0 + (c - 1) * (half + between) end
+		if #column > 0 then
+			column[#column + 1] = { h = boxed and HEAD_GAP or PART_GAP, most = boxed and HEAD_GAP_MOST or PART_GAP,
 				kind = "gap", place = function() end }
 		end
 		for _, cell in ipairs(list) do column[#column + 1] = cell end
 	end
 	Band(columns[1], columns[2])
-	-- An opened one has its settings under both halves, with room over them: they are no more
-	-- of the first half's.
-	for _, sec in ipairs(run) do
-		if UI.AsFold(sec) and UI.SectionOpen(sec) then
-			Row(OPEN_GAP)
-			Alone(sec)
-		end
-	end
 end
 
 -- Folds, two by two, under one heading where the page has one for them (`caption`); an open
@@ -859,29 +1002,37 @@ function Flow.Folds(run, caption)
 		Gap(HEAD_GAP, HEAD_GAP_MOST)
 		Band({ TitleCell(caption, wide) })
 	else
-		Gap(PART_GAP, HEAD_GAP)
+		Gap(HEAD_GAP, HEAD_GAP_MOST)
 	end
-	local waiting
+	local waiting, any
 	local function Out()
-		if waiting then Band({ waiting }) end
+		if waiting then
+			if any then Gap(PART_GAP + PANEL_FOOT) end
+			any = true
+			Band(waiting[1], waiting[2])
+		end
 		waiting = nil
 	end
-	for i, sec in ipairs(run) do
+	for _, sec in ipairs(run) do
 		if UI.SectionOpen(sec) then
 			Out()
-			Band({ FoldCell(sec, wide) })
-			Alone(sec)
-			if i < #run then Row(OPEN_GAP) end
+			if any then Gap(PART_GAP + PANEL_FOOT) end
+			any = true
+			local p = Panel(sec, x0, wide)
+			Band(In(p, Of(sec, { FoldCell(sec, wide - 2 * PAD, p) })))
+			Alone(sec, p)
 		else
-			PutAway(sec)
-			local cell = FoldCell(sec, half)
+			local list = Column(sec, half)
+			list[1].panel.x = x0 + (waiting and half + between or 0)
 			if waiting then
-				Band({ waiting }, { cell })
-				waiting = nil
-			elseif half == wide then
-				Band({ cell })
+				waiting[2] = list
+				Out()
 			else
-				waiting = cell
+				waiting = { list, {} }
+				if half == wide then
+					waiting[2] = nil
+					Out()
+				end
 			end
 		end
 	end
@@ -899,9 +1050,14 @@ function Flow.Finish(top, room)
 	Fill(room - top)
 	local at = { top }
 	for i, row in ipairs(rows) do at[i + 1] = at[i] + row.h end
-	local seen = {}
+	local seen, panels = {}, {}
 	for _, cell in ipairs(cells) do
 		local sec, y = cell.sec, at[cell.from]
+		local p = cell.panel
+		if p then
+			if not p.top then panels[#panels + 1] = p end
+			p.top, p.bottom = math.min(p.top or y, y), math.max(p.bottom or 0, at[cell.to + 1])
+		end
 		if sec then
 			if not seen[sec] then sec.column, sec.left, sec.width, sec.top = cell.column, cell.x - x0, cell.w, y end
 			if seen[sec] and seen[sec] ~= cell.column then sec.column, sec.left, sec.width = 1, 0, wide end
@@ -909,12 +1065,19 @@ function Flow.Finish(top, room)
 		end
 		cell.place(cell.x, y, cell.w, at[cell.to + 1] - y)
 	end
-	return at[#at]
+	for _, p in ipairs(panels) do LayBox(p) end
+	return at[#at] + (#panels > 0 and PANEL_FOOT or 0)
 end
 
 ---------------------------------------------------------------------------
 -- headings, built
 ---------------------------------------------------------------------------
+
+-- The panels of the last paint, put away before the next.
+function Flow.HideBox(sec)
+	HideBox(sec)
+	if sec.under then HideBox(sec.under) end
+end
 
 function Flow.SectionTitle(sec, child)
 	sec.title = W.Text(child, T.fonts.large, T.heading, "ARTWORK")
@@ -922,12 +1085,13 @@ function Flow.SectionTitle(sec, child)
 	sec.rule = W.HeadRule(child)
 	sec.rule:Hide()
 	-- Where a link down the page has just led (UI.JumpTo).
-	sec.wash = UI.Solid(child, "BACKGROUND", T.flash)
+	sec.wash = UI.Solid(child, "BACKGROUND", T.flash, 4)
 	sec.wash:Hide()
 end
 
 function Flow.HideSection(sec)
 	HideTitle(sec)
+	Flow.HideBox(sec)
 	if sec.button then sec.button:Hide() end
 	if sec.offPart then sec.offPart:Hide() end
 	for _, e in ipairs(sec.entries or {}) do

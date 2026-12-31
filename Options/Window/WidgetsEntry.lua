@@ -368,7 +368,7 @@ local function BuildSlider(row)
 	s:SetHitRectInsets(0, 0, -4, -4)
 	-- The rail is drawn on the slider itself: a child frame would sit a level
 	-- above it and cut across the thumb.
-	local fill = W.Solid(s, "BACKGROUND", 1, T.fieldOff)
+	local fill = W.Solid(s, "BACKGROUND", 1, T.fieldEdge)
 	fill:SetPoint("LEFT", s, "LEFT", 0, 0)
 	fill:SetPoint("RIGHT", s, "RIGHT", 0, 0)
 	fill:SetHeight(4)
@@ -452,7 +452,8 @@ KIND.range = {
 	end,
 	Layout = function(row, width)
 		local fw = math.min(width, RAIL + RAIL_GAP + row.boxWidth)
-		local h = W.PlaceLine(row, width, fw, row.box)
+		local h = W.PlaceLine(row, width, fw, row.box, nil, 50 + RAIL_GAP + row.boxWidth)
+		if not row.under then fw = row.controlW end
 		row.box:SetWidth(row.boxWidth)
 		row.slider:ClearAllPoints()
 		row.slider:SetPoint("RIGHT", row.box, "LEFT", -RAIL_GAP, 0)

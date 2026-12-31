@@ -117,7 +117,7 @@ KIND.firstkey = {
 		local function Runs(sub) return function() if sub then Bind().Run(sub) end end end
 		row.start = W.Button(f, L["Start using Manners"], Runs(row.item.subs and row.item.subs[1] or Bind().Item("general.firstDone", {}, row.ctx)))
 		row.start.primary = true
-		row.start.label:SetFont(W.FontPath(), 19, "")
+		row.start.label:SetFont(W.FontPath(), 15, "")
 		W.ButtonLook(row.start)
 		row.skip = UI().Words(f, L["Skip"], T.gold, Runs(Bind().Item("general.firstSkip", {}, row.ctx)))
 	end,
@@ -134,9 +134,9 @@ KIND.firstkey = {
 			local b, set = row.key.button, ns.OptionsPage.KeyShown()
 			local waits = W.Capturing() == row.key
 			b.text:SetText(waits and L["Press a key..."] or set or L["Click, then press a key"])
-			b.text:SetFont(T.display, 25, "")
+			b.text:SetFont(W.FontPath(), 20, "")
 			W.TextColour(b.text, row.key.off and T.dim or set and not waits and T.ink or T.gold)
-			if W.Measure(b.text) > w - 24 then b.text:SetFont(T.display, 20, "") end
+			if W.Measure(b.text) > w - 24 then b.text:SetFont(W.FontPath(), 16, "") end
 			b.also:SetText(set and not waits and L["Click to choose another."] or L["A mouse button will do too."])
 			b:SetSize(w, high)
 			b:ClearAllPoints()

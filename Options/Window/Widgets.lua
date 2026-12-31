@@ -42,13 +42,19 @@ local T = {
 	goldSoft = { 0.925, 0.741, 0.471 },
 	amber = { 0.700, 0.475, 0.235 },
 	rule = { 0.925, 0.804, 0.667, 0.115 },
-	ink = { 0.957, 0.918, 0.859 },
+	-- The line at the left of what belongs to the setting over it.
+	thread = { 0.925, 0.741, 0.471, 0.38 },
+	ink = { 0.984, 0.953, 0.898 },
 	inkSoft = { 0.894, 0.847, 0.792 },
-	hint = { 0.835, 0.780, 0.725 },
+	hint = { 0.745, 0.680, 0.620 },
 	-- On the cloth, whose light is brighter than the page's.
 	onCloth = { 1, 0.961, 0.894 },
 	onClothSoft = { 0.941, 0.867, 0.804 },
-	heading = { 0.984, 0.933, 0.851 },
+	heading = { 1, 0.863, 0.616 },
+	-- A tab (WindowChrome.lua): the chosen one is of the page's dark, darker at its foot where the
+	-- hem's shadow lies; another, and one under the pointer.
+	tabOn = { 0.169, 0.118, 0.129 }, tabFoot = { 0.094, 0.065, 0.072 },
+	tabOff = { 0.286, 0.086, 0.141 }, tabHot = { 0.392, 0.133, 0.208 }, tabEdge = { 0.640, 0.400, 0.360 },
 	-- Dark words on the gold button.
 	onGold = { 0.173, 0.071, 0.031 },
 	-- Greyed-out words: as light as keeps 4.5:1 on the ground, the floor the
@@ -102,18 +108,17 @@ local T = {
 		label = "GameFontHighlight", small = "GameFontHighlightSmall",
 		disabled = "GameFontDisable", disabledSmall = "GameFontDisableSmall",
 	},
-	-- The sizes the window draws at (DESIGN.md): a heading 23, a label 17, a value, a second
-	-- line and an explanation 16. A font object is set to the size its name stands for (W.SetFont).
+	-- The sizes the window draws at (DESIGN.md): a section's title 16, a label 14, a second line and
+	-- an explanation 12. A font object is set to the size its name stands for (W.SetFont). All of it
+	-- is the client's own plain face.
 	sizes = {
-		GameFontNormalLarge = 23, GameFontNormal = 17, GameFontHighlight = 17, GameFontDisable = 17,
-		GameFontHighlightSmall = 16, GameFontNormalSmall = 16, GameFontDisableSmall = 16,
+		GameFontNormalLarge = 16, GameFontNormal = 14, GameFontHighlight = 14, GameFontDisable = 14,
+		GameFontHighlightSmall = 12, GameFontNormalSmall = 12, GameFontDisableSmall = 12,
 	},
-	-- The display face, of the page's title, headings and card names, and the face of all
-	-- else. Neither has the letters of Korean or Chinese: those clients keep their own.
+	-- The display face, of the page's title and the addon's name on its banner, and of nothing
+	-- else. It has no letters of Korean or Chinese: those clients keep their own.
 	display = OWN_FACE and (STANDARD_TEXT_FONT or "Fonts\\2002.TTF") or "Interface\\AddOns\\Manners\\Fonts\\IMFellEnglish.ttf",
-	-- Nor of Russian, whose client gives its own words (Yes, a spell's name) in it.
-	body = not OWN_FACE and GetLocale() ~= "ruRU" and "Interface\\AddOns\\Manners\\Fonts\\Alegreya.ttf" or nil,
-	cardSize = 20,
+	cardSize = 15,
 	-- How high a dropdown or a box is, and a button; the gap between two buttons. The halves
 	-- of one choice stand closer.
 	control = 28, button = 32, controlHead = 32, gap = 8, joined = 4,
@@ -316,9 +321,8 @@ function W.FieldLook(field, state)
 	field.plate:Tint(T.white, state == "off" and 0.5 or 1)
 end
 
--- The window's face, or the client's own where ours lacks the letters of the language.
+-- The client's own face, which has the letters of its language.
 function W.FontPath()
-	if T.body then return T.body end
 	local obj = _G[T.fonts.normal]
 	local path = obj and obj.GetFont and obj:GetFont()
 	return path or STANDARD_TEXT_FONT
@@ -332,11 +336,10 @@ function W.Shadowed(fs)
 	end
 end
 
--- The window's face at the size DESIGN.md gives the font object's name; a section's title in
--- the display face.
+-- That face at the size DESIGN.md gives the font object's name.
 function W.SetFont(fs, font)
-	local size = T.sizes[font] or 17
-	local path = font == T.fonts.large and T.display or W.FontPath()
+	local size = T.sizes[font] or 14
+	local path = W.FontPath()
 	local obj = _G[font]
 	if obj and fs.SetFontObject then fs:SetFontObject(obj) end
 	if path and fs.SetFont then
@@ -426,9 +429,10 @@ W.LINE, W.FIELD_H, W.FIELD_W = 36, T.control, 178
 local WORDS_GAP, ROW_AIR, WORDS_LEAST = 20, 12, 110
 
 -- How wide a dropdown or a one-line box is: the usual width, or what its longest choice needs.
--- Those of a section stand under each other (`row.matchField`, WindowFlow.lua).
+-- Those of a section stand under each other (`row.matchField`, WindowFlow.lua). Never more than
+-- about half of its row: a longer choice is cut, and the list it opens has the whole of it.
 function W.FieldWidth(row, width, need)
-	return math.min(width, math.max(W.FIELD_W, need or 0, row.matchField or 0))
+	return math.min(width, math.max(W.FIELD_W, need or 0, row.matchField or 0), math.max(W.FIELD_W, math.floor(width * 0.52)))
 end
 
 -- The words of a row at a width, and how tall they and one line of them are.
@@ -440,16 +444,37 @@ local function Words(label, width)
 	return math.ceil(W.TextHeight(label)), one
 end
 
--- Lays a row at a width for a control `fw` wide and answers its height. The words take two
--- lines beside the control at the most; longer ones have the control on a line of its own
--- under them, still at the right edge. The control is hung in the middle, unless the kind
+-- How wide the longest word of a row's label is.
+local function LongestWord(label)
+	local text, most = label:GetText() or "", 0
+	if text:find("|", 1, true) then return 0 end
+	label:SetWidth(10000)
+	for word in text:gmatch("[^ ]+") do
+		label:SetText(word)
+		most = math.max(most, W.Measure(label))
+	end
+	label:SetText(text)
+	return math.ceil(most) + 1
+end
+
+-- Lays a row at a width for a control `fw` wide and answers its height. The control stands at the
+-- right end of the words, on the same line: the words take three lines beside it at the most, and
+-- it gives way to a long word down to `least` wide. Only what fits neither way has the control on a
+-- line of its own under the words, still at the right edge. The control is hung in the middle, unless the kind
 -- hangs it itself (none given) by row.controlY, how far down the middle of it is. `never`: it
 -- never goes under (a switch, whose words have nearly the whole row).
-function W.PlaceLine(row, width, fw, control, never)
+function W.PlaceLine(row, width, fw, control, never, least)
 	local label, x = row.label, row.textX or 0
 	local room = width - x - fw - WORDS_GAP
+	if least and least < fw and W.Measure(label) > room then
+		local word = math.max(WORDS_LEAST, LongestWord(label))
+		if word > room then
+			fw = math.max(least, fw - (word - room))
+			room = width - x - fw - WORDS_GAP
+		end
+	end
 	local words, one = Words(label, room)
-	local under = not never and one > 0 and (room < WORDS_LEAST and W.Measure(label) > room or words > one * 2 + 4)
+	local under = not never and one > 0 and (room < WORDS_LEAST and W.Measure(label) > room or words > one * 3 + 6)
 	-- (Under them it stands under the words, never under the icon, and as wide as they may be.)
 	if under then
 		room = width - x
@@ -485,9 +510,9 @@ function W.PlaceLine(row, width, fw, control, never)
 	row.how = how
 	local tall = words + (why > 0 and why + W.UNDER or 0)
 	local body = under and tall + 4 + W.FIELD_H or math.max(tall, control and control:GetHeight() or 0)
-	local least = row.compact and 28 or row.parentRow and W.FIELD_H + 4 or row.big and ns.WindowUI.Measures().fold or W.LINE
+	local low = row.compact and 28 or row.parentRow and W.FIELD_H + 4 or row.big and ns.WindowUI.Measures().fold or W.LINE
 	if row.big then body = math.max(body, ns.WindowUI.Measures().foldIcon - 2) end
-	local h = math.max((row.fill or least) - (row.below or 0), math.ceil(body) + ROW_AIR)
+	local h = math.max((row.fill or low) - (row.below or 0), math.ceil(body) + ROW_AIR)
 	local top = math.floor((h - (under and tall + 4 + W.FIELD_H or tall)) / 2)
 	label:ClearAllPoints()
 	label:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -top)
@@ -1004,7 +1029,7 @@ function W.PlaceWhy(row, _, width)
 	fs:SetWidth(math.max(1, width))
 	-- A control it names is in the window's ink, not the game's yellow: a quiet
 	-- line under a greyed row, with the name to look for standing out.
-	fs:SetText((note:gsub("|cffffd100", "|cfff4eadb")))
+	fs:SetText((note:gsub("|cffffd100", "|cfffbf3e5")))
 	fs:Show()
 	return math.ceil(W.TextHeight(fs))
 end
@@ -1021,7 +1046,7 @@ end
 -- The ribbon of a changed setting stands in a gutter of its own, 15 left of the row, level
 -- with the words: a kind whose words are not on its first line says how far down they are
 -- (row.markY).
-local MARK_X, MARK_Y = -15, 9
+local MARK_X, MARK_Y = -12, 9
 local function PlaceMark(row)
 	if not row.mark then return end
 	row.mark:ClearAllPoints()
@@ -1586,7 +1611,7 @@ end
 -- words: the def's `image` (`icon` on a dropdown, whose def takes no image), a
 -- texture path or file id, or a function giving one; else the icon of a spell of
 -- yours the words name (W.SpellIcon).
-local ICON_SIZE, ICON_GAP = 24, 8
+local ICON_SIZE, ICON_GAP = 22, 9
 
 -- The names of your class's spells Manners knows (its buffs for others, your
 -- own buffs, the combat actions), each to its icon: made again after the

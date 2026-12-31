@@ -363,7 +363,7 @@ local layout = {
 	icon = "Interface\\Icons\\INV_Drink_18",
 	-- Every fold is a service, off until it is turned on: the one thing to change
 	-- on this page, and no fine print to be left alone.
-	caption = L["What you offer"],
+	caption = L["What you offer"], whole = true,
 	sections = {
 		-- The module's own switch and its Reload lead the page (Layout.lua,
 		-- ModuleLead); who.servicesModule, its help and its reload stay in the
