@@ -66,6 +66,28 @@ local function drawn(UI)
 	for _, g in ipairs(stage(UI).groups) do if g:IsShown() then out[g.i], n = g, n + 1 end end
 	return out, n
 end
+-- The hand on the small screen: the pointer over something of it, by its middle, or this far on
+-- from where it is, in the real screen's units.
+local function onto(UI, cursor, piece)
+	local l, r = FT.span(piece, "x")
+	local b, t = FT.span(piece, "y")
+	local scale = stage(UI).frame:GetEffectiveScale()
+	-- From the picture's own corner, which the mock says is at 0, 0.
+	local f = stage(UI).frame
+	local left, _, _, top = FT.span(f, "x"), nil, FT.span(f, "y")
+	cursor[1], cursor[2] = ((l + r) / 2 - left + f:GetLeft()) * scale, ((b + t) / 2 - top + f:GetTop()) * scale
+end
+local function by(UI, cursor, x, y)
+	local st = stage(UI)
+	local k = st.share * st.frame:GetEffectiveScale()
+	cursor[1], cursor[2] = cursor[1] + x * k, cursor[2] + y * k
+	run(st.hand, "OnUpdate", 0.02)
+end
+local function take(UI, cursor, piece)
+	onto(UI, cursor, piece)
+	run(piece, "OnEnter")
+	run(piece, "OnDragStart")
+end
 -- Two pieces that share some of the screen, each `less` smaller all round.
 local function crossed(a, b, less)
 	less = 0.5 + 2 * (less or 0)
@@ -186,18 +208,21 @@ do
 		table.insert(m.groups[1].keys, 2, "combat-interrupt-pummel")
 		local keys, st = ns.Moments.Groups.Keys(), stage(UI)
 		local first = st.cards[keys[1]]
-		-- The pointer over the third card's place, then let go.
-		run(first, "OnDragStart")
-		local scale = st.frame:GetEffectiveScale()
-		local function over(n) cursor[1], cursor[2] = (st.frame:GetLeft() + st.spots.x + st.spots.cards[n].x + 4) * scale, (st.frame:GetTop() - st.spots.y - st.spots.cards[n].y + 6) * scale end
-		over(3)
-		run(first, "OnUpdate", 0.02)
+		first:Click()
+		-- The pointer past the third card's middle, then let go.
+		take(UI, cursor, first)
+		local function over(n)
+			onto(UI, cursor, st.cards[n])
+			by(UI, cursor, 6, 0)
+		end
+		over(keys[3])
 		if order(ns) ~= table.concat(keys, " ") then fail(scenario, "the order was saved with the card still in the hand") end
+		if not (st.lands[1] and st.lands[1]:IsShown()) then fail(scenario, "nothing shows where it lands") end
 		run(first, "OnDragStop")
 		local want = table.concat({ keys[2], keys[3], keys[1], keys[4] }, " ")
 		if order(ns) ~= want then fail(scenario, "dropped on the third place, the row is " .. order(ns)) end
-		if m.groups[1].keys[2] ~= "combat-interrupt-pummel" then fail(scenario, "the warrior's card lost its place") end
-		if first:GetScript("OnUpdate") then fail(scenario, "the card still follows the pointer") end
+		if m.groups[1].keys[1] ~= "combat-interrupt-pummel" or m.groups[1].keys[2] ~= keys[2] then fail(scenario, "the warrior's card lost its place") end
+		if st.held or st.hand:IsShown() or st.lands[1]:IsShown() then fail(scenario, "the card still follows the pointer") end
 		local slot = ns.Moments:Slot(ns.caps.moments.byKey[keys[2]].row.slot)
 		for _, key in ipairs({ keys[3], keys[1], keys[4] }) do
 			local other = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)
@@ -206,13 +231,15 @@ do
 		end
 		-- A fight that begins with a card in the hand: refused, and shown as it is.
 		run(first, "OnDragStart")
-		over(1)
-		run(first, "OnUpdate", 0.02)
+		over(keys[2])
 		Mock.inCombat = true
 		run(first, "OnDragStop")
 		if order(ns) ~= want then fail(scenario, "the order changed in a fight") end
 		run(first, "OnDragStart")
 		if st.held then fail(scenario, "a card is picked up in a fight") end
+		Mock.inCombat = false
+		ns.Moments.Groups.Reorder(keys)
+		if m.groups[1].keys[1] ~= "combat-interrupt-pummel" then fail(scenario, "put in an order, the warrior's card lost its place") end
 	end)
 end
 
@@ -508,11 +535,16 @@ do
 			end
 			return n
 		end
+		-- One column, whose words stand beside it: every one has room.
+		local g = m.groups[1]
+		g.place, g.x, g.y, g.upright, g.gap = nil, -300, 0, true, 8
+		ns.Moments.Place()
+		UI.Refresh()
 		local fl, fr = FT.span(st.frame, "x")
 		for _, size in ipairs({ 40, 48, 56, 80, 112 }) do
 			Mock.drag(r.size.slider, size)
 			local wide = st.cards[keys[1]]:GetWidth()
-			if wide <= last and size <= 56 then fail(scenario, "at " .. size .. " the cards are drawn no bigger") end
+			if wide < 21.9 or wide < last or size == 80 and wide <= last then fail(scenario, "at " .. size .. " the cards are drawn " .. wide .. " wide") end
 			last = wide
 			if words() ~= 6 then fail(scenario, "at " .. size .. " " .. words() .. " words are read") end
 			for _, b in pairs(st.cards) do
@@ -842,23 +874,224 @@ do
 end
 
 do
-	local scenario = P .. "groups at the edge slide in until their words are read whole"
+	local scenario = P .. "a group at the edge is seen whole, and its words stand on the side that has room"
 	with(scenario, { on = 6 }, function(ns, UI)
 		local G, st = ns.Moments.Groups, stage(UI)
 		local keys = G.Keys()
 		local w, h = G.Screen()
-		G.Pull(keys[5], -w / 2 + 20, 100)
-		G.Pull(keys[6], w / 2 - 20, -h / 2 + 30)
+		G.Pull(keys[5], -w / 2 + 20, h / 2 - 2)
+		G.Pull(keys[6], w / 2 - 20, -h / 2 + 2)
 		UI.Refresh()
 		local fl, fr = FT.span(st.frame, "x")
 		local fb, ft = FT.span(st.frame, "y")
 		for _, key in ipairs({ keys[5], keys[6] }) do
 			local b = st.cards[key]
+			run(b, "OnEnter")
+			if not b.word:IsShown() then fail(scenario, key .. " says nothing under the pointer") return end
 			for _, part in ipairs({ b, b.word }) do
 				local l, r = FT.span(part, "x")
 				local low, top = FT.span(part, "y")
 				if l < fl or r > fr or low < fb or top > ft then fail(scenario, key .. " is cut by the edge") break end
 			end
+		end
+		-- One under the other, with room for the word between them on the screen and none here.
+		G.Pull(keys[5], 200, 100)
+		G.Pull(keys[6], 200, 0)
+		UI.Refresh()
+		local b = st.cards[keys[5]]
+		run(b, "OnEnter")
+		if not b.word:IsShown() or crossed(b.word, st.cards[keys[6]]) then fail(scenario, "the word does not go to a side with room") end
+	end)
+end
+
+-- What the hand does on the small screen --------------------------------------------------------
+
+-- Three groups with room round them: two cards, two cards, one.
+local function three(ns, m)
+	local k = ns.Moments.Groups.Keys()
+	m.groups = { { x = -400, y = 100, size = 56, keys = { k[1], k[2] } }, { x = 300, y = 150, size = 56, keys = { k[3], k[4] } }, { x = 250, y = -250, size = 56, keys = { k[5] } } }
+	ns.Moments.Place()
+	ns.WindowUI.Refresh()
+	return k
+end
+local function near(a, b) return math.abs(a - b) <= 1 end
+
+do
+	local scenario = P .. "a group is dragged on the small screen, saved where the move screen saves it, and Put it back undoes one drag at a time"
+	for _, flavour in ipairs({ "camelot", "vanilla" }) do with(scenario, { flavour = flavour }, function(ns, UI, m, cursor)
+		local G, st = ns.Moments.Groups, stage(UI)
+		local k = three(ns, m)
+		local r, b = row(UI, "Place"), st.cards[k[1]]
+		if not r.hint:IsShown() or r.hint:GetText() ~= ns.L["Drag your cards. Scroll to resize."] then fail(scenario, "nothing says that they can be dragged") end
+		-- Where the picture has a group is where it stands, by one factor.
+		for key, at in pairs(G.at) do
+			local p, l, rr = G.placed[at.group], FT.span(st.cards[key], "x")
+			local fl, fr = FT.span(st.frame, "x")
+			if p.n == 1 and math.abs((l + rr - fl - fr) / 2 - p.x * st.share) > 0.5 then fail(scenario, key .. " is not drawn where it stands") end
+		end
+		onto(UI, cursor, b)
+		run(b, "OnEnter")
+		local g = drawn(UI)[1]
+		if not g.line:IsShown() then fail(scenario, "what is pointed at has no outline") end
+		run(b, "OnDragStart")
+		by(UI, cursor, 100, -183)
+		if m.groups[1].x ~= -400 then fail(scenario, "it is written while it is held") end
+		run(b, "OnDragStop")
+		if not near(m.groups[1].x, -300) or not near(m.groups[1].y, -83) then fail(scenario, ("100 right and 183 down it stands at %s, %s"):format(m.groups[1].x, m.groups[1].y)) end
+		if #m.groups ~= 3 or G.placed[1].n ~= 2 then fail(scenario, "the group came apart") end
+		local slot = ns.Moments:Slot(ns.caps.moments.byKey[k[1]].row.slot)
+		if not near(slot.placedAt[1], G.at[k[1]].x) or slot.placedAt[1] < -340 then fail(scenario, "the real cards did not follow") end
+		if G.Chosen() then fail(scenario, "a drag chose the group, and the next would take one card") end
+		-- The same place as the move screen's own functions keep.
+		local one = { m.groups[1].x, m.groups[1].y }
+		G.Move(1, -400, 100)
+		local H = ns.Moments.Move.Hands
+		H.Put(H.Find(k[1]), one[1], one[2])
+		if m.groups[1].x ~= one[1] or m.groups[1].y ~= one[2] then fail(scenario, "the move screen puts it elsewhere") end
+		UI.Refresh()
+		-- To the middle of the screen: it is lined up there.
+		take(UI, cursor, b)
+		by(UI, cursor, 304, 0)
+		if not st.guideX:IsShown() then fail(scenario, "no line shows that it stands in the middle") end
+		run(b, "OnDragStop")
+		if m.groups[1].x ~= 0 then fail(scenario, "near the middle it stands at " .. m.groups[1].x) end
+		if st.guideX:IsShown() then fail(scenario, "the line stays") end
+		if not r.back:IsShown() then fail(scenario, "no way back") return end
+		r.back:Click()
+		if m.groups[1].x ~= one[1] then fail(scenario, "put back once it stands at " .. m.groups[1].x) end
+		if not r.back:IsShown() then fail(scenario, "the first drag cannot be put back") return end
+		r.back:Click()
+		if m.groups[1].x ~= -400 or m.groups[1].y ~= 100 or r.back:IsShown() then fail(scenario, "put back twice it stands at " .. m.groups[1].x) end
+	end) end
+end
+
+do
+	local scenario = P .. "in the group that is chosen a drag takes one card, and beside another group it joins where that is shown"
+	with(scenario, {}, function(ns, UI, m, cursor)
+		local G, st = ns.Moments.Groups, stage(UI)
+		local k = three(ns, m)
+		local b = st.cards[k[1]]
+		b:Click()
+		if G.Chosen() ~= 1 then fail(scenario, "a click does not choose") return end
+		run(b, "OnEnter")
+		if not b.ring:IsShown() then fail(scenario, "the one card has no outline") end
+		take(UI, cursor, b)
+		by(UI, cursor, 60, -250)
+		run(b, "OnDragStop")
+		if #m.groups ~= 4 or G.placed[G.at[k[1]].group].n ~= 1 or G.at[k[2]].group == G.at[k[1]].group then fail(scenario, "it did not come out alone") return end
+		if G.at[k[1]].y > -100 then fail(scenario, "it stands at " .. G.at[k[1]].y) end
+		-- Onto the far side of the second group's last card.
+		take(UI, cursor, b)
+		onto(UI, cursor, st.cards[k[4]])
+		by(UI, cursor, 10, 0)
+		if not (st.lands[1] and st.lands[1]:IsShown()) then fail(scenario, "the place it would take is not shown") end
+		if #m.groups ~= 4 then fail(scenario, "it joined while it was held") end
+		run(b, "OnDragStop")
+		local at = G.at[k[1]]
+		if #m.groups ~= 3 or table.concat(G.placed[at.group].keys, " ") ~= table.concat({ k[3], k[4], k[1] }, " ") then fail(scenario, "it did not join after the last card") end
+		-- A whole group onto another.
+		G.Choose(nil)
+		UI.Refresh()
+		local single = st.cards[k[5]]
+		take(UI, cursor, single)
+		onto(UI, cursor, st.cards[k[2]])
+		by(UI, cursor, 10, 0)
+		run(single, "OnDragStop")
+		if G.at[k[5]].group ~= G.at[k[2]].group or #m.groups ~= 2 then fail(scenario, "a group did not join a card") end
+	end)
+end
+
+do
+	local scenario = P .. "the wheel over a group changes its size, a turn of it is one step back, and Escape puts back what is held"
+	with(scenario, {}, function(ns, UI, m, cursor)
+		local st, r = stage(UI), row(UI, "Place")
+		local k = three(ns, m)
+		local b = st.cards[k[1]]
+		run(b, "OnEnter")
+		run(b, "OnMouseWheel", 1)
+		run(b, "OnMouseWheel", 1)
+		if m.groups[1].size ~= 60 or m.groups[2].size ~= 56 then fail(scenario, "two notches made it " .. tostring(m.groups[1].size)) end
+		run(drawn(UI)[1], "OnMouseWheel", -1)
+		if m.groups[1].size ~= 58 then fail(scenario, "a notch down between the cards made it " .. tostring(m.groups[1].size)) end
+		r.back:Click()
+		if m.groups[1].size ~= 56 or r.back:IsShown() then fail(scenario, "put back it is " .. tostring(m.groups[1].size)) end
+		-- Escape.
+		local left = FT.span(b, "x")
+		take(UI, cursor, b)
+		by(UI, cursor, 120, -160)
+		if near(FT.span(b, "x"), left) then fail(scenario, "it does not follow the hand") end
+		run(st.hand, "OnKeyDown", "ESCAPE")
+		if st.held or m.groups[1].x ~= -400 or not near(FT.span(b, "x"), left) then fail(scenario, "Escape does not put it back") end
+		run(b, "OnDragStop")
+		if m.groups[1].x ~= -400 or r.back:IsShown() then fail(scenario, "after Escape the drop was kept") end
+		if not ns.OptionsOpen() then fail(scenario, "Escape closed the window") end
+	end)
+end
+
+do
+	local scenario = P .. "in a fight the small screen only shows: nothing is taken, sized or dropped"
+	with(scenario, {}, function(ns, UI, m, cursor)
+		local st = stage(UI)
+		local k = three(ns, m)
+		local b = st.cards[k[1]]
+		local left = FT.span(b, "x")
+		-- It begins with a group in the hand.
+		take(UI, cursor, b)
+		by(UI, cursor, 120, -160)
+		Mock.inCombat = true
+		run(st.hand, "OnUpdate", 0.02)
+		if st.held or not near(FT.span(b, "x"), left) then fail(scenario, "a fight does not put back what is held") end
+		run(b, "OnDragStop")
+		run(b, "OnDragStart")
+		if st.held then fail(scenario, "a group is taken in a fight") end
+		run(b, "OnMouseWheel", 1)
+		UI.Refresh()
+		if row(UI, "Place").hint:IsShown() then fail(scenario, "it says that they can be dragged") end
+		if m.groups[1].x ~= -400 or m.groups[1].size ~= 56 then fail(scenario, "something changed in a fight") end
+		Mock.inCombat = false
+		UI.Refresh()
+		if row(UI, "Place").back:IsShown() then fail(scenario, "there is something to put back") end
+	end)
+end
+
+do
+	local scenario = P .. "icons on the small screen can be known, and no word lies on one: with no room for all, the group pointed at has them"
+	with(scenario, { on = 8 }, function(ns, UI, m)
+		local st = stage(UI)
+		local k = ns.Moments.Groups.Keys()
+		m.groups = { { x = 200, y = 60, size = 32, upright = true, gap = 6, keys = { k[1], k[2], k[3] } },
+			{ x = 250, y = 62, size = 32, upright = true, gap = 6, keys = { k[4], k[5], k[6] } }, { x = -300, y = 0, size = 32, keys = { k[7], k[8] } } }
+		ns.Moments.Place()
+		UI.Refresh()
+		local function check(what)
+			local n = 0
+			for _, b in pairs(st.cards) do
+				if b:IsShown() then
+					if b:GetWidth() < 21.9 then fail(scenario, b.key .. " is " .. b:GetWidth() .. " wide") end
+					if b.word:IsShown() then
+						n = n + 1
+						for _, other in pairs(st.cards) do if other:IsShown() and crossed(b.word, other) then fail(scenario, what .. ", " .. b.word:GetText() .. " lies on " .. other.key) end end
+					end
+				end
+			end
+			return n
+		end
+		if check("at rest") ~= 0 then fail(scenario, "with no room for all of them some words are read") end
+		run(st.cards[k[5]], "OnEnter")
+		if check("pointed at") < 1 or not st.cards[k[5]].word:IsShown() then fail(scenario, "the group pointed at has no words") end
+		if st.cards[k[1]].word:IsShown() then fail(scenario, "another group has words too") end
+		run(st.cards[k[5]], "OnLeave")
+		if check("left") ~= 0 then fail(scenario, "the words stay") end
+		st.cards[k[2]]:Click()
+		if check("chosen") < 1 then fail(scenario, "the chosen group has no words") end
+		-- Icons on both sides of it: no words rather than one on an icon.
+		ns.Moments.Groups.Choose(nil)
+		m.groups[3].x, m.groups[3].y, m.groups[3].upright = 150, 60, true
+		ns.Moments.Place()
+		UI.Refresh()
+		for n = 1, 3 do
+			run(st.cards[k[n]], "OnEnter")
+			check("between two others")
 		end
 	end)
 end

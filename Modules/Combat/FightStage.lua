@@ -1,33 +1,40 @@
 -- Manners: Combat -- the small screen at the head of the Fight page (FightPage.lua): the hall's
 -- cloth in shade, a timber floor with one light, your own character with its back to you, and
--- your cards where they stand on the real screen (Groups.placed), each with its icon, its frame
--- and its word. Everything is drawn a little larger than its share of the real screen, so that
--- an icon can be known and a word read; a group so near the edge that its words would be cut
--- slides in until they fit.
+-- your cards where they stand on the real screen (Groups.placed). It is a small true picture:
+-- one factor (st.share) from the middle of the screen to the middle of the picture, for every
+-- group. Only the icons are never under SEEN, and a group with smaller ones is drawn that much
+-- larger round its own middle.
 --
--- A click on a card chooses its group, a click beside the groups lets go of it. In the group that
--- is chosen, and where there is only one, a card is dragged to another place of its group, or
--- clicked and moved by the two arrows.
+-- A word never lies on an icon. Where every word of every group has room all of them are read;
+-- else those of the group pointed at and of the chosen one, on whichever side has room, or of
+-- the one card under the pointer.
 --
--- Plain frames all, nothing secure, and nothing runs but the drag of a card.
+-- The hand is the move screen's (Prompt/Move.lua, Placement.lua): what is outlined is what
+-- moves. A drag takes the group; in the group that is chosen it takes that one card. It lines
+-- up as there, and beside another group its place in it is shown and it joins. The wheel makes
+-- a group bigger or smaller, Escape puts back what is held. A click chooses a group; in the
+-- chosen one, or the only one, it picks the card, which the two arrows move. While something is
+-- held only this picture changes: the real cards are laid out once, at the drop, never in a
+-- fight, through the functions the move screen saves with.
+--
+-- Plain frames all, nothing secure, and nothing runs but while something is held.
 
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local W = assert(ns.WindowWidgets, "Manners options window is missing")
 local L = ns.L
 local T = W.Theme
+local InCombatLockdown = _G.InCombatLockdown
 local Card, Moments, Words = ns.MomentCard, ns.Moments, ns.CardWords
-local Groups = Moments.Groups
+local Groups, Mover = Moments.Groups, ns.Mover
 
 local Stage = {}
 Moments.Stage = Stage
 
--- How much larger than its share a card is drawn, at the most and at the least: as large as
--- leaves the groups clear of each other. Smaller only where a group would not fit the picture.
--- A word is never smaller than LEAST.
-local LARGE, SMALL, TINY, LEAST = 1.45, 0.85, 0.30, 13
--- From a card to its word beside it and under it; from the edge of the picture to a group.
-local BESIDE, UNDER, EDGE = 6, 3, 12
--- How far outside its cards the line round a chosen group stands.
+-- An icon is never smaller than SEEN, a word's letters never than LEAST.
+local SEEN, LEAST = 22, 13
+-- From a card to its word beside it and under it; from the edge of the picture to a card.
+local BESIDE, UNDER, EDGE = 6, 3, 4
+-- How far outside its cards the line round a group stands.
 local ROUND = 8
 local FLOOR, FEET, HEAD = 0.70, 0.845, 0.13
 
@@ -44,105 +51,89 @@ local function Says(key)
 	return word or "", ns.OwnTile.Would(row or {}) and L["Buff"] or nil
 end
 
--- Group `i`, whose place Groups.placed says, `z` times as large as its share: its cards from
--- the middle of the group, and what it covers. `keys`: another order, while one is dragged.
-local function Stand(st, i, p, z, keys)
-	local k = st.share * z
-	keys = keys or p.keys
-	local side = st.worded and (p.words or p.side or "under") or nil
-	local lies = side == "under" or side == "over"
-	local out = { i = i, k = k, side = side, cards = {} }
-	local lines, order = {}, {}
+-- Group `i` as `p` says it (Groups.placed, or what it would be), its middle at x, y of the real
+-- screen: its cards from its middle in the picture, and what they cover.
+local function Stand(st, i, p, x, y)
+	local least, l, r, t, b = math.huge, math.huge, -math.huge, math.huge, -math.huge
+	for _, spot in ipairs(p.spots) do
+		local half = spot.cell / 2
+		least = math.min(least, spot.cell)
+		l, r, t, b = math.min(l, spot[1] - half), math.max(r, spot[1] + half), math.min(t, -spot[2] - half), math.max(b, half - spot[2])
+	end
+	local k = math.min(math.max(st.share, SEEN / least), (st.w - 2 * EDGE) / (r - l), (st.h - 2 * EDGE) / (b - t))
+	local out = { i = i, k = k, side = p.words or p.side or "under", l = l * k, r = r * k, t = t * k, b = b * k, cards = {} }
 	for n, spot in ipairs(p.spots) do
-		local line = lines[spot[2]]
-		if not line then
-			line = {}
-			lines[spot[2]], order[#order + 1] = line, spot[2]
-		end
-		line[#line + 1] = n
+		out.cards[n] = { key = p.keys[n], x = spot[1] * k, y = -spot[2] * k, cell = spot.cell * k, spot = spot }
 	end
-	table.sort(order, function(a, b) return a > b end)
-	local text, extra
-	if side then
-		local cards, apart = {}, lies and {} or nil
-		for n, key in ipairs(keys) do
-			local word, short = Says(key)
-			cards[n] = { says = { word }, short = short }
-		end
-		for _, line in pairs(lies and lines or {}) do
-			for at = 1, #line - 1 do apart[line[at]] = math.abs(p.spots[line[at + 1]][1] - p.spots[line[at]][1]) * k end
-		end
-		text = Words.Solve({ { cards = cards, apart = apart, high = st.high, least = LEAST, spread = 120, font = W.FontPath() } })[1]
-		extra = text and text.extra
-	end
-	-- The lines from the top down, no nearer to each other than their words allow.
-	local y, last = 0, nil
-	for _, at in ipairs(order) do
-		local line, high = lines[at], 0
-		for _, n in ipairs(line) do
-			local spot, words = p.spots[n], text and text[n]
-			local cell = spot.cell * k
-			local tall = words and lies and UNDER + math.ceil(words.tall * 1.2) or 0
-			high = math.max(high, cell + tall)
-		end
-		y = last and math.max((last.at - at) * k, last.high + 3) + last.y or 0
-		last = { at = at, high = high, y = y }
-		for m, n in ipairs(line) do
-			local spot, words = p.spots[n], text and text[n]
-			local word = Says(keys[n])
-			local x = spot[1] * k + (extra or 0) * (m - (#line + 1) / 2)
-			out.cards[n] = { key = keys[n], x = x, y = y, cell = spot.cell * k, spot = spot, high = words and words.high,
-				word = words and (words.said[word] or word) or nil }
-			local c, half = out.cards[n], spot.cell * k / 2
-			local l, r, t, b = x - half, x + half, y - half, y + half
-			if words then
-				local wide, tall = words.wide + 2, math.ceil(words.tall * 1.2)
-				if side == "left" then l = l - BESIDE - wide elseif side == "right" then r = r + BESIDE + wide
-				else
-					l, r = math.min(l, x - wide / 2), math.max(r, x + wide / 2)
-					if side == "under" then b = b + UNDER + tall else t = t - UNDER - tall end
-				end
-				c.wide = wide
-			end
-			out.l, out.r = math.min(out.l or l, l), math.max(out.r or r, r)
-			out.t, out.b = math.min(out.t or t, t), math.max(out.b or b, b)
-		end
-	end
-	-- The middle of its cards where the group's is, and then as far in as all of it asks.
-	local gx, gy = st.w / 2 + p.x * st.share, st.h / 2 - p.y * st.share - y / 2
-	out.x = math.max(EDGE - out.l, math.min(st.w - EDGE - out.r, gx))
-	out.y = math.max(EDGE - out.t, math.min(st.h - EDGE - out.b, gy))
+	out.x = math.max(EDGE - out.l, math.min(st.w - EDGE - out.r, st.w / 2 + (x or p.x) * st.share))
+	out.y = math.max(EDGE - out.t, math.min(st.h - EDGE - out.b, st.h / 2 - (y or p.y) * st.share))
 	return out
 end
 
-local function Apart(a, b, by)
-	return a.x + a.r + by <= b.x + b.l or b.x + b.r + by <= a.x + a.l or a.y + a.b + by <= b.y + b.t or b.y + b.b + by <= a.y + a.t
-end
-local function RealApart(p, q)
-	local a, b = p.box, q.box
-	return a[2] <= b[1] or b[2] <= a[1] or a[4] <= b[3] or b[4] <= a[3]
+---------------------------------------------------------------------------
+-- the words
+---------------------------------------------------------------------------
+
+local function Crosses(box, others)
+	for _, b in ipairs(others) do
+		if box[1] < b[2] and b[1] < box[2] and box[3] < b[4] and b[3] < box[4] then return true end
+	end
+	return false
 end
 
--- All the groups, as large as leaves apart what is apart on the real screen.
-local function Solve(st)
-	local made
-	for z = LARGE, TINY, -0.05 do
-		local clear, whole = true, true
-		made = {}
-		for i, p in pairs(Groups.placed) do
-			local g = Stand(st, i, p, z)
-			made[i] = g
-			whole = whole and g.r - g.l <= st.w - 2 * EDGE and g.b - g.t <= st.h - 2 * EDGE
+-- The words of a group (of its card `only`) on this side, by key; nil where one of them has no
+-- room: on an icon, on a word of `taken`, or past the picture. What they cover joins `taken`.
+local function On(st, g, side, only, taken)
+	local lies = side == "under" or side == "over"
+	local which, cards, apart = {}, {}, lies and {} or nil
+	for _, at in ipairs(g.cards) do
+		local word, short = Says(at.key)
+		if word ~= "" and (not only or at.key == only) then
+			which[#which + 1], cards[#cards + 1] = at, { says = { word }, short = short }
 		end
-		for i, a in pairs(made) do
-			for j, b in pairs(made) do
-				if i < j and not Apart(a, b, 4) and RealApart(Groups.placed[i], Groups.placed[j]) then clear = false end
-			end
-		end
-		st.z = z
-		if whole and (clear or z < SMALL) then break end
 	end
-	return made or {}
+	for n = 1, lies and #which - 1 or 0 do
+		if math.abs(which[n].y - which[n + 1].y) < 1 then apart[n] = math.abs(which[n + 1].x - which[n].x) end
+	end
+	local text = Words.Solve({ { cards = cards, apart = apart, high = st.high, least = LEAST, font = W.FontPath() } })[1]
+	if not text then return nil end
+	local out, boxes = {}, {}
+	for n, at in ipairs(which) do
+		local wide, tall, half = text[n].wide + 2, math.ceil(text[n].tall * 1.2), at.cell / 2
+		local x, y, box = g.x + at.x, g.y + at.y, nil
+		if side == "left" then box = { x - half - BESIDE - wide, x - half - BESIDE, y - tall / 2, y + tall / 2 }
+		elseif side == "right" then box = { x + half + BESIDE, x + half + BESIDE + wide, y - tall / 2, y + tall / 2 }
+		elseif side == "over" then box = { x - wide / 2, x + wide / 2, y - half - UNDER - tall, y - half - UNDER }
+		else box = { x - wide / 2, x + wide / 2, y + half + UNDER, y + half + UNDER + tall } end
+		if box[1] < EDGE or box[2] > st.w - EDGE or box[3] < EDGE or box[4] > st.h - EDGE
+			or Crosses(box, st.icons) or Crosses(box, taken) or Crosses(box, boxes) then return nil end
+		boxes[n] = box
+		out[at.key] = { word = text[n].said[cards[n].says[1]], high = text[n].high, side = side, box = box }
+	end
+	for _, box in ipairs(boxes) do taken[#taken + 1] = box end
+	return out
+end
+
+-- On the side they have on the screen, else on the first that has room.
+local SIDES = { "under", "right", "left", "over" }
+local function Read(st, g, only, taken)
+	local out = On(st, g, g.side, only, taken)
+	for _, side in ipairs(SIDES) do
+		out = out or side ~= g.side and On(st, g, side, only, taken) or nil
+	end
+	return out
+end
+
+-- Every word of every group, or nil where one of them has no room.
+local function ReadAll(st)
+	local out, taken = {}, {}
+	for i in ipairs(Groups.List()) do
+		local g = st.made[i]
+		local said = not g and {} or Read(st, g, nil, taken)
+		if not said then return nil end
+		for key, one in pairs(said) do out[key] = one end
+	end
+	return out
 end
 
 ---------------------------------------------------------------------------
@@ -167,18 +158,22 @@ local function Dress(st, b, group, at, lit)
 	Card.Picture(b.art, st.worn, at.spot.size)
 	b.glow:SetShown(lit and not st.resting)
 	b.glow:SetSize(at.cell * 2.6, at.cell * 2.6)
-	b.ring:SetShown(st.picked == b.key)
-	b.word:SetShown(at.word ~= nil)
-	b.dusk:SetShown(at.word ~= nil)
-	if not at.word then return end
-	b.word:SetFont(W.FontPath(), at.high, "")
-	b.word:SetText(at.word)
+end
+
+-- Its word as Read has it, or none.
+local function Write(b, said)
+	b.word:SetShown(said ~= nil)
+	b.dusk:SetShown(said ~= nil)
+	if not said then return end
+	local side = said.side
+	b.word:SetFont(W.FontPath(), said.high, "")
+	b.word:SetText(said.word)
 	b.word:ClearAllPoints()
-	if group.side == "left" then
+	if side == "left" then
 		b.word:SetPoint("RIGHT", b, "LEFT", -BESIDE, 0)
-	elseif group.side == "right" then
+	elseif side == "right" then
 		b.word:SetPoint("LEFT", b, "RIGHT", BESIDE, 0)
-	elseif group.side == "over" then
+	elseif side == "over" then
 		b.word:SetPoint("BOTTOM", b, "TOP", 0, UNDER)
 	else
 		b.word:SetPoint("TOP", b, "BOTTOM", 0, -UNDER)
@@ -186,7 +181,7 @@ local function Dress(st, b, group, at, lit)
 	b.dusk:ClearAllPoints()
 	b.dusk:SetPoint("TOPLEFT", b.word, "TOPLEFT", -18, 12)
 	b.dusk:SetPoint("BOTTOMRIGHT", b.word, "BOTTOMRIGHT", 18, -12)
-	b.word:SetJustifyH(group.side == "left" and "RIGHT" or group.side == "right" and "LEFT" or "CENTER")
+	b.word:SetJustifyH(side == "left" and "RIGHT" or side == "right" and "LEFT" or "CENTER")
 end
 
 -- The pointer from the picture's top left, in its own units.
@@ -203,61 +198,229 @@ local function Orders(b)
 	return p ~= nil and #p.keys > 1 and not st.locked()
 end
 
--- The cards of the group under way, each where `keys` has it, but for the one in the hand.
-local function Spread(st)
-	local group = Stand(st, st.moving, Groups.placed[st.moving], st.z, st.keys)
-	for n, at in ipairs(group.cards) do
-		local b = st.cards[st.keys[n]]
-		if b ~= st.held then PutCard(st, b, group.x + at.x, group.y + at.y) end
-		Dress(st, b, group, at, b.key == st.first)
-	end
-	st.spots = group
+-- Whether anything may be moved here now.
+local function Moves(st) return not (InCombatLockdown() or st.resting or Moments.Moving()) end
+
+-- Whether a drag of this card takes it alone: its group is the chosen one, or the only one with
+-- a card picked.
+local function Alone(st, key)
+	local at = Groups.at[key]
+	local p = at and Groups.placed[at.group]
+	if not p or p.n < 2 then return false end
+	if Groups.Count() > 1 then return Groups.Chosen() == at.group end
+	return st.picked ~= nil
 end
 
--- The card in the hand under the pointer, and the others round the place nearest to it.
-local function Carry(b)
-	local st = b.stage
-	if st.held ~= b then return end
-	local x, y = Pointer(st.frame)
-	PutCard(st, b, x, y)
-	local best, near
-	for n, at in ipairs(st.spots.cards) do
-		local d = (st.spots.x + at.x - x) ^ 2 + (st.spots.y + at.y - y) ^ 2
-		if not near or d < near then best, near = n, d end
+-- What the pointer and the choice change: the words that are read, the line round a group, the
+-- ring round one card. White is what a drag would take.
+local function Point(st)
+	local chosen, over = Groups.Chosen(), st.over and Groups.at[st.over] and Groups.at[st.over].group
+	local said, taken = st.all or {}, {}
+	if st.worded and not st.all and not st.held then
+		for _, i in ipairs({ over or 0, chosen ~= over and chosen or 0 }) do
+			local g = st.made[i]
+			local some = g and (Read(st, g, nil, taken) or i == over and st.card and Read(st, g, st.card, taken)) or {}
+			for key, one in pairs(some) do said[key] = one end
+		end
 	end
-	if not best or st.keys[best] == b.key then return end
-	for n, key in ipairs(st.keys) do
-		if key == b.key then table.remove(st.keys, n) break end
+	local held, into = st.held, st.held and st.held.into
+	local alone = st.card and not held and Moves(st) and Alone(st, st.card)
+	for key, b in pairs(st.cards) do
+		local at = Groups.at[key]
+		local moving = held and at and (held.mine[key] or into and into.to == at.group)
+		Write(b, b:IsShown() and not moving and said[key] or nil)
+		b.ring:SetShown(st.picked == key and not held or alone and st.card == key or held ~= nil and held.piece.single and held.piece.first == key)
 	end
-	table.insert(st.keys, best, b.key)
-	Spread(st)
+	for _, g in ipairs(st.groups) do
+		local made = g:IsShown() and st.made[g.i]
+		if made then
+			local l, r, t, b = made.x + made.l, made.x + made.r, made.y + made.t, made.y + made.b
+			for _, at in ipairs(made.cards) do
+				local box = said[at.key] and said[at.key].box
+				if box then l, r, t, b = math.min(l, box[1]), math.max(r, box[2]), math.min(t, box[3]), math.max(b, box[4]) end
+			end
+			l, r, t, b = math.max(1, l - ROUND), math.min(st.w - 1, r + ROUND), math.max(1, t - ROUND), math.min(st.h - 1, b + ROUND)
+			g:ClearAllPoints()
+			g:SetPoint("TOPLEFT", st.frame, "TOPLEFT", l, -t)
+			g:SetSize(r - l, b - t)
+			local on = not held and (g.i == chosen or g.i == over and not alone)
+			g.line:SetShown(on)
+			g.wash:SetShown(on and g.i == chosen)
+			if on then g.line:Tint(T.white, (g.i == chosen or Moves(st)) and 0.95 or 0.4) end
+		end
+	end
+	Mover.Cursor(held ~= nil or over ~= nil and Moves(st))
 end
 
-local function Drop(b)
-	local st = b.stage
-	if st.held ~= b then return end
+-- The pointer came onto a card, or between the cards of a group (`key` one of them), or left.
+local function Over(st, key, card)
+	st.over, st.card = key, card
+	if not st.held then Point(st) end
+end
+
+---------------------------------------------------------------------------
+-- the hand
+---------------------------------------------------------------------------
+
+-- The pointer on the real screen, from its middle: over a group that is drawn larger than its
+-- share, at the same place of it.
+local function Real(st, px, py, but)
+	for i, g in pairs(st.made) do
+		if i ~= but and px >= g.x + g.l and px <= g.x + g.r and py >= g.y + g.t and py <= g.y + g.b then
+			return Groups.placed[i].x + (px - g.x) / g.k, Groups.placed[i].y - (py - g.y) / g.k
+		end
+	end
+	return (px - st.w / 2) / st.share, (st.h / 2 - py) / st.share
+end
+
+local function Landing(st, n)
+	local f = st.lands[n]
+	if not f then
+		f = CreateFrame("Frame", nil, st.frame)
+		f:SetFrameLevel(st.frame:GetFrameLevel() + 5)
+		f.wash = W.Plate(f, "Fill", "BACKGROUND", 1)
+		f.wash:Tint(T.white, 0.12)
+		f.line = W.Plate(f, "Line", "BORDER", 1)
+		f.line:Tint(T.white, 0.95)
+		st.lands[n] = f
+	end
+	return f
+end
+
+-- What is held under the hand, the group that would take it with its place open, and the lines
+-- it is lined up on.
+local function Draw(st)
+	local d, n = st.held, 0
+	local p, into = d.piece, d.into
+	if d.drawn ~= into then
+		d.drawn = into
+		for i, made in pairs(st.made) do
+			local g = into and into.to == i and Stand(st, i, into.after) or made
+			for _, at in ipairs(g.cards) do
+				if d.mine[at.key] then
+					if g ~= made then
+						n = n + 1
+						local f = Landing(st, n)
+						f:ClearAllPoints()
+						f:SetPoint("CENTER", st.frame, "TOPLEFT", g.x + at.x, -(g.y + at.y))
+						f:SetSize(at.cell + 4, at.cell + 4)
+						f:Show()
+					end
+				elseif st.cards[at.key] then
+					PutCard(st, st.cards[at.key], g.x + at.x, g.y + at.y)
+				end
+			end
+		end
+		for i = n + 1, #st.lands do st.lands[i]:Hide() end
+		Point(st)
+	end
+	if p.key then
+		PutCard(st, st.cards[p.key], st.w / 2 + d.x * st.share, st.h / 2 - d.y * st.share)
+	else
+		local g = Stand(st, p.group, p.placed, d.x, d.y)
+		for _, at in ipairs(g.cards) do PutCard(st, st.cards[at.key], g.x + at.x, g.y + at.y) end
+	end
+	st.guideX:SetShown(d.gx ~= nil)
+	st.guideY:SetShown(d.gy ~= nil)
+	if d.gx then st.guideX:SetPoint("TOP", st.frame, "TOPLEFT", st.w / 2 + d.gx * st.share, -1) end
+	if d.gy then st.guideY:SetPoint("LEFT", st.frame, "TOPLEFT", 1, d.gy * st.share - st.h / 2) end
+end
+
+-- The hand opened, however: nothing has been written yet.
+local function End(st)
+	local d = st.held
 	st.held = nil
-	b:SetScript("OnUpdate", nil)
-	b:SetFrameLevel(st.frame:GetFrameLevel() + 6)
-	-- A fight has begun with it in the hand: refused, and the cards are read again.
-	Groups.Reorder(st.keys)
+	for key in pairs(d and d.mine or {}) do st.cards[key]:SetFrameLevel(st.frame:GetFrameLevel() + 6) end
+	for _, f in ipairs(st.lands) do f:Hide() end
+	st.guideX:Hide()
+	st.guideY:Hide()
+	st.hand:Hide()
+	return d
+end
+
+-- Back where it was: Escape, or a fight.
+local function LetGo(st)
+	if not st.held then return end
+	End(st)
 	ns.WindowUI.Refresh()
 end
 
-local function Lift(b)
-	local st = b.stage
-	if not Orders(b) then return end
+-- As Mover's own (Prompt/Move.lua, Carry): a place in a group first, else lined up, and with Alt
+-- neither.
+local function Carry(st)
+	local d = st.held
+	if not d then return end
+	if InCombatLockdown() then return LetGo(st) end
+	local px, py = Pointer(st.frame)
+	local free = IsAltKeyDown ~= nil and IsAltKeyDown() and true or false
+	if px == d.lastX and py == d.lastY and free == d.free then return end
+	d.lastX, d.lastY, d.free = px, py, free
+	local p, e, snap = d.piece, d.edges, Mover.SnapOn() and not free
+	local x, y = p.x + (px - d.px) / st.share, p.y - (py - d.py) / st.share
+	x, y = math.max(e[1], math.min(e[2], x)), math.max(e[3], math.min(e[4], y))
+	local hx, hy = Real(st, px, py, not p.key and p.group or nil)
+	d.gx, d.gy = nil, nil
+	d.into = not free and Moments.Move.Hands.Over(p, hx, hy, x, y, snap and Mover.NEAR or nil) or nil
+	if snap and not d.into then x, y, d.gx, d.gy = Mover.Snap(x, y, p.w, p.h, d.boxes, e, d.beyond) end
+	d.x, d.y, d.whole = x, y, snap
+	Draw(st)
+end
+
+local function Lift(st, key, alone)
+	if st.held or not Moves(st) then return end
+	local hands = Moments.Move.Hands
+	local p = hands.Find(key, alone)
+	if not p then return end
 	GameTooltip:Hide()
-	if Groups.Count() > 1 and Groups.Chosen() ~= b.group then
-		Groups.Choose(b.group)
-		ns.WindowUI.Refresh()
+	local sw, sh = Groups.Screen()
+	local d = { piece = p, x = p.x, y = p.y, before = Groups.Keep(), mine = {}, edges = { -sw / 2, sw / 2, -sh / 2, sh / 2 },
+		boxes = Mover.Boxes(p, hands.Pieces()), beyond = { p.x - p.box[1], p.box[2] - p.x, p.y - p.box[3], p.box[4] - p.y } }
+	d.px, d.py = Pointer(st.frame)
+	for _, c in ipairs(p.cells) do
+		d.mine[c.key] = true
+		st.cards[c.key]:SetFrameLevel(st.frame:GetFrameLevel() + 12)
 	end
-	st.moving, st.keys = b.group, {}
-	for n, key in ipairs(Groups.placed[b.group].keys) do st.keys[n] = key end
-	st.held, st.picked = b, nil
-	Spread(st)
-	b:SetFrameLevel(st.frame:GetFrameLevel() + 12)
-	b:SetScript("OnUpdate", function(self) ns.Guard("options card order", Carry, self) end)
+	st.held = d
+	st.hand:SetPropagateKeyboardInput(true)
+	st.hand:Show()
+	Point(st)
+end
+
+local function Drop(st)
+	if not st.held then return end
+	Carry(st)
+	local d = st.held and End(st)
+	-- A fight has begun with it in the hand: it is back already.
+	if not d or InCombatLockdown() then return end
+	local p, into, hands = d.piece, d.into, Moments.Move.Hands
+	local moved = into and not into.same or not into and (d.x ~= p.x or d.y ~= p.y)
+	if moved then
+		local function Whole(v) return d.whole and math.floor(v + 0.5) or math.floor(v * 10 + 0.5) / 10 end
+		if into then hands.Join(p, into) else hands.Put(p, Whole(d.x), Whole(d.y)) end
+		Moments.Remember(d.before)
+	end
+	-- A card taken alone stays the one that is chosen, wherever it is now.
+	if p.key then
+		Groups.Choose(Groups.at[p.key].group)
+		st.picked = p.key
+		st.pick(p.key)
+	end
+	ns.WindowUI.Refresh()
+end
+
+-- The wheel, as the move screen's: to the next even size. Where nothing may be moved it is the
+-- page's.
+local function Wheel(st, key, delta)
+	if st.held then return end
+	local at = Groups.at[key]
+	if not (at and Moves(st)) then return ns.WindowUI.WheelBy(-delta * 48) end
+	local before, now = Groups.Keep(), Groups.placed[at.group].size
+	local size = math.max(Groups.SIZE_MIN, math.min(Groups.SIZE_MAX, Mover.Even(now, delta)))
+	if size == now then return end
+	Groups.ByHand(key, function() return Groups.Resize(at.group, size) end)
+	if Groups.placed[Groups.at[key].group].size == now then return end
+	Moments.Remember(before, "size " .. key)
+	ns.WindowUI.Refresh()
 end
 
 -- Its group chosen; or, in the one that is, the card, which the two arrows then move.
@@ -271,18 +434,6 @@ local function Press(b)
 		if st.picked then st.pick(b.key) end
 	end
 	ns.WindowUI.Refresh()
-end
-
--- The line round the groups: the chosen one's, and faint under the pointer.
-local function Lines(st, over)
-	local chosen = Groups.Chosen()
-	for i, g in pairs(st.groups) do
-		local on = g:IsShown() and (g.i == chosen or over ~= nil and g.i == over and Groups.Count() > 1)
-		g.line:SetShown(on)
-		g.wash:SetShown(on and g.i == chosen)
-		if on then g.line:Tint(T.white, g.i == chosen and 0.95 or 0.4) end
-		st.groups[i] = g
-	end
 end
 
 local function NewCard(st, key)
@@ -303,13 +454,14 @@ local function NewCard(st, key)
 	b.word = W.Text(b, T.fonts.small, T.white)
 	b.word:SetWordWrap(true)
 	b:SetScript("OnClick", function(self) ns.Guard("options card order", Press, self) end)
-	b:SetScript("OnDragStart", function(self) ns.Guard("options card order", Lift, self) end)
-	b:SetScript("OnDragStop", function(self) ns.Guard("options card order", Drop, self) end)
-	b:SetScript("OnHide", function(self) ns.Guard("options card order", Drop, self) end)
+	b:SetScript("OnDragStart", function() ns.Guard("options card move", Lift, st, key, Alone(st, key)) end)
+	b:SetScript("OnDragStop", function() ns.Guard("options card move", Drop, st) end)
+	b:EnableMouseWheel(true)
+	b:SetScript("OnMouseWheel", function(_, delta) ns.Guard("options card size", Wheel, st, key, delta) end)
 	b:SetScript("OnEnter", function(self)
 		ns.Guard("options tooltip", function()
+			Over(st, key, key)
 			if st.held then return end
-			Lines(st, self.group)
 			local _, name, word = Face(key)
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
 			GameTooltip:AddLine(name or word or "", 1, 1, 1)
@@ -317,14 +469,14 @@ local function NewCard(st, key)
 			local told = Moments.Told(key)
 			if told then GameTooltip:AddLine(told, 1, 0.82, 0, true) end
 			local more = Groups.Count() > 1 and Groups.Chosen() ~= self.group and L["Click to set this group by itself."]
-				or Orders(self) and L["Drag to reorder"]
+				or Orders(self) and Alone(st, key) and L["Drag to reorder"]
 			if more then GameTooltip:AddLine(more, 0.8, 0.8, 0.8, true) end
 			GameTooltip:Show()
 		end)
 	end)
 	b:SetScript("OnLeave", function()
 		GameTooltip:Hide()
-		ns.Guard("options tooltip", Lines, st)
+		ns.Guard("options tooltip", Over, st)
 	end)
 	st.cards[key] = b
 	return b
@@ -345,8 +497,15 @@ local function NewGroup(st, n)
 			ns.WindowUI.Refresh()
 		end)
 	end)
-	g:SetScript("OnEnter", function(self) ns.Guard("options card group", Lines, st, self.i) end)
-	g:SetScript("OnLeave", function() ns.Guard("options card group", Lines, st) end)
+	-- Taken between its cards, or by its edge, it is always the whole group.
+	local function Key() return Groups.placed[g.i] and Groups.placed[g.i].keys[1] end
+	g:RegisterForDrag("LeftButton")
+	g:SetScript("OnDragStart", function() ns.Guard("options card move", Lift, st, Key(), false) end)
+	g:SetScript("OnDragStop", function() ns.Guard("options card move", Drop, st) end)
+	g:EnableMouseWheel(true)
+	g:SetScript("OnMouseWheel", function(_, delta) ns.Guard("options card size", Wheel, st, Key(), delta) end)
+	g:SetScript("OnEnter", function() ns.Guard("options card group", Over, st, Key()) end)
+	g:SetScript("OnLeave", function() ns.Guard("options card group", Over, st) end)
 	st.groups[n] = g
 	return g
 end
@@ -382,6 +541,27 @@ local function Scene(st)
 	end
 	st.edge = W.Plate(f, "Line", "BORDER", 3)
 	st.edge:Tint(T.btnEdge)
+	-- What a held piece is lined up on.
+	st.guideX, st.guideY = W.Solid(f, "ARTWORK", 1, T.gold), W.Solid(f, "ARTWORK", 1, T.gold)
+	st.guideX:Hide()
+	st.guideY:Hide()
+end
+
+-- There while something is held: it follows the pointer, and Escape is its own; every other key
+-- goes on to the game. The window gone, or the page, nothing is held any more.
+local function Hand(st)
+	local hand = CreateFrame("Frame", nil, st.frame)
+	st.hand = hand
+	hand:Hide()
+	hand:SetFrameStrata("TOOLTIP")
+	hand:EnableKeyboard(true)
+	hand:SetScript("OnUpdate", function() ns.Guard("options card move", Carry, st) end)
+	hand:SetScript("OnKeyDown", function(self, key)
+		if InCombatLockdown() then return end
+		self:SetPropagateKeyboardInput(key ~= "ESCAPE")
+		if key == "ESCAPE" then ns.Guard("options card move", LetGo, st) end
+	end)
+	hand:SetScript("OnHide", function() if st.held then ns.Guard("options card move", End, st) end end)
 end
 
 local function LayScene(st, w, h)
@@ -448,7 +628,7 @@ end
 -- st.resting, st.worn (the frame), st.high (the letters' size).
 function Stage.New(parent, opt)
 	local f = CreateFrame("Button", nil, parent)
-	local st = { frame = f, cards = {}, groups = {}, locked = opt.locked, pick = opt.pick }
+	local st = { frame = f, cards = {}, groups = {}, lands = {}, made = {}, icons = {}, locked = opt.locked, pick = opt.pick }
 	f:RegisterForClicks("LeftButtonUp")
 	f:SetScript("OnClick", function()
 		ns.Guard("options card group", function()
@@ -459,13 +639,15 @@ function Stage.New(parent, opt)
 		end)
 	end)
 	Scene(st)
+	Hand(st)
 	Arrows(st, opt.left, opt.right)
 	return st
 end
 
 -- Off the page: the character is let go, and no card stays picked.
 function Stage.Rest(st)
-	st.picked = nil
+	st.picked, st.over, st.card = nil, nil, nil
+	Mover.Cursor(false)
 	st.figure:Rest()
 end
 
@@ -486,30 +668,34 @@ function Stage.Paint(st, w, h)
 	if st.frame:IsVisible() then st.figure:Stand() end
 	local sw, sh = Groups.Screen()
 	st.share = math.min(w / sw, h / sh)
+	st.guideX:SetSize(1, h - 2)
+	st.guideY:SetSize(w - 2, 1)
 	st.first = First()
 	local picked = st.picked and Groups.at[st.picked]
 	if not picked or st.locked() or Groups.Count() > 1 and Groups.Chosen() ~= picked.group then st.picked = nil end
-	local made, seen, n = Solve(st), {}, 0
-	st.made = made
-	for i, group in pairs(made) do
+	local seen, n = {}, 0
+	st.made, st.icons = {}, {}
+	for i, p in pairs(Groups.placed) do
+		local group = Stand(st, i, p)
 		n = n + 1
+		st.made[i] = group
 		local g = st.groups[n] or NewGroup(st, n)
 		g.i = i
-		g:ClearAllPoints()
-		g:SetPoint("TOPLEFT", st.frame, "TOPLEFT", group.x + group.l - ROUND, -(group.y + group.t - ROUND))
-		g:SetSize(group.r - group.l + 2 * ROUND, group.b - group.t + 2 * ROUND)
 		g:Show()
 		for _, at in ipairs(group.cards) do
 			local b = st.cards[at.key] or NewCard(st, at.key)
+			local x, y, half = group.x + at.x, group.y + at.y, at.cell / 2
 			seen[at.key] = true
-			PutCard(st, b, group.x + at.x, group.y + at.y)
+			st.icons[#st.icons + 1] = { x - half, x + half, y - half, y + half }
+			PutCard(st, b, x, y)
 			Dress(st, b, group, at, at.key == st.first)
 			b:Show()
 		end
 	end
 	for i = n + 1, #st.groups do st.groups[i]:Hide() end
 	for key, b in pairs(st.cards) do if not seen[key] then b:Hide() end end
-	Lines(st)
+	st.all = st.worded and ReadAll(st) or nil
+	Point(st)
 	st.arrows:SetShown(st.picked ~= nil)
 	if st.picked then
 		st.arrows.name:SetText((select(2, Face(st.picked))) or "")

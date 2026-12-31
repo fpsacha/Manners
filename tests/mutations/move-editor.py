@@ -13,7 +13,7 @@ def _m(file, old, new, label, expect):
 
 
 _G = "a card dragged moves its whole group and nothing else"
-_m(P, "			return Groups.Move(p.group, x, y)\n", "			return Groups.Move(1, x, y + 1)\n", "a group lands off where it was let go", _G)
+_m(P, "		return Groups.Move(p.group, x, y)\n", "		return Groups.Move(1, x, y + 1)\n", "a group lands off where it was let go", _G)
 _m(A, "				if not (into and into.own) then holes_[i] = { c[1] - c[3], c[1] + c[3], c[2] - c[4], c[2] + c[4] } end\n", "", "no empty places stand where it was", _G)
 _m(M, "		if p and Inside(Mover.Outline(p), x, y) then return { part = \"piece\", id = p.id, space = true } end\n	end\n	for _, p in ipairs(Mover.Pieces()) do\n		if Inside(p.box, x, y) then return { part = \"piece\", id = p.id, space = true } end\n	end\n",
    "	end\n", "the space between two cards is nothing", _G)

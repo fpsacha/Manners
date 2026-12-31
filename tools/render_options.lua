@@ -622,7 +622,7 @@ function BEFORE.fight(ns, _, which)
 	elseif which == "one" then
 		IsSpellKnown = function(id) return id == 2139 or id == 6552 end
 		IsPlayerSpell = IsSpellKnown
-	elseif which == "drawn" or which == "chosen" or which == "full" then
+	elseif which == "drawn" or which == "chosen" or which == "full" or which == "point" or which == "drag" or which == "join" or which == "tight" then
 		IsSpellKnown = function(id) return which == "full" or id ~= 11958 and id ~= 27619 and id ~= 45438 end
 		IsPlayerSpell = IsSpellKnown
 	else return end
@@ -650,7 +650,7 @@ function AFTER.fight(ns, _, which, notes)
 			if n and keys[i * 2 + 7] then ns.Moments.Groups.Join(keys[i * 2 + 7], n, 2, i % 2 == 0) end
 		end
 		if which == "group" then ns.Moments.Groups.Choose(1) end
-	elseif which == "drawn" or which == "chosen" or which == "full" then
+	elseif which == "drawn" or which == "chosen" or which == "full" or which == "point" or which == "drag" or which == "join" or which == "tight" then
 		-- As the approved drawing has a mage: ten cards on, in five groups.
 		ns.Moments.Groups.Migrate(m)
 		local rows = {}
@@ -667,8 +667,10 @@ function AFTER.fight(ns, _, which, notes)
 			{ x = -347, y = -140, upright = true, keys = { "evocation", "managem" } },
 			{ x = 243, y = -220, keys = { "slowfall" } },
 		}
+		-- As the owner had them: two groups so near that their words have no room.
+		if which == "tight" then m.groups[1].x, m.groups[1].y, m.groups[1].upright, m.groups[1].keys = 350, 85, true, { "counterspell", "slowfall" } m.groups[5] = nil end
 		ns.Moments:Refresh()
-		if which ~= "full" then ns.Moments.Groups.Choose(3) end
+		if which == "drawn" or which == "chosen" then ns.Moments.Groups.Choose(3) end
 	elseif which == "off" then
 		for i, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do m[entry.row.key] = i <= 5 end
 		m.cardsOff = true
@@ -688,6 +690,24 @@ function AFTER.fight(ns, _, which, notes)
 	elseif which == "picked" then
 		local st = UI.RowFor("appearance.combatActionPlace").stage
 		st.cards[ns.Moments.Groups.Keys()[2]]:Click()
+	elseif which == "point" or which == "drag" or which == "join" or which == "tight" then
+		-- The pointer on the small screen: over the last group, or with it in the hand.
+		local G, st = ns.Moments.Groups, UI.RowFor("appearance.combatActionPlace").stage
+		local at = G.at[G.placed[#G.List()].keys[1]]
+		local b = st.cards[G.placed[at.group].keys[1]]
+		local x, y = 0, 0
+		_G.GetCursorPosition = function()
+			local s = st.frame:GetEffectiveScale()
+			return (st.frame:GetLeft() + x) * s, (st.frame:GetTop() - y) * s
+		end
+		b:GetScript("OnEnter")(b)
+		GameTooltip:Hide()
+		if which == "point" or which == "tight" then return end
+		local g, to = st.made[at.group], st.made[2]
+		x, y = g.x, g.y
+		b:GetScript("OnDragStart")(b)
+		if which == "drag" then x, y = st.w / 2 + 2, g.y - 40 else x, y = to.x + to.r - 4, to.y end
+		st.hand:GetScript("OnUpdate")(st.hand, 0.02)
 	end
 end
 
