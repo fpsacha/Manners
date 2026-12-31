@@ -40,9 +40,5 @@ mutate("Options/Window/WindowSearch.lua",
        expect=VIA, script=S)
 
 # The combat line goes by the model's rule and the fold alone.
-mutate("Options/Window/WindowChrome.lua",
-       "\tif UI.HiddenBySimple(path) then return false end\n",
-       "",
-       "menu-review2: the combat line speaks of a control the simple view leaves out",
-       expect=STRIP, script=S)
+# Retired: "menu-review2: the combat line speaks of a control the simple view leaves out": the target's switch is on The prompt, and Home's line names no control (window-polish.lua).
 

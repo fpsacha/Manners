@@ -308,7 +308,8 @@ do
 	local scenario = "window: grey notes are grey, and no note has a box round it"
 	with(scenario, "MAGE", nil, function(ns, UI)
 		local T = ns.WindowWidgets.Theme
-		ns.OpenOptions("general")
+		UI.State().open["appearance.key"] = true
+		ns.OpenOptions("appearance")
 		ns.OpenOptions("who")
 		ns.OpenOptions("self")
 		ns.OpenOptions("skip")
@@ -324,7 +325,7 @@ do
 				fail(scenario, path .. " is not grey")
 			end
 		end
-		if not is(colour("general.howItWorks"), T.inkSoft) then fail(scenario, "Home's introduction is not in the secondary ink") end
+		if not is(colour("general.howItWorks"), T.inkSoft) then fail(scenario, "what the prompt is, over its key, is not in the secondary ink") end
 		for path, look in pairs(ns.WindowLayout.notes) do
 			if look.block then fail(scenario, path .. " asks for a box round it") end
 		end

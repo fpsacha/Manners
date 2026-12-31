@@ -296,6 +296,7 @@ do
 		b:GetScript("OnLeave")(b)
 		p.silentChat, p.loginLine, p.givenBox, p.minimap.hide = true, false, true, true
 		p.filters.restoreTarget = not d.filters.restoreTarget
+		p.prompt.thankEmote = not d.prompt.thankEmote
 		ns.RefreshOptionsDisplay()
 		if link:IsShown() then fail(scenario, "Reset stands on the fold with no pointer on it") end
 		b:GetScript("OnEnter")(b)
@@ -319,6 +320,7 @@ do
 		if p.filters.restoreTarget == d.filters.restoreTarget then
 			fail(scenario, "Reset put back Hand my target back, which is on another page")
 		end
+		if p.prompt.thankEmote == d.prompt.thankEmote then fail(scenario, "Reset put back the thanks, which stand over it") end
 		if UI.State().open["general.minimap"] ~= open then fail(scenario, "Reset opened or shut the fold") end
 		if link:IsShown() then fail(scenario, "Reset stays with nothing left to put back") end
 	end)

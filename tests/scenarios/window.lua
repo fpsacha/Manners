@@ -86,10 +86,11 @@ do
 	local scenario = "window: closing options releases the player's keyboard focus"
 	with(scenario, {}, function(ns, UI)
 		GetCurrentKeyBoardFocus = function() return Mock.focus end
-		ns.OpenOptions("general")
+		UI.State().open["appearance.key"] = true
+		ns.OpenOptions("appearance")
 		local row = UI.RowFor("general.bindKey")
 		if not (row and row.button and row.grab == nil) then
-			fail(scenario, "SKIPPED -- Start here has no key control")
+			fail(scenario, "SKIPPED -- The prompt has no key control")
 			return
 		end
 		row.button:Click("LeftButton")
@@ -387,13 +388,10 @@ do
 		ns.OpenOptions("appearance")
 		local function note(path) return UI.Plain(B.Text(item(ns, path), "name")) end
 		local function strip() return UI.strip.combat and UI.Plain(UI.strip.combat) or nil end
+		ns.db.profile.firstRun = "answered"
 		if strip() ~= note("appearance.combatNotice") then fail(scenario, "Look's strip in a fight reads " .. tostring(strip())) end
 		ns.OpenOptions("click")
 		if strip() ~= note("click.combatNotice") then fail(scenario, "What I say's strip in a fight reads " .. tostring(strip())) end
-		-- With Home's Key fold open: its line is about Hand my target back
-		-- (window-polish.lua holds it to the fold).
-		local targeting = UI.Where("advanced.restoreTarget")
-		if targeting and targeting.sec.fold then UI.State().open[targeting.sec.key] = true end
 		ns.OpenOptions("self")
 		if strip() then fail(scenario, "My own buffs has a combat line: " .. strip()) end
 		-- Who gets a buff, and which: a change counts after the fight.
@@ -478,13 +476,11 @@ do
 
 		-- A key being waited for lets go at the pull, and the key row and the
 		-- preview button grey out under lockdown.
-		ns.OpenOptions("general")
+		UI.Reveal("general.bindKey")
 		ns.Prompt:ExitTest()
-		UI.State().open["general.key"] = true
-		ns.RefreshOptionsDisplay()
 		local row = UI.RowFor("general.bindKey")
 		if not (row and row.button and UI.RowShown("general.bindKey")) then
-			fail(scenario, "SKIPPED -- no key row on Start here")
+			fail(scenario, "SKIPPED -- no key row on The prompt")
 			return
 		end
 		press(row.button)
@@ -498,6 +494,7 @@ do
 		end
 		lockdown()
 		if not row.off then fail(scenario, "under lockdown the key row is not greyed out") end
+		ns.OpenOptions("general")
 		if UI.RowFor("general.previewStart").button:IsEnabled() then fail(scenario, "under lockdown Show a sample can still be pressed") end
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
@@ -652,6 +649,7 @@ do
 		local want = { general = true, who = true, people = true, when = true, click = true, quiet = true, appearance = true, extras = false,
 			combat = true, achievements = false, self = true, pet = true, services = true,
 			profiles = false, diagnostics = false }
+		ns.db.profile.firstRun = "answered"
 		for _, group in ipairs(ns.WindowLayout.groups) do
 			for _, id in ipairs(group) do
 				ns.OpenOptions(id)
@@ -890,6 +888,7 @@ do
 			root.CreateTitle = function() end
 			generator(owner, root)
 		end }
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions()
 		ns.Prompt:ExitTest()
 		local B = ns.WindowBind

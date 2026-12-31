@@ -56,7 +56,7 @@ _m(PAGE, "\t\tsec.changes = UI.SectionChanges(sec)\n", "", "a fold does not know
 # ------------------------------------------------ an off part
 OFF = "a part that is off shows what it would do, with its switch in its heading"
 _m(PAGE, "\tsec.isOff = sec.visible and", "\tsec.isOff = false and", "an off part shows nothing", OFF)
-_m(FLOW, "\tlocal room = head and width - W.SWITCH_W - 16 or width\n", "\tlocal room = width\n",
+_m(FLOW, "\tlocal room = head and width - math.max(W.SWITCH_W, head.row.link and head.row:NaturalWidth() or 0) - 16 or width\n", "\tlocal room = width\n",
    "the hairline runs through the switch in a heading", OFF)
 _m(FLOW, "f.says:SetWidth(math.min(W.NOTE_W, w - left - (beside and bw + 24 or 0)))", "f.says:SetWidth(w - left)",
    "the sentence of an off part runs into its button", OFF)

@@ -7,7 +7,7 @@ mutate("Core.lua",
        "\t\tprofile.firstRun = p.anchorCarried == true and \"existing\" or \"pending\"\n",
        "\t\tprofile.firstRun = \"existing\"\n",
        "new profile never asked",
-       expect="quick-setup: a new profile is asked two questions on Start here",
+       expect="quick-setup: a new profile is asked its questions on Home, and nothing else",
        script="runscenarios.py")
 
 # Every profile taken for a new one: an upgrade asks everybody again.
@@ -31,7 +31,7 @@ mutate("Options/Window/Window.lua",
        "\tif not pageId and ns.QuickSetup and ns.QuickSetup.Asking() then pageId = \"general\" end\n",
        "",
        "questions not opened on",
-       expect="quick-setup: a new profile is asked two questions on Start here",
+       expect="quick-setup: a new profile is asked its questions on Home, and nothing else",
        script="runscenarios.py")
 
 # Whispering offered as a first answer, and Custom with it.
@@ -39,12 +39,12 @@ mutate("Options/Start.lua",
        "\t\tif key ~= \"custom\" and (list ~= Quick.VOICE or Quick.FIRST_VOICE[key]) then out[key] = name end\n",
        "\t\tout[key] = name\n",
        "every voice choice offered",
-       expect="quick-setup: a new profile is asked two questions on Start here",
+       expect="quick-setup: a new profile is asked its questions on Home, and nothing else",
        script="runscenarios.py")
 
 # Done forgets who to buff.
 mutate("Options/Start.lua",
-       "\t\tif who then Quick.Apply(Quick.WHO, who) end\n",
+       "\t\tif mix then ApplyMix(mix) elseif who then Quick.Apply(Quick.WHO, who) end\n",
        "",
        "Done skips the who answer",
        expect="quick-setup: Done sets what the presets set",
@@ -68,8 +68,8 @@ mutate("Options/Start.lua",
 
 # Skip applies the picks as Done does.
 mutate("Options/Start.lua",
-       "\tif answered then\n\t\tif who then",
-       "\tif true then\n\t\tif who then",
+       "\tif answered then\n\t\tif mix then",
+       "\tif true then\n\t\tif mix then",
        "Skip applies the picks",
        expect="quick-setup: Skip changes nothing and is never asked again",
        script="runscenarios.py")
@@ -149,3 +149,23 @@ mutate("Speech.lua",
        "nameplate setting read by its old name only",
        expect="quick-setup: the nameplate setting is read by the name the client answers to (Forever's name)",
        script="runscenarios.py")
+
+# The three cards of Home's first question.
+CARDS = "quick-setup: the cards show who is buffed now, and write their three switches and no other setting"
+mutate("Options/Start.lua",
+       "\tQuick.first.mix = mix\nend\n",
+       "\tQuick.first.mix = mix\n\tfor each, value in pairs(mix) do S()[each] = value end\nend\n",
+       "a card writes before Start using Manners", expect=CARDS, script="runscenarios.py")
+mutate("Options/Start.lua",
+       "if mix then ApplyMix(mix) elseif who then",
+       "if who then",
+       "the cards are forgotten as the questions end", expect=CARDS, script="runscenarios.py")
+mutate("Options/Window/WidgetsCards.lua",
+       "\tself.stitches:SetShown(self.on)\n",
+       "",
+       "a card switched off keeps its stitches", expect=CARDS, script="runscenarios.py")
+mutate("Options/Start.lua",
+       "\treturn not Quick.first.mix and (Quick.first.who ~= nil or Quick.Match(Quick.WHO) ~= \"custom\")\n",
+       "\treturn not Quick.first.mix\n",
+       "a press that touched no card puts a preset over switches set by hand",
+       expect="quick-setup: untouched, the first question leaves who is buffed as it is, and asks nothing", script="runscenarios.py")

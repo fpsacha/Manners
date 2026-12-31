@@ -15,7 +15,7 @@ NOPROMPT = "hunt30-move: a class with no prompt yet has the Move button too"
 SLASH = "hunt30-move: /manners move unlocks the prompt as /manners unlock does"
 LINES = "hunt30-move: the unlocked prompt says what happens next"
 TIP = "hunt30-move: the unlocked prompt's tooltip keeps the warning while there is something to drag"
-ROW = "hunt30-move: Home's buttons sit in a row at the right, Show a sample left of Move"
+ROW = "hunt30-move: Home's buttons stand in a row under the prompt, Show a sample left of Move"
 
 # ------------------------------------------------ the control
 # The label stuck on its first word, so Lock it never shows.
@@ -83,7 +83,7 @@ mutate("Options/Look.lua",
 
 # ------------------------------------------------ Home
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"general.moveToggle\", buttons = true, right = true },\n",
+       "\t\t\t\t\t{ \"general.moveToggle\", slot = \"button\", shows = NotAsking },\n",
        "",
        "hunt30-move: Home does not place the button",
        expect=HEADER,
@@ -100,8 +100,8 @@ mutate("Options/Window/Widgets.lua",
 # Retired: "hunt30-move: Home's button shown to a class with no prompt": every page is there for every character now (every-page.py).
 
 # Placed over the preview button.
-mutate('Options/Window/WindowFlow.lua',
-       '\t\t\tedge = edge - math.min(NaturalWidth(e), width)\n',
+mutate('Options/Window/WindowHome.lua',
+       '\t\tbx = bx + w + 10\n',
        '',
        "hunt30-move: Home's buttons overlap",
        expect=ROW,

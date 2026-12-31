@@ -93,7 +93,7 @@ _m(CHROME, "local fresh = UI.page == \"general\" and ", "local fresh = ",
    "what is new is gold on every page", NEWS)
 
 STRIP = "what holds the prompt back is said at the foot, with its button, and the page ends over it"
-_m("Options/Window/Window.lua", "\tUI.FOOTER = m.foot + UI.PaintStrip()\n", "\tUI.PaintStrip()\n\tUI.FOOTER = m.foot\n",
+_m("Options/Window/Window.lua", "\tUI.FOOTER = strip + (UI.Asking() and 0 or m.foot)\n", "\tUI.FOOTER = m.foot\n",
    "the foot has no room for what holds the prompt", STRIP)
 
 NAMES = "a class's colour is lifted until its people's names can be read, on the timber and on the cloth"

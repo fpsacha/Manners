@@ -11,8 +11,8 @@ SHUT = P + "the last page shut is the setup done, and it says so nowhere else"
 PLACE = P + "the button stands in its place while the place is picked, and goes with the step"
 ALONE = P + "a class with no buff to give is asked what else it wants"
 KEY = P + "a key Manners lets go of does again what it did"
-STEPS = P + "Home's next steps tick what is on, and leave out what a class cannot do"
-MAGE = P + "Home ticks a mage's self buff and only services that answer requests"
+STEPS = P + "Home has the next step that is not done, and leaves out what a class cannot do"
+MAGE = P + "A mage's self buff and only services that answer requests are steps done"
 
 mutate("Options/Window/WidgetsHome.lua", "ns.OptionsPage.HasClassBuffs() and Prof().speech.enabled", "Prof().speech.enabled",
        "statuspass: a rogue gets a tick for buff lines", expect=STEPS, script=S)
@@ -58,3 +58,7 @@ mutate("Options/Window/FirstSetup.lua",
        "\t\t\t\tW.SwitchLook(card.switch, true)\n",
        "first-setup: the setup's switch says On whatever its card is",
        expect=ALONE, script=S)
+mutate("Options/Window/WidgetsHome.lua", "\t\tif (not step.shown or step.shown() == true) and not step.done() then return step end\n", "\t\tif not step.done() then return step end\n",
+       "first-setup: the next step is one this class cannot take", expect=STEPS, script=S)
+mutate("Options/Window/WidgetsHome.lua", "\t\t\tns.db.global.nextSteps = false\n", "\t\t\tns.db.global.nextSteps = nil\n",
+       "first-setup: a next step put away comes back", expect=STEPS, script=S)

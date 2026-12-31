@@ -109,9 +109,9 @@ mutate("Options/Advanced.lua",
        expect=RESET, script=S)
 
 mutate(LAYOUT,
-       "reset = { \"silentChat\", \"verbose\", \"loginLine\", \"keyReminder\",",
-       "reset = { \"silentChat\", \"verbose\", \"loginLine\",",
-       "menu-home: Reset forgets the key's reminder",
+       "\"minimap.hide\", \"chat.frame\", \"givenBox\" }, items = {",
+       "\"minimap.hide\", \"chat.frame\" }, items = {",
+       "menu-home: Reset forgets the box of buffs given",
        expect=RESET, script=S)
 
 # The reminder live while its line could not be said.
@@ -129,8 +129,8 @@ mutate(LAYOUT,
 
 # Home not painted again as a buff starts or stops being held.
 mutate("Options/Shared.lua",
-       "\t\ttostring(ns.AnyHeldOff ~= nil and ns.AnyHeldOff()) }, \"|\")\n",
-       "\t\t\"\" }, \"|\")\n",
+       "\t\ttostring(ns.AnyHeldOff ~= nil and ns.AnyHeldOff()), tostring(",
+       "\t\t\"\", tostring(",
        "menu-home: Offer held-back buffs again waits for a click",
        expect=RETRY, script=S)
 
@@ -141,9 +141,9 @@ mutate("Options/Who.lua",
        expect=RETRY, script=S)
 
 mutate(LAYOUT,
-       "[\"when.targeting\"] = \"general.key\",",
+       "[\"when.targeting\"] = \"appearance.key\",",
        "",
-       "menu-home: an open fold forgotten as it moved to Home",
+       "menu-home: an open fold forgotten as it moved to The prompt",
        expect=N + "a fold of When to offer left open is open where its switch went", script=S)
 
 mutate("Options/Start.lua",

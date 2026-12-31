@@ -59,7 +59,7 @@ mutate(PAGE,
        expect="menu: the line a page opens with runs across the columns", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t[\"general.now\"] = true,\n",
+       "[\"people.now\"] = true, ",
        "",
        "menu: Who to buff's Right now line not named as running across",
        expect="menu: the line a page opens with runs across the columns", script=S)

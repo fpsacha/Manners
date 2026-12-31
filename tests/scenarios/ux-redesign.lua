@@ -477,6 +477,15 @@ do
 		ns.QuickSetup.FinishFirstRun(false)
 		UI.ShowPage("people")
 		if not UI.RowShown("general.quickWho") then fail(scenario, "Offer my buff to is not back once Quick setup is done") end
+		-- Two buttons of one run, on any page, stand side by side.
+		UI.State().open["diagnostics.support"] = true
+		UI.ShowPage("diagnostics")
+		local a, b = UI.Where("general.setupAgain"), UI.Where("general.welcomeAgain")
+		if not (UI.RowShown("general.setupAgain") and UI.RowShown("general.welcomeAgain")) then
+			fail(scenario, "SKIPPED -- no run of buttons on Help")
+		elseif a.e.y ~= b.e.y or b.e.x - (a.e.x + a.e.row.button:GetWidth()) > 20 then
+			fail(scenario, ("the welcome is not right beside the setup (%s,%s / %s,%s)"):format(tostring(a.e.x), tostring(a.e.y), tostring(b.e.x), tostring(b.e.y)))
+		end
 	end)
 end
 

@@ -82,10 +82,11 @@ do
 	local scenario = "window: a key can be captured from a side mouse button or the wheel"
 	with(scenario, {}, function(ns, UI)
 		local W, Setup = ns.WindowWidgets, ns.Setup
-		ns.OpenOptions("general")
+		UI.State().open["appearance.key"] = true
+		ns.OpenOptions("appearance")
 		local row = UI.RowFor("general.bindKey")
 		if not (row and UI.RowShown("general.bindKey")) then
-			fail(scenario, "SKIPPED -- Start here shows no key control")
+			fail(scenario, "SKIPPED -- The prompt shows no key control")
 			return
 		end
 		local b = row.button
@@ -312,24 +313,15 @@ end
 
 -- ------------------------------------------------------------------ combat line
 do
-	local scenario = "window: Home's combat line names the target's switch only with the Key fold open"
+	local scenario = "window: Home's combat line says why it is greyed, and speaks of nothing on another page"
 	with(scenario, {}, function(ns, UI)
+		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions("general")
-		local w = UI.Where("advanced.restoreTarget")
-		if not (w and w.sec.fold and w.sec.button) then
-			fail(scenario, "SKIPPED -- Hand my target back is not in a fold")
-			return
-		end
-		UI.State().open[w.sec.key] = nil
+		UI.State().open["appearance.key"] = true
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
-		local function named() return tostring(UI.strip.combat):find(ns.L["Hand my target back afterwards"], 1, true) ~= nil end
 		if not UI.strip.combat then fail(scenario, "half of Home is greyed in a fight, and the strip gives no reason") end
-		if named() then fail(scenario, "the strip speaks of targeting with the Key fold shut") end
-		press(w.sec.button)
-		if not named() then fail(scenario, "the Key fold open in a fight, and no word of its switch") end
-		press(w.sec.button)
-		if named() then fail(scenario, "the fold shut again and its switch still named") end
+		if tostring(UI.strip.combat):find(ns.L["Hand my target back afterwards"], 1, true) then fail(scenario, "the strip speaks of targeting, whose switch is on The prompt") end
 		Mock.inCombat = false
 		ns.RefreshOptionsDisplay()
 	end)

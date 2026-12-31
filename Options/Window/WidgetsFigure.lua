@@ -182,7 +182,6 @@ function W.Figure(parent)
 		-- Refused where a client knows no such script: the portrait's second then settles it.
 		pcall(model.SetScript, model, "OnModelLoaded", function()
 			if not f.standing then return end
-			f.gaveUp = false
 			-- The camera is the loaded model's.
 			local at = Camera()
 			Tell(model, "SetPortraitZoom", at.zoom)

@@ -362,6 +362,8 @@ run("Home has the next step that is not done, and leaves out what a class cannot
 	end
 	-- What a rogue cannot do is never the next step, whatever else is done.
 	p.prompt.thankEmote, p.sources.self = true, true
+	local offers = ns.OffersSelf
+	ns.OffersSelf = function() return true end
 	for _ = 1, 8 do
 		local name = now()
 		if not name or seen[name] then break end
@@ -369,7 +371,9 @@ run("Home has the next step that is not done, and leaves out what a class cannot
 		if name == "In a fight" then ns.OptionsPage.CardsOn = function() return 1 end end
 	end
 	if seen["For people who ask"] or now() == "For people who ask" then fail(scenario, "a rogue is told of services it does not have") end
-	-- Put away, it is for good.
+	ns.OffersSelf = offers
+	-- Put away, it is for good, by somebody who never went through the setup too.
+	ns.db.global.setupSeen, ns.db.global.nextSteps = nil, nil
 	p.prompt.thankEmote = false
 	if not now() then fail(scenario, "SKIPPED -- nothing to put away") end
 	row.away:GetScript("OnClick")(row.away)

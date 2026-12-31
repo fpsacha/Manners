@@ -596,17 +596,6 @@ function UI.StripHasPlates()
 		and strip.platesItem ~= nil and not UI.Hidden(strip.platesItem)
 end
 
--- Whether a control a combat line names is on screen: shown by its own rules,
--- on the short list while the simple view is on, and its fold open, so the line
--- never speaks of something shut away (Home's, Options/Advanced.lua).
-function UI.OnScreen(path)
-	local needs = UI.Item(path)
-	if not needs or UI.Hidden(needs) then return false end
-	if UI.HiddenBySimple(path) then return false end
-	local w = UI.Where(path)
-	return not w or UI.SectionOpen(w.sec)
-end
-
 -- Line 2: in a fight, the open page's note on what waits for it to end.
 local function CombatLine()
 	if not InCombatLockdown() then return nil end

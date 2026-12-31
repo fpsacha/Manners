@@ -12,7 +12,7 @@ mutate("Options/Shared.lua", "local label = ACTION[showing.reason]", "local labe
 mutate("Options/Shared.lua", "ACTION[entry.reason] or WAITING[entry.reason]", "WAITING[entry.reason]",
        "statuspass: Next calls pet care and thanks passers-by", expect=ACTIONS, script=S)
 
-PAGE = P + "the page is titled Your prompt, with the folds under the card and nothing in the header but the switch and Snooze"
+PAGE = P + "the greeting, the prompt on the cloth, and under it the ledger, what is on and the candles"
 CARD = P + "the card names who the prompt is on, their spell and why, and what waits behind"
 EMPTY = P + "with nobody on the prompt the card says why and has the one button that helps"
 STRIP = P + "the strip leaves the reason to the card on Home and says it on other pages"
@@ -20,16 +20,34 @@ FIGHT = P + "in a fight the strip says why Move is greyed, and the combat pages 
 
 # Retired: "home: Home is titled Home over Home": every page is there for every character now (every-page.py).
 
-mutate("Options/Window/WindowPage.lua",
-       "\t\tif sec.visible and sec.def.openOnce then\n",
-       "\t\tif false then\n",
-       "home: Quick setup never opens by itself",
+mutate("Options/Shared.lua",
+       "if hour and hour >= 5 and hour < 12 then",
+       "if hour and hour > 5 and hour < 12 then",
+       "home: five in the morning is evening still",
        expect=PAGE, script=S)
 
-mutate("Options/Window/WidgetsHome.lua",
-       "\t\t\tW.SetName(row.why, s.kind == \"entry\" and L[\"This is on your screen now.\"] or s.why or \"\")\n",
-       "\t\t\trow.why:SetText(\"\")\n",
-       "home: the card does not say why",
+mutate("Options/Shared.lua",
+       "\treturn name and L[\"Good evening, %s.\"]:format(name) or L[\"Good evening.\"]\n",
+       "\treturn L[\"Good evening, %s.\"]:format(tostring(name))\n",
+       "home: a client that keeps the name to itself is greeted as nil",
+       expect=PAGE, script=S)
+
+mutate("Options/Window/WindowPage.lua",
+       "\tif sec.visible and sec.def.shows and not sec.def.shows() then sec.visible = false end\n",
+       "",
+       "home: the first questions share the page with everything else",
+       expect=PAGE, script=S)
+
+mutate("Options/Shared.lua",
+       "\tif state.kind == \"preview\" then return state.why end\n",
+       "\tif state.kind == \"preview\" then return \"\" end\n",
+       "home: a sample does not say that it is one",
+       expect=CARD, script=S)
+
+mutate("Options/Shared.lua",
+       "\t\tif key then return L[\"%s was kind to you. Press %s",
+       "\t\tif false then return L[\"%s was kind to you. Press %s",
+       "home: with a key set the line asks for one",
        expect=CARD, script=S)
 
 mutate("Options/Shared.lua",
@@ -79,9 +97,3 @@ mutate("Options/Window/Layout.lua",
        "",
        "home: the combat cards' Move has no reason in a fight",
        expect=FIGHT, script=S)
-
-mutate('Options/Window/WindowFlow.lua',
-       '\t\t\tfar[e] = edge\n',
-       '',
-       "home: Show a sample and Move do not keep to the right",
-       expect="hunt30-move: Home's buttons sit in a row at the right, Show a sample left of Move", script=S)

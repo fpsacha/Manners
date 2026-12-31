@@ -126,40 +126,28 @@ end
 -- them all but the lead, a new profile's two questions
 -- (tests/scenarios/quick-setup.lua).
 local START_PAGE = {
-	-- Home: a new profile's two questions first, each with what its pick does.
-	"general.firstWho", "general.firstWhoNote", "general.firstVoice", "general.firstVoiceNote",
-	"general.firstDone", "general.firstSkip",
-	-- The card for who is on the prompt, what waits behind it, and Show the
-	-- prompt and Move; the quick choice about who is on People.
-	"general.promptNow", "general.nextNote", "general.previewStart", "general.moveToggle",
-	-- The buffs the game refused, offered again: there while one is held.
-	"who.heldRetry",
-	-- After the first setup (tests/scenarios/first-setup.lua).
-	"general.nextSteps",
-	"general.noBuffs", "general.howItWorks",
-	-- Asking for buffs, for a class with nothing to give (tests/scenarios/ask.lua).
-	"general.startAsk",
-	-- Passers-by on and the friendly nameplates off, where the chat line says
-	-- they are (tests/scenarios/plates-cta.lua).
-	"general.startPlatesNote", "general.startShowPlates",
-	-- The modules' one-time welcome and reload, open while one waits.
+	-- On the cloth: the prompt, who comes after, the buffs the game refused offered again (there
+	-- while one is held), Show a sample and Move.
+	"general.promptNow", "general.nextNote", "who.heldRetry", "general.previewStart", "general.moveToggle",
+	-- The modules' one-time welcome and reload, there while one waits.
 	"general.modulesWelcome", "general.modulesWelcomeDone", "general.modulesPendingNote", "general.modulesReload",
-	-- Where the key stands first, then the box that sets it
-	-- (tests/scenarios/menu.lua), and what a press does to your target.
-	"general.bindStatus", "general.bindKey", "general.makeMacro", "general.openBindings",
-	"advanced.restoreTarget", "advanced.noTargetNote",
-	"general.ledgerSummary", "general.ledgerOpen", "general.givenBox",
+	-- A new profile's questions (tests/scenarios/quick-setup.lua), with what stands in the way
+	-- of anybody being seen after the first (tests/scenarios/plates-cta.lua, ask.lua).
+	"general.firstWho", "general.firstWhoNote",
+	"general.noBuffs", "general.startAsk", "general.startPlatesNote", "general.startShowPlates",
+	"general.firstVoice", "general.firstVoiceNote", "general.firstDone", "general.firstSkip",
+	-- Kindness, lately.
+	"general.ledgerOpen", "general.ledgerSummary",
+	-- What is on: switches of other pages, drawn again (tests/scenarios/home-hall.lua).
+	"general.modulesMyBuffs", "click.thankEmote", "general.modulesCombat", "general.modulesServices",
+	"general.modulesAchievements", "general.modulesPets",
 	-- The switch that hides every chat line (tests/scenarios/sweep42-ux.lua), then the
-	-- lines and which chat window they go to (tests/scenarios/chatframe.lua).
-	"general.silentChat", "general.verbose", "general.loginLine", "general.keyReminder",
-	"general.chatFrame", "general.minimap",
-	-- Release notes and support: the welcome again, the way to the bug report.
-	"general.setupAgain", "general.welcomeAgain", "general.reportJump",
-	-- What's new, in the same fold (tests/scenarios/whatsnew.lua).
-	"general.newsHead1", "general.newsNote1", "general.newsHead2", "general.newsNote2", "general.newsHead3", "general.newsNote3", "general.newsHead4", "general.newsNote4", "general.newsHead5", "general.newsNote5", "general.newsHead6", "general.newsNote6", "general.newsHead7", "general.newsNote7", "general.newsHead8", "general.newsNote8", "general.newsHead9", "general.newsNote9", "general.newsHead10", "general.newsNote10", "general.newsHead11", "general.newsNote11", "general.newsHead12", "general.newsNote12", "general.newsHead13", "general.newsNote13", "general.newsHead14", "general.newsNote14", "general.newsHead15", "general.newsNote15", "general.newsHead16", "general.newsNote16",
-	"general.newsMore",
+	-- lines and which chat window they go to (tests/scenarios/chatframe.lua), and what is
+	-- always on the screen.
+	"general.silentChat", "general.verbose", "general.loginLine", "general.chatFrame", "general.minimap", "general.givenBox",
+	-- The candles, or the next step.
+	"general.nextSteps",
 }
-local START_FOLDED = { ["general.newsHead1"] = true, ["general.newsNote1"] = true, ["general.newsHead2"] = true, ["general.newsNote2"] = true, ["general.newsHead3"] = true, ["general.newsNote3"] = true, ["general.newsHead4"] = true, ["general.newsNote4"] = true, ["general.newsHead5"] = true, ["general.newsNote5"] = true, ["general.newsHead6"] = true, ["general.newsNote6"] = true, ["general.newsHead7"] = true, ["general.newsNote7"] = true, ["general.newsHead8"] = true, ["general.newsNote8"] = true, ["general.newsHead9"] = true, ["general.newsNote9"] = true, ["general.newsHead10"] = true, ["general.newsNote10"] = true, ["general.newsHead11"] = true, ["general.newsNote11"] = true, ["general.newsHead12"] = true, ["general.newsNote12"] = true, ["general.newsHead13"] = true, ["general.newsNote13"] = true, ["general.newsHead14"] = true, ["general.newsNote14"] = true, ["general.newsHead15"] = true, ["general.newsNote15"] = true, ["general.newsHead16"] = true, ["general.newsNote16"] = true, ["general.newsMore"] = true }
 do
 	local scenario = "start here: the page as the window draws it"
 	local ns = session(scenario)
@@ -167,13 +155,11 @@ do
 		fail(scenario, "the toc loads the window's layout and ns.WindowLayout is not there")
 	elseif ns and ns.WindowLayout then
 		local layout = ns.WindowLayout
-		local list, sections = H.pagePaths(ns, "general")
+		local list = H.pagePaths(ns, "general")
 		list = list or {}
 		for i, want in ipairs(START_PAGE) do
 			if list[i] ~= want then
 				fail(scenario, ("Start here's row %d is %s, not %s"):format(i, tostring(list[i]), want))
-			elseif START_FOLDED[want] and sections[want].key ~= "general.support" then
-				fail(scenario, want .. " is not in Release notes and support's fold on Home")
 			end
 		end
 		if #list ~= #START_PAGE then

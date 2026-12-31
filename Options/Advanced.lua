@@ -520,11 +520,11 @@ function Page.BuildAdvancedTab()
 				order = 0.6,
 				hidden = function() return not InCombatLockdown() end,
 				-- Home's line in a fight, where the prompt's buttons and its key are
-				-- greyed; a change to the switch it names is taken, and waits too.
+				-- greyed. The old dialog has the target's switch on this page too, a
+				-- change to which is taken, and waits.
 				name = function()
 					local text = L["In a fight: what is greyed here comes back when it ends."]
-					local UI = ns.WindowUI
-					if ns.OptionsFallback() or UI and UI.OnScreen and UI.OnScreen("advanced.restoreTarget") then
+					if ns.OptionsFallback() then
 						text = text .. " " .. L["A change to %s waits until then."]:format("|cffffd100" .. L["Hand my target back afterwards"] .. "|r")
 					end
 					return text .. "\n"

@@ -210,13 +210,13 @@ mutate("Options/Window/Window.lua",
        "\tif ns.macroOnCursor and UI.Shown() and not ns.Setup.Carrying() then UI.Refresh() end\n",
        "\tif false then UI.Refresh() end\n",
        "actionbar: a drop on a bar does not repaint Start here",
-       expect="hunt19-options: /manners macro repaints Start here", script=S)
+       expect="hunt19-options: /manners macro repaints the prompt's key", script=S)
 
 mutate("Options/Window/Window.lua",
        "\tpcall(f.RegisterEvent, f, \"CURSOR_CHANGED\")\n",
        "",
        "actionbar: the window never hears the cursor change",
-       expect="hunt19-options: /manners macro repaints Start here", script=S)
+       expect="hunt19-options: /manners macro repaints the prompt's key", script=S)
 
 # ------------------------------------------------------------ the controller
 

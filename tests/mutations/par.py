@@ -24,14 +24,14 @@ mutate("Commands.lua",
 # ------------------------------------------------------ Start here, Quick setup
 
 mutate("Options/Start.lua",
-       "\t\tif entry.key == picked then return entry.set[\"sources.strangers\"] == true end\n",
-       "\t\tif entry.key == picked then return false end\n",
+       "\treturn Quick.FirstSource(\"strangers\") and not ns.OnlyReachesGroup()\n",
+       "\treturn false\n",
        "par: no Quick setup pick wants passers-by",
        expect="Everyone near me picked", script=S)
 
 mutate("Options/Start.lua",
-       "\t\tif entry.key == picked then return entry.set[\"sources.strangers\"] == true end\n",
-       "\t\tif entry.key == picked then return true end\n",
+       "\treturn Quick.FirstSource(\"strangers\") and not ns.OnlyReachesGroup()\n",
+       "\treturn true\n",
        "par: every Quick setup pick wants passers-by",
        expect="My group picked, and Start here still asks", script=S)
 

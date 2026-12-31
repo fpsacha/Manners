@@ -8,7 +8,7 @@ S = "runscenarios.py"
 P = "third-page-home: "
 
 SHARED, START, LAUNCHER = "Options/Shared.lua", "Options/Start.lua", "Options/Launcher.lua"
-LAYOUT, CARD, CHROME = "Options/Window/Layout.lua", "Options/Window/WidgetsHome.lua", "Options/Window/WindowChrome.lua"
+LAYOUT, CARD, CHROME = "Options/Window/Layout.lua", "Options/Window/WidgetsHomeHead.lua", "Options/Window/WindowChrome.lua"
 DIAG, PAGE = "Options/Diagnostics.lua", "Options/Window/WindowPage.lua"
 
 # ------------------------------------------------ the first run
@@ -23,25 +23,31 @@ mutate(START,
        ":format(ns.PHRASE_SETS.polite.lines[1])\n",
        "third-page-home: the polite line shown with its token",
        expect=NOTES, script=S)
-mutate(LAYOUT,
-       "[\"general.firstWhoNote\"] = true, [\"general.firstVoiceNote\"] = true,\n",
-       "\n",
-       "third-page-home: the simple view a new profile starts on leaves the notes out",
-       expect=NOTES, script=S)
+# Retired: "third-page-home: the simple view a new profile starts on leaves the notes out": the questions are cards, which the simple view keeps whole.
 mutate(START,
        "\t\tns.addon:Print(L[\"Nothing changed. The same choices are on %s and %s.\"]:format(TAB.people, TAB.click))\n",
        "",
        "third-page-home: Not now says nothing at all",
-       expect=P + "Not now says that nothing changed and where the choices are", script=S)
-GOLD = P + "one gold button at a time: Use these while Quick setup asks, never Hide the sample or Why is it empty?"
-mutate(LAYOUT,
-       "{ \"general.firstDone\", buttons = true, primary = true },",
-       "{ \"general.firstDone\", buttons = true },",
-       "third-page-home: Use these is plain",
+       expect=P + "Skip says that nothing changed and where the choices are", script=S)
+GOLD = P + "one gold thing at a time: Start using Manners while a new profile is asked, then the key, or what mends the prompt"
+mutate("Options/Window/WidgetsFirst.lua",
+       "\t\trow.start.primary = true\n",
+       "",
+       "third-page-home: Start using Manners is plain",
        expect=GOLD, script=S)
 mutate(CARD,
-       "\t\t\t\trow.action.primary = s.action ~= \"why\"\n",
-       "\t\t\t\trow.action.primary = true\n",
+       "\t\t\trow.golden = not row.mends\n",
+       "\t\t\trow.golden = true\n",
+       "third-page-home: the key and what mends the prompt are gold at once",
+       expect=GOLD, script=S)
+mutate(CARD,
+       "row.isLit = row.entry ~= nil and row.keyed and row.cap or false\n",
+       "row.isLit = row.keyed and row.cap or false\n",
+       "third-page-home: the prompt is lit with nobody on it",
+       expect=GOLD, script=S)
+mutate(CARD,
+       "\t\t\trow.action.primary = row.mends\n",
+       "\t\t\trow.action.primary = true\n",
        "third-page-home: Why is it empty? in gold with nothing wrong",
        expect=GOLD, script=S)
 
@@ -105,23 +111,34 @@ mutate("Options/Who.lua",
        "\tif ns.caps.anyKnown ~= true then return true end\n",
        "third-page-home: a hunter who asks passers-by is not told that he sees none",
        expect=P + "a class with nothing for passers-by is not told to turn the nameplates on", script=S)
+KEYED = P + "the words of the prompt stop where the key begins, and the look's own key is not drawn under it"
 mutate("Options/Window/WidgetsStage.lua",
-       "\tbar.keycap:SetShown(text ~= nil)\n",
-       "\tbar.keycap:SetShown(true)\n",
-       "third-page-home: a box for a key there is none of cuts the name",
-       expect=P + "without a key the card leaves the name the room of the key", script=S)
+       "\tif tail or choice == \"hide\" or",
+       "\tif choice == \"hide\" or",
+       "third-page-home: the look's key is drawn under Home's",
+       expect=KEYED, script=S)
+mutate("Options/Window/WidgetsStage.lua",
+       "\t\t\tif tail then line.r = math.min(line.r, ((d and g.keyX + g.keyW / 2 or w) - tail) / w) end\n",
+       "",
+       "third-page-home: the name runs under the key",
+       expect=KEYED, script=S)
 mutate(SHARED,
        "\tif #runs == 0 then return nil end\n",
        "\tif #runs == 0 then return L[\"Next: %s\"]:format(\"\") end\n",
        "third-page-home: a line under the card with nobody to name",
-       expect=P + "the line under the card is there only while somebody waits behind the one on it", script=S)
-ROGUE = P + "a class with no prompt yet has the page headed as anybody's, with no line under it"
+       expect=P + "who comes after is there only while somebody waits behind the one on it", script=S)
+ROGUE = P + "a class with no prompt yet is greeted as anybody, and told why there is none"
 # Retired: "third-page-home: a rogue reads Your prompt over a page with no prompt": every page is there for every character now (every-page.py).
-mutate('Options/Window/WindowChrome.lua',
-       '\tif page.blurbNow then return page.blurbNow() or "" end\n',
-       '\tif page.blurbNow and page.blurbNow() ~= "" then return page.blurbNow() end\n',
-       "third-page-home: the search's words for Home stand under its title",
+mutate(SHARED,
+       "\tif state.kind == \"empty\" then return state.reason end\n",
+       "\tif state.kind == \"empty\" then return \"\" end\n",
+       "third-page-home: an empty prompt does not say why",
        expect=ROGUE, script=S)
+mutate("Options/Window/WidgetsHomeHead.lua",
+       "if #out < most and entry.name ~= now.name and not (now.covers and now.covers[entry.name]) then",
+       "if #out < most and entry.name ~= now.name then",
+       "third-page-home: whoever the same press lands on is said to come after it",
+       expect=P + "who comes after is there only while somebody waits behind the one on it", script=S)
 
 # ------------------------------------------------ what holds your own buffs, or the team's
 OFF = P + "reminders switched off by somebody who has picks of his own are named where the prompt is empty"
@@ -223,10 +240,10 @@ mutate(CHROME,
        "third-page-home: switched off looks like any other word",
        expect=STRIP, script=S)
 mutate("Options/Advanced.lua",
-       "if ns.OptionsFallback() or UI and UI.OnScreen and UI.OnScreen(\"advanced.restoreTarget\") then",
-       "if true then",
-       "third-page-home: the strip names a switch that is shut away",
-       expect="window: Home's combat line names the target's switch only with the Key fold open", script=S)
+       "\t\t\t\t\tif ns.OptionsFallback() then\n",
+       "\t\t\t\t\tif true then\n",
+       "third-page-home: the strip names a switch of another page",
+       expect="window: Home's combat line says why it is greyed, and speaks of nothing on another page", script=S)
 
 # ------------------------------------------------ the minimap button
 FIGHT = P + "in a fight the tooltip goes by the prompt's round, not by the queue"

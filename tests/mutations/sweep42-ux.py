@@ -25,12 +25,12 @@ mutate(LAYOUT,
        "sweep42-ux: Go back to In character's question is answered Yes",
        expect=N + "Go back to In character asks before it replaces the lines", script=S)
 
-# 3. Home's Report a bug opens the Diagnostics page.
-mutate("Options/Start.lua",
-       "\t\t\t\torder = 32.6,\n\t\t\t\tfunc = function() ns.BugReport.Show() end,\n",
-       "\t\t\t\torder = 32.6,\n\t\t\t\tfunc = function() ns.OpenOptions(\"diagnostics\") end,\n",
-       "sweep42-ux: Home's Report a bug opens a page",
-       expect=N + "Home's Report a bug opens the window, as the label does everywhere", script=S)
+# 3. Report a bug in two places.
+mutate(LAYOUT,
+       "\t\t\t\t\t{ \"who.heldRetry\", slot = \"button\", shows = NotAsking },\n",
+       "\t\t\t\t\t{ \"who.heldRetry\", slot = \"button\", shows = NotAsking },\n\t\t\t\t\t{ \"general.reportJump\", slot = \"button\" },\n",
+       "sweep42-ux: Home has a second Report a bug",
+       expect=N + "Help's Report a bug opens the window, and Home has none of its own", script=S)
 
 # 4. Settings that only print stay live while every line is hidden.
 REAGENT = N + "the reagent lines grey while every Manners message is hidden, and say why"
@@ -91,16 +91,10 @@ mutate("Options/Who.lua",
 mutate(LAYOUT,
        "\t\t\t\t\t\"general.silentChat\",\n"
        "\t\t\t\t\t\"general.verbose\",\n"
-       "\t\t\t\t\t\"general.loginLine\",\n"
-       "\t\t\t\t\t-- The line that says how to set a key, while there is none.\n"
-       "\t\t\t\t\t\"general.keyReminder\",\n"
-       "\t\t\t\t\t-- And which chat window they go to (chat.frame).\n"
-       "\t\t\t\t\t\"general.chatFrame\",\n",
+       "\t\t\t\t\t\"general.loginLine\",\n",
        "\t\t\t\t\t\"general.silentChat\",\n"
        "\t\t\t\t\t{ \"general.verbose\", indent = true },\n"
-       "\t\t\t\t\t{ \"general.loginLine\", indent = true },\n"
-       "\t\t\t\t\t{ \"general.keyReminder\", indent = true },\n"
-       "\t\t\t\t\t{ \"general.chatFrame\", indent = true },\n",
+       "\t\t\t\t\t{ \"general.loginLine\", indent = true },\n",
        "sweep42-ux: the chat lines drawn as parts of the switch that hides them",
        expect=N + "the chat lines stand on their own, under the switch that hides them all", script=S)
 

@@ -116,9 +116,14 @@ mutate(START, "\t\t\t\thidden = function() return noClassBuffs() or Quick.Asking
        "ux-redesign: Offer my buff to asks again under Quick setup",
        expect="ux-redesign: Quick setup asks once", script=S)
 
-mutate(LAYOUT, "\t\t\t\t\t{ \"general.firstDone\", buttons = true, primary = true },\n",
-       "\t\t\t\t\t{ \"general.firstDone\", pair = true },\n",
-       "ux-redesign: Done and Skip half a page apart",
+mutate("Options/Window/WidgetsFirst.lua", "row.skip:SetPoint(\"RIGHT\", row.start, \"LEFT\", -22, 0)", "row.skip:SetPoint(\"LEFT\", row.frame, \"LEFT\", 0, 0)",
+       "ux-redesign: Skip and Start using Manners a page apart",
+       expect="ux-redesign: Quick setup asks once", script=S)
+mutate("Options/Window/WindowRail.lua", "\tif at.worded and not at.asking then live", "\tif at.worded then live",
+       "ux-redesign: the rail says how things are set before they are",
+       expect="ux-redesign: Quick setup asks once", script=S)
+mutate("Options/Window/WindowChrome.lua", "\tfooter.frame:SetShown(not asking or strip.height > 0)\n", "",
+       "ux-redesign: the foot stands under the first questions",
        expect="ux-redesign: Quick setup asks once", script=S)
 
 mutate('Options/Window/WindowFlow.lua', '\t\telseif e.layout.buttons then\n',
@@ -126,13 +131,12 @@ mutate('Options/Window/WindowFlow.lua', '\t\telseif e.layout.buttons then\n',
        "ux-redesign: a run of buttons stacked one under the other",
        expect="ux-redesign: Quick setup asks once", script=S)
 
-mutate("Options/Window/Widgets.lua", 'math.max(W.FIELD_W, need or 0, row.matchField or 0)',
-       'math.max(W.FIELD_W, need or 0)',
-       "ux-redesign: the two questions' dropdowns at their own widths",
-       expect="ux-redesign: the two Quick setup dropdowns are one width in German", script=S)
+mutate("Options/Window/WidgetsFirst.lua", "local function CardWidth(width) return math.floor((width - 2 * GAP) / 3) end", "local function CardWidth(width) return math.random(200, 300) end",
+       "ux-redesign: the cards of the questions are of any width",
+       expect="ux-redesign: the cards of the first questions stand under each other in German", script=S)
 
-mutate(LAYOUT, "\t\t\t\t{ key = \"general.lead\", items = {\n\t\t\t\t\t{ \"general.noBuffs\", standIn = true },\n\t\t\t\t\t\"general.howItWorks\",\n",
-       "\t\t\t\t{ key = \"general.lead\", items = {\n\t\t\t\t\t{ \"general.noBuffs\", standIn = true },\n\t\t\t\t\t{ \"general.howItWorks\", lead = true },\n",
+mutate(LAYOUT, "\t\t\t\t\t\"general.howItWorks\",\n\t\t\t\t\t\"general.bindStatus\",\n",
+       "\t\t\t\t\t{ \"general.howItWorks\", lead = true },\n\t\t\t\t\t\"general.bindStatus\",\n",
        "ux-redesign: Start here's paragraph a size up, as a heading",
        expect="ux-redesign: Start here's paragraph is body text", script=S)
 
@@ -283,9 +287,9 @@ mutate("Options/Shared.lua", "\t\tif entry.name ~= showing.name and not (showing
        "ux-redesign: the one on the prompt counted as waiting",
        expect="ux-redesign: the pages say who is on the prompt right now", script=S)
 
-mutate(LAYOUT, "\t\t\t\t{ key = \"general.now\", items = { { \"general.promptNow\", widget = \"promptnow\" } } },\n",
+mutate(LAYOUT, "\t\t\t\t\t{ \"general.promptNow\", widget = \"promptnow\", slot = \"prompt\", standIn = true },\n",
        "",
-       "ux-redesign: When to offer does not say who is on the prompt",
+       "ux-redesign: Home does not say who is on the prompt",
        expect="ux-redesign: the pages say who is on the prompt right now", script=S)
 
 mutate(LAYOUT, "\t\t\t\t\t{ \"diagnostics.noErrors\", widget = \"diagclean\", standIn = true },\n",

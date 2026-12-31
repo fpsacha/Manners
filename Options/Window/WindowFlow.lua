@@ -175,37 +175,26 @@ local function NaturalWidth(e)
 end
 
 -- A run of buttons (the layout's `buttons`): the shown ones left to right at their own widths,
--- a gap between, onto the next line where the width runs out; one marked `right` at the right
--- edge, after the note that fills the room left of it.
+-- a gap between, onto the next line where the width runs out.
 local ROW_GAP = 6
 local function ButtonsCell(list, width)
 	local parts, line, at, y, tallest = {}, {}, 0, 0, 0
 	local dx = Level(list[1]) * INDENT
 	width = width - dx
-	local edge, far = width, {}
-	for k = #list, 1, -1 do
-		local e = list[k]
-		if e.layout.right then
-			edge = edge - math.min(NaturalWidth(e), width)
-			far[e] = edge
-			edge = edge - T.gap
-		end
-	end
-	local right = math.max(40, next(far) and edge or width)
 	-- A note level with the buttons it stands beside.
 	local function Settle()
 		for _, p in ipairs(line) do p.y = p.y + math.floor((tallest - p.h) / 2) end
 		line = {}
 	end
 	for _, e in ipairs(list) do
-		local w = math.min(NaturalWidth(e), far[e] and width or right)
-		if not far[e] and at > 0 and at + w > right then
+		local w = math.min(NaturalWidth(e), width)
+		if at > 0 and at + w > width then
 			Settle()
 			y, at, tallest = y + tallest + ROW_GAP, 0, 0
 		end
 		e.row.fill = nil
-		local p = { e = e, x = far[e] or at, y = y, w = w, h = math.ceil(e.row:Layout(w) or 20) }
-		if not far[e] then at = at + w + T.gap end
+		local p = { e = e, x = at, y = y, w = w, h = math.ceil(e.row:Layout(w) or 20) }
+		at = at + w + T.gap
 		parts[#parts + 1], line[#line + 1] = p, p
 		tallest = math.max(tallest, p.h)
 	end
@@ -674,7 +663,7 @@ local function Alone(sec)
 		local narrow = NARROW[unit.kind] or unit.kind == "buttons" or false
 		if narrow and unit.kind == "buttons" then
 			local w = 0
-			for _, e in ipairs(unit.list) do w = w + (e.layout.right and math.huge or NaturalWidth(e)) + T.gap end
+			for _, e in ipairs(unit.list) do w = w + NaturalWidth(e) + T.gap end
 			narrow = w - T.gap <= half
 		end
 		-- A note over the rows is read across them; one after a row belongs to it.

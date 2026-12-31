@@ -25,8 +25,8 @@ mutate("Options/Window/WidgetsCards.lua", "\t\t\tns.WindowPictures.Grey(card.art
        P + "a card that is off keeps its colours", expect=P + "a card that is off loses its colours", script=S)
 
 
-mutate(F, "\tused.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words = 0, 0, 0, 0, 0\n",
-       "\tused.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words = 0, 0, #kit.pool.ARTWORK, 0, 0\n",
+mutate(F, "\tused.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates = 0, 0, 0, 0, 0, 0\n",
+       "\tused.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates = 0, 0, #kit.pool.ARTWORK, 0, 0, 0\n",
        P + "every drawing makes its pieces anew", expect=P + "drawn again and again", script=S)
 
 
