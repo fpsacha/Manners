@@ -585,23 +585,6 @@ selftest: the main hand and the familiar are compared: the report does not say t
 issue115: a hidden team-mate is offered unless Don't offer when the game hides their buffs is on: SKIPPED -- not Forever's case: no secrets or no surnames on this client
 issue115: the battleground's lines name the switch that holds the team back: SKIPPED -- not Forever's case: no secrets or no surnames on this client
 issue115: the launcher and Home's card name the switch that holds the team back: SKIPPED -- not Forever's case: no secrets or no surnames on this client
-## layout.lua
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_aura, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_demonarmor, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_detectinvis, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_findtreasure, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_magicmod, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_makesoulstone, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_shadowguard, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_touchofweakness, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_tracking, which no class's model has
-every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_trueshot, which no class's model has
-every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_poisonmain, which no class's model has
-every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_poisonoff, which no class's model has
-every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_warlockstone, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_awareness, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_familiar, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_imbue, which no class's model has
 ## ledger.lua
 a favour appears in the ledger: SKIPPED -- no favour was filed, so there is nothing to record
 a favour forgotten at a reload names the setting: SKIPPED -- no favour was filed, so there is nothing to record
@@ -1207,8 +1190,5 @@ window: the class table (PRIEST): a priest has no switch for spirit
 window: the class table (WARRIOR): a warrior with one buff is offered a choice
 ## window-polish.lua
 window: each move of the colour picker is committed once: the colour came out 0.2 0.3 0.4 0.4
-## window-style.lua
-window-style: a fold has a caret, its title in ink and a summary at the right: SKIPPED -- no fold on Buffs I give
-window-style: a search result naming a spell of yours wears its icon: SKIPPED -- the first result names no spell: Portal destinations
 ## window.lua
 window: a spell learned mid-session adds its row without a reload: learning Frost Armor did not add Armor to My own buffs
