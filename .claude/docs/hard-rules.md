@@ -171,7 +171,8 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     secrets, names or the combat log. On clients with secret combat values the feature
     makes no runtime frame and no options control.
   - *The fight cards.* The detected actions (`Modules/Combat/Moments*.lua`, `Groups.lua`,
-    Manners: Combat) cover every class through the client's action catalog. Every action
+    Manners: Combat) cover every class through the client's action catalog. *Fight cards on* off
+    (`moments.cardsOff`) arms none of them, out of a fight only, and leaves the fight buttons. Every action
     has an independent switch (off by default), a learned-spell gate and a secure button of
     its own at its own spot in one of the player's groups (`moments.groups`; `Groups.Place`);
     break free, the cure, Mend Pet and the wards are cards there too, each still its own

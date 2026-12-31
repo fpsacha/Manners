@@ -386,3 +386,41 @@ ns.MOMENT_RACIALS = RACIALS[SETS[flavour] or false] or {}
 -- The sets, for ActionsData.lua to add each client's generated rows to; it lets
 -- the other clients' go.
 ns.MOMENT_SETS = SETS
+
+-- The cards offered to somebody who has none on, by class: chosen by hand, the interrupt
+-- first, then what saves you, then a heal or what gives power back. The first four that are
+-- learned and can light are shown (Moments.lua, Starters); nothing is on before the click.
+-- Keys of every client together: one a client does not have is passed over
+-- (tests/validate.py: each is a key of some client).
+ns.MOMENT_STARTERS = {
+	MAGE = { "counterspell", "iceblock", "combat-self_defense-ice-barrier", "blink", "evocation", "managem" },
+	WARRIOR = { "combat-interrupt-pummel", "combat-self_defense-shield-wall", "combat-self_heal-last-stand",
+		"combat-self_defense-die-by-the-sword", "combat-enemy_self_heal-victory-rush", "combat-self_heal-victory-rush",
+		"combat-self_resource-bloodrage", "combat-interrupt-shield-bash", "combat-self_defense-shield-block" },
+	ROGUE = { "combat-interrupt-kick", "combat-self_defense-evasion", "combat-self_defense-vanish",
+		"combat-self_defense-feint", "combat-self_resource-thistle-tea" },
+	PRIEST = { "combat-interrupt-silence", "combat-self_defense-dispersion", "combat-self_heal-desperate-prayer",
+		"combat-target_heal-power-word-shield", "combat-target_heal-flash-heal", "combat-target_heal-lesser-heal" },
+	SHAMAN = { "combat-interrupt-wind-shear", "combat-interrupt-earth-shock", "combat-self_defense-astral-shift",
+		"combat-self_defense-shamanistic-rage", "combat-target_heal-healing-surge",
+		"combat-target_heal-lesser-healing-wave", "combat-target_heal-healing-wave" },
+	PALADIN = { "combat-interrupt-rebuke", "combat-self_defense-divine-shield", "combat-self_defense-divine-protection",
+		"combat-target_heal-lay-on-hands", "combat-target_heal-flash-of-light", "combat-target_heal-holy-light" },
+	HUNTER = { "combat-interrupt-counter-shot", "combat-interrupt-silencing-shot", "combat-interrupt-muzzle",
+		"combat-self_defense-aspect-of-the-turtle", "combat-self_defense-deterrence", "combat-self_heal-exhilaration",
+		"combat-self_defense-feign-death" },
+	WARLOCK = { "combat-interrupt-spell-lock", "combat-self_defense-unending-resolve",
+		"combat-self_defense-dark-bargain", "combat-self_defense-shadow-ward", "combat-self_heal-healthstone",
+		"combat-self_resource-life-tap" },
+	DRUID = { "combat-self_defense-barkskin", "combat-self_heal-frenzied-regeneration", "combat-self_heal-renewal",
+		"combat-target_heal-swiftmend", "combat-target_heal-regrowth", "combat-target_heal-healing-touch",
+		"combat-self_resource-tiger-s-fury" },
+	DEATHKNIGHT = { "combat-interrupt-mind-freeze", "combat-self_defense-icebound-fortitude",
+		"combat-self_defense-anti-magic-shell", "combat-self_heal-death-pact", "combat-self_defense-vampiric-blood" },
+	MONK = { "combat-interrupt-spear-hand-strike", "combat-self_defense-fortifying-brew",
+		"combat-self_defense-dampen-harm", "combat-self_heal-expel-harm", "combat-target_heal-life-cocoon" },
+	DEMONHUNTER = { "combat-interrupt-disrupt", "combat-self_defense-blur", "combat-self_heal-metamorphosis",
+		"combat-self_defense-soul-barrier" },
+	EVOKER = { "combat-interrupt-quell", "combat-self_defense-obsidian-scales", "combat-target_heal-living-flame",
+		"combat-target_heal-time-dilation" },
+}

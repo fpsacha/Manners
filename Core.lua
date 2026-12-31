@@ -1205,7 +1205,11 @@ local defaults = {
 			-- The cards' frame and their words. Where they stand is moments.groups
 			-- (Modules/Combat/Groups.lua), and has no default. No version either: a
 			-- profile without one is from before the groups, and is carried over (Carry.lua).
-			row = { frame = "plain", words = true },
+			-- `ordered`: the player has put them in an order of their own.
+			row = { frame = "plain", words = true, ordered = false },
+			-- Fight cards on, off: no card is made ready, the picks are kept, and the cure,
+			-- break free, the wards and Mend Pet go on.
+			cardsOff = false,
 			-- On (Click casts off): the cards take no click in a fight, so a dark one never
 			-- stands between you and the world; you press the spell yourself.
 			clickThrough = false,

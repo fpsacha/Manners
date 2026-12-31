@@ -136,6 +136,9 @@ local WATCH_STEP, WATCH_HOLD = 0.2, 3
 local flushDue, recheckDue, peaceDue = false, false, false
 local told = false
 local lastFight = {}
+-- What each card did since the login, by its key: how often it was lit and pressed, whether
+-- the game judged it, the reasons it was dark for, and whether it was in a fight (Told).
+local seen = {}
 
 local function Profile() return ns.db and ns.db.profile end
 local function Active()
@@ -398,6 +401,19 @@ function Moments.NameOf(key)
 	return nil
 end
 
+-- A card's picture, name and word for the options page, whatever kind of card it is.
+function Moments.FaceOf(key)
+	local card = Layout.Card(key)
+	if card then
+		local icon, name, word = card.face()
+		return plain(icon) or FALLBACK_ICON, plain(name) or word, word
+	end
+	for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
+		if row.key == key then return plain(Moments.IconOf(key)) or FALLBACK_ICON, Moments.NameOf(key), Card.WordOf(row), row end
+	end
+	return FALLBACK_ICON, nil, ""
+end
+
 -- The name of the reagent a row's spell asks for, where the client has it loaded.
 function Moments.ReagentName(key)
 	for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
@@ -409,6 +425,55 @@ end
 -- Internal slots have no public binding. The one prompt is selected by context.
 function Moments.Command(key)
 	return nil
+end
+
+-- Whether a card can light on this client at all: false where what it waits for is hidden
+-- from Lua in a fight and the game has no way to draw it either.
+local HIDDEN = { schoolhit = true, partylowhealth = true, impaired = true, selfimpaired = true }
+local BOXED = { removable = true, stealable = true, selfcleanse = true }
+function Moments.CanLight(row)
+	if caps.secretRestrictions ~= true then return true end
+	for _, need in ipairs(row.needs or {}) do
+		if HIDDEN[need] or BOXED[need] and not ns.NeedBox.Would(row) then return false end
+	end
+	return true
+end
+
+-- The first cards offered to somebody with none on: the class's own list (MomentsData.lua),
+-- of what is learned and can light here. Under two there is no offer.
+local STARTERS = 4
+function Moments.Starters()
+	local out, mine = {}, caps.moments
+	for _, key in ipairs(ns.MOMENT_STARTERS[caps.class] or {}) do
+		local entry = mine and mine.byKey[key]
+		if entry and #out < STARTERS and Moments.CanLight(entry.row) then out[#out + 1] = key end
+	end
+	return #out > 1 and out or {}
+end
+
+-- Why a card stayed dark, the most telling first, in the player's words; what is left out
+-- (no target, not in a fight) is no answer to "why did it never light".
+local function Reasons()
+	local cast, locked = L["your target's cast could not be interrupted"], L["something kept you from casting it"]
+	return {
+		{ "it cannot be interrupted", cast }, { "your interrupts did nothing to it", cast },
+		{ "out of range", L["out of range"] }, { "whoever is low is out of reach", L["out of range"] },
+		{ "cooling down", L["cooling down"] }, { "not enough mana", L["not enough mana"] },
+		{ "the game says it cannot be cast now", locked }, { "you cannot cast it now", locked },
+		{ "the game locks it under this loss of control", locked },
+		{ "Forbearance", locked }, { "Weakened Soul", locked }, { "Hypothermia", locked },
+	}
+end
+-- One line of what a card did since the login, for the options page; nil before a fight.
+function Moments.Told(key)
+	local s = seen[key]
+	if not (s and s.fought) then return nil end
+	if s.game then return L["The game decides this one, so Manners cannot count it."] end
+	if s.lit > 0 then return L["Since you logged in: lit %d, pressed %d."]:format(s.lit, s.pressed) end
+	for _, each in ipairs(Reasons()) do
+		if s.why[each[1]] then return L["Not lit since you logged in: %s."]:format(each[2]) end
+	end
+	return L["Not lit since you logged in: it was not needed."]
 end
 
 function Moments.Rows()
@@ -654,6 +719,7 @@ local function Judge(slot, now)
 		state, why, note = "dark", "no macro on it", nil
 	end
 	local was = slot.state
+	if state == "dark" and why ~= slot.why and slot.seen then slot.seen.why[why or ""] = true end
 	slot.why, slot.note = why, note
 	local resting = state == "dark" and ns.OwnTile.Rests(slot, now)
 	if state == "game" or state ~= was or resting ~= (slot.resting == true) then
@@ -697,10 +763,12 @@ local function Judge(slot, now)
 	if state == was then return end
 	if state == "lit" then
 		slot.tally.lit = slot.tally.lit + 1
+		slot.seen.lit = slot.seen.lit + 1
 		Trail(slot, "lit (" .. Why(slot) .. (note and ("; passed over: " .. note) or "")
 			.. (slot.lockFlag ~= nil and ("; the game's lock flag for it: " .. tostring(slot.lockFlag)) or "") .. ")")
 	elseif state == "game" then
 		slot.tally.game = slot.tally.game + 1
+		slot.seen.game = true
 		Trail(slot, "left to the game (" .. tostring(why) .. "; the rest: " .. Why(slot) .. ")")
 	end
 end
@@ -817,6 +885,7 @@ local function PreClick(slot, mouse)
 		Trail(slot, "pressed: dark: " .. tostring(slot.why or "no need"), true)
 	end
 	if state ~= "dark" then
+		slot.seen.pressed = slot.seen.pressed + 1
 		slot.pressSerial = (slot.pressSerial or 0) + 1
 		local serial = slot.pressSerial
 		local timer = _G.C_Timer
@@ -1302,7 +1371,7 @@ function Moments:Refresh(keepLit)
 	local mine = caps.moments
 	local switches = type(db.moments) == "table" and db.moments or {}
 	local wanted = {}
-	local on = Active() and db.enabled == true
+	local on = Active() and db.enabled == true and switches.cardsOff ~= true
 	if mine and on then
 		for _, entry in ipairs(mine.list) do
 			if switches[entry.row.key] == true then
@@ -1326,6 +1395,8 @@ function Moments:Refresh(keepLit)
 				slot.row, slot.id, slot.name, slot.entry = entry.row, entry.id, entry.name, entry
 				slot.needs = Sense.NeedSet(entry.row)
 				slot.armed = true
+				seen[entry.row.key] = seen[entry.row.key] or { lit = 0, pressed = 0, why = {} }
+				slot.seen = seen[entry.row.key]
 				Card.SetIcon(slot, entry.icon)
 				-- An own-buff row shares its spell with no clock: its casts are OwnCast's own loop.
 				-- A cheaper rank, cast from a bar or a macro, is a cast of the row all the same.
@@ -1432,7 +1503,8 @@ function Moments:Wanted()
 	if not db then return false end
 	local changed = dirtyRefresh
 	if not changed then
-		if (Active() and db.enabled == true) ~= (settledEnabled == true) or mine ~= settledCaps then
+		local off = type(db.moments) == "table" and db.moments.cardsOff == true
+		if (Active() and db.enabled == true and not off) ~= (settledEnabled == true) or mine ~= settledCaps then
 			changed = true
 		else
 			local m = db.moments
@@ -1665,6 +1737,7 @@ local function Pull()
 		local slot = slots[n]
 		if slot and slot.armed then
 			any = true
+			slot.seen.fought = true
 			ReadKey(slot)
 			SetMouse(slot, true)
 			slot.tally = NewTally()

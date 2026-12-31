@@ -64,6 +64,7 @@ local function Refresh()
 		CarryMoved(moments)
 		if ns.Moments and ns.Moments.Groups then ns.Moments.Groups.Repair(moments) end
 		if type(moments.alertSound) ~= "boolean" then moments.alertSound = false end
+		if type(moments.cardsOff) ~= "boolean" then moments.cardsOff = false end
 		-- The move screen has no grid any more.
 		moments.moveGrid, moments.moveGridBright = nil, nil
 		if type(moments.moveSnap) ~= "boolean" then moments.moveSnap = true end

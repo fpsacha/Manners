@@ -423,7 +423,7 @@ do
 		ns.OpenOptions("combat")
 		local tip = say(UI.Item("appearance.momentDispel").def, "desc")
 		if not has(tip, "For enemies") then fail(scenario, "the card's tooltip reads " .. tostring(tip)) end
-		local go = UI.RowFor("appearance.combatActionPrompt").go
+		local go = UI.RowFor("appearance.combatActionPrompt"):PartOf("appearance.combatActionPrompt")
 		if not go:IsShown() then fail(scenario, "no button to the rest of the fight") return end
 		go:Click()
 		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the button does not lead to the prompt in a fight") end

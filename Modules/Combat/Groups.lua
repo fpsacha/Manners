@@ -10,11 +10,14 @@
 --   gap      between two cards' edges; none: 8
 --   perLine  how many stand on one line; none: six, and from seven two lines or more
 --   upright  the lines stand: columns
+--   own      { x, y, upright }: where the player had it before a usual place was chosen for it
 --   keys     the cards, the first one first: the keys of actions (MomentsData.lua) and of
 --            the cards that are none (Layout.lua: "@cure"). A key this character does not
 --            know now keeps its position
 -- What is the same for all of them is in moments.row: `frame` ("plain" or an icon frame of
--- MomentsCard.lua), `words` (one short word by each card), `version` (Carry.lua) and `news`.
+-- MomentsCard.lua), `words` (one short word by each card), `ordered` (the player has put the
+-- cards in an order: until then the row keeps the most urgent first), `version` (Carry.lua)
+-- and `news`.
 --
 -- THE PLAYER'S PLACE IS THE PLAYER'S. What was put somewhere by hand stays to the point,
 -- over another card or a bar, partly past the edge, at login and at a pull; only what is
@@ -75,7 +78,7 @@ local function Clamp(size) return math.max(SIZE_MIN, math.min(SIZE_MAX, Round(si
 -- A group at a usual place made the player's own, where it stands (`p`).
 local function Own(g, p)
 	if not (g and g.place and p) then return end
-	g.place, g.x, g.y, g.upright = nil, p.x, p.y, p.upright or nil
+	g.place, g.x, g.y, g.upright, g.own = nil, p.x, p.y, p.upright or nil, nil
 	if p.size ~= Groups.UsualFor(p.n) then g.size = p.size end
 end
 -- A card's own size is drawn in whole points and kept finer: a group made bigger and smaller
@@ -102,6 +105,9 @@ local function RepairGroup(g, seen)
 	if not PLACES[g.place] then g.place = nil end
 	if g.place or not (Number(g.x) and Number(g.y)) then g.x, g.y = nil, nil end
 	if g.upright ~= true then g.upright = nil end
+	local own = g.own
+	g.own = g.place and type(own) == "table" and Number(own.x) and Number(own.y)
+		and { x = own.x, y = own.y, upright = own.upright == true or nil } or nil
 	g.size = Number(g.size) and Clamp(g.size) or nil
 	g.gap = Number(g.gap) and math.max(0, math.min(400, Tenth(g.gap))) or nil
 	g.perLine = Number(g.perLine) and math.max(1, math.min(PER_LINE_MAX, Round(g.perLine))) or nil
@@ -120,6 +126,7 @@ function Groups.Repair(moments)
 	moments.row = row
 	if row.frame ~= "plain" and not Card.IsFrame(row.frame) then row.frame = "plain" end
 	if type(row.words) ~= "boolean" then row.words = true end
+	if type(row.ordered) ~= "boolean" then row.ordered = false end
 	if row.version ~= 0 and row.version ~= 1 and row.version ~= 2 then row.version = nil end
 	if type(moments.groups) ~= "table" then
 		moments.groups = nil
@@ -444,7 +451,8 @@ end
 local function KeepSize(g) if not g.place then g.size = SizeOf(g) end end
 
 -- The cards that are on and in no group: at the end of the first one, or beside the card
--- they belong to. Where that group was put by hand none of its cards moves.
+-- they belong to. Where that group was put by hand none of its cards moves; the one row at
+-- a usual place keeps the most urgent first until the player has given it an order.
 local function Adopt(list, slots)
 	local new, late = {}, {}
 	for _, slot in ipairs(slots) do
@@ -466,6 +474,15 @@ local function Adopt(list, slots)
 			-- A seventh card stays on the one line.
 			if not g.place and not g.perLine and #before == ONE_LINE then g.perLine = LINE_MAX end
 		end)
+	end
+	local g = list[1]
+	if #new == 0 or #list > 1 or not g.place or Groups.Look().ordered then return end
+	local sorted, n = Groups.ByReason({ unpack(slots) }), 0
+	for k, key in ipairs(g.keys) do
+		if on[key] and on[key].slot then
+			n = n + 1
+			g.keys[k] = sorted[n].row.key
+		end
 	end
 end
 
@@ -770,17 +787,36 @@ function Groups.Move(i, x, y)
 		if not g then return false end
 		-- One that stood at your side goes on standing.
 		if g.place and p then g.upright = p.upright or nil end
-		g.place, g.x, g.y = nil, Tenth(x), Tenth(y)
+		g.place, g.x, g.y, g.own = nil, Tenth(x), Tenth(y), nil
 	end)
 end
 
+-- To a usual place; or "free", back to where the player had it, which is kept meanwhile.
 function Groups.SavePlace(i, place)
-	if not PLACES[place] then return false end
+	if not PLACES[place] and place ~= "free" then return false end
 	return Change(function(list)
 		local g = list[i]
 		if not g then return false end
+		if place == "free" then
+			if not g.own then return false end
+			g.place, g.x, g.y, g.upright, g.own = nil, g.own.x, g.own.y, g.own.upright, nil
+			return
+		end
+		if g.x then g.own = { x = g.x, y = g.y, upright = g.upright } end
 		g.place, g.x, g.y, g.upright = place, nil, nil, nil
 	end)
+end
+
+-- Where a group's cards would stand at a usual place, as Groups.placed says it but for what
+-- they are kept clear of there; with no card on, where three would.
+function Groups.Where(i, place)
+	local g = Groups.List()[i]
+	local side = (place == "left" or place == "right") and place or nil
+	local sizes, p = {}, Groups.placed[i]
+	for k, spot in ipairs(p and p.spots or { false, false, false }) do sizes[k] = spot and spot.size or USUAL end
+	local s = Groups.Shape(sizes, { gap = g and g.gap, perLine = g and g.perLine, side = side, words = Groups.Look().words })
+	local x, y = Home(place, s.l + s.r, s.t + s.b)
+	return { x = x + (s.l - s.r) / 2, y = y + (s.b - s.t) / 2, w = s.w, h = s.h, spots = s.spots }
 end
 
 -- Whether icons of `size` stay on the screen: the whole of a group at a usual place; of a
@@ -943,7 +979,10 @@ end
 
 -- A card to another position among those of its own group that are on; the group stays.
 function Groups.Order(key, at)
-	return Change(function(list) return OrderOn(list, key, at) end)
+	return Change(function(list)
+		Groups.Look().ordered = true
+		return OrderOn(list, key, at)
+	end)
 end
 
 -- A card (its key) or a whole group (its number) put into group `to`, before the card that
@@ -992,6 +1031,7 @@ function Groups.Join(what, to, at, upright)
 	local target
 	local done = Change(function(list)
 		target = JoinOn(list, what, to, at, upright)
+		if target then Groups.Look().ordered = true end
 		return target ~= nil
 	end)
 	return done and Groups.Of(target.keys[1]) or false
@@ -1034,6 +1074,7 @@ function Groups.OneRow()
 			for _, key in ipairs(each.g.keys) do row.keys[#row.keys + 1] = key end
 		end
 		moments.groups = { row }
+		Groups.Look().ordered = true
 	end)
 end
 
@@ -1168,6 +1209,7 @@ function Groups.ResetLook()
 	return Change(function(list)
 		for _, g in ipairs(list) do g.size, g.sizes, g.gap, g.perLine = nil, nil, nil, nil end
 		if #list == 1 then list[1].keys = {} end
+		Groups.Look().ordered = false
 	end)
 end
 
@@ -1203,10 +1245,49 @@ function Groups.Keys()
 	return out
 end
 
+-- The group the options page is about, chosen on its small screen by one of its cards (its
+-- number shifts, its cards stay): nil for all of them, or while there is only one.
+local picked
+function Groups.Choose(i)
+	local p = i and Groups.placed[i]
+	picked = p and p.keys[1] or nil
+end
+function Groups.Chosen()
+	local at = picked and Groups.at[picked]
+	return at and Count() > 1 and at.group or nil
+end
+
+-- What the page draws as a row: the cards of group `i` (nil: of them all) that are on, those
+-- that are no action with them, then the actions switched on ahead of being learned, which
+-- the second answer names. `at` the places, for one the player has put in its order already.
+function Groups.PageKeys(i)
+	local moments, out, later, here = Kept(), {}, {}, {}
+	local learned = {}
+	for _, key in ipairs(Groups.Keys()) do learned[key] = true end
+	local function Add(key)
+		local card = Layout.Card(key)
+		local waits = not card and not learned[key] and moments[key] == true and Moments.Later(key)
+		if here[key] or not (learned[key] or waits or card and card.applies()) then return end
+		here[key] = true
+		out[#out + 1], later[key] = key, waits or nil
+	end
+	for n, g in ipairs(Groups.List()) do
+		for _, key in ipairs(g.keys) do
+			if not i or n == i then Add(key) else here[key] = true end
+		end
+	end
+	if not i then
+		for _, key in ipairs(Groups.Keys()) do Add(key) end
+		for _, row in ipairs(ns.MOMENTS[ns.caps.class] or {}) do Add(row.key) end
+	end
+	return out, later
+end
+
 -- They are put in this order: the places these keys have now are filled again, so one this
 -- character does not know, and the cards that are none of these, keep their own.
 function Groups.Reorder(keys)
 	return Change(function(list)
+		Groups.Look().ordered = true
 		local mine, n = {}, 0
 		for _, key in ipairs(keys) do mine[key] = true end
 		for _, g in ipairs(list) do

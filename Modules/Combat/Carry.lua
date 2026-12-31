@@ -324,6 +324,7 @@ local function FromRow(m, row, prompt, p)
 		g.x, g.y = Tenth(x), Tenth(y)
 	end
 	if not g.x then g.place = g.place or "under" end
+	if g.keys[1] then Groups.Look().ordered = true end
 	local dragged, beside = OldButtons(m, p, prompt, g.size or Groups.UsualFor(n))
 	g.keys = InRow(g.keys, beside)
 	local list = { g }

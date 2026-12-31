@@ -494,6 +494,15 @@ local DIFFERS = {
 		end
 		return false
 	end,
+	["appearance.combatActionGap"] = function()
+		for _, g in ipairs(Profile().moments.groups or {}) do if g.gap ~= nil then return true end end
+		return false
+	end,
+	["appearance.combatActionPerLine"] = function()
+		for _, g in ipairs(Profile().moments.groups or {}) do if g.perLine ~= nil then return true end end
+		return false
+	end,
+	["appearance.combatActionGroup"] = function() return false end,
 	["appearance.posPreset"] = function() return ns.CurrentPositionPreset() ~= "bars" end,
 	["general.quickWho"] = function() return ns.QuickSetup.Match(ns.QuickSetup.WHO) ~= "nearby" end,
 	["general.quickVoice"] = function() return ns.QuickSetup.Match(ns.QuickSetup.VoiceList()) ~= "silent" end,

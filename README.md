@@ -309,13 +309,19 @@ needed, one click casts it, and its tooltip says why it lit up.
   Leyline: mana below* sets the share).
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
+- With no card on yet, *Start with these* turns on a few that suit your class, and *Take these back* turns them off again.
+- Each tile says when its card lights. Those your client can never light stand last, in grey. Point at a tile to see how often its
+  card lit up since you logged in, or why it did not.
+- *Fight cards on* turns them all off and keeps your picks. The fight buttons have their own switches.
 - A new player has one row, under you, over you or at your left or right (*Place*). *Move on screen* puts it
   anywhere, and a card you drag where you like stays there. Drag a card and its whole group comes; point at its
   *Only this* tag and just that card does. Drop it on another group to join it. *One row* puts them all
   back in one line, *Tidy up* evens them out. Cards stand in groups: a row, lines, a column, or one by itself, each as big as you want, and
-  a card keeps its place for the whole fight. Your cure, breaking free and Mend Pet are cards among them. *Your row* shows them in their order: drag a card to change it. *Try it*
+  a card keeps its place for the whole fight. Your cure, breaking free and Mend Pet are cards among them. *Your row* shows them in their order, the most urgent first until you drag one. *Try it*
   plays through what a fight brings, right where the cards stand. A lit card is the spell's icon in a gold edge, with one short word that says why.
   *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.
+- More than one group is drawn on the page where it stands on your screen: click one to set it by itself. *More* has the gap,
+  *Cards per line*, *One row* and *Tidy up* for whoever would rather not drag.
 - *Click casts* off: the cards only remind you, and every click goes to what is behind them.
 - A card stays dark wherever the game hides what it would need to read.
 

@@ -170,7 +170,7 @@ local COMBAT_KEYS = {
 	Looks = true, LOCALE = true, ReagentCount = true, ReagentName = true, defaults = true,
 	-- Lets the other clients' rows of a list go (Flavour.lua).
 	KeepOwnClient = true,
-	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true,
+	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true, MOMENT_STARTERS = true,
 	IMPAIRING = true, IMPAIRING_BY_CLIENT = true,
 	UNINTERRUPTIBLE = true, UNINTERRUPTIBLE_BY_CLIENT = true, UNINTERRUPTIBLE_NAMES = true,
 	BreakFreeLines = true, MendPetLines = true, CureFightLines = true,
@@ -199,7 +199,7 @@ local COMBAT_WRITES = {
 	FightKey = true, FightKeyLines = true,
 	CombatLayout = true, ReactiveWards = true,
 	CombatActions = true, Moments = true, Sense = true, MomentCard = true,
-	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true,
+	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true, MOMENT_STARTERS = true,
 	MOMENT_MOVED = true,
 	MomentLines = true,
 	IMPAIRING = true, IMPAIRING_BY_CLIENT = true,

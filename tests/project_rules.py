@@ -9,7 +9,8 @@ mutations of these rules are judged by. problems() is one line a fault:
 - a scenario file that lists the looks by hand has them all (H.looks() does), or
   says on the line above why not: "-- some looks: ...";
 - a comment in the shipped Lua that names a file names one that exists;
-- the failures written down for the other clients (tests/baselines) only shrink.
+- the failures written down for the other clients (tests/baselines) only shrink;
+- every fight card offered to begin with is a card of some client.
 """
 import glob
 import os
@@ -80,8 +81,17 @@ def grown_baselines(root):
                    % (path, held, most))
 
 
+def unknown_starters(root):
+    path = "Modules/Combat/MomentsData.lua"
+    text = read(root, path)
+    keys = set(re.findall(r'"([\w\-]+)"', text[:text.find("ns.MOMENT_STARTERS = {")] + read(root, "Modules/Combat/ActionsData.lua")))
+    for key in re.findall(r'"([\w\-]+)"', text[text.find("ns.MOMENT_STARTERS = {"):]):
+        if key not in keys:
+            yield "%s: offers %s to begin with, which is no fight card of any client" % (path, key)
+
+
 def problems(root=ROOT):
-    return [line for rule in (unpinned, short_look_lists, dead_paths, grown_baselines) for line in rule(root)]
+    return [line for rule in (unpinned, short_look_lists, dead_paths, grown_baselines, unknown_starters) for line in rule(root)]
 
 
 if __name__ == "__main__":

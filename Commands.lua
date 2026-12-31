@@ -1959,7 +1959,7 @@ do
 		local out = CopyValue(theirs or mine)
 		for i, g in ipairs(out) do
 			local at = type(mine[i]) == "table" and mine[i] or {}
-			g.place, g.x, g.y = at.place, at.x, at.y
+			g.place, g.x, g.y, g.own = at.place, at.x, at.y, CopyValue(at.own)
 			if not theirs then g.size, g.sizes, g.gap, g.perLine = nil, nil, nil, nil end
 		end
 		return out

@@ -73,14 +73,18 @@ stands now. Keep it short: what ships goes to the history file or away.
   half minute after your own cast answers.
   **Groups (his word, the same day: total freedom).** Cards stand in groups anywhere, each group and each card any size from 32 to
   112 (`Groups.lua`), the cure, break free, Mend Pet and the wards among them as cards like the others; `Carry.lua` brings a
-  profile over with every icon where it stood. The page's row is all cards in reading order, its Place the first group's; its own controls for
-  groups (gap, cards per line, One row, Tidy up) come next. **Cannot be done under the hard rules:** a dark card over a lit one lets no click through; the urgent one is on top instead.
+  profile over with every icon where it stood. **Cannot be done under the hard rules:** a dark card over a lit one lets no click through; the urgent one is on top instead.
   **The move screen is new** (EDITOR.md's rules: the white outline is what will move): one glass over a dimmed game with its own hit
   testing (`Prompt/Move.lua`), its drawing (`MoveArt.lua`) and one bar (`MoveBar.lua`); the grid, names, coordinates, the typed-place
   panel, attaching to the prompt and Reset all are gone. It closes at a pull with everything kept and comes back half a second after
   the fight, undo included. The banner has a size of its own there (`banner.share`), the pinned goals none. The prompt, the banner, the
   goals and the consumables button are kept whole on the screen by the client; only cards may stand partly off it.
   **Not seen in the game:** the key that closes it (Escape, Enter) staying from the game, and the feel of the hand.
+  **The Fight page, finished** (titles 20 to 25): one row as before, the cure and the others in it, at its real size; more groups drawn
+  as icons on a small screen, one clicked set by itself (`Groups.Choose`); gap, cards per line, usual places, One row and Tidy up
+  behind *More*. Tiles say when they light (`Card.WhenOf`), what this client hides stands last (`Moments.CanLight`), a tip tells
+  what a card did (`Moments.Told`), and somebody with no card is offered a few (`ns.MOMENT_STARTERS`). *Fight cards on* is
+  `moments.cardsOff` now, no longer the module's switch. While it is off the page shows groups as one row.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), now the frames a row may wear.
   `tools/render_cards.py` draws the cards. Out in 1.17.3.

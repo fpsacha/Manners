@@ -569,12 +569,31 @@ function AFTER.fight(ns, _, which, notes)
 		ns.Moments.Groups.Move(1, -260, 90)
 	elseif which == "news" then
 		m.row.news = true
+	elseif which == "groups" or which == "group" then
+		-- Cards round the screen, as a player who placed them by hand has them.
+		local list = ns.caps.moments and ns.caps.moments.list or {}
+		for i, entry in ipairs(list) do m[entry.row.key] = i <= 10 end
+		ns.Moments:Refresh()
+		local keys = ns.Moments.Groups.Keys()
+		for i, at in ipairs({ { -420, 40 }, { 330, 60 }, { -260, -170 }, { 420, -60 } }) do
+			local n = keys[i * 2] and ns.Moments.Groups.Pull(keys[i * 2], at[1], at[2])
+			if n and keys[i * 2 + 7] then ns.Moments.Groups.Join(keys[i * 2 + 7], n, 2, i % 2 == 0) end
+		end
+		if which == "group" then ns.Moments.Groups.Choose(1) end
+	elseif which == "off" then
+		for i, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do m[entry.row.key] = i <= 5 end
+		m.cardsOff = true
+		ns.Moments:Refresh()
+	elseif which == "start" then
+		UI.Item("appearance.combatActionStart").def.func()
 	end
 	UI.Refresh()
 	if which == "limit" then
 		for _, tile in ipairs(UI.RowFor("appearance.combatActionStatus").shown) do
 			if tile.box:IsShown() then return Page.OpenLimits(tile.box) end
 		end
+	elseif which == "more" or which == "group" then
+		Page.OpenMore(UI.RowFor("appearance.combatActionPlace"))
 	elseif which == "frames" then
 		Page.OpenFrames(UI.RowFor("appearance.combatActionFrame").field)
 	elseif which == "picked" then

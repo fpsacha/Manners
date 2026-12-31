@@ -51,7 +51,7 @@ _t(ROW, "g.size = Number(g.size) and Clamp(g.size) or nil", "g.size = Number(g.s
 
 # ------------------------------------------------ a settings string
 _SHARE = ": a settings string carries the cards' look, groups and order, never a place, and an older string is carried over"
-_t("Commands.lua", "			g.place, g.x, g.y = at.place, at.x, at.y\n", "", "a string moves the row", _SHARE)
+_t("Commands.lua", "			g.place, g.x, g.y, g.own = at.place, at.x, at.y, CopyValue(at.own)\n", "", "a string moves the row", _SHARE)
 _t("Commands.lua", "	local SHARE_OLD_CARDS = { cardSize = 150, look = \"same\", neonText = false }\n", "	local SHARE_OLD_CARDS = {}\n",
    "an older string's look is lost", _SHARE)
 _t("Commands.lua", "		for k, inner in pairs(v) do out[k] = CopyValue(inner) end\n", "		for k, inner in pairs(v) do out[k] = inner end\n",

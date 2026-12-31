@@ -180,7 +180,7 @@ local function ActionDescription(row)
 		return L["Lights up when you are low on mana, rage or energy."]
 	end
 	if key == "blink" then
-		return L["Lights up when you are stunned or rooted."]
+		return ns.caps.secretRestrictions == true and L["Lights up when you are stunned."] or L["Lights up when you are stunned or rooted."]
 	end
 	if key == "slowfall" then
 		return L["Lights up once you have been falling for a second, in a fight or out of one."]
@@ -252,13 +252,17 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end
 		return out
 	end
+	-- Of those that can light on this client.
 	local function CountOn()
-		local learned, on = Learned(), 0
+		local on, n = 0, 0
 		local switches = ns.db.profile.moments
-		for _, row in ipairs(learned) do
-			if switches[row.key] == true then on = on + 1 end
+		for _, row in ipairs(Learned()) do
+			if ns.Moments.CanLight(row) then
+				n = n + 1
+				if switches[row.key] == true then on = on + 1 end
+			end
 		end
-		return on, #learned
+		return on, n
 	end
 	-- How many are on ahead of being learned.
 	local function Waiting()
@@ -269,6 +273,12 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		return waiting
 	end
 	local function Off() return api:ModuleActive("combat") ~= true end
+	-- Every card off by the one switch over the page, the picks kept.
+	local function CardsOff() return ns.db.profile.moments.cardsOff == true end
+	local Groups = ns.Moments.Groups
+	-- The group the page is about, or the first one (Groups.Choose).
+	local function Group() return Groups.Chosen() or Groups.First() end
+	local function Cards() return (Groups.PageKeys(Groups.Chosen())) end
 	-- What all the cards share (Groups.lua, moments.row), put on them at once, out of a fight.
 	local function RowGet(name) return ns.Moments.Groups.Look()[name] end
 	local function RowSet(name, value)
@@ -279,17 +289,20 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionOn = {
 		type = "toggle", order = 32.499,
 		name = L["Fight cards on"],
-		desc = L["The whole of Manners: Combat, the cards and the fight buttons. Off now, and gone after the next reload."],
+		desc = L["Off: no card lights up, and your picks, their order and their places are kept. The cure, breaking free, the wards and Mend Pet have their own switches, under Fight buttons."],
 		width = "full", hidden = Off,
-		disabled = function() return not api:CanToggleModule("combat") end,
-		get = function() return api:IsModuleEnabled("combat") == true end,
-		set = function(_, value) api:SetModuleEnabled("combat", value == true) end,
+		disabled = function() return InCombatLockdown() end,
+		get = function() return not CardsOff() end,
+		set = function(_, value)
+			ns.db.profile.moments.cardsOff = value ~= true
+			ns.Guard("fight cards on", ns.Moments.Refresh, ns.Moments)
+		end,
 	}
 	-- Once, for a profile whose cards were arranged another way before (Carry.lua).
 	args.combatActionNews = {
 		type = "description", order = 32.4991, width = "full", fontSize = "medium",
 		name = L["Your cards are now one row. Move it as a whole with Move on screen."],
-		hidden = function() return Off() or RowGet("news") ~= true end,
+		hidden = function() return Off() or RowGet("news") ~= true or Groups.Count() > 1 end,
 	}
 	args.combatActionStatus = {
 		type = "description", order = 32.4995, width = "full", fontSize = "medium",
@@ -319,30 +332,77 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionTry = {
 		type = "execute", order = 32.49961, name = L["Try it"],
 		desc = L["Puts this window away and shows your cards where they stand: at rest, one needed, three needed, one pressed. Nothing is cast. Escape ends it."],
-		disabled = function() return InCombatLockdown() or #ns.Moments.Groups.Keys() == 0 end,
+		disabled = function()
+			if InCombatLockdown() or CardsOff() then return true end
+			for _, key in ipairs(Groups.Keys()) do
+				for _, entry in ipairs(ns.Moments.Rows()) do
+					if entry.row.key == key and ns.Moments.CanLight(entry.row) then return false end
+				end
+			end
+			return true
+		end,
 		hidden = function() return Off() or ns.OptionsFallback() end,
 		func = function() ns.Guard("try the cards", ns.Moments.Try.Start) end,
+	}
+	-- For somebody with no card on: a few of their class, on with one click, and off again
+	-- with the next until the page is left (FightPage.lua).
+	local started
+	function ns.Moments.Started() return started end
+	function ns.Moments.KeepStart() started = nil end
+	local function NoneOn()
+		return #(Groups.PageKeys()) == 0 and Waiting() == 0
+	end
+	function ns.Moments.Offer() return not CardsOff() and NoneOn() and ns.Moments.Starters() or {} end
+	args.combatActionStart = {
+		type = "execute", order = 32.49955,
+		name = function() return started and L["Take these back"] or L["Start with these"] end,
+		desc = function()
+			local names = {}
+			for i, key in ipairs(started or ns.Moments.Offer()) do names[i] = ns.Moments.NameOf(key) or key end
+			return (started and L["Turns off again: %s."] or L["Turns on: %s."]):format(table.concat(names, ", "))
+		end,
+		disabled = function() return InCombatLockdown() end,
+		hidden = function() return Off() or not started and #ns.Moments.Offer() == 0 end,
+		func = function()
+			local m, keys, on = ns.db.profile.moments, started or ns.Moments.Offer(), started == nil
+			Groups.Migrate(m)
+			for _, key in ipairs(keys) do m[key] = on end
+			-- The first of the list stands first.
+			if on and Groups.List()[1] then
+				local here = Groups.List()[1].keys
+				for _, key in ipairs(keys) do
+					if not Groups.Of(key) then here[#here + 1] = key end
+				end
+			else
+				for _, key in ipairs(keys) do
+					local i, k = Groups.Of(key)
+					if i then table.remove(Groups.List()[i].keys, k) end
+				end
+			end
+			started = on and keys or nil
+			ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
+		end,
 	}
 	-- The order of the row, for whoever does not drag: the card, and one step either way.
 	-- On the page the card is the one clicked, and the two are arrows over the row.
 	local chosen
 	local function Chosen()
-		local keys = ns.Moments.Groups.Keys()
+		local keys = Cards()
 		for i, key in ipairs(keys) do
 			if key == chosen then return i, keys end
 		end
 		return keys[1] and 1 or nil, keys
 	end
-	local function OrderOff() return InCombatLockdown() or #ns.Moments.Groups.Keys() < 2 end
+	local function OrderOff() return InCombatLockdown() or CardsOff() or #Cards() < 2 end
 	args.combatActionOrderPick = {
 		type = "select", order = 32.5041, name = L["Order of the cards"],
 		desc = L["Your first card stands leftmost, or on top. Drag the cards of the row, or choose one here and move it a step."],
 		values = function()
 			local values = {}
-			for _, key in ipairs(ns.Moments.Groups.Keys()) do values[key] = ns.Moments.NameOf(key) or key end
+			for _, key in ipairs(Cards()) do values[key] = select(2, ns.Moments.FaceOf(key)) or key end
 			return values
 		end,
-		sorting = function() return ns.Moments.Groups.Keys() end,
+		sorting = Cards,
 		width = "full", hidden = Off, disabled = OrderOff,
 		get = function()
 			local at, keys = Chosen()
@@ -375,6 +435,23 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		hidden = function() return Off() or ns.OptionsFallback() end,
 		func = function() ns.WindowUI.ShowSub("combat", "combat.rota") end,
 	}
+	-- And to the buttons a fight brings up beside the cards, where this character has any.
+	local BUTTONS = { breakFree = L["Break free"], cureFight = L["Cures"], mendInFight = ns.SpellNameFor(136),
+		reactiveWards = L["Wards"] }
+	local function Buttons()
+		local out = {}
+		for _, name in ipairs({ "breakFree", "cureFight", "mendInFight", "reactiveWards" }) do
+			local item = ns.WindowUI and ns.WindowUI.Item("appearance." .. name)
+			if item and BUTTONS[name] and not ns.WindowBind.Hidden(item) then out[#out + 1] = BUTTONS[name] end
+		end
+		return out
+	end
+	args.combatActionButtons = {
+		type = "execute", order = 32.5045, name = L["Fight buttons"],
+		desc = function() return L["You have: %s."]:format(table.concat(Buttons(), ", ")) end,
+		hidden = function() return Off() or ns.OptionsFallback() or #Buttons() == 0 end,
+		func = function() ns.WindowUI.ShowSub("combat", "combat.buttons") end,
+	}
 	-- Why Move is greyed, on its tip and beside it (Window/Layout.lua).
 	function Page.NoCardToMove()
 		if Waiting() > 0 and (CountOn()) == 0 then return L["A card can be moved once you have learned its spell."] end
@@ -398,29 +475,63 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		get = function() return ns.db.profile.moments.moveSnap ~= false end,
 		set = function(_, value) ns.db.profile.moments.moveSnap = value == true end,
 	}
-	-- The usual place the first group stands at, "free" for one that was moved.
+	-- With more than one group: which of them the size, the gap, the lines, the place and the
+	-- order here are of. On the page it is the one clicked on the small screen.
+	args.combatActionGroup = {
+		type = "select", name = L["Group"], order = 32.50335, width = "full",
+		desc = L["Your cards stand in more than one group. Choose one to set it by itself."],
+		hidden = function() return Off() or Groups.Count() < 2 end,
+		values = function()
+			local values = { all = L["All cards"] }
+			for i, p in pairs(Groups.placed) do
+				local names = {}
+				for k, key in ipairs(p.keys) do names[k] = select(2, ns.Moments.FaceOf(key)) or key end
+				values["g" .. i] = table.concat(names, ", ")
+			end
+			return values
+		end,
+		sorting = function()
+			local list = { "all" }
+			for i in ipairs(Groups.List()) do if Groups.placed[i] then list[#list + 1] = "g" .. i end end
+			return list
+		end,
+		get = function() return Groups.Chosen() and "g" .. Groups.Chosen() or "all" end,
+		set = function(_, value) Groups.Choose(tonumber(tostring(value):match("^g(%d+)$"))) end,
+	}
+	-- The usual place the group stands at, "free" for one that was moved.
 	local function PlaceNow()
-		local g = ns.Moments.Groups.List()[ns.Moments.Groups.First()]
+		local g = Groups.List()[Group()]
 		return not g and "under" or g.place or "free"
+	end
+	-- Where the player had it, kept while a usual place is chosen.
+	local function Free()
+		local g = Groups.List()[Group()]
+		return g ~= nil and (not g.place or g.own ~= nil)
 	end
 	args.combatActionPlace = {
 		type = "select", name = L["Place"], order = 32.5034,
 		desc = L["Where your row of cards stands. At your left or right it stands upright. Move on screen puts it anywhere."],
 		values = function()
 			local values = { under = L["Under you"], over = L["Over you"], left = L["Left"], right = L["Right"] }
-			if PlaceNow() == "free" then values.free = L["Where you put it"] end
+			if Free() then values.free = L["Your own place"] end
 			return values
 		end,
 		sorting = function()
 			local list = { "under", "over", "left", "right" }
-			if PlaceNow() == "free" then list[5] = "free" end
+			if Free() then list[5] = "free" end
 			return list
 		end,
 		width = "full", hidden = Off,
 		disabled = function() return InCombatLockdown() end,
 		get = PlaceNow,
-		set = function(_, value) ns.Guard("combat row place", ns.Moments.Groups.SavePlace, ns.Moments.Groups.First(), value) end,
+		set = function(_, value) ns.Guard("combat row place", Groups.SavePlace, Group(), value) end,
 	}
+	-- The groups a size, a gap or a line is set for: the chosen one, else all.
+	local function Each(what, change)
+		local one = Groups.Chosen()
+		if one then return ns.Guard(what, change, one) end
+		for i = 1, #Groups.List() do ns.Guard(what, change, i) end
+	end
 	args.combatActionSize = {
 		type = "range", name = L["Size"], order = 32.5035,
 		desc = L["How big the cards are. Until you choose, 56, and 48 from seven cards on."],
@@ -428,13 +539,54 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		hidden = Off,
 		disabled = function() return InCombatLockdown() end,
 		get = function()
-			local p = ns.Moments.Groups.placed[ns.Moments.Groups.First()]
-			return p and p.size or ns.Moments.Groups.UsualFor((CountOn()))
+			local p, g = Groups.placed[Group()], Groups.List()[Group()]
+			return p and p.size or g and g.size or Groups.UsualFor(#Groups.Keys())
 		end,
-		-- Of every group: a card with a size of its own keeps its share of it.
+		-- A card with a size of its own keeps its share of it.
+		set = function(_, value) Each("combat row size", function(i) Groups.Resize(i, value) end) end,
+	}
+	args.combatActionGap = {
+		type = "range", name = L["Gap"], order = 32.50351,
+		desc = L["The space between two cards."],
+		min = 0, max = Groups.GAP_MAX, step = 1, width = "full",
+		hidden = Off, disabled = function() return InCombatLockdown() end,
+		get = function()
+			local g = Groups.List()[Group()]
+			return g and g.gap or Groups.GAP
+		end,
+		set = function(_, value) Each("combat row gap", function(i) Groups.SetGap(i, value) end) end,
+	}
+	-- How many cards a group shows, and how many stand on a line of it by itself.
+	local function Many(i) return Groups.placed[i] and Groups.placed[i].n or #Groups.Keys() end
+	args.combatActionPerLine = {
+		type = "range", name = L["Cards per line"], order = 32.50352,
+		desc = L["How many cards stand on one line before the next begins."],
+		min = 1, max = 8, step = 1, width = "full",
+		hidden = Off, disabled = function() return InCombatLockdown() end,
+		get = function()
+			local g = Groups.List()[Group()]
+			return math.max(1, math.min(8, g and g.perLine or Groups.Lines(Many(Group()))[1]))
+		end,
 		set = function(_, value)
-			for i in ipairs(ns.Moments.Groups.List()) do ns.Guard("combat row size", ns.Moments.Groups.Resize, i, value) end
+			Each("combat row lines", function(i)
+				local p = Groups.placed[i]
+				Groups.SetShape(i, p and p.upright or false, value ~= Groups.Lines(Many(i))[1] and value or nil)
+			end)
 		end,
+	}
+	args.combatActionOneRow = {
+		type = "execute", name = L["One row"], order = 32.50353,
+		desc = L["Puts every card back in one row under you, at the usual size."],
+		hidden = function() return Off() or Groups.IsOneRow() end,
+		disabled = function() return InCombatLockdown() end,
+		func = function() ns.Guard("one row", Groups.OneRow) end,
+	}
+	args.combatActionTidy = {
+		type = "execute", name = L["Tidy up"], order = 32.50354,
+		desc = L["Joins cards that stand side by side, and gives them all one size and one gap. Each group stays where it is."],
+		hidden = function() return Off() or not Groups.CanTidy() end,
+		disabled = function() return InCombatLockdown() end,
+		func = function() ns.Guard("tidy the cards", Groups.Tidy) end,
 	}
 	args.combatActionFrame = {
 		type = "select", name = L["Frame"], order = 32.5036,
@@ -478,7 +630,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 
 	wipe(ACTIONS)
 	for i = #TILE_PATHS, 1, -1 do TILE_PATHS[i] = nil end
-	TILE_PATHS[1] = "appearance.combatActionStatus"
+	for i, name in ipairs({ "Status", "Prompt", "Buttons" }) do TILE_PATHS[i] = "appearance.combatAction" .. name end
 	local rows = ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}
 	local layout = ns.WindowLayout or {}
 	local keywords = type(layout.keywords) == "table" and layout.keywords or {}
@@ -500,7 +652,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			end,
 		}
 		units[full], keywords[full] = { kind = "percent" }, known
-		return { path = full, short = short }
+		return { path = full, short = short, row = row, field = field, read = read }
 	end
 	for _, row in ipairs(rows) do
 		local suffix = row.key:sub(1, 1):upper() .. row.key:sub(2)
@@ -565,6 +717,11 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 					or L["The action lights up below this much health: yours, or your friendly target's if it is cast on them."],
 				"healthBy", ns.Sense.HealthLine, above and L["Only with this much health"] or L["Health below"], L["Health below"])
 		end
+		-- Those that wait for the same: one number may be given to them all.
+		if power then action.limits[1].same = power end
+		if health and health ~= "healthabove" then
+			action.limits[#action.limits].same = health == "partylowhealth" and "friendlowhealth" or health
+		end
 		for _, limit in ipairs(action.limits) do TILE_PATHS[#TILE_PATHS + 1] = limit.path end
 	end
 	if Page.ForgetPageMap then Page.ForgetPageMap() end
@@ -582,8 +739,8 @@ do
 		return out
 	end
 	local HEAD = Paths("On", "News")
-	local ROW = Paths("OrderPick", "OrderLeft", "OrderRight", "Place", "Size", "Move", "Try")
-	local LINE = Paths("Frame", "Words", "ClickCasts", "Sound", "Prompt")
+	local ROW = Paths("OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Size", "Gap", "PerLine", "OneRow", "Tidy", "Move", "Try")
+	local LINE = Paths("Frame", "Words", "ClickCasts", "Sound")
 	local cards = { "combat.head", "combat.switch", "combat.row", "combat.tiles", "combat.line", title = L["Fight cards"] }
 	local sections = {
 		{ key = "combat.head", close = true, items = { { composite = "fighthead", ids = HEAD } } },
@@ -645,7 +802,7 @@ do
 			for _, list in ipairs({ HEAD, ROW, LINE }) do
 				for _, path in ipairs(list) do layout.simple.items[path] = true end
 			end
-			layout.simple.items["appearance.combatActionStatus"] = true
+			for _, name in ipairs({ "Status", "Prompt", "Buttons" }) do layout.simple.items["appearance.combatAction" .. name] = true end
 		end
 		if type(layout.spans) == "table" then
 			for _, section in ipairs(sections) do
@@ -672,7 +829,7 @@ do
 	if type(reset) == "table" then
 		local list = {
 			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.row.frame", "moments.row.words",
-			"moments.alertSound", "moments.clickThrough",
+			"moments.alertSound", "moments.clickThrough", "moments.cardsOff",
 			"moments.moveSnap",
 			-- What came here from In a fight: hiding the prompt, the rota and
 			-- the fight's buttons.

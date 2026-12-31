@@ -229,6 +229,7 @@ case("onerow: the order is the player's, a new card joins at the right end, one 
 	if ns then
 		local m, list = ns.db.profile.moments, ns.caps.moments.list
 		local a, b, c = list[1].row.key, list[2].row.key, list[3].row.key
+		m.row.ordered = true
 		m[c], m[a] = true, false
 		ns.Moments:Refresh()
 		m[a] = true

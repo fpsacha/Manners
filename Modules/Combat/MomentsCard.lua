@@ -189,6 +189,31 @@ function Card.WordOf(row)
 	return Short(row, needs, "STUN")
 end
 
+-- What an action waits for, as a tile of the options page says it. One that waits for a
+-- share of something ends in the number, which the tile writes after it.
+function Card.WhenOf(row)
+	local needs, says = {}, row.says
+	for _, need in ipairs(row.needs or {}) do needs[need] = true end
+	if says == "cleanse" then return L["Debuff on you"] end
+	if says == "slowed" then return L["Slowed or rooted"] end
+	if says == "stunned" then return SAYS.stunned end
+	if says == "control" then return SAYS.control end
+	if needs.casting or needs.interruptible then return L["Target is casting"] end
+	if needs.owngone then return L["Your buff is gone"] end
+	if needs.packup then return SHORT.self_warning end
+	if needs.removable or needs.stealable then return L["Target has a buff"] end
+	-- Where the client names no loss of control, only a stun is told from the rest.
+	if needs.stuck then return ns.caps.secretRestrictions == true and L["Stunned"] or L["Stunned or rooted"] end
+	if needs.falling then return L["You are falling"] end
+	if needs.schoolhit then return row.school == 16 and L["Frost hits you"] or L["Fire hits you"] end
+	if needs.impaired then return SHORT.target_freedom end
+	if needs.lowmana then return L["Mana below"] end
+	if needs.lowpower then return L["Resource below"] end
+	if needs.lowhealth then return L["Health below"] end
+	if needs.friendlowhealth or needs.partylowhealth then return L["Friend below"] end
+	return L["Needed"]
+end
+
 -- Every word a card may come to say in a fight: the widest decides the size of them all.
 local function Variants(slot)
 	local needs = slot.needs or {}

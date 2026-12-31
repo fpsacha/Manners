@@ -8,18 +8,12 @@
 - **A new options window.** *Home* previews your prompt. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples. Search knows the old names.
 
 ### Fight cards
-- A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still and flashes white when you press it.
-- **One page for all of it.** Under *Fight*, click a tile to turn an action on and its small box to set its health or mana limit. Drag the cards into your order. *Try it* shows how they light up.
-- **Your own buffs, seen in the fight.** On WoW Forever and retail the card for Inner Fire, Touch of Weakness, your shield, your armor or Battle Shout stands dim while the buff is on and lights the moment it goes, clicked off or used up too.
-- **Enemy buffs too.** On WoW Forever and retail the cards for Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform now light in a fight.
-- **Better timing.** No interrupt card for a cast nobody can stop, and none forgotten for a whole boss after two misses. No card asks for a spell you cannot cast while stunned or silenced. Low health and low mana cards no longer blink at your limit.
-- **Only when it helps.** Mana Shield lights again as soon as it breaks. Fire Ward and Frost Ward need no target. Slow Fall on a friend no longer hides your own card. Heals skip friends out of reach, and Earth Shield those who have it. Cold Snap waits for Ice Block to end. Spell Lock no longer cancels your cast.
-- **A new move screen.** Everything stands there as it does in the game. The white outline is what will move: drag a card for its group, its *Only this* tag for that card alone. Corners size, the side shapes a group, and a card dropped on another group joins it.
-- Its bar has *One row*, *Tidy up*, *Same size for all*, *Snap*, *Undo* and *Cancel* when they apply. If a fight starts, what you placed is kept and the screen comes back after it.
-- **Your cure, breaking free, Mend Pet and the ward buttons are cards too:** the same size and look, with one word for why: *Cursed*, *Feared*, *Pet low*. They no longer follow the buff prompt or its size.
-- Where two cards overlap, the more urgent one is on top, and breaking free is over all.
-- *Frame* shows the eighteen painted frames. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.
-- Pointing at a place only the game can judge shows the spell a click there casts. A card no longer flickers when you hover at its limit.
+- **One page for all of it.** Under *Fight*, click a tile to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.
+- **A new move screen.** The white outline is what will move: drag a card for its group, or its *Only this* tag for that card alone. Corners size, the side shapes a group. *One row* brings them all back.
+- **Seen where they stand.** The page draws your groups as they stand on your screen: click one to set it by itself. *More* has the gap, *Cards per line* and *Tidy up*.
+- **Better timing.** No interrupt card for a cast nobody can stop, no card for a spell you cannot cast while stunned or silenced, and no blinking at your limit.
+- **More that light** on WoW Forever and retail: your own buffs as they drop, and Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform.
+- **Your cure, breaking free, Mend Pet and the ward buttons are cards too**, of the same size and look. *Fight cards on* turns off the others alone, and keeps your picks.
 - **What went:** the wide bars, the arrangements, glow colours and pulses.
 
 ### Looks
@@ -37,6 +31,26 @@
 - **Buffs:** group buffs skip the dead, and a revived player can earn a new buff back. Requests, trades and thanks stay with the right person.
 - **Profiles** wait for setup, moves, colours and slider drags. Imports keep your speech and whisper choices.
 - Every fix is listed below.
+
+### Every fix: fight cards
+- Each tile says when its card lights, and its tooltip how often it did since you logged in, or why not.
+- A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still and flashes white when you press it.
+- Drag the cards of your row into your order. Until you do, the most urgent stands first.
+- The box on a tile can give its limit to every card that waits for the same thing.
+- Cards your client can never light stand last, in grey, and are not counted.
+- *Your own place* brings the row back to where you had it after you tried another place.
+- A card turned on before you learn its spell stands faint in your row, and can be put in order.
+- *Fight cards on* works at once, without a reload. Your cure and the other fight buttons go on.
+- On WoW Forever and retail the card for your own buff stands dim while the buff is on, and lights when it is clicked off or used up too.
+- Two missed interrupts no longer switch the interrupt card off for a whole boss fight.
+- Mana Shield lights again as soon as it breaks. Cold Snap waits for Ice Block to end. Spell Lock no longer cancels your cast.
+- Fire Ward and Frost Ward need no target. Slow Fall on a friend no longer hides your own card.
+- Heals skip friends out of reach, and Earth Shield those who have it.
+- The move screen's bar has *Same size for all*, *Snap*, *Undo* and *Cancel* when they apply. If a fight starts, what you placed is kept and the screen comes back after it.
+- A card dropped on another group joins it. Where two cards overlap, the more urgent one is on top, and breaking free is over all.
+- The cure and the other fight buttons say why they are up: *Cursed*, *Feared*, *Pet low*. They no longer follow the buff prompt or its size.
+- *Frame* shows the eighteen painted frames. *Fight buttons* and *The buff prompt in a fight*, over the tiles, lead to the rest.
+- Pointing at a place only the game can judge shows the spell a click there casts.
 
 ### Every fix: buffing back and offers
 - Somebody you buffed, who then died and came back, is offered a buff again when they buff you. The one you gave before a death you saw no longer counts.

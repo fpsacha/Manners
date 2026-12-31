@@ -117,7 +117,7 @@ mutate("Options/Window/WidgetsEntry.lua",
 # ------------------------------------------------ In a fight
 CHOOSE = "third-page-fight: the simple view of In a fight has a switch for each action"
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tlayout.simple.items[\"appearance.combatActionStatus\"] = true\n",
+       "\t\t\tfor _, name in ipairs({ \"Status\", \"Prompt\", \"Buttons\" }) do layout.simple.items[\"appearance.combatAction\" .. name] = true end\n",
        "",
        "third-page-fight: the simple view of In a fight has none of its switches",
        expect=CHOOSE, script=S)
