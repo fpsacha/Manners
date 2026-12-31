@@ -165,13 +165,25 @@ do
 						local other = rows[math.floor(top + 0.5)]
 						if other and other[2] ~= sec then
 							pairs_ = pairs_ + 1
-							if math.abs(other[1] - foot) > 0.6 and id ~= "profiles" then fail(scenario, ("%s: %s ends %.1f from %s"):format(id, sec.key, other[1] - foot, other[2].key)) end
+							local gap = math.abs(other[1] - foot)
+						if gap > 0.6 and gap <= 170 and id ~= "profiles" then fail(scenario, ("%s: %s ends %.1f from %s"):format(id, sec.key, other[1] - foot, other[2].key)) end
 						end
 						rows[math.floor(top + 0.5)] = { foot, sec }
 					end
 				end
 			end)
 		end
+		-- Where the other goes much further down, the shorter one ends with its rows.
+		ns.OpenOptions("self")
+		UI.SetWindowSize(1291, 1161)
+		local short, long
+		for _, sec in ipairs(UI.Model("self").sections) do if sec.key == "self.items" then short = sec elseif sec.key == "self.use" then long = sec end end
+		for _, e in ipairs(long.entries) do
+			local lay = e.row and e.row.Layout
+			if lay and e.visible then e.row.Layout = function(...) return math.max(110, lay(...)) end end
+		end
+		UI.Refresh()
+		if long.box:GetHeight() - short.box:GetHeight() < 170 then fail(scenario, "a panel is drawn far past its rows") end
 		if whole < 5 or pairs_ < 3 then fail(scenario, "SKIPPED -- " .. whole .. " pages whole, " .. pairs_ .. " pairs") end
 	end)
 end

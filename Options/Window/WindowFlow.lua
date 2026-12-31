@@ -41,6 +41,8 @@ local CARD_AIR = 10
 -- And from a heading to the cards under it.
 local CARD_DOWN = 9
 local RULE_GAP = 14
+-- How much emptier than its rows need the shorter of two panels may be, to end where the other does.
+local STRETCH = 170
 
 -- What the paint under way is laid by: the page's left edge, its width, the room between the
 -- halves, one half's width, and the measures of the window's size (UI.Measures).
@@ -1069,7 +1071,8 @@ function Flow.Finish(top, room)
 		cell.place(cell.x, y, cell.w, at[cell.to + 1] - y)
 	end
 	for _, p in ipairs(panels) do
-		if p.foot then p.bottom = math.max(p.bottom, at[p.foot + 1]) end
+		-- (Not over a great deal of nothing: there the page's own ground is calmer.)
+		if p.foot and at[p.foot + 1] - p.bottom <= STRETCH then p.bottom = math.max(p.bottom, at[p.foot + 1]) end
 		LayBox(p)
 	end
 	return at[#at] + (#panels > 0 and PANEL_FOOT or 0)

@@ -29,6 +29,7 @@ _m("Options/Window/Window.lua", "\tif was ~= id or not UI.Shown() then UI.Model(
 FEET = "two panels side by side end on one line, and a page that fits never scrolls"
 _m(FLOW, "\t\t\tif last and last.panel then last.panel.foot = #rows end\n", "", "the shorter of two panels ends where its rows do", FEET)
 _m(FLOW, "\treturn top + (rows.least or 0) + PANEL_FOOT\n", "\treturn top + (rows.least or 0) - 90\n", "a page a little too long is said to fit", FEET)
+_m(FLOW, "local STRETCH = 170\n", "local STRETCH = 1700\n", "a panel is stretched however little is in it", FEET)
 USUAL = "a new player's window opens at a size most pages stand in, and at less on a small screen"
 _m("Options/Window/Window.lua", "UI.USUAL = { 1240, 980, 0.86 }\n", "UI.USUAL = { 1100, 720, 0.86 }\n", "a new window is at its least", USUAL)
 _m("Options/Window/Window.lua", "/ UI.scale * UI.USUAL[3])))", "/ UI.scale)))", "a new window covers a small screen", USUAL)
