@@ -586,6 +586,16 @@ do
 			return #out
 		end
 		if not r.offer:IsShown() or r.offered < 2 then fail(scenario, "no offer") return end
+		-- One that waits for a share says which.
+		local shares = 0
+		for i = 1, r.offered do
+			local says = r.offer[i].word:GetText() or ""
+			if says:find(ns.L["Health below"], 1, true) then
+				shares = shares + 1
+				if not says:find("%d+%%") then fail(scenario, "a card of the offer waits for " .. says) end
+			end
+		end
+		if shares == 0 then fail(scenario, "SKIPPED -- none of the offer waits for a share") end
 		if on() ~= 0 then fail(scenario, "a card is on before the click") end
 		r.start:Click()
 		if order(ns) ~= want or on() ~= #ns.Moments.Groups.Keys() then fail(scenario, "the row is " .. order(ns) .. ", not " .. want) end

@@ -222,6 +222,14 @@ do
 			local hl, hh = FT.span(row.head, "y")
 			local bl, bh = FT.span(box.head, "y")
 			if math.abs((hl + hh) - (bl + bh)) > 3 then fail(scenario, "its name is not in the bar") end
+			-- Words as long as another language's put the buttons under each other: nothing of the
+			-- row runs into the part under it.
+			row.move.label:SetText(("Long words "):rep(5))
+			UI.Relayout()
+			local under = UI.Where("appearance.combatActionStatus").sec
+			local at = UI.Where("appearance.combatActionPlace").e
+			if at.y + box:GetHeight() > under.y then fail(scenario, size[1] .. ": it runs into the cards to pick") end
+			UI.Refresh()
 			-- In the large window the picture has some of what the page has over.
 			if size[1] == 1291 and row.frame:GetHeight() <= UI.Measures().stage.high then fail(scenario, "the picture has nothing of the room") end
 		end

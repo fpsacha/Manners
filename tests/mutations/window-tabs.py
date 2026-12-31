@@ -35,6 +35,7 @@ _m("Options/Window/Window.lua", "/ UI.scale * UI.USUAL[3])))", "/ UI.scale)))", 
 BOX = "what the cards on Fight are set to is a panel with its name in the bar, as high as the picture beside it"
 _m("Modules/Combat/FightPage.lua", "\t\trow.panel:SetSize(width - wide - s.gap, high)\n", "\t\trow.panel:SetSize(width - wide - s.gap, high - 90)\n", "the panel on Fight ends over its buttons", BOX)
 _m("Modules/Combat/FightPage.lua", "\tMost = function() local s = Measures().stage return s.high + s.more end,\n", "", "the picture on Fight never grows", BOX)
+_m("Modules/Combat/FightPage.lua", "\t\tif more > 0 then foot, at = LayPanel(more) end\n", "\t\tif row.fill then foot, at = LayPanel(14) high = math.max(high, foot) end\n", "the rows beside the picture grow past its foot", BOX)
 CHAT = "Chat and minimap is opened on Home where there is room, and painted again"
 _m(FLOW, "\t\tsec.under = sec.under or {}\n", "\t\tsec.under = { box = sec.under }\n", "an opened fold of Home throws at the second paint", CHAT)
 

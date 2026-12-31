@@ -150,14 +150,14 @@ mutate(T, "\tif not p or why == \"off\" or not key then\n",
 mutate(LAYOUT, "\t\t\t\t\t\"appearance.classLook\",\n",
        "",
        "classlook: the switch not placed",
-       expect="classlook: the switch is over the cards", script=S)
+       expect="classlook: the switch is the first of About the looks", script=S)
 
 mutate(LAYOUT, "[\"appearance.style\"] = true, [\"appearance.classLook\"] = true,\n",
        "[\"appearance.style\"] = true,\n",
        "classlook: the simple view leaves it out",
-       expect="classlook: the switch is over the cards", script=S)
+       expect="classlook: the switch is the first of About the looks", script=S)
 
 mutate(LAYOUT, "\t\t[\"appearance.classLook\"] = L[\"class character each per own\"],\n",
        "",
        "classlook: no search words",
-       expect="classlook: the switch is over the cards", script=S)
+       expect="classlook: the switch is the first of About the looks", script=S)

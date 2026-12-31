@@ -200,6 +200,8 @@ mutate("Modules/Combat/FightStage.lua",
 
 # ------------------------------------------------ the offer, and the order until the player's
 OFFER = P + "somebody with no card on is offered a few"
+mutate("Modules/Combat/FightPage.lua", "\t\tif limit then return (\"%s %d%%\"):format(says, limit.read(card)) end\n", "",
+       "fight-page: the offer does not say which share a card waits for", expect=OFFER, script=S)
 mutate(OPTIONS,
        "\t\t\tstarted = on and keys or nil\n",
        "",
