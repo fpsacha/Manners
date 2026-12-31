@@ -493,6 +493,10 @@ KIND.fightstage = {
 		front:SetAllPoints(over)
 		row.says = W.Wrapping(W.Text(front, T.fonts.label, T.ink))
 		row.says:SetJustifyH("CENTER")
+		-- Under it, what the hand does there.
+		row.hint = W.Text(row.frame, T.fonts.small, T.hint)
+		row.hint:SetText(L["Drag your cards. Scroll to resize."])
+		row.hint:SetJustifyH("CENTER")
 		-- The panel: its heading with a count, its rows, its buttons.
 		row.head = W.Text(row.frame, T.fonts.large, T.heading)
 		row.headRule = W.HeadRule(row.frame)
@@ -555,6 +559,7 @@ KIND.fightstage = {
 			row.back:Say(Name(row.back.part))
 			row.back:SetEnabled(not W.Off(row.back.part))
 		end
+		row.hint:SetShown(Groups.Any() and not W.Off(row.move.part))
 		row.says:SetText(There(row.news) and Name(row.news) or Nothing(row))
 		PaintPress(row.move)
 		PaintPress(row.try)
@@ -602,6 +607,10 @@ KIND.fightstage = {
 		local high = math.max(s.high, y)
 		row.stage.high = s.word
 		row.stage.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
+		row.hint:SetWidth(wide)
+		row.hint:ClearAllPoints()
+		row.hint:SetPoint("BOTTOMLEFT", row.frame, "TOPLEFT", 0, -high)
+		high = high - math.ceil(W.TextHeight(row.hint)) - 5
 		Stage.Paint(row.stage, wide, high)
 		LayOffer(row, wide, high)
 		-- Said where the offer would stand, or, once there are cards, over them.

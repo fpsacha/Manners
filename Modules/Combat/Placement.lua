@@ -421,16 +421,26 @@ local function IdOf(key)
 	return at and "g:" .. Groups.placed[at.group].keys[1] or nil
 end
 
+-- What a drop changes, and nothing drawn on its way: a card taken alone is a group of its own at
+-- x, y, a group stands there, or what is held takes its place in another (C.Over's answer). The
+-- small screen of the options page (FightStage.lua) saves with these too.
+local function PutAt(p, x, y)
+	return Groups.ByHand(p.first, function()
+		if p.key then return Groups.Pull(p.key, x, y) end
+		return Groups.Move(p.group, x, y)
+	end)
+end
+local function JoinAt(p, into)
+	return Groups.ByHand(p.first, function() return Groups.Join(p.key or p.group, into.to, into.at, into.upright) end)
+end
+
 -- Let go at x, y: a card by itself is a group of its own there. `dropped`: by the hand.
 function HANDS.Save(p, x, y, dropped)
 	local size = Groups.at[p.first].size
 	Sliding(function()
 		-- The held one is under the hand already.
 		for _, c in ipairs(p.cells) do offset[c.key] = nil end
-		return Groups.ByHand(p.first, function()
-			if p.key then return Groups.Pull(p.key, x, y) end
-			return Groups.Move(p.group, x, y)
-		end)
+		return PutAt(p, x, y)
 	end)
 	for _, c in ipairs(p.cells) do Rest(c.key) end
 	if dropped and p.single then Land(p.first, x, y, size, 0.12) end
@@ -572,11 +582,12 @@ function C.Close()
 end
 function C.Join(p, into, x, y)
 	open = nil
-	Fly(p, x, y, function()
-		return Groups.ByHand(p.first, function() return Groups.Join(p.key or p.group, into.to, into.at, into.upright) end)
-	end, SLIDE)
+	Fly(p, x, y, function() return JoinAt(p, into) end, SLIDE)
 	return IdOf(p.first)
 end
+
+-- For the small screen of the options page.
+Move.Hands = { Find = C.Find, Pieces = C.Pieces, Over = C.Over, Put = PutAt, Join = JoinAt }
 
 ---------------------------------------------------------------------------
 -- size and shape

@@ -589,22 +589,27 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			end)
 		end,
 	}
-	-- One row and Tidy up change every place at once: what was there is kept until the page is
-	-- left, and one press has it back.
-	local kept
+	-- One row, Tidy up and the hand on the small screen change places at once: what was there is
+	-- kept until the page is left, and each press has one step of it back. `run`: steps of one
+	-- turn of the wheel are one.
+	local kept, lastRun = {}, nil
+	function ns.Moments.Remember(before, run)
+		if not run or run ~= lastRun then kept[#kept + 1] = before end
+		lastRun = run
+	end
 	local function Undoable(what, change)
 		local before = Groups.Keep()
-		ns.Guard(what, function() if change() then kept = before end end)
+		ns.Guard(what, function() if change() then ns.Moments.Remember(before) end end)
 	end
-	function ns.Moments.KeepPlaces() kept = nil end
+	function ns.Moments.KeepPlaces() kept, lastRun = {}, nil end
 	args.combatActionBack = {
 		type = "execute", name = L["Put it back"], order = 32.50355,
-		desc = L["Every card back where it stood, and as big, before One row or Tidy up."],
-		hidden = function() return Off() or kept == nil end,
+		desc = L["Takes back your last change: every card where it stood, and as big."],
+		hidden = function() return Off() or #kept == 0 end,
 		disabled = function() return InCombatLockdown() end,
 		func = function()
-			ns.Guard("cards put back", Groups.Restore, kept)
-			kept = nil
+			ns.Guard("cards put back", Groups.Restore, table.remove(kept))
+			lastRun = nil
 		end,
 	}
 	args.combatActionOneRow = {

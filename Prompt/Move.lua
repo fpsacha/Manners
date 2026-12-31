@@ -612,10 +612,11 @@ end
 -- the hand
 ---------------------------------------------------------------------------
 
--- What a held piece lines up with: the others, and how far each reaches with its words.
-local function Boxes(but)
+-- What a held piece lines up with: the others (of `pieces`, or all that are up), and how far each
+-- reaches with its words.
+local function Boxes(but, pieces)
 	local out = {}
-	for _, p in ipairs(Mover.Pieces()) do
+	for _, p in ipairs(pieces or Mover.Pieces()) do
 		if p.id ~= but.id and not (p.group and (p.group == but.group or but.set and but.set[p.group])) then
 			-- `icons`: without the words, for the mark on an edge that lines up.
 			p.box.icons = { p.x - p.w / 2, p.x + p.w / 2, p.y - p.h / 2, p.y + p.h / 2 }
@@ -624,6 +625,8 @@ local function Boxes(but)
 	end
 	return out
 end
+
+Mover.Boxes, Mover.NEAR = Boxes, NEAR
 
 local function Edges()
 	local sw, sh = Screen()
