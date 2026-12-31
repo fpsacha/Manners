@@ -304,8 +304,8 @@ do
 		if Snap(709, 100, 40, 40, {}, screen, reach) ~= 712 then fail(scenario, "at the screen's edge its word is over it") end
 		-- Beside a box whose own word goes 50 past it.
 		local box = { 0, 100, 20, 20, box = { -20, 70, 80, 120 } }
-		if Snap(101, 180, 40, 40, { box }, nil, reach) ~= 98 then fail(scenario, "it snaps onto the other's word") end
-		if Snap(-105, 180, 40, 40, { box }, nil, reach) ~= -108 then fail(scenario, "its own word snaps onto the other") end
+		if Snap(101, 130, 40, 40, { box }, nil, reach) ~= 98 then fail(scenario, "it snaps onto the other's word") end
+		if Snap(-105, 130, 40, 40, { box }, nil, reach) ~= -108 then fail(scenario, "its own word snaps onto the other") end
 		if Snap(3, 180, 40, 40, { box }, nil, reach) ~= 0 then fail(scenario, "cards no longer line up on their middles") end
 		w.put({ { x = 300, y = 0, size = 37, upright = true, keys = { unpack(w.keys) } } })
 		local wide = 0

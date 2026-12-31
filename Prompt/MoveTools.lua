@@ -1,5 +1,6 @@
 -- Manners -- the move screen's small toolbar: what the ONE chosen thing can do, beside it.
---   a group        Size, Gap, and three pictures: column, block, row
+--   a group        Size, Gap, three pictures (column, block, row) and Ungroup
+--   several        Size, and Group, which makes them one
 --   one card       Size
 --   anything else  Size, where it has one
 -- and at the right end, only while they would change something, Same size for all and Usual
@@ -26,6 +27,8 @@ local GetTime = _G.GetTime
 -- once the pointer left.
 local OFF, EDGE, IN, STAYS = 16, 8, 14, 0.3
 local APART, NUMBER, GAP_ROOM = 14, 52, 40
+-- The number of several, which may be of two sizes: 112-112.
+local SEVERAL = 76
 -- How near an end of the plate the beak goes.
 local BEAK = 18
 
@@ -42,15 +45,40 @@ local WAY = 6
 
 local function Chosen() return Mover.Chosen() end
 
-local function Shaped(shape)
-	return function()
-		Mover.Do(function()
+-- What a button here does, told what is chosen. One that is on its way out does nothing,
+-- however it was pressed: what it was about may be gone.
+local function About(fn)
+	return function(_, ...)
+		if leaving or not Chosen() then return end
+		Mover.Do(function(...)
 			local p = Chosen()
-			preview = nil
-			if shape ~= p.shape then Mover.Sound("on") end
-			Mover.Stepped("shape " .. shape, function() return p.by.SetShape(p, shape) end)
-		end)
+			if p then fn(p, ...) end
+		end, ...)
 	end
+end
+
+local function Shaped(shape)
+	return About(function(p)
+		if Mover.Stepped("shape " .. shape, function() return p.by.SetShape(p, shape) end) then Mover.Sound("on") end
+	end)
+end
+
+-- `b`, pointed at, shows what it would make of the cards: `see` answers that (Placement.lua).
+function Mover.Foresees(b, see)
+	b:HookScript("OnEnter", function(self)
+		preview = see()
+		if preview then preview.by = self end
+		Mover.Stale()
+	end)
+	local function Over(self)
+		if not preview or preview.by ~= self then return end
+		preview = nil
+		Mover.Stale()
+	end
+	b:HookScript("OnLeave", Over)
+	b:HookScript("OnHide", Over)
+	-- Once it is made so there is nothing to foresee.
+	b:HookScript("OnClick", Over)
 end
 
 -- Three squares over each other, two by two, three in a line.
@@ -59,19 +87,10 @@ local function ShapeButton(shape, tip)
 	local b = Mover.Button(tools, "shape", Shaped(shape))
 	b:Size(S.shape[1], S.shape[2])
 	b.tip = tip
-	-- Pointed at, the outline the group would have is drawn.
-	b:HookScript("OnEnter", function()
-		local p = Chosen()
-		local box = p and p.by.WouldShape and p.by.WouldShape(p, shape)
-		preview = box and { p.id, box } or nil
-		Mover.Stale()
+	Mover.Foresees(b, function()
+		local p = not leaving and Chosen()
+		return p and p.by.WouldShape and p.by.WouldShape(p, shape) or nil
 	end)
-	local function Over()
-		if preview then Mover.Stale() end
-		preview = nil
-	end
-	b:HookScript("OnLeave", Over)
-	b:HookScript("OnHide", Over)
 	local across, down = SHAPES[shape][1], SHAPES[shape][2]
 	for i = 1, across do
 		for j = 1, down do
@@ -96,51 +115,64 @@ end
 local function Build()
 	tools = Mover.Panel(Mover.LEVEL.tools, S.toolsHigh)
 	beak = { Mover.Picture(tools, "BACKGROUND", 4, "Beak", S.panel[1]), Mover.Picture(tools, "BACKGROUND", 5, "Beak", S.panel[2]) }
-	local function Size(by)
-		local p = Chosen()
-		if p then Mover.Grow(p.id, by) end
+	-- By a step, by one point with Shift, or (`exact`) to a number that was typed.
+	local function Size(by, exact)
+		return About(function(p, _, typed)
+			local _, _, _, _, percent = p.by.Size(p)
+			Mover.Grow(p.id, by, Mover.Shift(), exact and typed / (percent and 100 or 1))
+		end)
 	end
-	local function Gap(by)
-		local p = Chosen()
-		if not p then return end
-		Mover.Stepped("gap " .. p.id, function() return p.by.SetGap(p, by) end)
-		local now = Mover.Find(p.id)
-		if now and now.gap ~= p.gap then Mover.Sound("catch") else Mover.Refuse("gap") end
+	local function Gap(by, exact)
+		return About(function(p, _, typed)
+			local to = exact and typed or Mover.Shift() and p.gap + by or nil
+			Mover.Stepped("gap " .. p.id, function() return p.by.SetGap(p, by, to) end)
+			local now = Mover.Find(p.id)
+			if now and now.gap ~= p.gap then Mover.Sound("catch") else Mover.Refuse("gap") end
+		end)
 	end
+	-- Mover.Field hands over the number alone.
+	local function Typed(fn) return function(value) fn(nil, nil, value) end end
 	-- The wheel over a number is its two buttons.
 	function tools.wheel(delta, x)
 		if not place then return end
 		x = x - place.left
 		local by = delta > 0 and 1 or -1
-		if Mover.OnNumber(parts.less, parts.more, x) then Mover.Do(Size, by) elseif Mover.OnNumber(parts.nearer, parts.wider, x) then Mover.Do(Gap, by) end
+		if Mover.OnNumber(parts.less, parts.more, x) then Size(by)() elseif Mover.OnNumber(parts.nearer, parts.wider, x) then Gap(by)() end
 	end
 	parts.size = Mover.Label(tools, L["Size"], S.label)
-	parts.less = Mover.Stepper(tools, false, function() Mover.Do(Size, -1) end)
+	parts.less = Mover.Stepper(tools, false, Size(-1))
 	parts.sizeIs = Mover.Label(tools, "", S.number)
-	parts.more = Mover.Stepper(tools, true, function() Mover.Do(Size, 1) end)
+	parts.more = Mover.Stepper(tools, true, Size(1))
 	parts.gapRule = Mover.Rule(tools)
 	parts.gap = Mover.Label(tools, L["Gap"], S.label)
-	parts.nearer = Mover.Stepper(tools, false, function() Mover.Do(Gap, -1) end)
+	parts.nearer = Mover.Stepper(tools, false, Gap(-1))
 	parts.gapIs = Mover.Label(tools, "", S.number)
-	parts.wider = Mover.Stepper(tools, true, function() Mover.Do(Gap, 1) end)
+	parts.wider = Mover.Stepper(tools, true, Gap(1))
+	Mover.Field(tools, parts.sizeIs, NUMBER, Typed(Size(0, true)))
+	Mover.Field(tools, parts.gapIs, GAP_ROOM, Typed(Gap(0, true)))
 	parts.shapeRule = Mover.Rule(tools)
 	parts.column, parts.block, parts.row = ShapeButton("column", L["Column"]), ShapeButton("block", L["Block"]), ShapeButton("row", L["Row"])
-	parts.lastRule = Mover.Rule(tools)
-	parts.same = Words(L["Same size for all"], function()
-		Mover.Do(function()
-			local p = Chosen()
-			Mover.Cards().SameSize(p.by.Size(p))
-			Mover.Sound("drop")
-		end)
-	end)
-	parts.home = Words(L["Usual place"], function()
-		Mover.Do(function()
-			local p = Chosen()
+	parts.groupRule, parts.lastRule = Mover.Rule(tools), Mover.Rule(tools)
+	-- What a change makes of the thing is what is chosen after it.
+	local function Turned(name)
+		return About(function(p)
 			Mover.Checkpoint()
-			if p.thing then Mover.Steady(p.thing.back) else p.by.Home(p) end
+			local id = Mover.Cards()[name](p)
+			Mover.Stale()
+			Mover.Choose(id)
 			Mover.Sound("drop")
 		end)
-	end)
+	end
+	parts.group, parts.ungroup = Words(L["Group them"], Turned("Gather")), Words(L["Ungroup"], Turned("Split"))
+	parts.same = Words(L["Same size for all"], About(function(p)
+		Mover.Cards().SameSize(p.by.Size(p))
+		Mover.Sound("drop")
+	end))
+	parts.home = Words(L["Usual place"], About(function(p)
+		Mover.Checkpoint()
+		if p.thing then Mover.Steady(p.thing.back) else p.by.Home(p) end
+		Mover.Sound("drop")
+	end))
 end
 
 function Mover.Tools() return tools end
@@ -151,11 +183,10 @@ function Mover.ToolParts() return shown end
 -- what is on it
 ---------------------------------------------------------------------------
 
--- The outline a group would have by the picture under the pointer, nil for none.
-function Mover.Previewed()
-	local p = preview and Chosen()
-	return p and p.id == preview[1] and preview[2] or nil
-end
+-- What the button under the pointer would make of a group, or of them all: { { box, cells,
+-- icons, id }, ... }, nil for none.
+function Mover.Previewed() return preview end
+function Mover.Unsee() preview = nil end
 
 local function Number(key, text, style)
 	if said[key] and said[key] ~= text then Mover.Pulse(key) end
@@ -164,13 +195,14 @@ local function Number(key, text, style)
 	Mover.Beat(parts[key .. "Is"], style, key)
 end
 
+-- What is on it, and how many of that is always there: what comes and goes is at the end.
 local function Wanted(p)
 	local out, cards = {}, Mover.Cards()
 	local function Put(...) for _, key in ipairs({ ... }) do out[#out + 1] = key end end
 	local size, low, high, _, percent = p.by.Size(p)
 	if size then
 		Put("size", "less", "sizeIs", "more")
-		Number("size", Mover.SizeText(size, percent), S.number)
+		Number("size", p.low and p.low < size and p.low .. "\226\128\147" .. size or Mover.SizeText(size, percent), S.number)
 		parts.less.off, parts.more.off = size <= low, size >= high
 	end
 	if p.group and not p.key and p.n > 1 then
@@ -181,11 +213,12 @@ local function Wanted(p)
 		parts.nearer.off, parts.wider.off = p.gap <= 0, p.gap >= cards.GAP_MOST
 		for _, shape in ipairs({ "column", "block", "row" }) do parts[shape].on = p.shape == shape end
 	end
+	if p.group and not p.key and p.n > 1 then Put("groupRule", "ungroup") elseif p.set then Put("groupRule", "group") end
 	local last = #out
 	if p.group and size and not cards.AllOf(size) then Put("same") end
 	if p.away or p.thing and p.thing.away and p.thing.away() then Put("home") end
 	if #out > last and last > 0 then table.insert(out, last + 1, "lastRule") end
-	return out
+	return out, last
 end
 
 local ROOM = { sizeIs = NUMBER, gapIs = GAP_ROOM }
@@ -193,12 +226,21 @@ local AFTER = { size = 10, gap = 10, less = 0, sizeIs = 0, nearer = 0, gapIs = 0
 
 local function Wide(key)
 	local part = parts[key]
-	return ROOM[key] or part.inks and part:GetWidth() or key:find("Rule") and 1 or Mover.Wide(part)
+	return key == "sizeIs" and Chosen().set and SEVERAL or ROOM[key] or part.inks and part:GetWidth() or key:find("Rule") and 1 or Mover.Wide(part)
 end
 local function Long(keys)
 	local w = 2 * IN
 	for i, key in ipairs(keys) do w = w + Wide(key) + (i < #keys and (AFTER[key] or APART) or 0) end
 	return w
+end
+-- How much wider it may still become by what its own buttons do.
+local function Later(p, keys)
+	local more, there = 0, {}
+	for _, key in ipairs(keys) do there[key] = true end
+	for key, may in pairs({ same = p.group ~= nil, home = p.thing ~= nil and p.thing.away ~= nil or not p.key and p.placed ~= nil and p.placed.place ~= nil, lastRule = p.group ~= nil or p.thing ~= nil }) do
+		if may and not there[key] then more = more + Wide(key) + APART end
+	end
+	return more
 end
 local function Without(keys, ...)
 	local gone, out = {}, {}
@@ -218,11 +260,13 @@ local function Over(a, b)
 	return w > 0 and h > 0 and w * h or 0
 end
 
-local function BoxAt(side, o, x, y, w, sw, sh)
+-- `most`: as wide as it may become while the hand is on it, which is how much room it leaves
+-- at its right end.
+local function BoxAt(side, o, x, y, w, most, sw, sh)
 	local h = S.toolsHigh
 	local left, middle
 	if side == "under" or side == "over" then
-		left = Clamp(x - w / 2, EDGE - sw / 2, sw / 2 - EDGE - w)
+		left = Clamp(x - w / 2, EDGE - sw / 2, sw / 2 - EDGE - most)
 		middle = side == "under" and o[3] - OFF - h / 2 or o[4] + OFF + h / 2
 	else
 		left = side == "right" and o[2] + OFF or o[1] - OFF - w
@@ -233,7 +277,7 @@ end
 
 local WAYS, BESIDE = { "under", "over", "right", "left" }, { "left", "right", "under", "over" }
 
-local function Find(p, w)
+local function Find(p, w, most)
 	local sw, sh = Mover.Screen()
 	if not sw then return { id = p.id, side = "under", left = 0, y = 0 } end
 	-- Round the whole group, for one card of it.
@@ -248,8 +292,8 @@ local function Find(p, w)
 	if not p.key then x, y = (o[1] + o[2]) / 2, (o[3] + o[4]) / 2 end
 	local best, least
 	for _, side in ipairs(ways) do
-		local b = BoxAt(side, o, x, y, w, sw, sh)
-		local out = math.max(0, -sw / 2 - b[1]) + math.max(0, b[2] - sw / 2) + math.max(0, -sh / 2 - b[3]) + math.max(0, b[4] - sh / 2)
+		local b = BoxAt(side, o, x, y, w, most, sw, sh)
+		local out = math.max(0, -sw / 2 - b[1]) + math.max(0, b[2] + (side == "right" and most - w or 0) - sw / 2) + math.max(0, -sh / 2 - b[3]) + math.max(0, b[4] - sh / 2)
 		-- Off the screen is worse than over anything on it.
 		local bad = out * 100000
 		for _, q in ipairs(inTheWay) do bad = bad + Over(b, q) end
@@ -257,7 +301,7 @@ local function Find(p, w)
 		if bad == 0 then break end
 	end
 	-- A piece as large as the screen: on it all the same.
-	best.left = Clamp(best.left, EDGE - sw / 2, math.max(EDGE - sw / 2, sw / 2 - EDGE - w))
+	best.left = Clamp(best.left, EDGE - sw / 2, math.max(EDGE - sw / 2, sw / 2 - EDGE - most))
 	best.y = Clamp(best.y, EDGE + S.toolsHigh / 2 - sh / 2, sh / 2 - EDGE - S.toolsHigh / 2)
 	return best
 end
@@ -314,17 +358,30 @@ function Mover.HideTools()
 	tools:Hide()
 	for _, part in pairs(parts) do part:Hide() end
 	shown, place, touched = {}, nil, nil
-	leaving, about, preview = false, nil, nil
+	leaving, about = false, nil
 	Mover.Gone("tools")
 end
 
--- Out of the way: it fades where it stands, and nothing counts it any more.
+-- Whether its plate and its buttons take the mouse.
+local function Takes(on)
+	tools:EnableMouse(on)
+	tools:EnableMouseWheel(on)
+	for _, part in pairs(parts) do
+		if part.inks then part:EnableMouse(on) end
+		if part.field then part.field:EnableMouse(on) end
+	end
+end
+
+-- Out of the way: it fades where it stands, and nothing counts it any more, nor does it take
+-- a click from what lies under it.
 local function Leave()
 	if not (tools and tools:IsShown()) then return end
 	if not leaving then
 		local v = Mover.Value("tools", 1)
-		leaving, place, touched, shown, about = true, nil, nil, {}, nil
+		leaving, place, touched, shown, about, preview = true, nil, nil, {}, nil, nil
 		Mover.LetButtons()
+		Mover.EndField()
+		Takes(false)
 		Mover.End("tools")
 		Mover.Glide("tools", v, 0, 0.12, "in", 0, true)
 	end
@@ -334,13 +391,25 @@ local function Leave()
 end
 
 function Mover.PaintTools()
-	local p = Mover.IsOpen() and not (Mover.Held() or Mover.Trying() or Mover.Asking() or ns.PromptMove.FromSetup()) and Chosen() or nil
+	local p = Mover.IsOpen() and not (Mover.Held() or Mover.Rope() or Mover.Trying() or Mover.Asking() or ns.PromptMove.FromSetup()) and Chosen() or nil
 	if not p then return Leave() end
 	if not tools then Build() end
 	if about ~= p.id then said = {} end
-	local keys, sw = Wanted(p), Mover.Screen() or 1365
+	local keys, last = Wanted(p)
+	local sw = Mover.Screen() or 1365
 	if #keys == 0 then return Leave() end
+	-- The hand is on it, or just was: it stays.
+	local px, py = Mover.Pointer()
+	if place and Under(px, py) then touched = GetTime() end
+	local stays = place and place.id == p.id and touched and GetTime() - touched < STAYS
+	-- On the left of the thing what is new would lie on it: that waits for the hand to go.
+	if stays and place.side == "left" and #keys > last then
+		local there = {}
+		for _, key in ipairs(shown) do there[key] = true end
+		for i = #keys, last + 1, -1 do if not there[keys[i]] then table.remove(keys, i) end end
+	end
 	if Long(keys) > sw - 2 * EDGE then keys = Without(keys, "gapRule", "gap", "nearer", "gapIs", "wider") end
+	if Long(keys) > sw - 2 * EDGE then keys = Without(keys, "groupRule", "group", "ungroup") end
 	if Long(keys) > sw - 2 * EDGE then keys = Without(keys, "shapeRule", "column", "block", "row") end
 	local w, x = Long(keys), IN
 	Mover.Only(parts, keys)
@@ -353,16 +422,14 @@ function Mover.PaintTools()
 		part:Show()
 		x = x + wide + (i < #keys and (AFTER[key] or APART) or 0)
 	end
-	-- The hand is on it, or just was: it stays.
-	local px, py = Mover.Pointer()
-	if place and Under(px, py) then touched = GetTime() end
-	local stays = place and place.id == p.id and touched and GetTime() - touched < STAYS
-	if not stays then place = Find(p, w) end
+	if not stays then place = Find(p, w, math.min(sw - 2 * EDGE, w + Later(p, keys))) end
 	shown = keys
 	if about ~= p.id then
 		-- About another thing: it comes anew, once the choice has been seen.
 		Mover.Gone("tools")
 		Mover.End("tools")
+		Mover.EndField()
+		Takes(true)
 		Mover.Glide("tools", 0, 1, 0.16, "out", 0.10, true)
 		leaving, about = false, p.id
 	end

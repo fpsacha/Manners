@@ -629,7 +629,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	args.combatActionTidy = {
 		type = "execute", name = L["Tidy up"], order = 32.50354,
-		desc = L["Joins cards that stand side by side, and gives them all one size and one gap. Each group stays where it is."],
+		desc = L["Joins cards that stand side by side and evens out the gaps. Every card keeps its size, and each group stays where it is."],
 		hidden = function() return Off() or not Groups.CanTidy() end,
 		disabled = function() return InCombatLockdown() end,
 		func = function() Undoable("tidy the cards", Groups.Tidy) end,

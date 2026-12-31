@@ -40,7 +40,7 @@ _t(MOMENTS, "	-- Once more clear of whatever moved since, and whole on the scree
 _ORDER = ": the order is the player's, a new card joins at the right end, one switched off keeps its position"
 _t(ROW, "k and k + 1 or #g.keys + 1, key)", "k and k + 1 or 1, key)", "a new card pushes in at the left", _ORDER)
 _SAVE = ": moved, the row stays to the point and as one, and Reset puts it back"
-_t(ROW, "			g.upright = p.upright or nil\n			KeepGap(g, p)\n", "			KeepGap(g, p)\n", "an upright row lies down as it is dragged", _SAVE)
+_t(ROW, "		g.upright = p.upright or nil\n		KeepGap(g, p)\n", "		KeepGap(g, p)\n", "an upright row lies down as it is dragged", _SAVE)
 _t(ROW, '	if InCombatLockdown() or not moments or type(moments.groups) ~= "table" then return false end\n', '	if not moments or type(moments.groups) ~= "table" then return false end\n',
    "the row is changed in a fight", _SAVE)
 _t(ROW, "			x, y = InReach(x, y, shape)\n", "			x, y, onto, clear = Groups.Settle(x, y, shape.w, shape.h, around)\n", "a row dropped on the prompt is pushed off it", _SAVE)

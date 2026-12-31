@@ -408,8 +408,8 @@ search words), `menu-rail.lua` (the rail's icons, the short list and cards), `me
 with no buff to give, Home's next steps), `every-page.lua` (every page for a character who knows nothing yet, and what is still to be learned for a fight), `window-style.lua` (the flat frame, its palette and sizes; the
 gilt `window-dress.lua` is gone), `menu-tooltips.lua` (the delayed tooltip and
 the sub-menus), `look-studio.lua` (the Prompt look's eight tabs and its sample)
-and `move-editor.lua` with `move-motion.lua` (the move screen's hand and look; how it moves, sounds
-and ends). Home,
+and `move-editor.lua` with `move-motion.lua` and `move-free.lua` (the move screen's hand and look; how it moves, sounds
+and ends; several groups at once, typed numbers, shapes that keep clear). Home,
 Diagnostics and Achievements are held by `menu-overhaul.lua`, `options-diagnostics.lua`
 and `achievements*.lua`.
 

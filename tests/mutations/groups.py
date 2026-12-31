@@ -47,7 +47,7 @@ _t(G, "	while size > own and size > SIZE_MIN and not Fits(g, keys, now, size) do
 _t(G, "and (b[2] <= sw / 2 or was[2] > sw / 2)", "and b[2] <= sw / 2", "a group partly off the screen cannot grow", _FAR)
 _t(G, "g.sizes[key] = Fine(mine * by) end\n", "end\n", "a step leaves a card of its own size out", _FAR)
 _t(G, "math.min(math.max(1, SIZE_MAX / from.high), share)", "share", "the largest card stops and the others go on", _FAR)
-_t(G, "	if not run or run.now ~= Said(Groups.List()) then\n", "	if true then\n", "a card's share wears off as all are stepped", _FAR)
+_t(G, "	if not GoesOn(run) then\n", "	if true then\n", "a card's share wears off as all are stepped", _FAR)
 _t(G, "			sizes = own and { [key] = own }\n", "", "a card sized by hand takes the size of the group it joins", _OWN)
 _NEW = "a card just switched on joins the end of the first group, where nothing else moves"
 _t(G, "		Holding(g, before[1], function()\n", "		Holding(g, nil, function()\n", "a card switched on moves the others", _NEW)
@@ -67,7 +67,7 @@ _t(G, "	if InCombatLockdown() or Groups.IsOneRow() then return false end\n	ns.Mo
 _t(G, "	if Groups.AllOf(size) then return false end\n", "", "the same size again is another step", _ONCE)
 _t(G, "		if a.x ~= b.x then return a.x < b.x end\n		return a.i < b.i\n", "		return a.i < b.i\n", "One row does not read from left to right", _ONCE)
 _t(G, "math.abs(p[across] - q[across]) <= cell / 4 and", "math.abs(p[across] - q[across]) <= 0 and", "Tidy up leaves two all but lined up", _ONCE)
-_t(G, "			g.gap, g.sizes = nil, nil\n			g.size = Groups.UsualFor", "			g.size = Groups.UsualFor", "Tidy up leaves an odd gap", _ONCE)
+_t(G, "	for _, g in ipairs(list) do if at[g] then g.gap = nil end end\n", "", "Tidy up leaves an odd gap", _ONCE)
 _t(G, '	if InCombatLockdown() or not moments or type(moments.groups) ~= "table" then return false end\n', '	if not moments or type(moments.groups) ~= "table" then return false end\n',
    "a group is changed in a fight", "nothing of the cards is written in a fight, whoever asks")
 _NEW = "a cure new to a moved row, with no action card made ready, neither sizes nor shifts it"

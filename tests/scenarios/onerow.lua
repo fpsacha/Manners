@@ -104,7 +104,7 @@ case("onerow: one to six cards are one centred line, seven and more two or more,
 		end
 		if not near(slots[5].placedAt[1] + slots[7].placedAt[1], 0) then fail(scenario, "the second line is not centred") end
 		Groups.Resize(1, 70)
-		if slots[1].button:GetWidth() ~= 86 then fail(scenario, "a size the player chose is not kept with seven cards") end
+		if slots[1].button:GetWidth() ~= 82 then fail(scenario, "a size the player chose is not kept with seven cards") end
 		Groups.Resize(1, 500)
 		if ns.db.profile.moments.groups[1].size ~= 112 then fail(scenario, "500 was kept as " .. tostring(ns.db.profile.moments.groups[1].size)) end
 	end

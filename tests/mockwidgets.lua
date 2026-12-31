@@ -283,6 +283,7 @@ local function addEditBox(f)
 	end
 	f.IsMultiLine = function(self) return self._multiLine == true end
 	f.SetMaxLetters = function(self, n) self._maxLetters = n end
+	f.SetNumeric = function(self, on) self._numeric = on and true or false end
 	f.GetNumLetters = function(self) return chars(tostring(self._text or "")) end
 	f.SetTextInsets = function(self, l, r, t, b)
 		self._insets = { l, r, t, b }

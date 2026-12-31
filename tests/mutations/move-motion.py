@@ -61,8 +61,8 @@ _WHEEL = "the wheel over a number is its two buttons, and over the rest of a bar
 _m(S, "	return less:IsShown() and more:IsShown() and x >= less.from and x <= more.from + S.step\n", "	return true\n", "the wheel over any part of a bar sizes", _WHEEL)
 _m(S, "		f:EnableMouseWheel(true)\n		f:SetScript(\"OnMouseWheel\", function(self, delta)", "		f:SetScript(\"OnMouseWheel\", function(self, delta) if true then return end", "the wheel over a number does nothing", _WHEEL)
 _WOULD = "a shape pointed at draws the outline the group would have, and makes it so"
-_m(T, "		preview = box and { p.id, box } or nil\n", "", "a shape pointed at shows nothing", _WOULD)
-_m(T, "			preview = nil\n			if shape", "			if shape", "what it would be stays once it is", _WOULD)
+_m(T, "		preview = see()\n", "", "a shape pointed at shows nothing", _WOULD)
+_m(T, "	b:HookScript(\"OnClick\", Over)\n", "", "what it would be stays once it is", _WOULD)
 _NO = "what can go no further says so, and is no step"
 _m(B, " else Mover.Refuse(\"all\") end\n", " end\n", "all cards at their most say nothing", _NO)
 _m(M, "	if want == now or limited then Mover.Refuse(\"size\") end\n", "", "a size at its most says nothing", _NO)

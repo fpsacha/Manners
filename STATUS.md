@@ -82,13 +82,20 @@ stands now. Keep it short: what ships goes to the history file or away.
   goals and the consumables button are kept whole on the screen by the client; only cards may stand partly off it.
   **Not seen in the game:** the key that closes it (Escape, Enter) staying from the game, and the feel of the hand.
   **Its look, second pass (30 December, EDITOR2.md: "this need to be AAA"):** look and motion are built. One light in a
-  dark game, shadows, plates like the cards' own edge, all from one table (`Mover.STYLE`, `MoveStyle.lua`) and 14 white textures
-  (`make_move_textures.py`); the top bar the same from opening to end, Undo and Cancel on its left, One row and Tidy up on its right;
+  dark game, shadows, plates like the cards' own edge, all from one table (`Mover.STYLE`, `MoveStyle.lua`) and 15 white textures
+  (`make_move_textures.py`); the top bar the same from opening to end, Undo, Redo and Cancel on its left, One row and Tidy up on its right;
   the chosen thing's own toolbar beside it (`MoveTools.lua`), which never runs from the hand; a card in the hand is a larger copy,
   guides say how far. **How it moves** (`MoveMotion.lua`): every picture is drawn from what is true and how far each motion is, so
   what the hand holds is never behind it and nothing runs once all is at rest; a fight ends all of it in one call. Calm effects
   (*Look*) leave only short fades: there is no switch of its own. The client's own sounds and drag cursor; a new player is told twice,
   once each, what to drag (`db.global.moveSeen`, `moveOne`). *All cards* goes by one share; a card sized by hand keeps its size.
+  **After the review of it (30 December):** several groups at once (a box from empty ground, Ctrl and a click; *Group them*, *Ungroup*);
+  numbers that are typed, steps onto even ones, by one with Shift; a shape's button slides its group clear of others, no further than
+  the group is long, and its picture shows where; *One row* and *Tidy up* are shown when pointed at, and *Tidy up* leaves every size
+  alone; a run of steps never takes another change back; Cancel asks when more than one step would go, Escape takes a question back;
+  the light keeps half the dark and every word has a dark ground, for snow; equal gaps are caught; a covered word is marked.
+  **Kept against the review:** a size or a gap never slides a group (its middle is the player's), and *One row* and *Tidy up* are
+  there from the first frame (the coordinator's word).
   **Left as it is:** the buff prompt, the banner and the consumables button jump on Undo, Escape and *Usual place*; only cards glide.
   **Only the game can say:** how the sounds go together, whether the drag cursor holds, the feel of the speeds.
   **The Fight page, finished** (titles 20 to 25): one row as before, the cure and the others in it, at its real size; more groups drawn

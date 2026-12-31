@@ -222,7 +222,7 @@ do
 			words.set(nil, true)
 			if size.get() ~= 56 then fail(scenario, "the size on show is " .. tostring(size.get())) end
 			size.set(nil, 70)
-			if dressed.button._width ~= 86 then fail(scenario, "a size picked is not worn at once") end
+			if dressed.button._width ~= 82 then fail(scenario, "a size picked is not worn at once") end
 			place.set(nil, "left")
 			if dressed.placedAt[1] > -200 then fail(scenario, "Left did not put the card at your left") end
 			local reset = H.findOption(ns.optionsTable, "combatActionReset")

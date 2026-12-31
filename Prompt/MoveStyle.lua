@@ -18,28 +18,32 @@ local STANDARD_TEXT_FONT = _G.STANDARD_TEXT_FONT
 local S = {
 	-- The game behind: { r, g, b, how much of it }. The light lies on what will move.
 	dark = { 0.020, 0.035, 0.063, 0.72 },
-	pool = { 0.588, 0.745, 0.882, 0.18 },
+	pool = { 0.588, 0.745, 0.882, 0.10 },
 	vignette = { 0.012, 0.020, 0.039, 1 },
 	-- From the thing's middle to the light's rim: its half size and this, at least that.
 	lightReach = { 340, 300 }, lightLeast = { 430, 400 }, poolShare = 0.7,
 	-- How much is left of what is not concerned: round what is chosen or held, round the one
 	-- card the tag is about, and until the pointer first comes onto something.
-	rest = 0.70, restOfGroup = 0.55, first = 0.85,
+	-- Under a picture of where all of it would go: almost gone.
+	rest = 0.70, restOfGroup = 0.55, first = 0.85, foresee = 0.30,
 
 	white = { 1, 1, 1 }, gold = { 0.965, 0.788, 0.373 }, red = { 0.878, 0.322, 0.247 }, black = { 0, 0, 0 },
 
-	-- Shadows: { out, down, how dark }.
-	shadowCard = { 9, 3, 0.75 }, shadowGroup = { 22, 8, 0.34 }, shadowHeld = { 26, 22, 0.62 }, shadowPlate = { 18, 10, 0.55 },
-	-- The outline: its line, the dark round it, the inside; the glow of what is chosen.
-	line = 0.85, halo = 0.60, fill = 0.05, fillChosen = 0.07, fillTaking = 0.09, washed = { 0.863, 0.925, 1 },
-	glow = { 0.749, 0.878, 1, 0.12 }, glowOut = 14,
+	-- Shadows: { out, down, how dark }; under a word, which is read over snow as well.
+	shadowCard = { 9, 3, 0.75 }, shadowThing = { 6, 3, 0.34 }, shadowWord = { 12, 0, 0.62 }, shadowHeld = { 26, 22, 0.62 }, shadowPlate = { 18, 10, 0.55 },
+	-- The outline: its line, the dark round it, the inside, which is dark as well, or white
+	-- names were lost on bright ground; the glow of what is chosen.
+	line = 0.85, halo = 0.60, fill = 0.12, fillChosen = 0.22, fillTaking = 0.22, inside = { 0.012, 0.024, 0.043 },
+	-- A box drawn round pieces, and each of several that are chosen together.
+	rope = 0.10, each = 0.55,
+	glow = { 0.749, 0.878, 1, 0.10 }, glowOut = 14,
 	-- A side under this has the short corners.
 	small = 90,
 	handle = { 6, 32 }, handleHot = { 7, 38 },
 	-- Of a held card: how large, and its white edge.
 	lift = 1.12, edge = 2,
 	hole = { 0.012, 0.024, 0.043, 0.42 }, holeEdge = 0.20,
-	landing = 0.18, landingIcon = 0.45, patch = 0.30,
+	landing = 0.18, landingIcon = 0.45, patch = 0.30, patchWord = 0.45,
 
 	-- Plates: { the fill, the thin line inside the black }.
 	panel = { { 0.063, 0.078, 0.110 }, { 0.541, 0.455, 0.251, 0.75 } },
@@ -64,7 +68,7 @@ local S = {
 	rule = 0.13,
 
 	-- Heights and rooms.
-	barHigh = 48, barWide = 540, barMost = 640, toolsHigh = 46, step = 28, shape = { 34, 30 }, doneHigh = 34, tagHigh = 26, sayHigh = 30,
+	barHigh = 48, barWide = 540, barMost = 640, toolsHigh = 46, step = 28, shape = { 34, 30 }, doneHigh = 34, tagHigh = 26, sayHigh = 30, grip = { 30, 16 }, arrow = 22,
 }
 Mover.STYLE = S
 
@@ -245,11 +249,15 @@ function Mover.Panel(level, high, mouse)
 	return f
 end
 
--- One of the small pictures: "play", "undo", "magnet".
+-- One of the small pictures: "play", "undo", "redo", "magnet".
 local CELL = { play = 0, undo = 1, magnet = 2, tips = 3 }
 function Mover.Glyph(parent, name, size)
 	local t = Mover.Picture(parent, "ARTWORK", 1, "Glyphs", S.button[2])
-	t:SetTexCoord(CELL[name] / 4, (CELL[name] + 1) / 4, 0, 1)
+	-- "redo" is undo, the other way round.
+	local cell = CELL[name] or CELL.undo
+	local l, r = cell / 4, (cell + 1) / 4
+	if name == "redo" then l, r = r, l end
+	t:SetTexCoord(l, r, 0, 1)
 	t:SetSize(size or 16, size or 16)
 	return t
 end
@@ -264,6 +272,7 @@ local warm, made = {}, 0
 --   step    a square with a minus or a plus   gold  Done
 --   raised  words on a plate                  quiet words alone
 --   switch  a plate only while it is on       shape a small picture, white while it is on
+--   number  nothing of its own, over a number: a plate while it is pointed at (Field)
 -- `b.on` and `b.off` (nothing more to do) are set by whoever paints it; b:Paint() shows them.
 function Mover.Button(parent, kind, onClick)
 	local b = CreateFrame("Button", nil, parent)
@@ -288,7 +297,7 @@ function Mover.Button(parent, kind, onClick)
 		warm[self] = Mover.Under(hot) or nil
 		if self.down then by = -S.press end
 		local look = kind == "step" and "raised" or kind == "raised" and "raised" or kind == "gold" and "golden"
-			or kind == "switch" and (self.on and "pressed" or self.hot and "raised") or kind == "shape" and (self.on and "bright" or "raised") or nil
+			or kind == "number" and self.hot and "pressed" or kind == "switch" and (self.on and "pressed" or self.hot and "raised") or kind == "shape" and (self.on and "bright" or "raised") or nil
 		if self.plate then self.plate:Wear(look, by) end
 		self:SetAlpha(self.off and S.off or 1)
 		if self.label then
@@ -344,6 +353,16 @@ function Mover.Button(parent, kind, onClick)
 	return b
 end
 
+-- A grip: two by three points. `inks`: they are added to these.
+function Mover.Grip(parent, inks)
+	for i = 0, 5 do
+		local t = Mover.Solid(parent, "ARTWORK", S.white)
+		t:SetSize(2, 2)
+		t:SetPoint("CENTER", parent, "LEFT", 9 + 4 * (i % 2), 4 * (math.floor(i / 2) - 1))
+		inks[#inks + 1] = t
+	end
+end
+
 -- Minus or plus: plain rectangles.
 function Mover.Stepper(parent, plus, onClick)
 	local b = Mover.Button(parent, "step", onClick)
@@ -380,6 +399,62 @@ function Mover.TickButtons(elapsed)
 	end
 end
 function Mover.LetButtons() down = nil end
+
+---------------------------------------------------------------------------
+-- a number that is typed
+---------------------------------------------------------------------------
+
+-- `fs`, a number on `parent`, `wide` its room: a click on it makes it a field. Enter gives
+-- `set` what was typed; Escape, a press elsewhere and whatever else happens leave it as it is.
+local typed, typing
+function Mover.Field(parent, fs, wide, set)
+	local b = Mover.Button(parent, "number", function(self)
+		if not typed then
+			typed = CreateFrame("EditBox", nil, parent)
+			typed:SetAutoFocus(false)
+			typed:SetNumeric(true)
+			typed:SetMaxLetters(3)
+			typed:SetJustifyH("CENTER")
+			typed:SetScript("OnEnterPressed", function()
+				local value, done = tonumber(typed:GetText()), typing
+				Mover.EndField()
+				if value and done then Mover.Do(done.set, value) end
+			end)
+			typed:SetScript("OnEscapePressed", function() Mover.EndField() end)
+			typed:SetScript("OnEditFocusLost", function() Mover.EndField() end)
+		end
+		Mover.EndField()
+		typing = self
+		typed:SetParent(parent)
+		typed:SetFrameLevel(parent:GetFrameLevel() + 10)
+		typed:SetFont(STANDARD_TEXT_FONT, S.number[1], "")
+		typed:SetTextColor(S.number[2][1], S.number[2][2], S.number[2][3])
+		typed:ClearAllPoints()
+		typed:SetPoint("CENTER", self, "CENTER", 0, 0)
+		typed:SetSize(wide, S.step)
+		-- "112-37" is no number to begin with.
+		typed:SetText((fs:GetText() or ""):match("^(%d+)%%?$") or "")
+		fs:SetAlpha(0)
+		typed:Show()
+		typed:SetFocus()
+		typed:HighlightText()
+	end)
+	b:Size(wide, S.step)
+	b:SetPoint("CENTER", fs, "CENTER", 0, 0)
+	b.set, b.fs = set, fs
+	fs.field = b
+	return b
+end
+function Mover.EndField()
+	if not typing then return end
+	local was = typing
+	typing = nil
+	was.fs:SetAlpha(1)
+	typed:ClearFocus()
+	typed:Hide()
+end
+-- The field a number is typed in now, nil for none.
+function Mover.Typing() return typing and typed or nil end
 function Mover.PaintWarm()
 	for b in pairs(warm) do b:Paint() end
 end
@@ -389,7 +464,11 @@ end
 function Mover.Only(parts, ...)
 	local stays = {}
 	for _, keys in ipairs({ ... }) do for _, key in ipairs(keys) do stays[key] = true end end
-	for key, part in pairs(parts) do if not stays[key] then part:Hide() end end
+	for key, part in pairs(parts) do
+		if not stays[key] then part:Hide() end
+		-- A number's own button goes with it.
+		if part.field then part.field:SetShown(stays[key] == true) end
+	end
 end
 
 ---------------------------------------------------------------------------

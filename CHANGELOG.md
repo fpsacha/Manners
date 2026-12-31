@@ -9,7 +9,7 @@
 
 ### Fight cards
 - **One page for all of it.** Under *Fight*, click a tile to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.
-- **A new move screen.** The game goes dark but for a light on what will move. Drag a card for its group, or its *Only this* tag for that card alone; corners size, the side shapes. The others make room as you bring one near. Size, gap and shape stand right beside it, *Undo* and *Cancel* are always in sight, and *One row* brings all back.
+- **A new move screen.** The game goes dark but for a light on what will move. Drag a card for its group, or the grip by its name for that card alone. Draw a box round several, or Ctrl-click them, to move, size or group them together. Size, gap and shape stand right beside it, and a click on a number lets you type it. *Undo* and *Redo* are in sight, and *One row* and *Tidy up* show what they would do.
 - **Seen where they stand.** The page draws your groups as they stand on your screen: click one to set it by itself. *More* has the gap, *Cards per line* and *Tidy up*.
 - **Better timing.** No interrupt card for a cast nobody can stop, no card for a spell you cannot cast while stunned or silenced, and no blinking at your limit.
 - **More that light** on WoW Forever and retail: your own buffs as they drop, and Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform.

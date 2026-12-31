@@ -1,13 +1,14 @@
 -- Manners -- the move screen's top bar (Move.lua): what is about ALL of it, in the middle of
 -- the screen, always the same things in the same places:
 --   All cards - 48 +, Snap, Try it, Done
--- Left of it, on a plate of its own, the way back: Undo and Cancel, once something changed.
--- Right of it, on a quiet one, what puts in order: One row and Tidy up, each only while it
+-- Left of it, on a plate of its own, the way back and forward: Undo, Redo and Cancel, once
+-- something changed. Right of it, on a quiet one, what puts in order: One row and Tidy up, each only while it
 -- would change something. So nothing on the bar ever moves for either. What is about the ONE
 -- thing that is chosen stands beside that thing (MoveTools.lua).
 --
 -- While something is moved all of it is gone (it leaves as the drag begins and is back a
--- moment after the drop); while a size is drawn it stays, its number running along. "Keep the changes?", the first setup's line and Try it's Stop take its place.
+-- moment after the drop); while a size is drawn it stays, its number running along. "Keep the
+-- changes?" (Keep where Done was), the first setup's line and Try it's Stop take its place.
 --
 -- Everything here is a plain frame, drawn out of a fight only.
 
@@ -32,6 +33,10 @@ local atFoot = false
 local away, kind, said = false, nil, nil
 -- The bar's own measure for this visit: its width, and what stands without its word.
 local measured
+-- How far right of the screen's middle its own middle is: the question may be wider than the
+-- bar, whose right end stays where it is.
+-- `stood`: how wide the bar is but for the question.
+local aside, stood = 0, nil
 
 local function Do(fn, ...)
 	if InCombatLockdown() then return end
@@ -66,7 +71,9 @@ local function Worded(parent, kind, text, style, high, pad, onClick, picture)
 		self.tip = on and text or nil
 		local wide = on and 0 or Mover.Wide(self.label)
 		self.dx = self.picture and 11 or 0
-		self:Size(2 * pad + (self.picture and 16 or 0) + (self.picture and not on and 7 or 0) + wide, high)
+		-- As its words want it, before it is given more.
+		self.natural = 2 * pad + (self.picture and 16 or 0) + (self.picture and not on and 7 or 0) + wide
+		self:Size(self.natural, high)
 		self:Paint()
 	end
 	b:Short(false)
@@ -74,7 +81,7 @@ local function Worded(parent, kind, text, style, high, pad, onClick, picture)
 end
 
 local function AllBy(by)
-	local done = Mover.Stepped("size all", function() return Mover.Cards().Step(by * 2) end)
+	local done = Mover.Stepped("size all", function() return Mover.Cards().Step(by, Mover.Shift()) end)
 	-- As far as it goes, the number says so.
 	if done then Mover.Sound("catch") else Mover.Refuse("all") end
 end
@@ -106,6 +113,9 @@ local function Build()
 	Add("all", Label(bar, L["All cards"], S.label))
 	Add("allLess", Mover.Stepper(bar, false, function() Do(AllBy, -1) end))
 	Add("allIs", Label(bar, "", S.number))
+	Mover.Field(bar, parts.allIs, NUMBER, function(size)
+		if Mover.Cards().SameSize(size) then Mover.Sound("catch") else Mover.Refuse("all") end
+	end)
 	Add("allMore", Mover.Stepper(bar, true, function() Do(AllBy, 1) end))
 	Add("rule", Rule(bar))
 	Add("snap", Worded(bar, "switch", L["Snap"], S.button, 32, 11, function() Mover.ToggleSnap() end, "magnet"))
@@ -116,27 +126,35 @@ local function Build()
 	Add("place", Label(bar, L["Drag the button where you want it"], S.button))
 	Add("ask", Label(bar, L["Keep the changes?"], S.button))
 	Add("keep", Worded(bar, "gold", L["Keep"], S.done, S.doneHigh, 22, function() Mover.Finish() end))
-	Add("drop", Worded(bar, "raised", L["Drop"], S.button, S.doneHigh, 16, function() Mover.Discard() end))
-	Add("stay", Worded(bar, "raised", L["Stay"], S.button, S.doneHigh, 16, function() Do(Mover.Ask, false) end))
+	Add("drop", Worded(bar, "raised", L["Discard"], S.button, S.doneHigh, 16, function() Mover.Discard() end))
+	Add("stay", Worded(bar, "raised", L["Go on editing"], S.button, S.doneHigh, 16, function() Do(Mover.Ask, false) end))
 	Add("done", Worded(bar, "gold", L["Done"], S.done, S.doneHigh, 24, function() Mover.Finish() end))
-	-- Held down it runs back to the start, however many steps that is, within two seconds.
-	Add("undo", Mover.Button(back, "raised", function(self, running)
-		if not running then
-			if Mover.CanUndo() then Mover.Sound("drop") end
-			return Do(Mover.Undo)
-		end
-		if not self.each then self.each = math.ceil(#Mover.Steps().undo / 15) end
-		Do(function() for _ = 1, self.each do Mover.Undo() end end)
-	end))
-	local undo = parts.undo
-	undo.again, undo.tip = true, L["Undo"]
-	undo:Size(38, S.doneHigh)
-	undo.picture = Mover.Glyph(undo, "undo", 20)
-	undo.picture:SetPoint("CENTER", undo, "CENTER", 0, 0)
-	undo:HookScript("OnMouseDown", function(self) self.each = nil end)
-	Add("cancel", Worded(back, "quiet", L["Cancel"], S.quiet, S.doneHigh, 4, function() Mover.Discard() end))
+	-- Held down they run to the start, or the end, however many steps that is, within two seconds.
+	for key, way in pairs({ undo = { L["Undo"], "Undo", "CanUndo" }, redo = { L["Redo"], "Redo", "CanRedo" } }) do
+		local function Step() return Mover[way[2]]() end
+		Add(key, Mover.Button(back, "raised", function(self, running)
+			if not running then
+				if Mover[way[3]]() then Mover.Sound("drop") end
+				return Do(Step)
+			end
+			if not self.each then self.each = math.ceil(#Mover.Steps()[key] / 15) end
+			Do(function() for _ = 1, self.each do Step() end end)
+		end))
+		local b = parts[key]
+		b.again, b.tip = true, way[1]
+		b:Size(38, S.doneHigh)
+		b.picture = Mover.Glyph(b, key, 20)
+		b.picture:SetPoint("CENTER", b, "CENTER", 0, 0)
+		b:HookScript("OnMouseDown", function(self) self.each = nil end)
+	end
+	Add("backRule", Rule(back))
+	Add("cancel", Worded(back, "quiet", L["Cancel"], S.quiet, S.doneHigh, 4, function() Do(Mover.Cancel) end))
 	Add("oneRow", Worded(order, "quiet", L["One row"], S.quiet, S.doneHigh, 4, Order("OneRow")))
 	Add("tidy", Worded(order, "quiet", L["Tidy up"], S.quiet, S.doneHigh, 4, Order("Tidy")))
+	-- Pointed at, either shows how all of it would stand.
+	for key, what in pairs({ oneRow = "OneRow", tidy = "Tidy" }) do
+		Mover.Foresees(parts[key], function() return Mover.Cards() and Mover.Cards().WouldAll(what) end)
+	end
 end
 
 function Mover.Bar() return bar end
@@ -151,20 +169,21 @@ function Mover.BarParts() return shownParts end
 -- what is on it
 ---------------------------------------------------------------------------
 
+local ASK, BACK = { "ask", "stay", "drop", "keep" }, { "undo", "redo", "backRule", "cancel" }
 local USUAL, NO_CARDS = { "all", "allLess", "allIs", "allMore", "rule", "snap", "try", "done" }, { "snap", "done" }
 
 local function Wanted()
 	if Mover.Trying() then return { "stop" } end
-	if Mover.Asking() then return { "ask", "keep", "drop", "stay" } end
+	if Mover.Asking() then return ASK end
 	if ns.PromptMove.FromSetup() then return { "place", "done" } end
 	local cards = Mover.Cards()
 	return cards and cards.Any() and USUAL or NO_CARDS
 end
 
-local AFTER = { allLess = 0, allIs = 0, allMore = 14, rule = 14 }
+local AFTER = { allLess = 0, allIs = 0, allMore = 14, rule = 14, undo = 4, redo = 14, backRule = 14 }
 local function Wide(key)
 	local part = parts[key]
-	return key == "allIs" and NUMBER or key == "rule" and 1 or part.inks and part:GetWidth() or Mover.Wide(part)
+	return key == "allIs" and NUMBER or (key == "rule" or key == "backRule") and 1 or part.inks and part:GetWidth() or Mover.Wide(part)
 end
 local function Long(keys, ends)
 	local w = ends or IN + END
@@ -177,31 +196,33 @@ end
 local function Measure(sw)
 	if measured then return measured end
 	-- The plates at its sides are whole on the screen as well, both words on each.
-	local beside = math.max(Long({ "undo", "cancel" }, END + 12), Long({ "oneRow", "tidy" }, 24))
-	local most = math.min(S.barMost, sw - 72, math.max(sw - 2 * (beside + BESIDE + 8), Mover.Wide(parts.all) + 340))
-	parts.snap:Short(false)
-	parts.try:Short(false)
+	local beside = math.max(Long(BACK, END + 12), Long({ "oneRow", "tidy" }, 24))
+	-- On a wide screen the words have the room they need.
+	local most = math.min(sw < 1400 and S.barMost or math.max(S.barMost, 0.45 * sw), sw - 72, math.max(sw - 2 * (beside + BESIDE + 8), Mover.Wide(parts.all) + 340))
+	for _, key in ipairs({ "snap", "try", "done" }) do parts[key]:Short(false) end
 	if Long(USUAL) > most then parts.snap:Short(true) end
 	if Long(USUAL) > most then parts.try:Short(true) end
 	measured = math.max(math.min(S.barWide, most), Long(USUAL))
 	return measured
 end
 function Mover.NewVisit()
-	measured, atFoot, away, kind, said = nil, false, false, nil, nil
+	measured, atFoot, away, kind, said, stood = nil, false, false, nil, nil, nil
 	if bar then Mover.HideBar() end
 end
 -- The screen has another size, or the UI another scale.
 function Mover.Remeasure() measured = nil end
 
--- Laid from the left; `w`: as wide as this, what is over given to Done.
-local function Row(f, keys, first, last, w)
-	local x = first
+-- Laid from the left; `w`: as wide as this, what is over given to Done, or (`apart`) left
+-- between the first and the others.
+local function Row(f, keys, first, last, w, apart)
+	local x, spare = first, apart and w - Long(keys, first + last) or 0
 	for i, key in ipairs(keys) do
 		local part, wide = parts[key], Wide(key)
-		if w and i == #keys then
+		if w and not apart and i == #keys then
 			wide = w - last - x
 			part:Size(wide, S.doneHigh)
 		end
+		if i == 2 then x = x + spare end
 		part:ClearAllPoints()
 		part.from = x
 		if key == "allIs" then part:SetPoint("CENTER", f, "LEFT", x + wide / 2 + Mover.Aside("all"), 0) else part:SetPoint("LEFT", f, "LEFT", x, 0) end
@@ -238,7 +259,7 @@ local function Stand(v)
 	local point = atFoot and "BOTTOM" or "TOP"
 	local y = (Mover.Calm() and 0 or WAY * (1 - v)) - TOP
 	bar:ClearAllPoints()
-	bar:SetPoint(point, UIParent, point, 0, atFoot and -y or y)
+	bar:SetPoint(point, UIParent, point, aside, atFoot and -y or y)
 	for _, f in ipairs({ bar, back, order }) do f:SetAlpha(v) end
 end
 
@@ -273,12 +294,25 @@ function Mover.PaintBar()
 	local before, after = {}, {}
 	if keys == USUAL or keys == NO_CARDS then
 		local cards = Mover.Cards()
-		if Mover.CanUndo() then before = { "undo", "cancel" } end
+		-- All undone it stays: what was undone can be done again.
+		if Mover.CanUndo() or Mover.CanRedo() then before = BACK end
 		if cards and cards.Any() and not cards.IsOneRow() then after[1] = "oneRow" end
 		if cards and cards.CanTidy() then after[#after + 1] = "tidy" end
 	end
 	Mover.Only(parts, before, keys, after)
-	Row(bar, keys, keys == USUAL and IN or keys[1] == "stop" and END or IN, END, keys == USUAL and Measure(sw) or nil)
+	for key, can in pairs({ undo = Mover.CanUndo(), redo = Mover.CanRedo() }) do
+		parts[key].off = not can
+		parts[key]:Paint()
+	end
+	local wide = keys == USUAL and Measure(sw) or nil
+	if keys == ASK then
+		-- Keep is where Done stood, and as wide.
+		parts.keep:Size(math.max(parts.done:GetWidth(), parts.keep.natural), S.doneHigh)
+		wide = math.max(stood or 0, Long(ASK))
+	end
+	aside = keys == ASK and stood and (stood - wide) / 2 or 0
+	Row(bar, keys, keys[1] == "stop" and END or IN, END, wide, keys == ASK)
+	if keys == USUAL or keys == NO_CARDS then stood = bar.wide end
 	Paint()
 	Stand(Mover.Value("bar", 1))
 	-- The two beside it fade in with the first change.
@@ -316,7 +350,7 @@ end
 function Mover.BarBox()
 	local sw, sh = Mover.Screen()
 	if not (bar and sw and bar:IsShown()) then return nil end
-	local left, right = -bar.wide / 2, bar.wide / 2
+	local left, right = aside - bar.wide / 2, aside + bar.wide / 2
 	if back:IsShown() then left = left - BESIDE - back.wide end
 	if order:IsShown() then right = right + BESIDE + order.wide end
 	local low = atFoot and TOP - sh / 2 or sh / 2 - TOP - S.barHigh

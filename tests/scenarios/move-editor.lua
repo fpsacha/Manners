@@ -70,9 +70,11 @@ end)
 run("the tag takes one card out of its group, and the longer side stands still", { groups = lines }, function(w, bad)
 	local a, b, c = w.k[1], w.k[2], w.k[3]
 	w.to(w.card(b))
-	if not w.M.Drawn().tag or w.M.Drawn().tag.text:GetText() ~= "Only this" then bad("no tag on the card under the pointer") end
-	local slot = w.G.Slot(b)
-	if slot.word:IsShown() then bad("the tag stands on the card's word") end
+	-- In a row a word has no room beside a grip: the grip alone, on the card's own icon.
+	local slot, t, half = w.G.Slot(b), w.M.TagBox(b), w.G.at[b].cell / 2
+	if not w.M.Drawn().tag then return bad("no tag on the card under the pointer") end
+	if not slot.word:IsShown() or w.M.Drawn().tag.text:GetText() ~= "" then bad("the grip takes the card's word away, or says something") end
+	if t[1] < w.G.at[b].x - half or t[2] > w.G.at[b].x + half or t[3] < w.G.at[b].y - half then bad("the grip is not on the card's own icon") end
 	-- On the tag the outline is that card's, the rest of its group faint.
 	local tx, ty = w.tag(b)
 	w.to(tx, ty)
@@ -465,7 +467,7 @@ run("the bar is the same from opening to end, and the toolbar has what the chose
 	is(USUAL .. " oneRow tidy", "", "nothing chosen")
 	if w.M.BarPart("allIs"):GetText() ~= "40\226\128\14750" then bad("the sizes read " .. tostring(w.M.BarPart("allIs"):GetText())) end
 	w.click(w.card(w.k[4]))
-	is(USUAL .. " oneRow tidy", "size less sizeIs more gap nearer gapIs wider column row same", "a group of two")
+	is(USUAL .. " oneRow tidy", "size less sizeIs more gap nearer gapIs wider column row ungroup same", "a group of two")
 	if w.M.BarPart("sizeIs"):GetText() ~= "40" or w.M.BarPart("gapIs"):GetText() ~= "20" or not w.M.BarPart("row").on or w.M.BarPart("column").on then
 		bad("a group's size, gap or shape is wrong")
 	end
@@ -473,9 +475,9 @@ run("the bar is the same from opening to end, and the toolbar has what the chose
 	is(USUAL .. " oneRow tidy", "size less sizeIs more same", "one card")
 	w.press("same")
 	if not w.G.AllOf(40) then bad("Same size for all did not") end
-	is("undo cancel " .. USUAL .. " oneRow tidy", "size less sizeIs more", "all of one size, after a change")
+	is("undo redo cancel " .. USUAL .. " oneRow tidy", "size less sizeIs more", "all of one size, after a change")
 	w.click(w.M.Find("prompt").x, w.M.Find("prompt").y)
-	is("undo cancel " .. USUAL .. " oneRow tidy", "size less sizeIs more home", "the prompt")
+	is("undo redo cancel " .. USUAL .. " oneRow tidy", "size less sizeIs more home", "the prompt")
 	if w.M.BarPart("sizeIs"):GetText() ~= "100%" then bad("the prompt's size reads " .. tostring(w.M.BarPart("sizeIs"):GetText())) end
 	w.press("home")
 	if w.p.point ~= w.ns.defaults.profile.prompt.point or w.p.y ~= w.ns.defaults.profile.prompt.y then bad("Usual place left the prompt where it was") end
@@ -484,9 +486,10 @@ run("the bar is the same from opening to end, and the toolbar has what the chose
 	w.click(500, 300)
 	if w.G.AllOf(40) then bad("Undo did not bring the sizes back") end
 	w.press("oneRow")
-	is("undo cancel " .. USUAL, "", "one row")
+	is("undo redo cancel " .. USUAL, "", "one row")
 	w.press("undo")
-	is(USUAL .. " oneRow tidy", "", "all of it undone")
+	is("undo redo cancel " .. USUAL .. " oneRow tidy", "", "all of it undone")
+	if not w.M.BarPart("undo").off or w.M.BarPart("redo").off then bad("all undone, Undo is not faint or Redo is") end
 end)
 
 run("One row and Tidy up are one step each, and Tidy up goes once all is tidy", { groups = function(k)
@@ -494,7 +497,8 @@ run("One row and Tidy up are one step each, and Tidy up goes once all is tidy", 
 end }, function(w, bad)
 	local before = places(w)
 	w.press("tidy")
-	if w.G.Of(w.k[3]) ~= w.G.Of(w.k[1]) or not w.G.AllOf(50) then bad("Tidy up did not even them") end
+	if w.G.Of(w.k[3]) ~= w.G.Of(w.k[1]) or w.m.groups[w.G.Of(w.k[1])].gap then bad("Tidy up did not even them") end
+	if w.G.at[w.k[3]].size ~= 50 or w.G.at[w.k[4]].size ~= 44 or w.G.at[w.k[5]].size ~= 44 then bad("Tidy up took a card's size") end
 	if w.M.BarPart("tidy") then bad("Tidy up stays with nothing to tidy") end
 	w.press("undo")
 	if not same(before, places(w)) or w.M.CanUndo() then bad("Tidy up is not one step") end
@@ -607,7 +611,7 @@ run("the keys: arrows, Shift, plus and minus, undo, and every other key is the g
 	if not w.key("ENTER") or w.M.IsOpen() then bad("Enter is not Done") end
 end)
 
-run("Escape puts back what is held, then chooses nothing, then asks, and Stay stays", { groups = lines }, function(w, bad)
+run("Escape puts back what is held, then chooses nothing, then asks, and takes the question back", { groups = lines }, function(w, bad)
 	local before = places(w)
 	local x, y = w.card(w.k[1])
 	w.hold(x, y, x + 100, y)
@@ -623,13 +627,13 @@ run("Escape puts back what is held, then chooses nothing, then asks, and Stay st
 	w.key("ESCAPE")
 	if w.M.Chosen() or not w.M.IsOpen() then bad("the second thing it does is not to choose nothing") end
 	w.key("ESCAPE")
-	if w.bar() ~= "ask keep drop stay" then bad("with changes it does not ask: " .. w.bar()) end
+	if w.bar() ~= "ask stay drop keep" then bad("with changes it does not ask: " .. w.bar()) end
 	w.press("stay")
-	if not w.M.IsOpen() or w.M.BarPart("ask") then bad("Stay does not stay") end
+	if not w.M.IsOpen() or w.M.BarPart("ask") then bad("Go on editing does not") end
 	w.key("ESCAPE")
 	w.press("drop")
-	if w.M.IsOpen() or not same(before, places(w)) then bad("Drop kept something, or the screen") end
-	-- Pressed until everything is shut, as players do, it shuts and keeps; Enter is Keep.
+	if w.M.IsOpen() or not same(before, places(w)) then bad("Discard kept something, or the screen") end
+	-- Escape again is back to the screen, with everything as it was; Enter is Keep.
 	for _, last in ipairs({ "ESCAPE", "ENTER" }) do
 		w.ns.PromptMove.Begin()
 		w.drag(w.card(w.k[1]), 100, 50, 100)
@@ -637,7 +641,9 @@ run("Escape puts back what is held, then chooses nothing, then asks, and Stay st
 		w.key("ESCAPE")
 		w.key("ESCAPE")
 		if not w.M.BarPart("ask") then bad("SKIPPED -- it does not ask") end
-		if not w.key(last) or w.M.IsOpen() or not same(moved, places(w)) then bad(last .. " at the question does not keep and close") end
+		local took = w.key(last)
+		if not took or w.M.IsOpen() ~= (last == "ESCAPE") or w.M.Asking() or not same(moved, places(w)) then bad(last .. " at the question does the wrong thing") end
+		w.ns.PromptMove.Finish()
 		w.m.groups = lines(w.k)
 		w.retick()
 	end
@@ -663,9 +669,16 @@ run("Cancel puts back everything there was, sizes and shapes too", { groups = li
 	w.drag(-600, -400, -500, -300)
 	w.M.ToggleSnap()
 	if not w.M.BarPart("cancel") then return bad("no Cancel after a change") end
+	-- More than one step is asked about, and one is not.
 	w.press("cancel")
+	if not w.M.IsOpen() or not w.M.BarPart("ask") then bad("five changes are thrown away at one press") end
+	w.press("drop")
 	if w.M.IsOpen() then bad("it stays open") end
 	if not same(before, places(w)) or w.p.x ~= -600 or w.p.y ~= -400 then bad("something is not as it was") end
+	w.ns.PromptMove.Begin()
+	w.drag(0, 100, 50, 60)
+	w.press("cancel")
+	if w.M.IsOpen() or not same(before, places(w)) then bad("one change is asked about, or kept") end
 end)
 
 run("undo and redo go through every change of the hand", { groups = lines }, function(w, bad)
@@ -715,8 +728,8 @@ end)
 
 run("snapping lines up to the nearest of the middle, the others, their usual gap and the edge", {}, function(w, bad)
 	local Snap, screen = w.M.Snap, { -800, 800, -450, 450 }
-	local function is(x, want, line, boxes, what)
-		local got, _, gx = Snap(x, 200, 60, 40, boxes or {}, screen)
+	local function is(x, want, line, boxes, what, y)
+		local got, _, gx = Snap(x, y or 200, 60, 40, boxes or {}, screen)
 		if got ~= want or gx ~= line then bad(("%s: from %d to %s, line %s"):format(what, x, tostring(got), tostring(gx))) end
 	end
 	local box = { { 300, 0, 50, 20 } }
@@ -725,8 +738,9 @@ run("snapping lines up to the nearest of the middle, the others, their usual gap
 	is(-765, -762, -792, nil, "eight in from the edge")
 	is(304, 300, 300, box, "the middle of another")
 	is(276, 280, 250, box, "the edge of another")
-	is(385, 388, 358, box, "the usual gap beside another")
-	is(214, 212, 242, box, "the usual gap at its other side")
+	is(385, 388, 358, box, "the usual gap beside another", 30)
+	is(214, 212, 242, box, "the usual gap at its other side", 30)
+	is(385, 385, nil, box, "a gap beside what stands lower")
 	-- Two within reach: the nearer.
 	is(284, 280, 250, { { 291, 0, 100, 20 }, { 300, 0, 50, 20 } }, "the nearer of two")
 	local x, y, gx, gy = Snap(3, -4, 60, 40, {}, screen)
@@ -910,7 +924,7 @@ for _, flavour in ipairs({ "camelot", "tbc", "mists", "mainline" }) do
 end
 
 run("a press that changes nothing is no step", { groups = function(k)
-	return { { x = 0, y = 100, size = 112, gap = 0, keys = { k[1], k[2] } }, { x = 738, y = 0, size = 100, keys = { k[3] } } }
+	return { { x = 0, y = 100, size = 112, gap = 0, keys = { k[1], k[2] } }, { x = 743, y = 0, size = 100, keys = { k[3] } } }
 end, n = 3 }, function(w, bad)
 	w.click(w.card(w.k[1]))
 	for _ = 1, 6 do
@@ -1322,7 +1336,12 @@ run("a stepper held down goes on, and Undo held is back at the start within two 
 	for _ = 1, 40 do w.tick(0.05) end
 	if w.M.CanUndo() then bad("two seconds on there are " .. #w.M.Steps().undo .. " steps left") end
 	if w.m.groups[2].x ~= -400 or w.G.at[w.k[1]].size ~= 37 then bad("it is not at the start") end
-	if w.M.BarPart("undo") or w.M.BarPart("cancel") then bad("Undo or Cancel stays with nothing to undo") end
+	-- What was run back too far can be done again, in one press held as well.
+	b = w.M.BarPart("redo")
+	if not b or b.off or not w.M.BarPart("undo").off then return bad("nothing brings back what Undo ran past") end
+	b:GetScript("OnMouseDown")(b, "LeftButton")
+	for _ = 1, 40 do w.tick(0.05) end
+	if w.M.CanRedo() or w.m.groups[2].x ~= -280 or w.G.at[w.k[1]].size ~= size then bad("Redo held is not back at the end") end
 end)
 
 run("a stepper at its end is faint, and the shape a group is in is the white one", { groups = function(k)

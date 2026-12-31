@@ -16,7 +16,7 @@ says that one pixel of it is one unit, the middle of the game's screen at x X an
 of the screen may lie past the picture): the drawing then has the picture's own size. `--hand PICTURE` draws
 a hand where the pointer is. `--icons DIR` reads real spell icons, named as in TILES, from a folder of your own. The move screen takes `layout`
 (owner, row, over), `act` (first, rest, only, chosen, one, pull,
-drag, line, corner, onecorner, side, over, ask, try), `cards`, `others`, `size`, `gap`, `undo=1` (something changed before). Drawn by tools/render_prompt.py's
+drag, line, corner, onecorner, side, over, ask, try, rope, several, all, grip, grab), `cards`, `others`, `size`, `gap`, `undo=1` (something changed before). Drawn by tools/render_prompt.py's
 renderer, with its limits.
 """
 import argparse

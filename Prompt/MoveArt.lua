@@ -25,12 +25,15 @@ local LINE, LIGHT = 0.14, 0.22
 local ROUND = 4
 -- From a card to its tag, and to the tag of one that is chosen, clear of its corners.
 local TAG_GAP, TAG_FAR, TAG_PAD = 5, 13, 11
+-- The room of the grip before the word, and how long the pointer rests on it before it is told
+-- what it is for.
+local GRIP, TOLD = 10, 0.5
 -- The frames' levels: the glass, the outlines, what is held (Placement.lua), what lies over
 -- it, the toolbar (MoveTools.lua), the bar (MoveBar.lua) and what is said by the hand.
 Mover.LEVEL = { glass = 1, art = 20, held = 100, over = 130, tools = 180, bar = 200, say = 220 }
 
 local dim, glass, art, over, under
-local outlines, holes, landings, patches, shadows, slabs = {}, {}, {}, {}, {}, {}
+local outlines, holes, landings, patches, shadows, slabs, blots = {}, {}, {}, {}, {}, {}, {}
 local light, tag, number, line, guides
 local dimTo, dimIn = 0, FADE
 -- How long what is drawn still has to fade away, once the screen is closed.
@@ -39,7 +42,9 @@ local leaving
 local there, last = {}, nil
 -- What has just landed and is crossed by a light: { its cards' boxes, its group's }.
 local shine
-local glints, pill = {}, nil
+local glints, pill, arrows = {}, nil, nil
+-- Since when the pointer rests on the tag, and which.
+local onTag, tagSince
 local note
 -- Where the light lies: { x, y, half its width, half its height }.
 local lit
@@ -241,10 +246,11 @@ local function Plated(level, kind, high, style)
 	f.text = Mover.Text(f, style)
 	f.text:SetPoint("CENTER", f, "CENTER", 0, 0)
 	f.high = high
-	function f:Wide(w)
-		if self.wide == w then return end
-		self.wide = w
-		self.plate:Fit(w, high)
+	function f:Wide(w, h)
+		h = h or high
+		if self.wide == w and self.tall == h then return end
+		self.wide, self.tall = w, h
+		self.plate:Fit(w, h)
 	end
 	f:Hide()
 	return f
@@ -269,17 +275,28 @@ local function Build()
 	over = Plain(glass, Mover.LEVEL.over)
 	over:SetAllPoints(glass)
 	guides = {}
-	for i = 1, 2 do
+	for i = 1, 4 do
 		local g = Plain(glass, Mover.LEVEL.over + 1)
 		g:SetAllPoints(glass)
 		g.dark, g.line = Mover.Solid(g, "BORDER", S.black, 0.4), Mover.Solid(g, "ARTWORK", S.gold)
 		g.ends = { Mover.Solid(g, "ARTWORK", S.gold), Mover.Solid(g, "ARTWORK", S.gold) }
+		g.mark = Mover.Solid(g, "ARTWORK", S.gold)
 		g.chip = Plated(Mover.LEVEL.over + 2, "chip", 20, S.chipText)
 		g:Hide()
 		guides[i] = g
 	end
 	tag = Plated(Mover.LEVEL.art + 30, "raised", S.tagHigh, S.tag)
-	tag.text:SetText(L["Only this"])
+	tag.text:ClearAllPoints()
+	tag.text:SetPoint("LEFT", tag, "LEFT", TAG_PAD + GRIP, 0)
+	tag.inks = {}
+	Mover.Grip(tag, tag.inks)
+	-- Which way a corner or a side is drawn, beside the pointer.
+	arrows = Plain(glass, Mover.LEVEL.say)
+	arrows:SetSize(S.arrow, S.arrow)
+	arrows.dark, arrows.white = Picture(arrows, "ARTWORK", 1, "Arrows", S.black, S.halo), Picture(arrows, "ARTWORK", 2, "Arrows", S.white)
+	arrows.dark:SetAllPoints(arrows)
+	arrows.white:SetAllPoints(arrows)
+	arrows:Hide()
 	number = Plain(glass, Mover.LEVEL.say)
 	number.text = Mover.Text(number, { S.hand[1], S.hand[2], "OUTLINE" })
 	number.text:SetPoint("CENTER", number, "CENTER", 0, 0)
@@ -321,7 +338,7 @@ function Mover.ShowArt(on, gently)
 		if not on then return end
 		Build()
 	end
-	note, bars, lit, litBy, last, shine = nil, nil, nil, nil, nil, nil
+	note, bars, lit, litBy, last, shine, onTag, tagSince = nil, nil, nil, nil, nil, nil, nil, nil
 	there = {}
 	if on then
 		if leaving then Gone() end
@@ -354,10 +371,12 @@ end
 --
 -- Told once for good on this account (db.global): `moveSeen`, true once something was
 -- dragged, else how often the screen was ended without; `moveOne`, true once the second line
--- was read. Never in the first setup, which has a line of its own.
+-- was read; `moveCorner`, true once the pointer was on a corner. Never in the first setup, which has a line of its own.
 
 -- What the first line stands over, and whether the second is wanted, or was up.
 local first, one, oneUp
+-- The line by a corner: wanted until the pointer has been on one, once ever.
+local corner
 
 local function Told()
 	local db = ns.db and ns.db.global
@@ -368,7 +387,7 @@ end
 -- `p`, the biggest group. All of it can be used from the first frame.
 function Mover.Arrive(p)
 	local known = Told()
-	first, one, oneUp = nil, false, false
+	first, one, oneUp, corner = nil, false, false, known.moveCorner ~= true
 	if p and not ns.PromptMove.FromSetup() and known.moveSeen ~= true and (tonumber(known.moveSeen) or 0) < 2 then first = p.id end
 	local cards = Mover.Cards()
 	if cards then cards.Come(first and 0.05 or 0, first and 0.30 or 0.25) end
@@ -407,21 +426,40 @@ function Mover.Dim() return dim end
 -- the tag
 ---------------------------------------------------------------------------
 
--- The tag of a card whose middle is x, y: where its word was, growing away from it, in a row
--- both ways.
-function Mover.TagAt(x, y, cell, side, far)
+-- How wide a word is on the tag.
+local widths, measure = {}, nil
+local function WordWide(name)
+	if not widths[name] then
+		measure = measure or Mover.Text(tag, S.tag)
+		measure:SetText(name)
+		widths[name] = Mover.Wide(measure)
+		measure:SetText("")
+	end
+	return widths[name]
+end
+
+-- The tag of a card whose middle is x, y and whose word is `name`: that word with a grip
+-- before it, where the word was, growing away from the card. In a row it is no wider than the
+-- card, whose neighbours have words too: where the word has no room there, the grip alone
+-- stands on the foot of its icon, and the word stays. The second answer: whether it has the word.
+function Mover.TagAt(x, y, cell, side, far, name)
 	if not tag then return nil end
-	local w, half, gap, high = Mover.Wide(tag.text) + 2 * TAG_PAD, cell / 2, far and TAG_FAR or TAG_GAP, S.tagHigh
-	if side == "left" then return { x - half - gap - w, x - half - gap, y - high / 2, y + high / 2 } end
-	if side == "right" then return { x + half + gap, x + half + gap + w, y - high / 2, y + high / 2 } end
-	if side == "over" then return { x - w / 2, x + w / 2, y + half + gap, y + half + gap + high } end
-	return { x - w / 2, x + w / 2, y - half - gap - high, y - half - gap }
+	local w, half, gap, high = name and WordWide(name) + 2 * TAG_PAD + GRIP or math.huge, cell / 2, far and TAG_FAR or TAG_GAP, S.tagHigh
+	if not name or side ~= "left" and side ~= "right" and w > cell then
+		w, high = S.grip[1], S.grip[2]
+		local low = y - half + 2
+		return { x - w / 2, x + w / 2, low, low + high }, false
+	end
+	if side == "left" then return { x - half - gap - w, x - half - gap, y - high / 2, y + high / 2 }, true end
+	if side == "right" then return { x + half + gap, x + half + gap + w, y - high / 2, y + high / 2 }, true end
+	if side == "over" then return { x - w / 2, x + w / 2, y + half + gap, y + half + gap + high }, true end
+	return { x - w / 2, x + w / 2, y - half - gap - high, y - half - gap }, true
 end
 function Mover.TagBox(key)
 	local card = Mover.Cards() and Mover.Cards().Card(key)
 	if not card then return nil end
 	local mine = Mover.Chosen()
-	return Mover.TagAt(card.x, card.y, card.cell, card.side, mine ~= nil and mine.key == key)
+	return Mover.TagAt(card.x, card.y, card.cell, card.side, mine ~= nil and mine.key == key, card.name)
 end
 
 ---------------------------------------------------------------------------
@@ -474,23 +512,31 @@ local function OnBar(p, patches)
 	return on
 end
 
--- The pieces that take a click this one takes too, whether it covers an action button, and
--- every patch they share.
+-- The cards of others that take a click this one takes too, whether it covers an action
+-- button, every patch they share, and every word that cannot be read for it, of its own or of
+-- another. What covers a word is told by the patch alone.
 function Mover.Clash(p)
-	local out, patches = {}, {}
+	local out, patches, words = {}, {}, {}
+	local function Word(word, by)
+		if word and by and Shared(word, by) then words[#words + 1] = word end
+	end
 	for _, q in ipairs(Mover.Pieces()) do
-		if q.id ~= p.id and not (p.group and q.group == p.group) then
-			local on = false
-			for _, a in ipairs(p.cells) do
-				for _, b in ipairs(q.cells) do
-					local patch = a.clicks and b.clicks and Shared(Mover.CellBox(a), Mover.CellBox(b))
+		if q.id ~= p.id and not (q.group and (p.group == q.group or p.set and p.set[q.group])) then
+			for _, b in ipairs(q.cells) do
+				local on, there = false, Mover.CellBox(b)
+				for _, a in ipairs(p.cells) do
+					local here = Mover.CellBox(a)
+					local patch = a.clicks and b.clicks and Shared(here, there)
 					if patch then on, patches[#patches + 1] = true, patch end
+					Word(a.word, there)
+					Word(b.word, here)
+					Word(a.word, b.word)
 				end
+				if on then out[#out + 1] = b end
 			end
-			if on then out[#out + 1] = q end
 		end
 	end
-	return out, OnBar(p, patches), patches
+	return out, OnBar(p, patches), patches, words
 end
 
 ---------------------------------------------------------------------------
@@ -535,7 +581,7 @@ local function PaintOutline(n, o)
 		f[part].corner = 14 * thick
 		if not o.tight then f[part]:Put(f, ROUND * thick, 0, w, h) end
 	end
-	if o.fill then f.fill:Tint(S.washed, o.fill) end
+	if o.fill then f.fill:Tint(o.rope and S.white or S.inside, o.fill) end
 	f.line:Tint(c, S.line)
 	for i, t in ipairs(f.edges) do
 		t:SetShown(o.tight == true)
@@ -576,37 +622,42 @@ local function PaintOutline(n, o)
 	end
 end
 
--- A soft shadow under every card, and one more under a group: it is felt without a box.
--- `held`: the piece in the hand, by how much it is away from its place.
-local function PaintShadows(held, flying)
-	local boxes, wide = {}, {}
+-- A soft shadow under every card and every thing, and a dark ground under every word, which is
+-- white and has to be read over snow too. `held`: the piece in the hand, by how much it is
+-- away from its place; `flying`: the card on its way from it; `without`: the cards whose word
+-- is not to be seen.
+local function PaintShadows(held, flying, without)
+	local boxes, wide, words = {}, {}, {}
 	local cards = Mover.Cards()
 	for _, p in ipairs(Mover.Trying() and {} or Mover.Pieces()) do
-		local mine = held and held.part == "piece" and (held.piece.id == p.id or held.piece.key and held.piece.group == p.group)
-		local out, down
+		local h = held and held.part == "piece" and held.piece
+		local mine = h and (h.id == p.id or p.group and (h.set and h.set[p.group] or h.key and h.group == p.group))
+		local out, down = S.shadowThing[1], S.shadowThing[2]
 		if p.thing then
-			out, down = 6, S.shadowCard[2]
-			if not mine then wide[#wide + 1] = { p.x - p.w / 2 - out, p.x + p.w / 2 + out, p.y - p.h / 2 - out - down, p.y + p.h / 2 + out - down, S.shadowGroup[3] } end
-		else
+			if not mine then wide[#wide + 1] = { p.x - p.w / 2 - out, p.x + p.w / 2 + out, p.y - p.h / 2 - out - down, p.y + p.h / 2 + out - down } end
+		elseif cards then
 			for _, c in ipairs(p.cells) do
-				if (not mine or held.piece.key and c.key ~= held.piece.key) and c.key ~= flying then
+				if (not mine or h.key and c.key ~= h.key) and c.key ~= flying then
 					out, down = S.shadowCard[1], S.shadowCard[2]
 					-- Under it where it is seen, on its way too.
 					local x, y = cards.Now(c.key)
 					boxes[#boxes + 1] = { x - c[3] - out, x + c[3] + out, y - c[4] - out - down, y + c[4] + out - down }
+					if c.word and not without[c.key] then words[#words + 1] = Mover.Grown(Moved(c.word, x - c[1], y - c[2]), S.shadowWord[1]) end
+				elseif mine and not h.single and c.word then
+					words[#words + 1] = Mover.Grown(Moved(c.word, held.x - h.x, held.y - h.y), S.shadowWord[1])
 				end
-			end
-			if p.n > 1 and not mine then
-				out, down = S.shadowGroup[1], S.shadowGroup[2]
-				local b = Mover.Seen("under " .. p.id, p.id, { p.x - p.w / 2 - out, p.x + p.w / 2 + out, p.y - p.h / 2 - out - down, p.y + p.h / 2 + out - down }, LINE)
-				wide[#wide + 1] = { b[1], b[2], b[3], b[4], S.shadowGroup[3] }
 			end
 		end
 	end
-	Squares(slabs, wide, under, 2, function(s) s.fill = Mover.Shadow(s, "BACKGROUND", 0) end, function(s, b)
-		s.fill:Put(s, 0, 0, b[2] - b[1], b[4] - b[3])
-		s.fill:Tint(S.black, b[5])
-	end)
+	local function Sliced(dark)
+		return function(s)
+			s.fill = Mover.Shadow(s, "BACKGROUND", 0)
+			s.fill:Tint(S.black, dark)
+		end
+	end
+	local function Fit(s, b) s.fill:Put(s, 0, 0, b[2] - b[1], b[4] - b[3]) end
+	Squares(slabs, wide, under, 2, Sliced(S.shadowThing[3]), Fit)
+	Squares(blots, words, under, 4, Sliced(S.shadowWord[3]), Fit)
 	Squares(shadows, boxes, under, 3, function(s)
 		s.fill = Picture(s, "BACKGROUND", 1, "Shadow", S.black, S.shadowCard[3])
 		s.fill:SetAllPoints(s)
@@ -652,6 +703,12 @@ function Mover.Note(id, size, limited)
 end
 
 function Mover.TickArt(elapsed)
+	Mover.MoveArrows()
+	-- The moment the pointer has rested on the tag long enough.
+	if onTag and not Mover.Held() then
+		local since = _G.GetTime() - tagSince
+		if since >= TOLD and since - (elapsed or 0) < TOLD then Mover.Stale() end
+	end
 	if not note then return end
 	note.left = note.left - (elapsed or 0)
 	if note.left <= 0 then
@@ -661,26 +718,45 @@ function Mover.TickArt(elapsed)
 	end
 end
 
--- What a piece is told of itself: one line under it, beyond its toolbar, and over it at the
--- foot of the screen.
-local function Tell(p, text)
+-- What a piece is told of itself: one line, under it and its toolbar, over them, right or
+-- left: the first place that is whole on the screen and covers nothing, else the one that
+-- covers least.
+local function Tell(p, text, onto)
 	line:SetShown(text ~= nil)
 	if not text then return end
 	line:SetAlpha(Fresh("tell", 0.12))
 	line.text:SetText(text)
 	line:Wide(Mover.Wide(line.text) + 28)
 	local w, h, o = line.wide, S.sayHigh, Mover.Outline(p)
+	local tools = Mover.ToolsBox()
+	local all = tools and { math.min(o[1], tools[1]), math.max(o[2], tools[2]), math.min(o[3], tools[3]), math.max(o[4], tools[4]) } or o
 	local sw, sh = Mover.Screen()
-	local tools = Mover.ToolsBox and Mover.ToolsBox()
-	local x, low = (o[1] + o[2]) / 2, o[3]
-	if tools and tools[4] <= o[3] then low = tools[3] end
-	local y = low - 10 - h / 2
-	if sw then
-		x = math.max(-sw / 2 + w / 2 + 8, math.min(sw / 2 - w / 2 - 8, x))
-		if y - h / 2 < -sh / 2 + 8 then y = (tools and tools[3] >= o[4] and tools[4] or o[4]) + 10 + h / 2 end
+	if not sw then sw, sh = 1365, 768 end
+	local inTheWay = { o, tools, Mover.BarBox() }
+	for _, q in ipairs(Mover.Pieces()) do inTheWay[#inTheWay + 1] = q.box end
+	local best, least
+	-- Past all that it covers, too.
+	local far = all
+	for _, c in ipairs(onto or {}) do
+		local q = c.key and Mover.Find("g:" .. c.key)
+		local x = q and q.box or Mover.CellBox(c)
+		far = { math.min(far[1], x[1]), math.max(far[2], x[2]), math.min(far[3], x[3]), math.max(far[4], x[4]) }
+	end
+	for _, round in ipairs({ o, all, far }) do
+		local x, y = (round[1] + round[2]) / 2, (round[3] + round[4]) / 2
+		for _, at in ipairs({ { x, round[3] - 10 - h / 2 }, { x, round[4] + 10 + h / 2 }, { round[2] + 10 + w / 2, y }, { round[1] - 10 - w / 2, y } }) do
+			local cx = math.max(-sw / 2 + w / 2 + 8, math.min(sw / 2 - w / 2 - 8, at[1]))
+			local cy = math.max(-sh / 2 + h / 2 + 8, math.min(sh / 2 - h / 2 - 8, at[2]))
+			local b, bad = { cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2 }, 0
+			for _, q in pairs(inTheWay) do
+				local patch = Shared(b, q)
+				if patch then bad = bad + (patch[2] - patch[1]) * (patch[4] - patch[3]) end
+			end
+			if not least or bad < least then best, least = { cx, cy }, bad end
+		end
 	end
 	line:ClearAllPoints()
-	line:SetPoint("CENTER", UIParent, "CENTER", x, y)
+	line:SetPoint("CENTER", UIParent, "CENTER", best[1], best[2])
 end
 
 ---------------------------------------------------------------------------
@@ -690,10 +766,35 @@ end
 -- From where to where a guide goes, along the lined-up way or, for two things side by side
 -- and for the screen's edge, across it. `i`: 1 for a line up and down at x, 2 for one across at y.
 -- `b`: the held thing's box; `with`: the other's box, or the "middle", "low" or "high" end
--- of the screen. Answers { upright, at, from, to, how far, or nil }.
-local function Way(i, at, b, with)
+-- of the screen. Answers { upright, at, from, to, how far, or nil }, and { from, to } of a
+-- short mark on the edge it lined up with, where that is one of the other's.
+local function Way(i, at, b, with, plain)
 	local sw, sh = Mover.Screen()
 	if not sw then return nil end
+	if with.mode then
+		-- The way from the held thing to its neighbour, and the one that is as long.
+		local p, q = with[1], with[2]
+		local n = i == 1 and 1 or 3
+		local across = (plain[4 - n] + plain[5 - n]) / 2
+		local function Between(from, to) return { i ~= 1, across, from, to, math.floor(to - from + 0.5) } end
+		local pair = Between(p[i] + p[i + 2], q[i] - q[i + 2])
+		if with.mode == "after" then return Between(q[i] + q[i + 2], plain[n]), nil, pair end
+		if with.mode == "before" then return Between(plain[n + 1], p[i] - p[i + 2]), nil, pair end
+		return Between(p[i] + p[i + 2], plain[n]), nil, Between(plain[n + 1], q[i] - q[i + 2])
+	end
+	local mark
+	for e = 2 * i - 1, 2 * i do
+		if type(with) == "table" and with.icons and math.abs(at - with.icons[e]) < 0.6 then mark = true end
+	end
+	local function Marked(way)
+		-- On the near end of that edge: the words of a card may lie between.
+		local w = mark and with.icons
+		local lo = i == 1 and 3 or 1
+		if not w then return way end
+		if w[lo + 1] <= b[lo] then return way, { w[lo + 1] - 14, w[lo + 1] } end
+		if w[lo] >= b[lo + 1] then return way, { w[lo], w[lo] + 14 } end
+		return way
+	end
 	local lo, hi = i == 1 and 3 or 1, i == 1 and 4 or 2
 	local a, z = i == 1 and 1 or 3, i == 1 and 2 or 4
 	local far = i == 1 and sh / 2 or sw / 2
@@ -705,8 +806,8 @@ local function Way(i, at, b, with)
 		if far - b[hi] < b[lo] + far then return Line(true, at, b[hi], far) end
 		return Line(true, at, -far, b[lo])
 	end
-	if with[hi] <= b[lo] then return Line(true, at, with[hi], b[lo]) end
-	if with[lo] >= b[hi] then return Line(true, at, b[hi], with[lo]) end
+	if with[hi] <= b[lo] then return Marked(Line(true, at, with[hi], b[lo])) end
+	if with[lo] >= b[hi] then return Marked(Line(true, at, b[hi], with[lo])) end
 	local middle = (math.max(b[lo], with[lo]) + math.min(b[hi], with[hi])) / 2
 	if with[z] <= b[a] then return Line(false, middle, with[z], b[a]) end
 	if with[a] >= b[z] then return Line(false, middle, b[z], with[a]) end
@@ -714,9 +815,9 @@ local function Way(i, at, b, with)
 	return { i == 1, at, math.min(b[lo], with[lo]), math.max(b[hi], with[hi]) }
 end
 
-local function Guide(i, at, b, with)
-	local g, key = guides[i], "guide " .. i
-	local way = at and with and Way(i, at, b, with)
+-- Guide `n`: 1 and 2 the held thing's, one each way; 3 and 4 the way each is as long as.
+local function Guide(n, way, mark)
+	local g, key = guides[n], "guide " .. n
 	if way and not g.way then
 		Mover.Glide(key, 0.35, 1, 0.06, "out", 0, true)
 	elseif g.way and not way then
@@ -748,6 +849,8 @@ local function Guide(i, at, b, with)
 	Put(g.dark, middle, long, 3.6)
 	Put(g.ends[1], from + 0.8, 1.6, 12)
 	Put(g.ends[2], to - 0.8, 1.6, 12)
+	g.mark:SetShown(mark ~= nil)
+	if mark then Put(g.mark, (mark[1] + mark[2]) / 2, mark[2] - mark[1], 1.6) end
 	if not far then return end
 	g.chip.text:SetText(tostring(far))
 	local w = Mover.Wide(g.chip.text) + 14
@@ -799,7 +902,9 @@ local function PaintShine(showing)
 end
 
 -- One line at a time: over the group a new player sees outlined, or beside the tag.
-local function PaintPill(showing, held, box)
+local cornerUp = false
+local function PaintPill(showing, held, box, tagged, resting)
+	local over_ = Mover.over
 	local text, b
 	local w, h = 0, S.pillHigh
 	local function Say_(words)
@@ -807,7 +912,7 @@ local function PaintPill(showing, held, box)
 		pill.text:SetText(words)
 		w = Mover.Wide(pill.text) + 36
 	end
-	local p = showing and not held and not Mover.Asking() and first and Mover.Find(first)
+	local p = showing and not held and not Mover.Rope() and not Mover.Asking() and first and Mover.Find(first)
 	if p then
 		Say_(L["Drag it anywhere"])
 		-- Over it, or where it covers nothing else: under it, right or left.
@@ -822,19 +927,35 @@ local function PaintPill(showing, held, box)
 			if free or not b then b = try end
 			if free then break end
 		end
-	elseif one and box and showing and not held then
+	elseif (one or resting) and box and showing and not held then
 		Say_(L["Drag this for one card"])
 		h = S.tagHigh
-		local mine = Mover.Pointed()
-		local left = mine and mine.placed and (mine.placed.words or mine.placed.side) == "left"
-		local x = left and box[1] - 6 - w or box[2] + 6
-		b = { x, x + w, box[3], box[4] }
+		local mine = tagged and Mover.Cards() and Mover.Cards().Card(tagged)
+		local y = (box[3] + box[4]) / 2
+		local x = mine and mine.side == "left" and box[1] - 6 - w or box[2] + 6
+		-- By a row it is under it, where it covers no word.
+		if mine and mine.side ~= "left" and mine.side ~= "right" then
+			x, y = (box[1] + box[2]) / 2 - w / 2, Mover.Outline(Mover.Find("g:" .. tagged))[3] - 6 - h / 2
+		end
+		b = { x, x + w, y - h / 2, y + h / 2 }
+	elseif corner and showing and not held and not Mover.Asking() and over_ and over_.part == "corner" then
+		Say_(L["Drag to resize"])
+		h = S.tagHigh
+		local q = Mover.Find(over_.id)
+		local o, d = Mover.Outline(q), over_.dir
+		local x, y = d[1] < 0 and o[1] - 18 - w or o[2] + 44, d[2] < 0 and o[3] - 14 or o[4] + 14
+		b = { x, x + w, y - h / 2, y + h / 2 }
+		cornerUp = true
+	end
+	-- Read once, it is known.
+	if cornerUp and not (over_ and over_.part == "corner") then
+		Told().moveCorner, corner, cornerUp = true, false, false
 	end
 	local tools = Mover.ToolsBox()
 	if b and tools and text and p and Shared(tools, b) then b = nil end
 	pill:SetShown(b ~= nil)
 	if not b then return end
-	oneUp = oneUp or not p
+	oneUp = oneUp or one and not p and not cornerUp
 	local sw = Mover.Screen()
 	if sw then
 		local by = math.max(0, -sw / 2 + 8 - b[1]) - math.max(0, b[2] - sw / 2 + 8)
@@ -859,33 +980,77 @@ local function StandBack(share, bright)
 	end
 end
 
+-- The groups that lie over all that stands back: what is chosen, or in the hand.
+local function Tops(held, chosen)
+	local p = held and held.piece or chosen
+	return p and (p.set or p.group and { [p.group] = true }) or nil
+end
+
+-- The arrows beside the pointer while a corner or a side would be, or is, drawn.
+function Mover.PaintArrows()
+	local held, over_ = Mover.Held(), Mover.over
+	local dir = nil
+	if held then dir = held.dir elseif not Mover.Trying() and not Mover.Asking() and over_ then dir = over_.dir end
+	arrows:SetShown(dir ~= nil)
+	if not dir then return end
+	-- The picture has a level pair, and one from upper left to lower right.
+	local l, r = 0, 0.5
+	if type(dir) == "table" then
+		l, r = 0.5, 1
+		if dir[1] * dir[2] > 0 then l, r = r, l end
+	end
+	for _, t in ipairs({ arrows.dark, arrows.white }) do
+		local top = t == arrows.dark and 0.5 or 0
+		if dir == "bottom" then t:SetTexCoord(l, top + 0.5, r, top + 0.5, l, top, r, top) else t:SetTexCoord(l, r, top, top + 0.5) end
+	end
+	arrows.dir = dir
+	Mover.MoveArrows()
+end
+function Mover.MoveArrows()
+	local x, y = Mover.Pointer()
+	if not (x and arrows and arrows:IsShown()) then return end
+	arrows:ClearAllPoints()
+	arrows:SetPoint("CENTER", UIParent, "CENTER", x + 24, y + 4)
+end
+
 function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 	if not art then return end
 	local list, holes_, land, red_ = {}, {}, {}, {}
 	local cards = Mover.Cards()
-	local about, text, lightOn, lightBy, guideBox
+	local about, text, onto, lightOn, lightBy, guideBox, plainBox
+	local soft, icons = {}, {}
 	local showing = Mover.Trying() == false
 	seen = {}
 	local bright, share, only = {}, 1, nil
 	local function Red(p)
-		local red, bar, shared = Mover.Clash(p)
+		local red, bar, shared, words = Mover.Clash(p)
 		for _, b in ipairs(shared) do red_[#red_ + 1] = b end
+		for _, b in ipairs(words) do soft[#soft + 1] = b end
 		return red, #red > 0 or bar
+	end
+	-- The one card that is meant, not all of its group.
+	local function RedOf(c) return { box = Mover.Grown(Mover.CellBox(c), 5), red = true } end
+	-- The groups of a piece are not among what stands back.
+	local function Bright(q)
+		bright[q.id] = true
+		if q.group and not q.key then bright[q.group] = true end
+		for i in pairs(q.set or {}) do bright[i] = true end
 	end
 	if held and showing then
 		local p, into = held.piece, held.into
 		share = S.rest
 		if held.part == "piece" then
 			local dx, dy = held.x - p.x, held.y - p.y
-			local at = { id = p.id, group = p.group, cells = {}, box = Moved(p.box, dx, dy) }
+			local at = { id = p.id, group = p.group, set = p.set, cells = {}, box = Moved(p.box, dx, dy) }
+			local mine = p.single and p.group ~= nil
 			for i, c in ipairs(p.cells) do
-				at.cells[i] = { c[1] + dx, c[2] + dy, c[3], c[4], clicks = c.clicks }
+				at.cells[i] = { c[1] + dx, c[2] + dy, c[3], c[4], clicks = c.clicks, word = not mine and c.word and Moved(c.word, dx, dy) or nil }
 				-- Where it was, until it is let go.
 				if not (into and into.own) then holes_[i] = { c[1] - c[3], c[1] + c[3], c[2] - c[4], c[2] + c[4] } end
 			end
 			local red, on = {}, false
 			if not into then red, on = Red(at) end
-			guideBox = at.box
+			guideBox, plainBox = at.box, { held.x - p.w / 2, held.x + p.w / 2, held.y - p.h / 2, held.y + p.h / 2 }
 			local box = Moved(Mover.Outline(p), dx, dy)
 			-- Picked up: how much of it is done.
 			local up = Mover.Value("lift", 1)
@@ -902,9 +1067,9 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 			Mover.Place("lead", "hand", box)
 			seen.lead = true
 			list[#list + 1] = { box = box, tight = p.single == true and p.group ~= nil, held = up, red = on, fill = not p.single and S.fillChosen or nil }
-			for _, q in ipairs(red) do list[#list + 1] = { box = Mover.Outline(q), red = true } end
+			for _, c in ipairs(red) do list[#list + 1] = RedOf(c) end
 			lightOn, lightBy = into and into.out or box, into and "into " .. into.to or "hand"
-			if p.group and not p.key then bright[p.group] = true end
+			Bright(p)
 			if into then bright[into.to] = true end
 		else
 			local now = Mover.Find(held.id)
@@ -915,14 +1080,16 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 				seen.lead = true
 				list[1] = { box = Mover.Seen("lead", now.id, Mover.Outline(now), LINE), grips = now.by.Size(now) ~= nil, sides = now.sides, grip = held.part == "corner" and held.dir or nil,
 					side = held.part == "side" and held.dir or nil, red = on, glow = true, fill = not now.key and S.fillChosen or nil }
-				for _, q in ipairs(red) do list[#list + 1] = { box = Mover.Outline(q), red = true } end
+				for _, c in ipairs(red) do list[#list + 1] = RedOf(c) end
 				lightOn, lightBy = now.box, now.id
-				if now.group and not now.key then bright[now.group] = true end
+				Bright(now)
 			end
 		end
 		bright[p.id] = true
 	elseif showing then
 		local lead, other = Mover.Lead()
+		-- While it is asked whether to keep the changes there is nothing to take hold of.
+		local asking = Mover.Asking()
 		if chosen then share = S.rest elseif Mover.Opening() then share = S.first end
 		-- Pointing at one card of the chosen group, the outline is that card's alone, and the
 		-- light stays on the group.
@@ -948,30 +1115,57 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 				else
 					much = Fresh("other " .. p.id)
 				end
-				list[#list + 1] = { box = box, alpha = much, held = first and Mover.Value("settle", 0) or nil, red = on, grips = first and p.by.Size(p) ~= nil, sides = chosen and p.id == chosen.id and p.sides or nil,
+				list[#list + 1] = { box = box, alpha = much, held = first and Mover.Value("settle", 0) or nil, red = on, grips = first and not asking and p.by.Size(p) ~= nil, sides = not asking and chosen and p.id == chosen.id and p.sides or nil,
 					grip = mine and over_.part == "corner" and over_.dir or nil, side = mine and over_.part == "side" and over_.dir or nil,
-					fill = first and not p.key and (chosen and S.fillChosen or S.fill) or nil, glow = first and chosen ~= nil }
+					fill = first and not p.key and not p.set and (chosen and S.fillChosen or S.fill) or nil, glow = first and chosen ~= nil }
 				if not about and on then
-					about = p
+					about, onto = p, red
 					text = #red > 0 and L["The one on top takes the click"] or L["Clicks here will not reach your bar"]
 				end
-				for _, q in ipairs(red) do
-					if not drawn[q.id] and not (lead and q.id == lead.id) and not (other and q.id == other.id) then
-						drawn[q.id] = true
-						list[#list + 1] = { box = Mover.Outline(q), red = true }
+				for _, c in ipairs(red) do
+					if not drawn[c] then
+						drawn[c] = true
+						list[#list + 1] = RedOf(c)
 					end
+				end
+				-- Of several chosen together each has a thin line of its own.
+				for _, key in ipairs(p.set and p.names or {}) do
+					local q = Mover.Find("g:" .. key)
+					list[#list + 1] = { box = Mover.Grown(q.box, 5), alpha = S.each, fill = S.fillChosen }
 				end
 			end
 		end
 		for _, p in ipairs({ chosen or false, not chosen and pointed or false }) do
-			if p then
-				bright[p.id] = true
-				if p.group and not p.key then bright[p.group] = true end
-			end
+			if p then Bright(p) end
 		end
 	end
 	DimTo(showing and 1 or 0, TRY)
 	PaintLight(lightOn, lightBy)
+	-- What the button under the pointer would make of the group, or of them all: the outline
+	-- and the cards where they would stand, the present ones standing back; red where it would
+	-- still cover something.
+	local would = showing and not (held or Mover.Rope() or Mover.Asking()) and Mover.Previewed()
+	if would then
+		-- What stays stays as it is; what would go is faint where it is now.
+		share, bright, soft, red_, text = S.foresee, {}, {}, {}, nil
+		for _, q in ipairs(Mover.Pieces()) do Bright(q) end
+		for _, o in ipairs(list) do o.alpha, o.grips, o.sides, o.fill, o.glow = S.foresee, nil, nil, nil, nil end
+		for _, q in ipairs(would) do
+			if not q.still then
+				local on = false
+				for _, c in ipairs(q.cells) do bright[cards.GroupOf(c.key)] = nil end
+				if q.id then _, on = Red(q) end
+				list[#list + 1] = { box = q.box, red = on, alpha = 0.9 * Fresh("would") }
+				for _, b in ipairs(q.icons) do icons[#icons + 1] = b end
+			end
+		end
+		land = icons
+	end
+	-- The box the hand draws round pieces.
+	local rope = showing and Mover.Rope()
+	if rope and rope[3] then
+		list[#list + 1] = { box = { math.min(rope[1], rope[3]), math.max(rope[1], rope[3]), math.min(rope[2], rope[4]), math.max(rope[2], rope[4]) }, fill = S.rope, rope = true }
+	end
 	Mover.outlined = {}
 	for i, o in ipairs(list) do Mover.outlined[i] = o end
 	-- What was let go of still comes down to its place, the shadow closing under it.
@@ -981,9 +1175,6 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 		local by = cards.Card(flying).cell * (1 + (S.lift - 1) * left) / 2
 		list[#list + 1] = { box = { fx - by, fx + by, fy - by, fy + by }, tight = true, held = left, alpha = left }
 	end
-	-- What the picture under the pointer would make of the group.
-	local would = showing and not held and Mover.Previewed()
-	if would then list[#list + 1] = { box = would, alpha = 0.8 * Fresh("would") } end
 	-- An outline that is about nothing any more goes as it stood.
 	if seen.lead then
 		last = list[1]
@@ -997,7 +1188,19 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 		if last and much > 0 then list[#list + 1] = { box = last.box, grips = last.grips, sides = last.sides, alpha = much } end
 	end
 	if not (held and held.into) then Mover.Gone("into") end
-	PaintShadows(held, flying)
+	-- The tag, white once it is what the outline is about.
+	if not tagged and chosen and chosen.key then tagged = chosen.key end
+	if would or rope or Mover.Asking() then tagged = nil end
+	local box, worded
+	if not held and showing and tagged then box, worded = Mover.TagBox(tagged) end
+	if box and cards then
+		-- Not beside a card that is still on its way there.
+		local at, x, y = cards.Card(tagged), cards.Now(tagged)
+		if tagged == flying or math.abs(at.x - x) + math.abs(at.y - y) > 8 then box = nil end
+	end
+	-- Nor under a word the number stands for.
+	local numbered = held and held.part == "corner" and held.piece or note and Mover.Find(note.id)
+	PaintShadows(held, flying, { [box and worded and tagged or 0] = true, [numbered and numbered.single and numbered.first or 0] = true })
 	for i, o in ipairs(list) do PaintOutline(i, o) end
 	for i = #list + 1, #outlines do
 		outlines[i]:Hide()
@@ -1009,29 +1212,37 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 		s.icon:SetTexture(cards and cards.Icon(b.key))
 		s:SetAlpha(Fresh("land"))
 	end)
-	Squares(patches, red_, over, Mover.LEVEL.over, Patch)
-	Guide(1, held and held.gx, guideBox, held and held.wx)
-	Guide(2, held and held.gy, guideBox, held and held.wy)
-	Tell(about, text)
-	-- The tag, white once it is what the outline is about.
-	if not tagged and chosen and chosen.key then tagged = chosen.key end
-	local box = not held and showing and tagged and Mover.TagBox(tagged)
-	if box and cards then
-		-- Not beside a card that is still on its way there.
-		local at, x, y = cards.Card(tagged), cards.Now(tagged)
-		if tagged == flying or math.abs(at.x - x) + math.abs(at.y - y) > 8 then box = nil end
+	for _, b in ipairs(soft) do red_[#red_ + 1] = { b[1], b[2], b[3], b[4], word = true } end
+	Squares(patches, red_, over, Mover.LEVEL.over, Patch, function(s, b) s.fill:SetAlpha(b.word and S.patchWord / S.patch or 1) end)
+	for i, at in ipairs({ held and held.gx or false, held and held.gy or false }) do
+		local way, mark, pair = nil, nil, nil
+		if at and guideBox then way, mark, pair = Way(i, at, guideBox, i == 1 and held.wx or held.wy, plainBox) end
+		Guide(i, way, mark)
+		Guide(i + 2, pair)
 	end
-	tag:SetShown(box ~= nil and box ~= false)
+	Tell(about, text, onto)
+	tag:SetShown(box ~= nil)
 	if box then
 		Lay(tag, box)
 		tag:SetAlpha(Fresh("tag " .. tagged))
-		tag:Wide(box[2] - box[1])
+		tag:Wide(box[2] - box[1], box[4] - box[3])
+		tag.text:SetText(worded and cards.Card(tagged).name or "")
 		local on = pointedId == "c:" .. tagged or chosen ~= nil and chosen.key == tagged
 		tag.plate:Wear(on and "bright" or "raised")
 		local c = on and S.ink or S.tag[2]
 		tag.text:SetTextColor(c[1], c[2], c[3])
+		-- By the word, or in the middle of a plate that is all grip.
+		for k, t in ipairs(tag.inks) do
+			t:SetVertexColor(c[1], c[2], c[3])
+			t:ClearAllPoints()
+			local across, down = 4 * ((k - 1) % 2), 4 * (math.floor((k - 1) / 2) - 1)
+			if worded then t:SetPoint("CENTER", tag, "LEFT", 11 + across, down) else t:SetPoint("CENTER", tag, "CENTER", down, across - 2) end
+		end
 		tag.on = on
 	end
+	-- Rested on, it says what it is for.
+	local at_ = box and (Mover.over or {}).part == "tag" and tagged or nil
+	if at_ ~= onTag then onTag, tagSince = at_, at_ and _G.GetTime() or nil end
 	-- The number.
 	local p = note and Mover.Find(note.id)
 	local sized
@@ -1047,29 +1258,32 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 		number:Hide()
 	end
 	PaintShine(showing)
-	PaintPill(showing, held, tag:IsShown() and box)
+	PaintPill(showing, held, tag:IsShown() and box or nil, tagged, onTag and _G.GetTime() - tagSince >= TOLD)
+	Mover.PaintArrows()
 	StandBack(share, bright)
 	Mover.PaintWarm()
 	there = seen
 	Mover.TogetherOver()
 	if cards then
-		cards.Look({ only = only, tag = box and tagged or nil, sized = sized, share = share, bright = bright, one = held and held.piece.key or chosen and chosen.key or nil,
+		cards.Look({ only = only, tag = box and worded and tagged or nil, top = would == nil and Tops(held, chosen) or nil, sized = sized, share = share, bright = bright, one = held and held.piece.key or chosen and chosen.key or nil,
 			held = held and held.part == "piece" and held.piece or nil, x = held and held.x, y = held and held.y })
 	end
 end
 
 -- For the tests: what is drawn now.
 function Mover.Drawn()
-	local out = { outlines = Mover.outlined or {}, holes = 0, landings = 0, patches = 0, shines = 0, thick = thick, tag = tag and tag:IsShown() and tag or nil,
-		number = number and number:IsShown() and number.text:GetText() or nil, line = line and line:IsShown() and line.text:GetText() or nil, drawn = outlines,
+	local out = { outlines = Mover.outlined or {}, holes = 0, landings = 0, patches = 0, shines = 0, words = 0, thick = thick, tag = tag and tag:IsShown() and tag or nil, arrows = arrows and arrows:IsShown() and arrows.dir or nil, land = landings,
+		number = number and number:IsShown() and number.text:GetText() or nil, line = line and line:IsShown() and line.text:GetText() or nil, lineAt = line, drawn = outlines,
 		numberAt = number, light = light and light.seen, pillAt = pill, pill = pill and pill:IsShown() and pill.text:GetText() or nil, dark = light, landing = landings[1], dimmed = dimTo }
 	for _, s in ipairs(glints) do if s:IsShown() then out.shines = out.shines + 1 end end
 	for _, s in ipairs(holes) do if s:IsShown() then out.holes = out.holes + 1 end end
 	for _, s in ipairs(landings) do if s:IsShown() then out.landings = out.landings + 1 end end
+	for _, s in ipairs(blots) do if s:IsShown() then out.words = out.words + 1 end end
 	for _, s in ipairs(patches) do if s:IsShown() then out.patches = out.patches + 1 end end
 	if guides then
 		out.gx = guides[1]:IsShown() and guides[1].way and guides[1] or nil
 		out.gy = guides[2]:IsShown() and guides[2].way and guides[2] or nil
+		out.evenX, out.evenY = guides[3]:IsShown() and guides[3].way and guides[3] or nil, guides[4]:IsShown() and guides[4].way and guides[4] or nil
 	end
 	return out
 end

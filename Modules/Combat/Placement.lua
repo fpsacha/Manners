@@ -2,7 +2,7 @@
 -- head says what a piece is and what the hand does).
 --
 -- A group of cards is one piece, and so is one card of a group (`key`) while the outline is
--- round it alone. Where they stand is Groups.lua's; this file answers what is where, has a
+-- round it alone, and so are several groups chosen together (`set`, their numbers). Where they stand is Groups.lua's; this file answers what is where, has a
 -- card or a group follow the hand, opens the gap a held one would land in, and hands every
 -- change to Groups. The cards are the real ones (Moments.Preview), lit, with every macro off
 -- their buttons; the cure, break free, Mend Pet and the wards, whose secure buttons a fight
@@ -15,6 +15,7 @@ local Moments = assert(ns.Moments, "Moments.lua loads first")
 local Groups = assert(Moments.Groups, "Groups.lua loads first")
 local Layout = assert(ns.CombatLayout, "Layout.lua loads first")
 local Card = assert(ns.MomentCard, "MomentsCard.lua loads first")
+local Words = assert(ns.CardWords, "CardWords.lua loads first")
 local Mover = assert(ns.Mover, "the core's move screen loads first")
 local PromptMove = assert(ns.PromptMove, "the core's move screen loads first")
 local InCombatLockdown = _G.InCombatLockdown
@@ -41,9 +42,25 @@ local function Clicks(key)
 	return slot.keyLabel == nil and ns.db.profile.moments.clickThrough ~= true
 end
 
+-- The plain pictures of the cards a fight alone shows, by key (Faces).
+local faces = {}
+
+-- What the word a card shows covers: its place is kept for the longest it may say.
+local function WordAt(key, at)
+	local b, slot = at.word, Groups.Slot(key)
+	local fs = slot and slot.word or faces[key] and faces[key].look.word
+	local wide = fs and fs:GetStringWidth()
+	if not b or type(wide) ~= "number" or wide <= 0 or wide >= b[2] - b[1] then return b end
+	local side = Groups.placed[at.group].words
+	if side == "left" then return { b[2] - wide, b[2], b[3], b[4] } end
+	if side == "right" then return { b[1], b[1] + wide, b[3], b[4] } end
+	local x = (b[1] + b[2]) / 2
+	return { x - wide / 2, x + wide / 2, b[3], b[4] }
+end
+
 local function Cell(key)
 	local at = Groups.at[key]
-	return { at.x, at.y, at.cell / 2, at.cell / 2, key = key, rank = at.level or 0, clicks = Clicks(key) }
+	return { at.x, at.y, at.cell / 2, at.cell / 2, key = key, rank = at.level or 0, clicks = Clicks(key), word = WordAt(key, at) }
 end
 
 -- How many cards stand side by side in a group, and how many over each other.
@@ -53,23 +70,37 @@ local function Grid(p, g)
 	return long, p.lines
 end
 
+-- The word a card shows, on one line; nil with the words off.
+local function NameOf(key)
+	if not Groups.Look().words then return nil end
+	local slot, card = Groups.Slot(key), Layout.Card(key)
+	local word = slot and Card.WordShown(slot) or card and select(3, card.face())
+	return type(word) == "string" and word ~= "" and word:gsub("\n", " ") or nil
+end
+
 -- A box with room for the tag of any card of `p` (a group as it is placed, or would be).
 local function Roomy(p)
 	local b = { p.box[1], p.box[2], p.box[3], p.box[4] }
-	for _, spot in ipairs(#p.spots > 1 and p.spots or {}) do
-		local t = Mover.TagAt(p.x + spot[1], p.y + spot[2], spot.cell, p.words or p.side)
+	for k, spot in ipairs(#p.spots > 1 and p.spots or {}) do
+		local t = Mover.TagAt(p.x + spot[1], p.y + spot[2], spot.cell, p.words or p.side, false, NameOf(p.keys[k]))
 		if t then b = { math.min(b[1], t[1]), math.max(b[2], t[2]), math.min(b[3], t[3]), math.max(b[4], t[4]) } end
 	end
 	return b
 end
 
--- Which of the three pictures it is: "column", "block" (as many a line as there are lines),
--- "row", or nil for a shape made by its side that is none of them.
+-- How many of a group's cards go on one line across the screen.
+local function Longest(p)
+	local widest = 0
+	for _, spot in ipairs(p.spots) do widest = math.max(widest, spot.cell) end
+	return math.max(1, math.min(p.n, math.floor((Groups.Screen() - 8 + p.gap) / (widest + p.gap))))
+end
+
+-- Which of the three pictures it is: one line down a column (two where the screen has no room
+-- for one), one across a row (or lines as long as the screen has room for), all else a block.
 local function Squarely(n) return math.ceil(math.sqrt(n)) end
 local function Named(p, across, down)
-	if p.upright and p.lines == 1 then return "column" end
-	if down == 1 or p.n > COLUMNS and across == COLUMNS then return "row" end
-	return p.n > 3 and across == Squarely(p.n) and "block" or nil
+	if p.upright then return "column" end
+	return (down == 1 or across >= Longest(p)) and "row" or "block"
 end
 
 local function Group(i)
@@ -106,6 +137,34 @@ local function One(key)
 		box = Whole(at), cells = { Cell(key) }, single = true, first = key }
 end
 
+-- Several groups, as a player chose them together: `keys`, a card of each. One that is left is
+-- that group. What it does is in SET.
+local SET = {}
+local function Together(keys)
+	local which, set = {}, {}
+	for _, key in ipairs(keys) do
+		local at = Groups.at[key]
+		if at and not set[at.group] then which[#which + 1], set[at.group] = at.group, true end
+	end
+	if #which < 2 then return which[1] and Group(which[1]) or nil end
+	table.sort(which)
+	local names, cells, box, low, high = {}, {}, nil, nil, nil
+	local l, r, b, t = math.huge, -math.huge, math.huge, -math.huge
+	for _, i in ipairs(which) do
+		local p = Groups.placed[i]
+		names[#names + 1] = p.keys[1]
+		l, r, b, t = math.min(l, p.x - p.w / 2), math.max(r, p.x + p.w / 2), math.min(b, p.y - p.h / 2), math.max(t, p.y + p.h / 2)
+		box = box and { math.min(box[1], p.box[1]), math.max(box[2], p.box[2]), math.min(box[3], p.box[3]), math.max(box[4], p.box[4]) } or p.box
+		for k, key in ipairs(p.keys) do
+			cells[#cells + 1] = Cell(key)
+			local size = p.spots[k].size
+			low, high = math.min(low or size, size), math.max(high or size, size)
+		end
+	end
+	return { id = "s:" .. table.concat(names, " "), by = SET, set = set, which = which, names = names, x = (l + r) / 2, y = (b + t) / 2, w = r - l, h = t - b,
+		box = box, cells = cells, n = #cells, first = names[1], low = low, size0 = high }
+end
+
 local C = { LEAST = Groups.SIZE_MIN, MOST = Groups.SIZE_MAX, GAP_MOST = Groups.GAP_MAX }
 
 function C.up() return Moments.Moving() end
@@ -121,14 +180,47 @@ function C.Find(key, alone)
 	local at = Groups.at[key]
 	return at and Group(at.group) or nil
 end
--- What the tag needs of a card: where it is, where its word is and how wide.
+-- The groups a set's id names.
+function C.Several(words)
+	local keys = {}
+	for key in words:gmatch("%S+") do keys[#keys + 1] = key end
+	return Together(keys)
+end
+-- The id of what `p` (a piece, or nil) and the group of card `key` are together; without that
+-- group where it was one of them already.
+function C.Toggle(p, key)
+	local keys, gone = {}, false
+	local at = Groups.at[key]
+	for _, each in ipairs(p and p.group and { p.first } or p and p.set and p.names or {}) do
+		if Groups.at[each].group == at.group then gone = true else keys[#keys + 1] = each end
+	end
+	if not gone then keys[#keys + 1] = key end
+	local now = Together(keys)
+	return now and now.id or nil
+end
+-- The id of all the groups with a card in a box, those of `p` with them.
+function C.Within(box, p)
+	local keys = {}
+	for _, each in ipairs(p and p.group and { p.first } or p and p.set and p.names or {}) do keys[#keys + 1] = each end
+	for i in ipairs(Groups.List()) do
+		for _, key in ipairs(Groups.placed[i] and Groups.placed[i].keys or {}) do
+			local at = Groups.at[key]
+			local half = at.cell / 2
+			if at.x - half < box[2] and at.x + half > box[1] and at.y - half < box[4] and at.y + half > box[3] then keys[#keys + 1] = key end
+		end
+	end
+	local now = Together(keys)
+	return now and now.id or nil
+end
+-- What the tag needs of a card: where it is, where its word is and what it says.
 function C.Card(key)
 	local at = Groups.at[key]
 	local p = at and Groups.placed[at.group]
 	if not p then return nil end
-	return { x = at.x, y = at.y, cell = at.cell, side = p.words or p.side, gap = Card.WORD_GAP, room = at.text and at.text.wide or 0 }
+	return { x = at.x, y = at.y, cell = at.cell, side = p.words or p.side, name = NameOf(key) }
 end
 
+function C.GroupOf(key) return Groups.at[key] and Groups.at[key].group end
 function C.Steady(change) return Groups.ByHand(nil, change) end
 C.Sizes, C.AllOf, C.IsOneRow, C.CanTidy = Groups.Sizes, Groups.AllOf, Groups.IsOneRow, Groups.CanTidy
 
@@ -136,7 +228,6 @@ C.Sizes, C.AllOf, C.IsOneRow, C.CanTidy = Groups.Sizes, Groups.AllOf, Groups.IsO
 -- the cards a fight alone shows
 ---------------------------------------------------------------------------
 
-local faces = {}
 
 -- A plain picture of each of them at its place, or none.
 local function Faces(shown)
@@ -245,7 +336,9 @@ local function Sliding(change, seconds, ease)
 end
 -- What a button or an undo changed: all of it together.
 function C.Slide(change) return Sliding(change, ALL, "both") end
-for _, name in ipairs({ "OneRow", "Tidy", "SameSize", "Step" }) do
+-- `one`: by one, not to the next even size.
+function C.Step(steps, one) return C.Slide(function() return Groups.Step(one and steps or 2 * steps, not one) end) end
+for _, name in ipairs({ "OneRow", "Tidy", "SameSize" }) do
 	C[name] = function(by) return C.Slide(function() return Groups[name](by) end) end
 end
 
@@ -315,7 +408,7 @@ function HANDS.Lift(p)
 		coming[c.key] = nil
 	end
 	-- What is held is over the rest.
-	for _, c in ipairs(p.key and p.cells or Group(p.group).cells) do
+	for _, c in ipairs(p.cells) do
 		local slot, f = Groups.Slot(c.key), Frame(c.key)
 		f:SetFrameStrata("TOOLTIP")
 		if slot then Moments.SetLevel(slot, Mover.LEVEL.held) else f:SetFrameLevel(Mover.LEVEL.held) end
@@ -342,6 +435,26 @@ function HANDS.Save(p, x, y, dropped)
 	for _, c in ipairs(p.cells) do Rest(c.key) end
 	if dropped and p.single then Land(p.first, x, y, size, 0.12) end
 	return IdOf(p.first)
+end
+
+-- Several at once: each as far as the hand has gone.
+function SET.Aside() return 0, 0 end
+SET.Lift, SET.Restore = HANDS.Lift, HANDS.Restore
+function SET.Put(p, x, y)
+	if InCombatLockdown() then return end
+	for _, i in ipairs(p.which) do
+		local f, q = Groups.Frame(i), Groups.placed[i]
+		f:ClearAllPoints()
+		f:SetPoint("CENTER", UIParent, "CENTER", q.x + x - p.x, q.y + y - p.y)
+	end
+end
+function SET.Save(p, x, y)
+	Sliding(function()
+		for _, c in ipairs(p.cells) do offset[c.key] = nil end
+		return Groups.ByHand(p.names, function() return Groups.MoveAll(p.which, x - p.x, y - p.y) end)
+	end)
+	for _, c in ipairs(p.cells) do Rest(c.key) end
+	return p.id
 end
 
 -- One card of a group a place along, the way of the arrow; false where there is none.
@@ -492,7 +605,7 @@ function HANDS.Reach(p, size)
 	local half = p.key and Card.Cell(size) / 2
 	if half then return -half, half, -half, half end
 	local l, r, b, t, spots = Groups.Reach(p.group, nil, size)
-	local o = Roomy({ x = 0, y = 0, box = { l, r, b, t }, spots = spots, words = p.placed.words, side = p.placed.side })
+	local o = Roomy({ x = 0, y = 0, keys = p.placed.keys, box = { l, r, b, t }, spots = spots, words = p.placed.words, side = p.placed.side })
 	return o[1], o[2], o[3], o[4]
 end
 -- The sizes the others have, which a corner holds at.
@@ -510,33 +623,109 @@ function HANDS.Usual(p)
 	end)
 end
 
--- By steps of two; one larger than any the bar gives comes down to the largest at once.
-function HANDS.SetGap(p, by)
-	local gap = p.gap + 2 * by
-	if by < 0 and p.gap > Groups.GAP_MAX then gap = Groups.GAP_MAX end
+-- Several at once: their largest card is `size`, all else by the same share, the ways between
+-- them too. `middle`: by a corner, from where the hand took hold (p.from).
+function SET.Base(p)
+	p.from = Groups.Bundle(p.which, p)
+	return p.from
+end
+function SET.Size(p) return p.size0, math.ceil(p.size0 * Groups.SIZE_MIN / p.low - 1e-6), Groups.SIZE_MAX, 2 end
+function SET.SetSize(p, size, middle)
+	local fits, limited
+	local function Set() Groups.ByHand(p.names, function() fits, limited = Groups.Scale(middle and p.from or Groups.Resume(p.which, p), size) end) end
+	if middle then Set() else C.Slide(Set) end
+	Groups.Paused()
+	return fits or size, limited
+end
+function SET.Reach(p, size)
+	local k, b = size / p.size0, p.box
+	return (b[1] - p.x) * k, (b[2] - p.x) * k, (b[3] - p.y) * k, (b[4] - p.y) * k
+end
+function SET.Usual(p) return SET.Exactly(p, Groups.USUAL) end
+-- All of them this big, which a number typed for them means.
+function SET.Exactly(p, size)
+	C.Slide(function() return Groups.ByHand(p.names, function() return Groups.SizeAll(p.which, size) end) end)
+	return size
+end
+
+-- Several made one group, and one group its cards. Both answer the id of what that is.
+function C.Gather(p)
+	C.Slide(function() return Groups.ByHand(p.names, function() return Groups.Gather(p.which, p) end) end)
+	return IdOf(p.first)
+end
+function C.Split(p)
+	local keys = p.placed.keys
+	C.Slide(function() return Groups.ByHand(keys, function() return Groups.Split(p.group) end) end)
+	local now = Together(keys)
+	return now and now.id or nil
+end
+
+-- By steps of two, or (`exact`) this much; one larger than any the bar gives comes down to
+-- the largest at once.
+function HANDS.SetGap(p, by, exact)
+	local gap = exact or Mover.Even(p.gap, by)
+	if not exact and by < 0 and p.gap > Groups.GAP_MAX then gap = Groups.GAP_MAX end
 	C.Slide(function() Groups.ByHand(p.first, function() return Groups.SetGap(p.group, gap) end) end)
 end
 
 -- `across` cards side by side: one is a column, all of them a row. `set`: what does it, or
--- only says what it would do.
-local function Shape(p, across, set)
+-- only says what it would do. `button`: by one, so it keeps clear of the other pieces.
+local function Shape(p, across, set, button)
 	local n, many = p.n, p.n > 6
 	set = set or Groups.SetShape
-	if across <= 1 then return set(p.group, true, many and n or nil, p.placed) end
-	if across >= n then return set(p.group, false, many and n or nil, p.placed) end
-	return set(p.group, false, across, p.placed)
+	if across <= 1 then return set(p.group, true, many and n or nil, p.placed, button) end
+	if across >= n then return set(p.group, false, many and n or nil, p.placed, button) end
+	return set(p.group, false, across, p.placed, button)
 end
-local function Across(p, shape) return shape == "column" and 1 or shape == "block" and Squarely(p.n) or math.min(p.n, COLUMNS) end
+-- How many side by side a picture means, nil where they stand so: one, the squarest, or as
+-- many as the screen has room for.
+local function Across(p, shape)
+	local across = shape == "column" and 1 or shape == "block" and Squarely(p.n) or Longest(p.placed)
+	if p.upright == (shape == "column") and (p.upright or across == p.across) then return nil end
+	return across
+end
 
--- "column", "block" or "row".
+-- "column", "block" or "row"; whether anything changed.
 function HANDS.SetShape(p, shape)
-	if shape == p.shape then return end
-	C.Slide(function() return Groups.ByHand(p.first, function() return Shape(p, Across(p, shape)) end) end)
+	local across = Across(p, shape)
+	if not across then return false end
+	return C.Slide(function() return Groups.ByHand(p.first, function() return Shape(p, across, nil, true) end) end)
 end
--- The outline it would have then, nil for the shape it is in.
+
+-- A group as it would be (Groups.placed says it so), for a picture of it: its outline, and
+-- its cards where they would be.
+local function Seen(p)
+	local cells, icons = {}, {}
+	for k, key in ipairs(p.keys) do
+		local spot = p.spots[k]
+		local x, y, half, text = p.x + spot[1], p.y + spot[2], spot.cell / 2, p.words and spot.text
+		cells[k] = { x, y, half, half, key = key, clicks = Clicks(key), word = text and Words.Box(x, y, spot.cell, p.words, text.wide, text.tall, text.dx) or nil }
+		icons[k] = { x - half, x + half, y - half, y + half, key = key }
+	end
+	return { box = Mover.Grown(Roomy(p), Mover.OUT), cells = cells, icons = icons }
+end
+-- What the picture would make of it, nil for the shape it is in.
 function HANDS.WouldShape(p, shape)
-	local after = shape ~= p.shape and Shape(p, Across(p, shape), Groups.WouldShape)
-	return after and Mover.Grown(Roomy(after), Mover.OUT) or nil
+	local across = Across(p, shape)
+	local after = across and Shape(p, across, Groups.WouldShape, true)
+	if not after then return nil end
+	local seen = Seen(after)
+	seen.id, seen.group = p.id, p.group
+	return { seen }
+end
+-- What "OneRow" or "Tidy" would make of them all.
+function C.WouldAll(what)
+	local out = {}
+	for _, p in pairs(Groups.WouldAll(what)) do
+		local seen, moves = Seen(p), false
+		for _, c in ipairs(seen.cells) do
+			local at = Groups.at[c.key]
+			if math.abs(at.x - c[1]) + math.abs(at.y - c[2]) > 0.6 or math.abs(at.cell / 2 - c[3]) > 0.1 then moves = true end
+		end
+		-- A group that stays as it is stays as it is drawn.
+		out[#out + 1] = moves and seen or { still = true }
+	end
+	return out
 end
 
 -- A side pulled by `travel`: one card's width is one card more or less beside each other
@@ -608,7 +797,7 @@ function Move.Copied() return copy and copy:IsShown() and copy or nil end
 -- gold under its icon would shine through it. In a painted frame, whose rim is no square,
 -- the whole card is faint.
 local shades = {}
-local function Shade(key, at, share)
+local function Shade(key, at, share, level)
 	local s = shades[key]
 	if share >= 1 then
 		if s then s:Hide() end
@@ -623,7 +812,7 @@ local function Shade(key, at, share)
 		shades[key] = s
 	end
 	s.fill:SetAlpha(1 - share)
-	s:SetFrameLevel(at.level + 18)
+	s:SetFrameLevel(level + 18)
 	s:SetSize(at.cell, at.cell)
 	s:ClearAllPoints()
 	s:SetPoint("CENTER", Frame(key), "CENTER", 0, 0)
@@ -647,6 +836,24 @@ function C.Come(wait, whole)
 		Mover.Glide("come " .. key, 0, 1, each, "out", wait + (i - 1) * apart, true)
 	end
 end
+
+-- What is chosen lies over all that stands back, words too, or a faint card would hide a word
+-- of it. But where two cards share a spot the one that would take the click there is on top, as
+-- it will be in a fight.
+local RAISED = 400
+local function LevelOf(key, at)
+	if not (state.top and state.top[at.group]) then return at.level end
+	for other, q in pairs(Groups.at) do
+		if q.group ~= at.group and not state.top[q.group] and math.abs(q.x - at.x) < (q.cell + at.cell) / 2 and math.abs(q.y - at.y) < (q.cell + at.cell) / 2
+			and Clicks(key) and Clicks(other) then return at.level end
+	end
+	return at.level + RAISED
+end
+local function SetLevel(key, level)
+	local slot = Groups.Slot(key)
+	if slot then Moments.SetLevel(slot, level) elseif faces[key] then faces[key]:SetFrameLevel(level) end
+end
+function Move.LevelOf(key) return LevelOf(key, Groups.at[key]) end
 
 local function Paint()
 	local held, plain = {}, Groups.Look().frame == "plain"
@@ -677,23 +884,25 @@ local function Paint()
 			f.look.word:SetAlpha(plain and share > 0 and share or 1)
 			f.look.word:SetShown(worded)
 		end
-		Shade(key, at, plain and share > 0 and 1 - (1 - share) * come or 1)
+		local level = LevelOf(key, at)
+		if not held[key] then SetLevel(key, level) end
+		Shade(key, at, plain and share > 0 and 1 - (1 - share) * come or 1, level)
 	end
 end
 
 -- `only`: the one card the outline is about, the rest of its group faint. `tag`: the card
 -- whose word the tag stands for, `sized`: the number. `held`: the piece in the hand, at x, y.
 -- `share`: how much is left of what is not concerned, which `bright` (groups) and `one` (a
--- card) are.
+-- card) are. `top`: the groups that are chosen.
 function C.Look(new)
-	if new.held and not new.held.group then new.held = nil end
+	if new.held and not (new.held.group or new.held.set) then new.held = nil end
 	local single = new.held and new.held.single
 	if single then flight = nil end
 	local key, x, y, v = C.Flight()
 	if single then Copy(new.held.first, new.x, new.y, Mover.Value("lift", 1)) else Copy(key, x, y, v, key and flight.size) end
 	new.flying = key
 	local lit = {}
-	for i in ipairs(Groups.List()) do lit[i] = new.bright and new.bright[i] and "1" or "0" end
+	for i in ipairs(Groups.List()) do lit[i] = (new.bright and new.bright[i] and "1" or "0") .. (new.top and new.top[i] and "+" or "") end
 	new.says = table.concat({ tostring(new.only), tostring(new.tag), tostring(new.sized), tostring(new.one), tostring(new.held and new.held.id),
 		tostring(new.share), table.concat(lit), tostring(key) }, "|")
 	if new.says == state.says and not Mover.Moving() then return end
@@ -727,7 +936,7 @@ function Move.Show()
 		Lit()
 	end
 	local held = Mover.Held()
-	if held and held.piece.group and held.part == "piece" and Groups.at[held.piece.first] then
+	if held and (held.piece.group or held.piece.set) and held.part == "piece" and Groups.at[held.piece.first] then
 		held.piece.by.Lift(held.piece)
 		held.piece.by.Put(held.piece, held.x, held.y)
 	end

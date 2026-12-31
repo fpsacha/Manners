@@ -5,11 +5,14 @@
 -- Every piece stands at its real place and size over a game a little dimmed. One frame over
 -- all of it (the glass) takes the mouse, and this file says what is under the pointer:
 --   a card     the outline goes round its whole group; dragging it moves the group
---   the tag    ("Only this", where that card's word was) or Shift: the outline goes round
---              that one card, and dragging takes it out of its group
+--   the tag    (a grip and the card's word, where that was; the grip alone on the foot of the
+--              icon where a row has no room) or Shift: the outline goes round that one card,
+--              and dragging takes it out of its group
 --   a corner   the piece grows or shrinks round its middle, which does not move
 --   a side     of a chosen group: how many of its cards stand on a line
---   nothing    a click there chooses nothing, and nothing is chosen as it opens
+--   nothing    a click there chooses nothing, and nothing is chosen as it opens; a drag draws
+--              a box, and every group with a card in it is chosen, to be moved, sized or made
+--              one group together. Ctrl and a click adds a group to them, or takes it away
 -- A click chooses and moves nothing: a drag starts after 4 points. A click on a card of the
 -- group that is chosen already chooses that card. What is chosen keeps its outline, and is
 -- what the toolbar beside it (MoveTools.lua) and the keys are about. How all of it looks is
@@ -22,7 +25,7 @@
 -- ({ x, y, half width, half height, key, rank, clicks }, what takes the click) and `by`, its
 -- hands: Put, Save, Restore, Size, SetSize, Usual, Reach. An id is "prompt", "@..." for a
 -- thing of a module, "g:<card>" for the group that card is in and "c:<card>" for a card of
--- a group by itself; it goes on meaning the same as groups are taken apart and joined.
+-- a group by itself, "s:<card> <card>" for several groups together; it goes on meaning the same as groups are taken apart and joined.
 --   A THING (a plain frame's place: the buff prompt here, the banner, the consumables
 -- button) is registered by its module: { id, up(), where(), size(), put(x, y), save(x, y),
 -- restore(), clicks(), and where it has them sizeGet, sizeSet, sizeMin, sizeMax, sizeUsual,
@@ -75,6 +78,9 @@ local rested, pointedAt
 local shown
 local tag
 local pressed, held, lastClick
+-- The box that is being drawn round pieces: { from x, from y, to x, to y, was (the id chosen
+-- before), with (the piece it adds to) }.
+local rope
 local trying, asking = false, false
 local dirty = true
 local keys
@@ -92,7 +98,16 @@ function Mover.ToggleSnap()
 end
 local function Round(v) return math.floor(v + 0.5) end
 local function Alt() return IsAltKeyDown ~= nil and IsAltKeyDown() and true or false end
+local function Ctrl() return IsControlKeyDown ~= nil and IsControlKeyDown() and true or false end
 local function Shift() return IsShiftKeyDown ~= nil and IsShiftKeyDown() and true or false end
+
+Mover.Shift = Shift
+
+-- A size `steps` steps of two further on, on even numbers: an odd one goes to the next first.
+function Mover.Even(v, steps)
+	if steps > 0 then return (math.floor(v / 2 + 1e-6) + steps) * 2 end
+	return (math.ceil(v / 2 - 1e-6) + steps) * 2
+end
 
 -- The screen's size in UIParent's units; nil where the client cannot say.
 local function Screen()
@@ -118,15 +133,40 @@ Mover.Pointer = Pointer
 -- snapping: pure
 ---------------------------------------------------------------------------
 
+-- As far from a thing as two of its line are from each other, or in the middle between two:
+-- where the middle goes, by how much that is off, and { mode, the two }. `boxes` as for Axis,
+-- `cross` and `across` the piece's middle and half its size the other way.
+local function Evenly(v, half, boxes, i, cross)
+	local line = {}
+	for _, b in ipairs(boxes) do if math.abs(b[3 - i] - cross) <= SNAP then line[#line + 1] = b end end
+	table.sort(line, function(a, b) return a[i] < b[i] end)
+	local best, off, what
+	local function Try(t, mode, a, b)
+		local d = math.abs(v - t)
+		if d <= SNAP and (not off or d < off) then best, off, what = t, d, { mode = mode, a, b } end
+	end
+	for n = 1, #line - 1 do
+		local a, b = line[n], line[n + 1]
+		local from, to = a[i] + a[i + 2], b[i] - b[i + 2]
+		if to > from then
+			Try(b[i] + b[i + 2] + to - from + half, "after", a, b)
+			Try(a[i] - a[i + 2] - (to - from) - half, "before", a, b)
+			if to - from > 2 * half then Try((from + to) / 2, "between", a, b) end
+		end
+	end
+	return best, off, what
+end
+
 -- One axis. v is the piece's middle, half its half size; a box is { x, y, half width, half
 -- height } (i = 1 for x, 2 for y); lo and hi the screen's edges. The nearest within SNAP of:
--- lined up with a box's middle or edge, the usual gap beside it, the screen's middle, or
--- EDGE in from its edges. A card lines up with a card, but beside another and at the screen's
+-- lined up with a box's middle or edge, the usual gap beside it, as far from it as the next
+-- two of that line are from each other, the screen's middle, or EDGE in from its edges. A card lines up with a card, but beside another and at the screen's
 -- edge its word counts too: `low` and `high`, how far the piece reaches each way with it, and
--- a box's own { left, right, bottom, top } in b.box. Answers where the middle goes, the line
--- to draw (nil for none) and what it lined up with: a box, or the "middle", "low" or "high"
--- end of the screen.
-local function Axis(v, half, boxes, i, lo, hi, low, high, other)
+-- a box's own { left, right, bottom, top } in b.box; `other` and `across` its middle and half its
+-- size the other way. Answers where the middle goes, the line
+-- to draw (nil for none) and what it lined up with: a box, the "middle", "low" or "high"
+-- end of the screen, or Evenly's.
+local function Axis(v, half, boxes, i, lo, hi, low, high, other, across)
 	local best, bestD, line, with, nearest
 	-- Of two lined up alike the nearer one, `far` its distance the other way.
 	local function Try(o, t, what, far)
@@ -146,9 +186,14 @@ local function Axis(v, half, boxes, i, lo, hi, low, high, other)
 		Try(0, c, what, far)
 		Try(-half, c - h, what, far)
 		Try(half, c + h, what, far)
-		Try(-low, (box and box[2 * i] or c + h) + GAP, what, far)
-		Try(high, (box and box[2 * i - 1] or c - h) - GAP, what, far)
+		-- A gap is one only between things that stand side by side.
+		if far < (across or math.huge) + b[5 - i] then
+			Try(-low, (box and box[2 * i] or c + h) + GAP, what, far)
+			Try(high, (box and box[2 * i - 1] or c - h) - GAP, what, far)
+		end
 	end
+	local even, off, two = Evenly(v, half, boxes, i, other or 0)
+	if even and (not bestD or off <= bestD) then return even, even, two end
 	return best or v, line, with
 end
 
@@ -158,8 +203,8 @@ end
 function Mover.Snap(x, y, W, H, boxes, screen, reach)
 	local gx, gy, wx, wy
 	reach = reach or { W / 2, W / 2, H / 2, H / 2 }
-	x, gx, wx = Axis(x, W / 2, boxes, 1, screen and screen[1], screen and screen[2], reach[1], reach[2], y)
-	y, gy, wy = Axis(y, H / 2, boxes, 2, screen and screen[3], screen and screen[4], reach[3], reach[4], x)
+	x, gx, wx = Axis(x, W / 2, boxes, 1, screen and screen[1], screen and screen[2], reach[1], reach[2], y, H / 2)
+	y, gy, wy = Axis(y, H / 2, boxes, 2, screen and screen[3], screen and screen[4], reach[3], reach[4], x, W / 2)
 	return x, y, gx, gy, wx, wy
 end
 
@@ -226,6 +271,16 @@ local function ThingPiece(t)
 		cells = { { x, y, w / 2, h / 2, rank = 0, clicks = t.clicks == nil or t.clicks() } } }
 end
 
+-- What the things cover, as boxes.
+function Mover.ThingBoxes()
+	local out = {}
+	for _, t in ipairs(open and things or {}) do
+		local p = ThingPiece(t)
+		if p then out[#out + 1] = p.box end
+	end
+	return out
+end
+
 -- Every piece that is up: the things, then the groups of cards.
 function Mover.Pieces()
 	if made then return made end
@@ -244,6 +299,11 @@ function Mover.Find(id)
 	if key then
 		local c = Mover.Cards()
 		return c and c.Find(key, id:sub(1, 1) == "c") or nil
+	end
+	local several = id:match("^s:(.*)$")
+	if several then
+		local c = Mover.Cards()
+		return c and c.Several(several) or nil
 	end
 	for _, p in ipairs(Mover.Pieces()) do
 		if p.id == id then return p end
@@ -265,6 +325,7 @@ function Mover.Chosen() return Find(chosen) end
 function Mover.Pointed() return Find(pointed) end
 function Mover.Rested() return Find(rested) end
 function Mover.Held() return held end
+function Mover.Rope() return rope end
 function Mover.Dragging() return held ~= nil end
 function Mover.Trying() return trying end
 function Mover.Asking() return asking end
@@ -362,7 +423,8 @@ local function Under(x, y)
 			if c.key and cards then sx, sy = cards.Now(c.key) end
 			if math.abs(x - c[1]) <= c[3] and math.abs(y - c[2]) <= c[4] or sx and math.abs(x - sx) <= c[3] and math.abs(y - sy) <= c[4] then
 				-- One card chosen by itself is its own piece.
-				if mine and mine.key and c.key == mine.key then p = mine end
+				-- So are several.
+				if mine and (mine.key and c.key == mine.key or mine.set and p.group and mine.set[p.group]) then p = mine end
 				out[#out + 1] = { p = p, key = c.key, rank = c.rank, first = mine ~= nil and p.id == mine.id }
 				break
 			end
@@ -428,7 +490,7 @@ local function Point(x, y)
 	local at = Alone(At(x, y))
 	local id = at and at.id or nil
 	local now = GetTime()
-	local new, on = pointed, TagFor(at, x, y)
+	local new, on = pointed, not (at and at.id:sub(1, 2) == "s:") and TagFor(at, x, y) or nil
 	if id then
 		new, awayAt, shown = id, nil, nil
 	elseif pointed and pointed ~= shown then
@@ -467,6 +529,8 @@ end
 local function Restore(snap, slide)
 	if InCombatLockdown() or not snap then return end
 	local cards = Mover.Cards()
+	-- What a button would have made of them is another thing now.
+	if Mover.Unsee then Mover.Unsee() end
 	slide = slide or cards and cards.Slide or function(change) change() end
 	slide(function()
 		for i, t in ipairs(trackers) do
@@ -524,7 +588,7 @@ function Mover.Stepped(run, change)
 end
 
 local function Back(from, to)
-	if #from == 0 or InCombatLockdown() or held then return false end
+	if #from == 0 or InCombatLockdown() or held or rope then return false end
 	to[#to + 1] = Mover.Snapshot()
 	lastRun = nil
 	Restore(table.remove(from))
@@ -552,7 +616,11 @@ end
 local function Boxes(but)
 	local out = {}
 	for _, p in ipairs(Mover.Pieces()) do
-		if p.id ~= but.id and not (but.group and p.group == but.group) then out[#out + 1] = { p.x, p.y, p.w / 2, p.h / 2, box = p.box } end
+		if p.id ~= but.id and not (p.group and (p.group == but.group or but.set and but.set[p.group])) then
+			-- `icons`: without the words, for the mark on an edge that lines up.
+			p.box.icons = { p.x - p.w / 2, p.x + p.w / 2, p.y - p.h / 2, p.y + p.h / 2 }
+			out[#out + 1] = { p.x, p.y, p.w / 2, p.h / 2, box = p.box }
+		end
 	end
 	return out
 end
@@ -586,7 +654,7 @@ local function Grab(at)
 		end
 		if p.by.Lift then p.by.Lift(p) end
 	else
-		held.base = p.by.Base and p.by.Base()
+		held.base = p.by.Base and p.by.Base(p)
 	end
 	if held.part == "corner" then
 		-- Which size puts that corner where the hand is: looked up, not worked out.
@@ -724,7 +792,7 @@ local function LetGo()
 	held, pressed = nil, nil
 	Mover.Cursor(false)
 	local p = d.piece
-	local cards = d.part == "piece" and p.group and Mover.Cards()
+	local cards = d.part == "piece" and (p.group or p.set) and Mover.Cards()
 	if not InCombatLockdown() then Restore(d.snap, cards and function(change) return cards.Back(p, d.x, d.y, change) end) end
 	Mover.Stale()
 end
@@ -744,11 +812,18 @@ local function Click(at)
 	end
 	local id = at.id
 	local under = at.under
+	if at.key and Ctrl() and Mover.Cards() then
+		lastClick = nil
+		Mover.Choose(Mover.Cards().Toggle(Find(chosen), at.key))
+		pointed = chosen
+		return
+	end
 	if again and again.id == chosen and under and #under > 1 then
 		id = under[2].p.id
 	elseif id == chosen and at.part == "piece" and at.key then
 		-- The group is chosen already: the card of it.
-		local one = Find("c:" .. at.key)
+		-- Of several, the group that was clicked.
+		local one = Find((id:sub(1, 2) == "s:" and "g:" or "c:") .. at.key)
 		id = one and one.id or id
 	end
 	Mover.Choose(id)
@@ -757,8 +832,18 @@ local function Click(at)
 	lastClick = { x = at.x, y = at.y, at = now, id = chosen, part = at.part }
 end
 
+-- A box drawn from empty ground, to x, y: the groups with a card in it are chosen as it goes.
+local function Draw(x, y)
+	rope[3], rope[4] = x, y
+	local c = Mover.Cards()
+	local box = { math.min(rope[1], x), math.max(rope[1], x), math.min(rope[2], y), math.max(rope[2], y) }
+	chosen = c and c.Within(box, rope.with) or nil
+	dirty = true
+end
+
 function Mover.Down(button)
 	if not open or button ~= "LeftButton" or InCombatLockdown() then return end
+	Mover.EndField()
 	if trying then return Mover.EndTry() end
 	local x, y = Pointer()
 	if not x then return end
@@ -773,7 +858,9 @@ function Mover.Up(button)
 	if button ~= "LeftButton" then return end
 	local at = pressed
 	pressed = nil
-	if held then
+	if rope then
+		rope, dirty = nil, true
+	elseif held then
 		local x, y = Pointer()
 		if x then Step(x, y) end
 		Drop()
@@ -793,9 +880,15 @@ function Mover.Tick(elapsed)
 			if pressed and not held and pressed.id and (math.abs(x - pressed.x) >= START or math.abs(y - pressed.y) >= START) then
 				Grab(pressed)
 			end
+			if pressed and not (held or rope or pressed.id) and Mover.Cards() and (math.abs(x - pressed.x) >= START or math.abs(y - pressed.y) >= START) then
+				rope = { pressed.x, pressed.y, was = chosen, with = Ctrl() and Find(chosen) or nil }
+				shown, pointed, tag = nil, nil, nil
+			end
 			if held then
 				Step(x, y)
 				dirty = true
+			elseif rope then
+				if x ~= rope[3] or y ~= rope[4] then Draw(x, y) end
 			elseif not pressed then
 				Point(x, y)
 			end
@@ -811,17 +904,22 @@ function Mover.Tick(elapsed)
 	if dirty then Mover.Repaint() end
 end
 
--- A piece made bigger or smaller by the wheel, a key or the bar: by steps of 2, or a
--- twentieth of a thing sized by share.
-function Mover.Grow(id, steps)
+-- A piece made bigger or smaller by the wheel, a key or the bar: to the next even sizes, or by
+-- a twentieth of a thing sized by share; `one`: by a single point. `exact`: made that size.
+function Mover.Grow(id, steps, one, exact)
 	local p = Find(id)
 	local now, low, high, step = nil, nil, nil, nil
 	if p then now, low, high, step = p.by.Size(p) end
-	if not now or held or not open or InCombatLockdown() then return false end
-	local want = math.max(low, math.min(high, now + steps * step))
-	if step < 1 then want = Round(want / step) * step end
+	if not now or held or rope or not open or InCombatLockdown() then return false end
+	local want = exact
+	if want then want = Round(want * 100) / 100
+	elseif step < 1 then want = one and now + steps / 100 or Round((now + steps * step) / step) * step
+	else want = one and now + steps or Mover.Even(now, steps) end
+	want = math.max(low, math.min(high, want))
 	local size, limited = now, false
-	if want ~= now then size, limited = Mover.Stepped("size " .. p.id, function() return p.by.SetSize(p, want) end) end
+	-- A number for several is the size of each.
+	local set = exact and p.by.Exactly or p.by.SetSize
+	if want ~= now or exact and p.by.Exactly then size, limited = Mover.Stepped((exact and "exact " or "size ") .. p.id, function() return set(p, want) end) end
 	Mover.Stale()
 	-- As small or as large as it can be: the number says so all the same.
 	if want == now or limited then Mover.Refuse("hand") else Mover.Pulse("hand") end
@@ -833,7 +931,7 @@ function Mover.Grow(id, steps)
 end
 
 function Mover.Wheel(delta)
-	if trying or held or asking then return end
+	if trying or held or rope or asking then return end
 	local x, y = Pointer()
 	if x then Point(x, y) end
 	if Mover.over then Mover.Grow(Mover.over.id, delta) end
@@ -843,7 +941,7 @@ end
 -- hand takes it out, or the group would close up under it.
 function Mover.Nudge(id, dx, dy)
 	local p = Find(id)
-	if not p or held or InCombatLockdown() then return false end
+	if not p or held or rope or InCombatLockdown() then return false end
 	if p.key then
 		-- Across its group, or past its end, there is no place to go.
 		if not Mover.Stepped("order " .. p.id, function() return p.by.Order(p, dx, dy) end) then Mover.Refuse("line") end
@@ -863,15 +961,18 @@ end
 local ARROWS = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
 local SIZES = { ["+"] = 1, ["="] = 1, NUMPADPLUS = 1, ["-"] = -1, NUMPADMINUS = -1 }
 
--- Escape: what is held goes back; else nothing is chosen; else the screen closes, asking
--- first once something changed. Pressed again there, it closes and keeps, as Enter does:
--- everything was kept as it was made, and nobody presses Escape round in a ring.
+-- Escape: what is held goes back, and so does what a box had chosen; the question is taken
+-- back; else nothing is chosen; else the screen closes, asking first once something changed.
 local function Escape()
 	if held then
 		LetGo()
-	elseif chosen and not asking then
+	elseif rope then
+		chosen, rope, pressed, dirty = rope.was, nil, nil, true
+	elseif asking then
+		Mover.Ask(false)
+	elseif chosen then
 		Mover.Choose(nil)
-	elseif Mover.Dirty() and not asking then
+	elseif Mover.Dirty() then
 		Mover.Ask(true)
 	else
 		return host and host.done and host.done()
@@ -882,13 +983,15 @@ end
 -- What a key does here, nil for one that is the game's.
 local function Does(key)
 	if trying then return Mover.EndTry end
+	-- A number is being typed: every key is the field's.
+	if Mover.Typing() then return nil end
 	if key == "ESCAPE" then return Escape end
 	if key == "ENTER" and asking then return host and host.done end
 	if asking then return nil end
 	local ctrl = IsControlKeyDown and IsControlKeyDown()
 	if ctrl and key == "Z" then return Shift() and Mover.Redo or Mover.Undo end
 	if ctrl and key == "Y" then return Mover.Redo end
-	if ctrl or Alt() or held then return nil end
+	if ctrl or Alt() or held or rope then return nil end
 	if key == "ENTER" then return host and host.done end
 	local target = Find(chosen) and chosen or Find(pointed) and pointed or nil
 	if not target then return nil end
@@ -941,6 +1044,7 @@ end
 -- "Keep the changes?" on the bar's own line.
 function Mover.Ask(on)
 	asking = on == true
+	pointed, tag = nil, nil
 	dirty = true
 end
 
@@ -948,7 +1052,7 @@ end
 -- click or key ends it.
 function Mover.Try()
 	local c = Mover.Cards()
-	if not c or held or trying or InCombatLockdown() then return end
+	if not c or held or rope or trying or InCombatLockdown() then return end
 	Mover.Still()
 	trying, pointed, tag, dirty = true, nil, nil, true
 	Mover.Repaint()
@@ -967,7 +1071,7 @@ end
 function Mover.Open(h, steps)
 	if InCombatLockdown() or open then return end
 	open, host = true, h
-	chosen, pointed, shown, tag, held, pressed, lastClick = nil, nil, nil, nil, nil, nil, nil
+	chosen, pointed, shown, tag, held, pressed, lastClick, rope = nil, nil, nil, nil, nil, nil, nil, nil
 	trying, asking, awayAt, rested, pointedAt = false, false, nil, nil, GetTime()
 	Mover.ForgetMotion()
 	Mover.over = nil
@@ -1006,8 +1110,9 @@ function Mover.Steps() return { undo = undo, redo = redo, base = base, chosen = 
 
 -- What is held stays where the hand has it.
 function Mover.Settle()
+	Mover.EndField()
 	if held then Drop(true) end
-	pressed = nil
+	pressed, rope = nil, nil
 end
 
 -- Over, however it ended: the keys let go, everything hidden, and nothing more kept than
@@ -1035,6 +1140,11 @@ function Mover.Close(gently)
 	if was and was.closed then was.closed() end
 end
 
+-- Cancel. More than one step is not thrown away by one press: it is asked about first.
+function Mover.Cancel()
+	if #undo > 1 and not asking then return Mover.Ask(true) end
+	Mover.Discard()
+end
 function Mover.Finish() if host and host.done then host.done() end end
 function Mover.Discard() if host and host.discard then host.discard() end end
 
@@ -1222,7 +1332,7 @@ function HOST.done()
 end
 PromptMove.Finish = HOST.done
 
--- Cancel: everything as it was when it opened, then the same end as Done.
+-- Discard: everything as it was when it opened, then the same end as Done.
 function HOST.discard()
 	if Mover.Dirty() then Mover.Revert() end
 	HOST.done()

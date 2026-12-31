@@ -314,9 +314,9 @@ needed, one click casts it, and its tooltip says why it lit up.
   card lit up since you logged in, or why it did not.
 - *Fight cards on* turns them all off and keeps your picks. The fight buttons have their own switches.
 - A new player has one row, under you, over you or at your left or right (*Place*). *Move on screen* puts it
-  anywhere, and a card you drag where you like stays there. Drag a card and its whole group comes; point at its
-  *Only this* tag and just that card does. Drop it on another group to join it. *One row* puts them all
-  back in one line, *Tidy up* evens them out. Cards stand in groups: a row, lines, a column, or one by itself, each as big as you want, and
+  anywhere, and a card you drag where you like stays there. Drag a card and its whole group comes; drag the
+  grip by its name and just that card does. Drop it on another group to join it. Draw a box round several, or Ctrl-click them,
+  to move, size or group them together. *One row* puts them all back in one line, *Tidy up* evens out the gaps. Cards stand in groups: a row, lines, a column, or one by itself, each as big as you want, and
   a card keeps its place for the whole fight. Your cure, breaking free and Mend Pet are cards among them. *Your row* shows them in their order, the most urgent first until you drag one. *Try it*
   plays through what a fight brings, right where the cards stand. A lit card is the spell's icon in a gold edge, with one short word that says why.
   *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.

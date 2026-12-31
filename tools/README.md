@@ -1415,9 +1415,9 @@ The three looks redrawn in 1.11.25, with the flags of the other generators
 
 ## make_move_textures.py
 
-The 14 files of `Textures/Move/`, the move screen's: the light, its pool and the dark at the screen's edge, a shadow, a plate
-with its thin line and grain, the outline with its halo, inside and corners, the side's handle, the toolbar's beak and four small
-pictures. Worked out from distances, two texels to a unit, white and tinted by `Mover.STYLE` (`Prompt/MoveStyle.lua`): a colour is
+The 15 files of `Textures/Move/`, the move screen's: the light, its pool and the dark at the screen's edge, a shadow, a plate
+with its thin line and grain, the outline with its halo, inside and corners, the side's handle, the toolbar's beak, four small
+pictures and the arrows by the pointer. Worked out from distances, two texels to a unit, white and tinted by `Mover.STYLE` (`Prompt/MoveStyle.lua`): a colour is
 changed there, a radius in `SHAPE` here. The same bytes each time (`tests/scenarios/hunt35-effects.lua`). `--out DIR`.
 
 ## make_glass_textures.py

@@ -507,7 +507,7 @@ do
 			fail(scenario, "the two lined up are no group: " .. said())
 		end
 		if not near((w.y(a) + w.y(b)) / 2, 145) or not near(w.x(a), 302) then fail(scenario, ("their middle went to %s, %s"):format(w.x(a), (w.y(a) + w.y(b)) / 2)) end
-		if w.size(e) ~= 50 or w.x(e) ~= 0 or not near(w.x(d) - w.x(c), w.G.at[c].cell + 8) or not near(w.x(c) + w.x(d), -1000) then fail(scenario, "a size, a gap or a middle is not tidy: " .. said()) end
+		if w.size(e) ~= 80 or w.size(a) ~= 50 or w.x(e) ~= 0 or not near(w.x(d) - w.x(c), w.G.at[c].cell + 8) or not near(w.x(c) + w.x(d), -1000) then fail(scenario, "a size, a gap or a middle is not tidy: " .. said()) end
 		if w.G.CanTidy() or w.G.Tidy() then fail(scenario, "Tidy up is offered again") end
 		Mover.Undo()
 		if said() ~= before then fail(scenario, "one undo after Tidy up: " .. said()) end

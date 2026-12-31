@@ -741,7 +741,8 @@ do
 		for _, name in ipairs({ "OneRow", "Tidy" }) do
 			UI.Item("appearance.combatAction" .. name).def.func()
 			UI.Refresh()
-			if ns.Moments.Groups.at[k[2]].size == 90 then fail(scenario, "SKIPPED -- " .. name .. " did nothing") return end
+			local now = ns.Moments.Groups.at[k[2]]
+			if now.size == 90 and m.groups[1].gap == 20 then fail(scenario, "SKIPPED -- " .. name .. " did nothing") return end
 			if not r.back:IsShown() or r.back.label:GetText() ~= L["Put it back"] then fail(scenario, name .. " has no way back") return end
 			r.back:Click()
 			UI.Refresh()

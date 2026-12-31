@@ -46,8 +46,8 @@ _t(LAYOUT, "	if not wide or wide > text.room then look.word:SetText(text.said[ot
 _t(LAYOUT, "	Layout.Say(look, look.says or \"\", look.other)\n", "	look.word:SetText(\"\")\n", "a card drawn anew says nothing", _NAME)
 
 _EDGE = "at the screen's edge and by another group's card the words go where they can be read"
-_t(G, "		local bad = b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2\n", "		local bad = false\n", "a word past the screen's edge stays there", _EDGE)
-_t(G, "b[4] > y - half then bad = true end\n", "b[4] > y - half then bad = bad end\n", "a word on another group's card stays there", _EDGE)
+_t(G, "local bad, crossed = b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2, false\n", "local bad, crossed = false, false\n", "a word past the screen's edge stays there", _EDGE)
+_t(G, "				if Cross(b, IconBox(q, s)) then bad = true elseif word and Cross(b, word) then crossed = true end\n", "", "a word on another group's card stays there", _EDGE)
 _t(G, "				own.dx = (text.dx or 0) - over * way\n", "				own.dx = 0\n", "a word under a card at the edge is half off it", _EDGE)
 
 _SNAP = "snapping and the outline of a card go by how wide its word is"

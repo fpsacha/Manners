@@ -60,8 +60,9 @@ def grained(alpha, rng):
 def lights(rng):
     x, y = grid(128, 128)
     r = np.hypot(x - 64, y - 64) / 64
-    # How much of the dark is left: a little in the middle, all of it at the rim.
-    yield "Light", picture(grained(0.22 + 0.78 * smooth((r - 0.22) / 0.72), rng))
+    # How much of the dark is left: half in the middle, or white names were lost over snow, and
+    # all of it at the rim.
+    yield "Light", picture(grained(0.49 + 0.51 * smooth((r - 0.22) / 0.72), rng))
     yield "Pool", picture(grained(1 - smooth(r), rng))
     yield "Vignette", picture(grained(0.5 * smooth((r - 0.62) / 0.75), rng))
 
@@ -123,6 +124,18 @@ def marks():
     magnet = cover(np.maximum(legs, 9.5 - y))
     tips = cover(np.maximum(np.maximum(legs, y - 9.5), 3 - y))
     yield "Glyphs", picture(np.hstack([play, undo, magnet, tips]))
+    # Which way a corner or a side is drawn: arrows both ways, level, and from the upper left
+    # to the lower right; under each its dark.
+    x, y = grid(64, 64)
+    top, under = [], []
+    for along, across in ((x - 32, y - 32), ((x - 32 + y - 32) / 1.414, (x - y) / 1.414)):
+        far = abs(along)
+        shaft = np.maximum(abs(across) - 2.2, far - 16)
+        head = np.maximum((far + abs(across) - 24) / 1.414, 13 - far)
+        d = np.minimum(shaft, head)
+        top.append(cover(d))
+        under.append(np.exp(-(np.maximum(d, 0) / 3) ** 2))
+    yield "Arrows", picture(np.vstack([np.hstack(top), np.hstack(under)]))
 
 
 def main():

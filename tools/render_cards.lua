@@ -13,7 +13,8 @@ local R, frame, set, after = ...
 -- a card of it, `over` one on another, `ask` and `try`; and to see how it moves, with `t` the
 -- seconds since (0.6, all at rest): `open` from its first frame (`known=true`: not a first
 -- visit), `land` a card let go of in another group, `back` by Escape, `column` a group turned,
--- `shape` its picture pointed at, `hint` the tag after a first drag.
+-- `shape` its picture pointed at, `rope` a box drawn round two lone cards and `several` what it
+-- chose, `all` *Tidy up* (or `to=oneRow`) pointed at, `grip` the tag and `grab` a corner, `hint` the tag after a first drag.
 function R.moveScreen(ns, opts, keys)
 	local Groups, Mover, m = ns.Moments.Groups, ns.Mover, ns.db.profile.moments
 	-- The game's own icon of each spell (SpellMisc.SpellIconFileDataID, WoW Forever).
@@ -67,14 +68,18 @@ function R.moveScreen(ns, opts, keys)
 	Mock.geometry = { width = Mock.screenWidth, height = Mock.screenHeight }
 	-- What a new player is told once, only where it is to be seen.
 	local known, act = ns.db.global, opts.act or "rest"
+	known.moveCorner = act ~= "grab" or nil
 	known.moveSeen, known.moveOne = act ~= "open" and act ~= "first" or opts.known == "true" or nil, act ~= "hint" or nil
 	ns.PromptMove.Begin()
-	for i, entry in ipairs(ns.Moments.Rows()) do
-		local slot = ns.Moments:Slot(entry.row.slot)
-		local file = entry.row.items and 134116
-		for _, id in ipairs(entry.row.ranks or {}) do file = file or ICONS[id] end
-		if slot and slot.armed then ns.MomentCard.SetIcon(slot, file or 1000 + (i - 1) % 6 + 1) end
+	local function dress()
+		for i, entry in ipairs(ns.Moments.Rows()) do
+			local slot = ns.Moments:Slot(entry.row.slot)
+			local file = entry.row.items and 134116
+			for _, id in ipairs(entry.row.ranks or {}) do file = file or ICONS[id] end
+			if slot and slot.armed then ns.MomentCard.SetIcon(slot, file or 1000 + (i - 1) % 6 + 1) end
+		end
 	end
+	dress()
 	local function to(x, y)
 		cursor[1], cursor[2] = x + halfW, y + halfH
 		Mock.advance(0.06)
@@ -109,6 +114,7 @@ function R.moveScreen(ns, opts, keys)
 		cursor[1], cursor[2] = halfW + 128, halfH - 32
 		ns.PromptMove.Finish()
 		ns.PromptMove.Begin()
+		dress()
 	elseif act == "land" or act == "back" then
 		local cast, there = Groups.at[row(2139)] or card, Groups.at[row(6143)] or Groups.at[keys[4]]
 		hold(cast.x, cast.y, there.x + 40 - cast.x, there.y - 20 - cast.y)
@@ -118,6 +124,24 @@ function R.moveScreen(ns, opts, keys)
 		for _ = 1, 6 do to(card.x, card.y) end
 		local b = Mover.BarPart(opts.to or "row")
 		b:GetScript(act == "shape" and "OnEnter" or "OnClick")(b)
+	elseif act == "rope" or act == "several" then
+		-- A box round the lone cards beside the column, and let go of.
+		local a, b = Groups.at["@cure"] or card, Groups.at["@breakfree"] or card
+		hold(math.min(a.x, b.x) - 60, math.max(a.y, b.y) + 60, math.abs(a.x - b.x) + 130, -math.abs(a.y - b.y) - 125)
+		if act == "several" then Mover.Up("LeftButton") end
+	elseif act == "all" then
+		-- One row or Tidy up pointed at.
+		local b = Mover.BarPart(opts.to or "tidy")
+		to((b:GetLeft() + b:GetRight()) / 2 - halfW, b:GetTop() - 20 - halfH)
+		b:GetScript("OnEnter")(b)
+	elseif act == "grip" then
+		to(card.x, card.y)
+		local b = Mover.TagBox(on)
+		to((b[1] + b[2]) / 2, (b[3] + b[4]) / 2)
+	elseif act == "grab" then
+		to(card.x, card.y)
+		local o = Mover.Outline(Mover.Find("g:" .. p.keys[1]))
+		to(o[2], o[4])
 	elseif act == "hint" then
 		hold(card.x, card.y, 40, 20)
 		Mover.Up("LeftButton")
@@ -133,7 +157,7 @@ function R.moveScreen(ns, opts, keys)
 		hold(o[2], o[3], tonumber(opts.dx) or 17, tonumber(opts.dy) or -17)
 	elseif act == "line" then
 		local cast, fear = Groups.at[row(2139)], Groups.at["@breakfree"]
-		hold(cast.x, cast.y, fear.x - cast.x + 4, fear.y - 116 - cast.y)
+		hold(cast.x, cast.y, fear.x - cast.x + 4, fear.y - (tonumber(opts.dy) or 116) - cast.y)
 	elseif act == "over" then
 		local cast, there = Groups.at[row(2139)], Groups.at[row(6143)]
 		Mock.modifiers.alt = true

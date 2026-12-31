@@ -30,11 +30,11 @@ local InCombatLockdown = _G.InCombatLockdown
 local Card = {}
 ns.MomentCard = Card
 
--- Outside the icon: the gold (4 at the usual 56, never under 3), then the black, on every
--- side. A card is as big as its icon and both (Cell), whichever frame it wears, so a frame
+-- Outside the icon: the gold (4 at the usual 56, never under 3 nor over 4, so cards of
+-- several sizes side by side have one edge), then the black (2 at most), on every side. A card is as big as its icon and both (Cell), whichever frame it wears, so a frame
 -- changes no place and no click.
 function Card.Rim(size)
-	local gold, black = math.max(3, math.floor(size / 14 + 0.5)), math.max(1, math.floor(size / 28 + 0.5))
+	local gold, black = math.max(3, math.min(4, math.floor(size / 14 + 0.5))), math.max(1, math.min(2, math.floor(size / 28 + 0.5)))
 	return gold + black, black
 end
 function Card.Cell(size) return size + 2 * Card.Rim(size) end

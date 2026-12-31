@@ -1,4 +1,4 @@
--- The move screen up for a scenario (tests/scenarios/move-editor.lua, move-motion.lua), and
+-- The move screen up for a scenario (tests/scenarios/move-editor.lua, move-motion.lua, move-free.lua), and
 -- everything put back after it.
 --
 --   local run = dofile(dir .. "/tests/move_run.lua")(dir, H, "move-editor: ")
