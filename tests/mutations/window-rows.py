@@ -75,6 +75,11 @@ _m(CHOICE, "\treturn list ~= nil and list.screen:IsShown() or cover ~= nil and c
    "\treturn list ~= nil and list.screen:IsShown()\n",
    "Escape goes past an open list of ticks", "Escape puts an open list of ticks away and leaves the window")
 
+HELD = "a switch another setting holds off is drawn off whatever is saved, with the reason under its words; a fight changes nothing of how it looks"
+_m(WIDGETS, "== true and not held, row.off)", "== true, row.off)", "a switch held off is drawn as it is saved", HELD)
+_m(WIDGETS, "row.off and not InCombatLockdown() and W.OffNote(row) ~= nil", "row.off and W.OffNote(row) ~= nil",
+   "a fight draws every switch off", HELD)
+
 # ------------------------------------------------ lists of ticks
 TICKS = "widgets: a longer list of ticks is behind a field that says how many, and stays open for the next"
 mutate(CHOICE, "\tif chosen == row.count then return ns.L[\"All %d\"]:format(chosen) end\n", "",

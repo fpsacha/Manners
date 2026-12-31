@@ -313,7 +313,7 @@ KIND.select = {
 		row.textX = W.ShowIcon(row)
 		row.values = Bind().Values(row.item)
 		-- What its longest choice needs, for a layout that lines up two
-		-- dropdowns (WindowPage.lua, MatchFields).
+		-- dropdowns (WindowFlow.lua, MatchFields).
 		row.fieldNeed = math.ceil(Widest(row)) + 40
 		-- A profile may be named in Cyrillic.
 		W.SetName(row.value, W.WithIcon(ChoiceLabel(row)))

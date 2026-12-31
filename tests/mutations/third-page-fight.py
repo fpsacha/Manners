@@ -108,11 +108,6 @@ mutate("Modules/MyBuffs/Layout.lua",
        "\t\t\treturn true\n",
        "third-page-fight: search promises a switch its reminder would not show",
        expect=FOUND, script=S)
-mutate("Options/Window/WidgetsEntry.lua",
-       "UnitText(unit, v, ends and v % 1 == 0 and 1 or step) end\n",
-       "UnitText(unit, v, step) end\n",
-       "third-page-fight: a slider that ends at 10.0 min",
-       expect="third-page-fight: the ends of a slider say whole numbers whole", script=S)
 
 # ------------------------------------------------ In a fight
 CHOOSE = "third-page-fight: the simple view of In a fight has a switch for each action"

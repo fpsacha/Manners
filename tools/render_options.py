@@ -1553,6 +1553,7 @@ def main():
                          "banner SIZE (the achievements' notice over the window, small, large, or rank), "
                          "strip (three pinned goals on screen, over the window), "
                          "cards KEY (five fight cards on, in that frame; plain is the gold edge), fight WHAT (the Fight page: all, one, none, limit, frames, picked, free or news), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
+                         "hover PATH (the pointer on that row), ticks PATH (that list of ticks open), "
                          "small NAME (that small window in the options window's place: bug, made, fight, links or names), "
                          "or search WORDS; repeatable")
     ap.add_argument("--check", action="store_true", help="list faults and exit 1 if there are any")

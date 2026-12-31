@@ -303,8 +303,8 @@ mutate("Options/Window/WidgetsTheme.lua",
        "third-window: Home's card draws empty boxes for the name",
        expect=CYRILLIC, script=S)
 mutate(WIDGETS,
-       '\t\tW.SetName(row.text, W.Inked(W.Trim(W.Name(row))))\n',
-       '\t\trow.text:SetText(W.Inked(W.Trim(W.Name(row))))\n',
+       '\t\tW.SetName(row.text, W.Trim(W.Name(row)))\n',
+       '\t\trow.text:SetText(W.Trim(W.Name(row)))\n',
        "third-window: a page's line draws empty boxes",
        expect=CYRILLIC, script=S)
 mutate(CHOICE,

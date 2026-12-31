@@ -318,7 +318,7 @@ do
 			return ns.WindowBind.Values({ def = { type = "select", values = { a = label } } })[1][2]
 		end
 		for _, pair in ipairs({ { "888888", "d5c7b9" }, { "999999", "d5c7b9" }, { "9D9D9D", "d5c7b9" }, { "a0a0a0", "d5c7b9" },
-			{ "ffffff", "f4eadb" }, { "ff8080", "ff8080" } }) do
+			{ "ffffff", "f4eadb" }, { "e6c45e", "f4eadb" }, { "ff8080", "ff8080" } }) do
 			local want = "|cff" .. pair[2] .. "x|r"
 			local got = ns.WindowBind.Text({ def = { name = "|cff" .. pair[1] .. "x|r" } }, "name")
 			if got ~= want then fail(scenario, "#" .. pair[1] .. " in a line is drawn as " .. tostring(got)) end

@@ -148,8 +148,8 @@ mutate("Options/Window/Bind.lua",
        expect=GREYS, script=S)
 
 mutate("Options/Window/Bind.lua",
-       "\tffd100 = INK, ffffff = INK,\n",
-       "\tffffff = INK,\n",
+       "\tffd100 = INK, e6c45e",
+       "\te6c45e",
        "window-style: Blizzard yellow stays in a label",
        expect=GREYS, script=S)
 
@@ -197,3 +197,9 @@ mutate("Options/Window/WindowSearch.lua",
        "local function Keys(self, key)",
        "player reports: Ctrl F writes protected keyboard propagation",
        expect="window-style: opening options in a fight", script=S)
+
+mutate("Options/Window/Bind.lua",
+       "e6c45e = INK, ",
+       "",
+       "window-style: the state of the buff order in yellow",
+       expect="window-style: the model's quiet grey and yellow are the window's lighter grey and ink", script=S)

@@ -416,3 +416,47 @@ do
 		if went ~= true then fail(scenario, "with no list open Escape is kept from the game") end
 	end)
 end
+
+do
+	local scenario = P .. "a switch another setting holds off is drawn off whatever is saved, with the reason under its words; a fight changes nothing of how it looks"
+	with(scenario, { page = "general" }, function(ns, UI)
+		UI.State().open = { ["general.minimap"] = true }
+		ns.db.profile.verbose, ns.db.profile.silentChat = true, false
+		ns.RefreshOptionsDisplay()
+		local row = UI.RowFor("general.verbose")
+		if not (UI.RowShown("general.verbose") and row.box.isOn) then fail(scenario, "SKIPPED -- the switch is not on to begin with") return end
+		local plain = row.height
+		ns.db.profile.silentChat = true
+		ns.RefreshOptionsDisplay()
+		if row.box.isOn then fail(scenario, "held off, it is drawn on") end
+		if ns.db.profile.verbose ~= true then fail(scenario, "what was saved is gone") end
+		if not (row.offNote and row.offNote:IsShown()) then fail(scenario, "it does not say why") return end
+		-- Under the words, over the hairline, clear of the switch.
+		local foot = FT.span(row.label, "y")
+		local low, top = FT.span(row.offNote, "y")
+		local _, right = FT.span(row.offNote, "x")
+		if top > foot + 0.5 or low < (FT.span(row.frame, "y")) + 2 then fail(scenario, "the reason is not between the words and the hairline") end
+		if right > (FT.span(row.box, "x")) then fail(scenario, "the reason runs under the switch") end
+		if row.height < plain then fail(scenario, "with the reason the row is lower") end
+		ns.db.profile.silentChat = false
+		ns.RefreshOptionsDisplay()
+		if not row.box.isOn or row.offNote:IsShown() then fail(scenario, "the reason gone, the switch is not as it was saved") end
+		-- One that waits for the end of a fight.
+		ns.OpenOptions("combat")
+		local waits
+		rows(UI, function(e) if e.kind == "toggle" and e.row.box.isOn then waits = waits or e.row end end)
+		if not waits then fail(scenario, "SKIPPED -- no switch is on under Fight") return end
+		local def, was = waits.item.def, waits.item.def.disabled
+		def.disabled = function() return true end
+		Mock.inCombat = true
+		local note = ns.WindowLayout.offNotes[waits.item.path]
+		ns.WindowLayout.offNotes[waits.item.path] = ns.L["Available after the fight."]
+		waits:Refresh()
+		waits:Layout(waits.width)
+		if not (waits.off and waits.offNote and waits.offNote:GetText()) then fail(scenario, "SKIPPED -- the switch is not greyed with a reason") end
+		if not waits.box.isOn then fail(scenario, "in a fight a switch that is on is drawn off") end
+		def.disabled = was
+		ns.WindowLayout.offNotes[waits.item.path] = note
+		Mock.inCombat = false
+	end)
+end

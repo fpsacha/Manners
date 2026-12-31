@@ -202,13 +202,12 @@ end
 
 -- As many decimals as the step has, kept when they are zeros (1.00, 0.50),
 -- as the mock-up shows them, so the box does not jump between 1 and 1.05
--- while the thumb moves. A slider with a unit (Layout.lua, units) says it. An
--- `ends` value stands still at an end of the rail: 10 min, not 10.0 min.
-local function RangeText(row, v, ends)
+-- while the thumb moves. A slider with a unit (Layout.lua, units) says it.
+local function RangeText(row, v)
 	if row.item.def.isPercent then return ("%d%%"):format(math.floor(v * 100 + 0.5)) end
 	local _, _, step = Bounds(row)
 	local unit = UnitOf(row)
-	if unit then return UnitText(unit, v, ends and v % 1 == 0 and 1 or step) end
+	if unit then return UnitText(unit, v, step) end
 	return Plain(v, step)
 end
 

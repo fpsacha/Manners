@@ -7,10 +7,11 @@ direction (painted, `art/looks/`), the move screen its own table (`Prompt/MoveSt
 Sizes are units of the window. People, times and figures are examples.
 
 **Built so far:** the plates, the colours, the type and every control's states; the frame: rail,
-banner, search, head on cloth with its links, foot, strip. **Still as they were, on the new
-ground:** the rows and folds, Home, People and Words, Fight, Extras and its pages, The prompt,
+banner, search, head on cloth with its links, foot, strip; the rows: one shape, two halves that
+share them, how a page fills, headings, folds, notes, lists of ticks, off parts (`WindowFlow.lua`).
+**Still as they were, in the new rows:** Home, People and Words, Fight, Extras and its pages, The prompt,
 Profiles, Help and the first setup. What is written of those below is what they are to become.
-The order: rows (one shape, halves that share rows, folds, off parts), Home, People and Words,
+The order: Home, People and Words,
 Fight, Extras with Achievements, Services, Myself, Buffs I give and Hold back, then The prompt,
 Profiles, Help, the search, what I changed and the first setup window, and last the motion, the
 gamepad and the move screen's colours.
@@ -121,7 +122,7 @@ The head is a third lower on a page without jump links; the banner hangs below i
 ## Parts and their states
 Every part: rest, pointer (row washed with gold 11%, 0.1 s), pressed (1 down, 8% darker), chosen, off with a reason, off in a fight, changed (ribbon, see Foot), found (wash 24% fading in 0.6 s), gamepad (ivory line 2, 2 outside: never gold, never stitched).
 - **Row:** label left, control right, line under it. A choice under a switch steps in 16. Why it cannot be used is a second line under the label in `hint`, at most five words (`Off while you are asked first.`), never between label and switch. A state may stand after the label (`none learned yet`).
-- **Switch:** no `On` or `Off` beside it. Off under a reason: drawn OFF, at 50%, whatever is saved; the saved value comes back with the reason gone.
+- **Switch:** no `On` or `Off` beside it. Off under a reason (another setting): drawn OFF, at 50%, whatever is saved; the saved value comes back with the reason gone. Greyed for a fight, or for a spell not learned, it is drawn as it is set.
 - **Field, dropdown:** 28 high, 178 wide, caret in gold; short ones 125 or 160. A font, a frame, a sound shows its picture in the field. Open list: `Panel` plate, `Shadow`, rows of 28, chosen one with a small tick (`Glyphs`) before it, scrolls after 12.
 - **Slider:** rail 4 high and 107 long, knob 15, box 55 beside it with its unit.
 - **Tick-lists:** up to eight short names are pills on the row (raid groups: 27 x 25, dark amber with a thin line when on). More: a field with `4 chosen` or `All nine` that opens the list in columns.

@@ -215,6 +215,7 @@ do
 		if UI.Where("who.askNow").e.x <= UI.Where("who.ask").e.x then
 			fail(scenario, "Ask for my missing buffs now is not at the end of what the part would do")
 		end
+		if UI.Where("who.askNow").e.level ~= 0 then fail(scenario, "Ask for my missing buffs now is indented under a switch it does not need") end
 		-- Asking on: how it is asked opens under it, the city with it.
 		B.Commit(B.Item("who.ask"), true)
 		ns.RefreshOptionsDisplay()

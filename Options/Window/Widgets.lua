@@ -518,11 +518,6 @@ function W.Dimmed(label)
 	return (label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 
--- The game's yellow in a text of the model's, which gold would make a link of: the ink.
-function W.Inked(text)
-	return (tostring(text or ""):gsub("|c[fF][fF][fF][fF][dD][12]00", "|cfff4eadb"))
-end
-
 -- Asked at the moment of a click as well as on a repaint, since the model
 -- can change in between (a fight starting, a list emptied from chat).
 function W.Off(row)
@@ -980,13 +975,13 @@ function W.PlaceWhy(row, _, width)
 		return 0
 	end
 	if not fs then
-		fs = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
+		fs = W.Wrapping(W.Text(row.hit or row.frame, T.fonts.small, T.hint))
 		row.offNote = fs
 	end
 	fs:SetWidth(math.max(1, width))
 	-- A control it names is in the window's ink, not the game's yellow: a quiet
 	-- line under a greyed row, with the name to look for standing out.
-	fs:SetText(W.Inked(note))
+	fs:SetText((note:gsub("|cffffd100", "|cfff4eadb")))
 	fs:Show()
 	return math.ceil(W.TextHeight(fs))
 end
@@ -1309,7 +1304,7 @@ KIND.description = {
 	Refresh = function(row)
 		NoteFont(row)
 		-- A note may name somebody: who the prompt is on right now.
-		W.SetName(row.text, W.Inked(W.Trim(W.Name(row))))
+		W.SetName(row.text, W.Trim(W.Name(row)))
 	end,
 	Layout = function(row, width)
 		local x = row.sign and WARN_X or 0
@@ -1701,7 +1696,10 @@ KIND.toggle = {
 		TextColour(row.label, row.off and T.dim or T.ink)
 		row.textX = W.ShowIcon(row)
 		W.WashLook(row)
-		W.SwitchLook(row.box, Bind().Value(row.item) == true, row.off)
+		-- Held off by another setting it does nothing, whatever is saved: drawn off. What only
+		-- waits for the end of a fight, or for its spell to be learned, is drawn as it is set.
+		local held = row.off and not InCombatLockdown() and W.OffNote(row) ~= nil
+		W.SwitchLook(row.box, Bind().Value(row.item) == true and not held, row.off)
 		row.hit:SetEnabled(not row.off)
 	end,
 	Layout = function(row, width)

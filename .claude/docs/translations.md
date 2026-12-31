@@ -44,12 +44,13 @@ greyed, drawn by `W.OffNote`), `units` (path -> `{ kind, zero }`: the unit a sli
 hidden control found by search, with the switch to turn on first: only while
 that switch is off, and only where `parentsIf`, path -> function, does not
 say the switch would show nothing, as for a courtesy another class has). A
-fold marked `plain = true` holds no setting and gets no fine-print caption
-over it (What's new). An item may carry `short` (its words under the buff it is
+fold marked `plain = true` holds no setting and gets no heading over it (What's new). An item may carry `short` (its words under the buff it is
 about), `needs` (the switches it belongs to when more than one) and `lines` (a text box's
 fewest and most rows). A page's heading and kicker may be functions, `blurbNow` answering
 `""` draws no line, a fold's summary may answer a second, shorter text, and a dropdown may
-stand in `columns` and wear an icon through its definition's `icon`. One marked `simpleOpen = true` is drawn open under its title
+wear an icon through its definition's `icon`. `head` puts a part's own switch in its heading, and the
+section's `off` (`picture`, `says`, `press`) is what stands there while it is off; `pills` draws a list of
+ticks on its row; a note marked `warn` has the game's warning sign and the next item, `mends`, at its end. One marked `simpleOpen = true` is drawn open under its title
 in the simple view (Services: one switch each there). A page is one long page: its titled
 sections are the links in its head while it scrolls, and `UI.ShowPart` leads to one by its key. They live
 in the layout, not the AceConfig definition, which rejects unknown keys.

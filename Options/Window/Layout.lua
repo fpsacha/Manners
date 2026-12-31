@@ -14,22 +14,26 @@
 -- page is for, 120 characters at most), icon, sections }.
 --
 -- A section is { header = "tab.key" (the model header's name is its title) or
--- title = L[...], fold = true below the hairline (plain = true for a fold that
--- is no fine print and wants no caption over it: What's new; simpleOpen = true
+-- title = L[...], fold = true for a row that opens its settings under it (plain = true for a
+-- fold that is no fine print and wants no heading over it: What's new; simpleOpen = true
 -- for a fold the simple view draws open under its title, being a switch or two
--- there: a service; reset = a list of
--- the profile fields a small Reset on its head puts back, shown while its gold
--- dot is, Options/Advanced.lua), key =
+-- there: a service; summary = a function giving the line that says how it stands, and a
+-- shorter one; reset = a list of
+-- the profile fields its Reset puts back, there under the pointer while something in it is
+-- changed, Options/Advanced.lua), off = { picture, says, press } (what a part shows while its
+-- own switch, the item with `head`, is off: a drawing of WidgetsPictures.lua, a sentence and
+-- the path of a button that works all the same), key =
 -- "<page>.<name>" (stable: an open fold is remembered by it), icon = a texture
 -- path, or a function giving one (given below from SECTION_ICONS; a titled
 -- section without one lays out with no gap for it), items = { ... } }. An item is "tab.key"
 -- or { "tab.key", indent (true one step in, 2 two: a choice under a switch
--- that is itself in), pair (may share a row with the item after it; pairs
--- that follow one another are one run, whose shown items go two to a row),
+-- that is itself in), head (the part's own switch, which stands in its heading),
 -- standIn (a note that keeps its section while the controls it stands in for
 -- are hidden), short (the words of a row that stands under the buff it is about:
 -- that buff's name and icon are not said again; the model keeps the whole name,
--- for the search and the chat lines), lead, columns, widget, buttons (buttons that follow one another are one run, laid
+-- for the search and the chat lines), lead, widget, pills (a list of up
+-- to eight short names that stands on the row), mends (the button at the end of the warning
+-- before it), buttons (buttons that follow one another are one run, laid
 -- left to right at their own widths), match (dropdowns sharing the same match
 -- draw their fields at one width), placeholder (text for a dropdown with no
 -- selected value), needs (the switches a row belongs to when
@@ -39,13 +43,11 @@
 -- once, by shelf, no filter chips) }. tests/scenarios/layout.lua holds every
 -- control to being placed exactly once.
 --
--- A window dragged wide flows a page's sections into two columns, and three
--- when very wide (WindowPage.lua, UI.ColumnsFor): in the order they are listed
--- here, down the first column and then the next, a section never cut in two.
--- So the order of the sections is the reading order at every width, and a
--- section should be a group that stands on its own. `spans` names the
--- sections that take the page's whole width instead, above the columns: the
--- line a page opens with.
+-- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first
+-- and then the other in the order they are listed here, never cut in two. So that order is the
+-- reading order, and a section should be a group that stands on its own. `spans` names the
+-- sections that take the page's whole width instead; one of those, and one with no neighbour,
+-- deals its rows over both halves.
 --
 -- How the pages are arranged (1.12): by what the player came to do. A page
 -- answers one question, in the order somebody asks it -- who, then what, then
@@ -55,7 +57,7 @@
 -- and has greyed it, it is not drawn at all (WindowPage.lua, UnderOff), so an
 -- item indented under a switch must be one that switch governs. One that two
 -- switches share names both in `needs` instead. What only a
--- few change is in a fold, under the hairline. No page is longer than about
+-- few change is in a fold, under the one heading for them. No page is longer than about
 -- three screens of the usual window with its folds shut.
 --
 -- The simple view (Options/Shared.lua, ns.MenuView) draws, of every page not
@@ -112,8 +114,7 @@ local ICONS = {
 	diagnostics = GAME .. "INV_Misc_QuestionMark",
 }
 
--- A titled section's icon, by its key: 20 px beside its title, 16 on a fold's
--- head (WindowPage.lua, SectionIcon). The same icon means the same thing on
+-- A fold's icon, by its section's key (WindowPage.lua, SectionIcon). The same icon means the same thing on
 -- every page: a watch is timing, a coin favours and the ledger, a letter chat,
 -- Surge of Light first and order, a portal places,
 -- Sleep holding back, a note a list to pick from, another written words,
