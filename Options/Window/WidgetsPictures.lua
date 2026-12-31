@@ -175,12 +175,38 @@ function Kit:Face(who, x, y, s)
 	local t = self:Put(self:Texture("ARTWORK", 0), x, y, s, s)
 	if who == "me" and type(SetPortraitTexture) == "function" then
 		SetPortraitTexture(t, "player")
+	elseif who == "beast" then
+		t:SetTexture(ICONS .. "Ability_Hunter_Pet_Cat")
+		t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+		self:Round(t)
 	elseif who == "pet" and type(SetPortraitTexture) == "function" and ns.plain(UnitExists("pet")) then
 		SetPortraitTexture(t, "pet")
 	else
 		t:SetTexture(who == "pet" and FACES .. "Pet" or FACES .. (Side()[who] or Side().brannoc)[1])
 	end
 	return t
+end
+
+-- A square icon cut round.
+function Kit:Round(t)
+	if t.round or not self.frame.CreateMaskTexture then return end
+	t.round = self.frame:CreateMaskTexture()
+	t.round:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+	t.round:SetAllPoints(t)
+	t:AddMaskTexture(t.round)
+end
+
+-- One candle (W.Candle), by the middle of its foot.
+function Kit:Candle(x, y, w, h, lit, newest)
+	local n = self.used.candles + 1
+	self.used.candles = n
+	local c = self.pool.candles[n]
+	if not c then
+		c = W.Candle(self.frame)
+		function c:Hide() self:SetShown(false) end
+		self.pool.candles[n] = c
+	end
+	c:Lay(x * self.k, y * self.k, w * self.k, h * self.k, lit, newest)
 end
 
 -- The last BORDER piece in a colour.
@@ -381,6 +407,21 @@ function FLEX.speech(kit, w, h, card)
 	for i, who in ipairs(card.faces) do kit:Face(who, x + (i - 1) * (s - 10), y, s) end
 end
 
+-- A buff for people with mana: who of three is offered it, and who is passed over.
+function FLEX.mana(kit, w, h, card)
+	local s = math.floor(math.min(card.across and 80 or 62, h - 40, (w - 85) / 3.9))
+	local icon = math.floor(s * 0.9)
+	local x, y = (w - icon - 57 - 3 * s - 28) / 2, h / 2
+	kit:Icon(card.gives, x, y - icon / 2, icon)
+	kit:Sign("arrow", x + icon + 14, y - 12, 24)
+	for i, who in ipairs({ "anna", "elowen", "brannoc" }) do
+		local at = x + icon + 57 + (i - 1) * (s + 14)
+		kit:Face(who, at, y - s / 2 - 8, s)
+		kit:Bar(at + 4, y + s / 2 + 2, s - 8, i == 3 and "rage" or "mana")
+		if i == 3 and card.on then kit:Mark(false, at + s - 22, y + s / 2 - 28, 26) end
+	end
+end
+
 -- What this class can hand out, with whether it does.
 local GOODS = {
 	MAGE = { { "Water", "INV_Drink_18" }, { "Food", "INV_Misc_Food_Wheat_01" }, { "Portals", "Spell_Arcane_PortalStormWind" }, { "SlowFall", "Spell_Magic_FeatherFall" } },
@@ -398,46 +439,60 @@ local function Goods(kit, y, size, step, from)
 	return ICONS .. goods[1][2], x
 end
 
-function CARD.services(kit)
-	local first = Goods(kit, 90, 34, 45, 115)
-	kit:Face("aldric", 44, 20, 46)
-	kit:Asks(first, 108, 24)
+-- Somebody asks in chat, and what is handed over.
+local ASKS = { MAGE = L["Any water, please?"], WARLOCK = L["A healthstone, please?"], PRIEST = L["Levitate, please?"],
+	SHAMAN = L["Water Walking, please?"] }
+function FLEX.services(kit, w, h, card)
+	local goods = GOODS[ns.caps.class] or GOODS.MAGE
+	local room = w - 58
+	local k = card.across and 1.35 or 1
+	local s, icon = math.floor(math.min(75 * k, h - 20, room * 0.31)), math.floor(math.min(57 * k, room * 0.235))
+	local said = math.min(180, room - s - icon)
+	local x, y = (w - s - said - icon - 58) / 2, h / 2
+	kit:Face("aldric", x, y - s / 2, s)
+	kit:Bubble(ASKS[ns.caps.class] or ASKS.MAGE, x + s + 11, y - 30, said, 60, T.ink, 17, true)
+	kit:Sign("arrow", x + s + said + 19, y - 12, 24)
+	kit:Icon(ICONS .. goods[1][2], x + s + said + 55, y - icon / 2, icon)
 end
 
--- The first ones of the character's own board, each as it stands there.
-function CARD.achievements(kit)
+-- The candles of the rank, as many lit as it has.
+function FLEX.achievements(kit, w, h, card)
 	local A = ns.Achievements
-	local n = 0
-	for _, def in ipairs(A and A.List and A.List() or {}) do
-		local st = A.State and A.State()
-		if n < 8 and def.icon and not (st and A.Secret(st, def)) then
-			local tier = st and A.TierOf(st, def) or 0
-			kit:Icon(A.ICONS .. def.icon, 29 + (n % 4) * 46, 22 + math.floor(n / 4) * 50, 34, tier > 0 and "lit" or nil)
-			n = n + 1
-		end
-	end
-	for i = n, 7 do
-		kit:Icon(ICONS .. "INV_Misc_Ribbon_01", 29 + (i % 4) * 46, 22 + math.floor(i / 4) * 50, 34, "off")
+	local rank = card.on and A and A.Ready and A.Ready() and A.Standing(A.State()).rank or 0
+	local step = math.min(23, (w - 16) / 12)
+	for i = 1, 12 do
+		kit:Candle((w - 12 * step) / 2 + (i - 0.5) * step, h / 2 + 46, 12, 36 + (i - 1) * 3.2, i <= rank, i == rank)
 	end
 end
 
-function CARD.companion(kit)
-	kit:Face("me", 26, 40, 58)
-	kit:Arrow(92, 146, 69)
-	kit:Icon(ICONS .. "INV_Misc_PetBiscuit_01", 104, 53, 30, "lit")
-	kit:Icon(ICONS .. "Ability_Hunter_Pet_Cat", 152, 42, 54)
+-- You, a treat, and the one who walks beside you.
+function FLEX.companion(kit, w, h, card)
+	local k = card.across and 1.45 or 1
+	local s, icon = math.min(math.floor(75 * k), math.floor((w - 120) / 2), h - 20), math.floor(50 * k)
+	local gap = math.min(33 * k, (w - 2 * s - icon) / 2)
+	local x, y = (w - 2 * s - icon - 2 * gap) / 2, h / 2
+	kit:Face("me", x, y - s / 2, s)
+	kit:Sign("arrow", x + s + gap / 2 - 11, y - 11, 22)
+	kit:Icon(ICONS .. "INV_Misc_PetBiscuit_01", x + s + gap, y - icon / 2, icon)
+	kit:Sign("arrow", x + s + 1.5 * gap + icon - 11, y - 11, 22)
+	kit:Face("beast", x + s + icon + 2 * gap, y - s / 2, s)
 end
+
+-- A place, and what is kept back there: your buff, without colour and crossed out.
+local function Hush(icon)
+	return function(kit, w, h, card)
+		local s, small = math.min(75, h - 20), 50
+		local x, y = (w - s - small - 66) / 2, h / 2
+		kit:Icon(ICONS .. icon, x, y - s / 2, s)
+		kit:Sign("arrow", x + s + 21, y - 12, 24)
+		kit:Icon(card.gives, x + s + 66, y - small / 2, small, card.on and "none" or nil)
+		if card.on then kit:Mark(false, x + s + 66 + small - 20, y + small / 2 - 22, 30) end
+	end
+end
+FLEX.towns, FLEX.dungeons, FLEX.battle = Hush("Spell_Arcane_PortalStormWind"), Hush("INV_Misc_Key_03"), Hush("INV_BannerPVP_02")
 
 -- What an off part would do (WindowFlow.lua), 480 by 100, as wide as half the owner's page.
 local OFF = {}
-
-function OFF.moment(kit)
-	kit:Face("me", 3, 12, 76)
-	kit:Arrow(96, 128, 50)
-	kit:Icon(ICONS .. "INV_Misc_PetBiscuit_01", 142, 25, 50)
-	kit:Arrow(204, 236, 50)
-	kit:Icon(ICONS .. "Ability_Hunter_Pet_Cat", 250, 12, 76)
-end
 
 function CARD.pets(kit)
 	kit:Face("pet", 84, 14, 62)
@@ -828,7 +883,7 @@ function Picture:Draw(name, width, height, card)
 		end
 	end
 	local used = kit.used
-	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates = 0, 0, 0, 0, 0, 0
+	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates, used.candles = 0, 0, 0, 0, 0, 0, 0
 	kit.k, kit.left = width / w, w
 	local there
 	if flex then there = flex(kit, w, h, card) ~= false else there = (CARD[name] or OFF[name] or HEAD[name])(kit) ~= false end
@@ -854,7 +909,7 @@ end
 function Pictures.New(parent)
 	local f = CreateFrame("Frame", nil, parent)
 	f.kit = setmetatable({ frame = f, k = 1, left = 0, used = {},
-		pool = { BACKGROUND = {}, BORDER = {}, ARTWORK = {}, OVERLAY = {}, words = {}, plates = {} } }, Kit)
+		pool = { BACKGROUND = {}, BORDER = {}, ARTWORK = {}, OVERLAY = {}, words = {}, plates = {}, candles = {} } }, Kit)
 	f.Draw, f.Fit = Picture.Draw, Picture.Fit
 	return f
 end

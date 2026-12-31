@@ -18,6 +18,7 @@ Place.lua
 Banner.lua
 Strip.lua
 Standing.lua
+Goals.lua
 Board.lua
 Records.lua
 Init.lua

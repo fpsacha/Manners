@@ -19,70 +19,73 @@ local layout = {
 			blurb = L["Reminders for your own buffs, weapon oils, food, flasks and scrolls."],
 			icon = "Interface\\Icons\\Spell_Holy_DivineSpirit",
 			sections = {
-				{ key = "self.myself", title = L["My reminders"], items = {
-					"who.self",
+				-- A list with icons, the ones that are on first. Its switch is in the heading.
+				{ key = "self.myself", title = L["My reminders"], under = "who.self", onFirst = true,
+					aside = function() return ns.db.profile.sources.self and ns.WindowLayout.ask.state("self") or nil end,
+					off = { says = L["Be reminded when one of yours runs out."] }, items = {
+					{ "who.self", head = true },
 					-- Only the families this character knows are shown (their own rule).
-					{ "who.own_omen", indent = true },
+					"who.own_omen",
 					-- A druid's Moonkin Form, never asked for in another form.
-					{ "who.own_moonkinform", indent = true },
+					"who.own_moonkinform",
 					-- A druid's Tree of Life (Burning Crusade, Season of Discovery).
-					{ "who.own_treeoflife", indent = true },
-					{ "who.own_aspect", indent = true },
-					{ "who.own_trueshot", indent = true },
+					"who.own_treeoflife",
+					"who.own_aspect",
+					"who.own_trueshot",
 					-- Season of Discovery's Heart of the Lion (Classic Era).
-					{ "who.own_heartofthelion", indent = true },
-					{ "who.own_armor", indent = true },
+					"who.own_heartofthelion",
+					"who.own_armor",
 					-- A mage's Dampen Magic or Amplify Magic, off until picked.
-					{ "who.own_magicmod", indent = true },
-					{ "who.ownDampenAlone", indent = 2 },
-					{ "who.ownDampenFoe", indent = 2 },
-					{ "who.ownAmplifyAlone", indent = 2 },
-					{ "who.ownAmplifyFoe", indent = 2 },
+					"who.own_magicmod",
+					{ "who.ownDampenAlone", indent = true },
+					{ "who.ownDampenFoe", indent = true },
+					{ "who.ownAmplifyAlone", indent = true },
+					{ "who.ownAmplifyFoe", indent = true },
 					-- A mage's Mana Shield, and Fire Ward or Frost Ward, off until
 					-- turned on; the line under them says they are reminded outside a
 					-- fight only (Options/Who.lua, ownBriefNote).
-					{ "who.own_manashield", indent = true },
-					{ "who.own_icebarrier", indent = true },
-					{ "who.ownBarrierFoe", indent = 2 },
-					{ "who.own_ward", indent = true },
+					"who.own_manashield",
+					"who.own_icebarrier",
+					{ "who.ownBarrierFoe", indent = true },
+					"who.own_ward",
 					{ "who.ownBriefNote", indent = true },
 					-- A mage's mana gem to conjure, when the best one known is not in the bags.
-					{ "who.own_makemanagem", indent = true },
-					{ "who.ownEveryGem", indent = 2 },
-					{ "who.own_aura", indent = true },
-					{ "who.ownAuraSwap", indent = 2 },
-					{ "who.own_righteousfury", indent = true },
-					{ "who.ownFuryGroup", indent = 2 },
-					{ "who.own_innerfire", indent = true },
-					{ "who.own_touchofweakness", indent = true },
-					{ "who.own_shadowguard", indent = true },
-					{ "who.own_shadowform", indent = true },
-					{ "who.own_shield", indent = true },
+					"who.own_makemanagem",
+					{ "who.ownEveryGem", indent = true },
+					"who.own_aura",
+					{ "who.ownAuraSwap", indent = true },
+					"who.own_righteousfury",
+					{ "who.ownFuryGroup", indent = true },
+					"who.own_innerfire",
+					"who.own_touchofweakness",
+					"who.own_shadowguard",
+					"who.own_shadowform",
+					"who.own_shield",
 					-- Season of Discovery's Spirit of the Alpha on a shaman who tanks.
-					{ "who.own_spiritofthealpha", indent = true },
-					{ "who.own_demonarmor", indent = true },
+					"who.own_spiritofthealpha",
+					"who.own_demonarmor",
 					-- A warlock's Grimoire of Sacrifice (Mists, retail).
-					{ "who.own_grimoireofsacrifice", indent = true },
+					"who.own_grimoireofsacrifice",
 					-- A warlock's Demonic Sacrifice and Soul Link (Classic Era, Forever,
 					-- Burning Crusade).
-					{ "who.own_demonicsacrifice", indent = true },
+					"who.own_demonicsacrifice",
 					-- Forever's Soul Link of its own, with Demonic Pact known.
-					{ "who.own_soullink", indent = true },
+					"who.own_soullink",
 					-- A warlock's Detect Invisibility, off until it is turned on.
-					{ "who.own_detectinvis", indent = true },
+					"who.own_detectinvis",
 					-- A warlock's healthstone to make, when none is in the bags (every client).
-					{ "who.own_makehealthstone", indent = true },
+					"who.own_makehealthstone",
 					-- A warlock's Soulstone to make, when none is in the bags (Classic Era, Forever, Burning Crusade).
-					{ "who.own_makesoulstone", indent = true },
+					"who.own_makesoulstone",
 					-- A warlock's Unending Breath on himself, only while he swims.
-					{ "who.own_selfbreath", indent = true },
-					{ "who.own_tracking", indent = true },
+					"who.own_selfbreath",
+					"who.own_tracking",
 					-- Forever's Find Treasure, kept on beside a gathering tracking.
-					{ "who.own_findtreasure", indent = true },
+					"who.own_findtreasure",
 					-- A warrior's shout for himself, alone (shown to a warrior only): the
 					-- one reminder he has, so here and not among the times below.
-					{ "who.ownShout", indent = true },
-					{ "who.ownShoutRage", indent = 2 },
+					"who.ownShout",
+					{ "who.ownShoutRage", indent = true },
 					-- The spells of those families you know, to leave out one by one.
 					"who.own_leave",
 				} },
@@ -202,6 +205,28 @@ local layout = {
 			},
 		}
 for _, section in ipairs(layout.sections) do section.icon = SECTION_ICONS[section.key] end
+
+-- What a reminder's icon is: the spell it would offer now, or the thing in the bags
+-- (Options.lua); food and what has none of its own, one that stands for it.
+local STANDS_FOR = { food = "Interface\\Icons\\Spell_Misc_Food", rested = "Interface\\Icons\\INV_Misc_Bag_08",
+	flask = "Interface\\Icons\\INV_Potion_32" }
+local function IconOf(path, key)
+	return function()
+		return ns.WindowLayout.ask.icon(path) or STANDS_FOR[key] or "Interface\\Icons\\INV_Misc_Bag_10"
+	end
+end
+-- The lists with icons: every reminder of the first three parts but what stands under another.
+for _, section in ipairs(layout.sections) do
+	if section.key == "self.myself" or section.key == "self.weapons" or section.key == "self.items" then
+		for i, item in ipairs(section.items) do
+			local path = type(item) == "table" and item[1] or item
+			local key = path:match("^who%.own_(%a+)$") or path == "who.ownScrolls" and "scrolls"
+			if key and not (type(item) == "table" and item.indent) and key ~= "leave" then
+				section.items[i] = { path, big = true, icon = IconOf(path, key) }
+			end
+		end
+	end
+end
 
 -- The right-click's two for your own buffs stand with the reminders (self.when):
 -- off People, which keeps them for a character without this module.

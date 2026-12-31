@@ -1,13 +1,12 @@
 -- Manners: Achievements -- the board: every achievement this character can earn
 -- as a card, and what chooses which of them are shown.
 --
---   * a chip for every kind, with its painted emblem and how many of it are
---     complete; what to show (All, Earned, In progress, Not started, Pinned), a
+--   * a chip for every kind, with how many of it are complete; what to show (All, Earned, In progress, Not started, Pinned), a
 --     search box and Sort by;
---   * a card each: the icon in a shield whose metal says how far it got, the
+--   * a card each: the icon, in colour once something was counted for it, the
 --     name, what to do, its goals as pips (the ones reached lit), a bar to the
 --     next goal with the count, what that goal is worth, the day the last one
---     was reached, its kind's emblem, the star that pins it and the spyglass that puts
+--     was reached, the star that pins it and the spyglass that puts
 --     it on screen. A hidden one not found yet is a covered shield with its hint,
 --     the cloth warmer as it comes near. While the page tells of all characters, a
 --     card says which of them got further;
@@ -28,20 +27,14 @@ local T, KIND = W.Theme, W.KIND
 local Num = Art.Num
 
 local PAD, GAP = 12, 10
-local SHIELD = 64
+local SHIELD = 48
 -- Three columns at most: past that the names get cut off.
 local CARD_MIN, CARD_MAX_COLS = 330, 3
-local BAR_H, PIP_H = 6, 20
-local CHIP_H, CHIP_GAP, CHIP_MAX_COLS, CHIP_TEXT = 44, 6, 7, 38
+local BAR_H, PIP_H = 5, 23
+local CHIP_H, CHIP_GAP, CHIP_MAX_COLS, CHIP_TEXT = 48, 8, 7, 12
 local SHOW_H, FIELD_H, SEARCH_W = T.controlHead, T.controlHead, 180
 local SHINE_SECONDS = 0.6
 
-local CARD_FILL = { 0.110, 0.102, 0.086 }
-local CARD_HIDDEN = { 0.098, 0.090, 0.075 }
-local CARD_EDGE = T.rule
-local CARD_DONE = { 0.722, 0.569, 0.247 }
-local PIP_EDGE = { 0.353, 0.322, 0.267 }
-local PIP_DONE = { 0.722, 0.569, 0.247 }
 
 -- Only the board changed (a chip, the search, a pin): read and placed again.
 local function Repaint(row)
@@ -100,18 +93,10 @@ local function CardTip(card)
 	if waits then GameTooltip:AddLine(waits, 1, 1, 1, true) end
 end
 
-local function EmblemTip(b)
-	local theme = A.THEME[b.theme]
-	if not theme then return false end
-	GameTooltip:AddLine(theme.name, 1, 1, 1)
-end
-
 local function Pip(card)
 	local p = CreateFrame("Frame", nil, card)
-	p.wash = W.Solid(p, "BACKGROUND", 0, { 0.937, 0.776, 0.424, 0.10 })
-	p.wash:SetAllPoints(p)
-	p.edges = W.Border(p, PIP_EDGE)
-	p.label = W.Text(p, T.fonts.disabledSmall, T.hint)
+	p.plate, p.wash = W.Plate(p, "Field"), W.Plate(p, "Pill", "BACKGROUND", 2)
+	p.label = W.Text(p, T.fonts.small, T.hint)
 	p.label:SetPoint("CENTER", p, "CENTER", 0, 0)
 	p.label:SetJustifyH("CENTER")
 	return p
@@ -120,23 +105,15 @@ end
 local function Card(row)
 	local card = CreateFrame("Frame", nil, row.frame)
 	card:EnableMouse(true)
-	card.fill = W.Solid(card, "BACKGROUND", 0, CARD_FILL)
-	card.fill:SetAllPoints(card)
-	card.edges = W.Border(card, CARD_EDGE)
-	card.shield = Art.Shield(card, SHIELD)
-	card.shield:SetPoint("TOPLEFT", card, "TOPLEFT", PAD - 2, -PAD)
+	card.plate = W.Plate(card, "Panel")
+	card.shield = Art.Shield(card, SHIELD, true)
+	card.shield:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -PAD)
 	card.title = W.Wrapping(W.Text(card, T.fonts.label, T.white))
 	if card.title.SetMaxLines then card.title:SetMaxLines(2) end
 	card.star = Art.Star(card, 16)
 	card.star:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD + 5, -PAD + 4)
 	card.track = Art.Track(card, 15)
 	card.track:SetPoint("RIGHT", card.star, "LEFT", -1, 0)
-	card.kind = CreateFrame("Frame", nil, card)
-	card.kind:SetSize(20, 20)
-	card.kind:EnableMouse(true)
-	card.kind.emblem = card.kind:CreateTexture(nil, "ARTWORK")
-	card.kind.emblem:SetAllPoints(card.kind)
-	Art.Later(card.kind, EmblemTip)
 	card.desc = W.Wrapping(W.Text(card, T.fonts.normalSmall, T.inkSoft))
 	card.pips = { Pip(card), Pip(card), Pip(card) }
 	card.bar = Art.Bar(card)
@@ -177,9 +154,6 @@ local function Dress(card, def, st, away, other)
 	local complete = tier >= #def.goals
 	card.secret = A.Secret(st, def)
 	Art.DressShield(card.shield, def, st, away)
-	card.kind.theme = def.theme
-	Art.Emblem(card.kind.emblem, theme)
-	card.kind:SetAlpha(away and 0.55 or 1)
 	card.title:SetText(card.secret and L["A hidden moment"] or def.name)
 	if card.secret then A.SawHint(st, def) end
 	card.desc:SetText(card.secret and A.HintOf(st, def) or def.desc)
@@ -187,8 +161,6 @@ local function Dress(card, def, st, away, other)
 	local started = tier > 0 or progress > 0
 	W.TextColour(card.title, (started and not card.secret and not away) and T.white or T.inkSoft)
 	W.TextColour(card.desc, away and T.hint or T.inkSoft)
-	W.Colour(card.fill, card.secret and CARD_HIDDEN or CARD_FILL)
-	W.BorderColour(card.edges, complete and CARD_DONE or CARD_EDGE)
 	-- The goals as pips, the ones reached lit: for an achievement of several.
 	local pipped = not card.secret and #def.goals > 1
 	for i, pip in ipairs(card.pips) do
@@ -197,8 +169,7 @@ local function Dress(card, def, st, away, other)
 		if goal then
 			pip.reached = i <= tier
 			pip.label:SetText(Num(goal))
-			W.TextColour(pip.label, pip.reached and T.gold or T.hint)
-			W.BorderColour(pip.edges, pip.reached and PIP_DONE or PIP_EDGE)
+			W.TextColour(pip.label, pip.reached and T.ink or T.hint)
 			pip.wash:SetShown(pip.reached)
 			pip:SetSize(math.ceil(W.Measure(pip.label)) + 16, PIP_H)
 		end
@@ -210,7 +181,6 @@ local function Dress(card, def, st, away, other)
 	card.count:SetText("")
 	if card.barShown then
 		card.bar.share = A.Closeness(st, def)
-		W.Colour(card.bar.fill, Art.Rgb(theme.colour))
 		card.count:SetText(L["%s / %s"]:format(Num(progress), Num(nextGoal)))
 	end
 	local foot, colour = FootOf(st, def, tier, away, other)
@@ -219,7 +189,7 @@ local function Dress(card, def, st, away, other)
 	-- What the next goal brings; once complete, all that it brought.
 	local got = A.PointsOf(def, tier)
 	card.worth:SetText(complete and L["%d points"]:format(got) or ("+%d"):format(A.PointsOf(def, tier + 1) - got))
-	W.TextColour(card.worth, complete and T.gold or T.inkSoft)
+	W.TextColour(card.worth, complete and T.ink or T.inkSoft)
 	local pinnable = not (card.secret or away or complete)
 	card.star:SetShown(pinnable)
 	Art.StarLook(card.star, pinnable and def or nil, pinnable and A.IsPinned(st, def))
@@ -235,11 +205,9 @@ local function Fit(card, width)
 	local x = PAD + SHIELD + 10
 	local inner = width - x - PAD
 	local right = card.star:IsShown() and 46 or 0
-	card.kind:ClearAllPoints()
-	card.kind:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD + right), -(PAD - 2))
 	card.title:ClearAllPoints()
 	card.title:SetPoint("TOPLEFT", card, "TOPLEFT", x, -PAD)
-	card.title:SetWidth(math.max(1, inner - right - 20 - 8))
+	card.title:SetWidth(math.max(1, inner - right - 6))
 	local y = PAD + math.ceil(W.TextHeight(card.title)) + 4
 	card.desc:ClearAllPoints()
 	card.desc:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
@@ -303,17 +271,14 @@ local function ChoiceClick(b)
 	Repaint(b.row)
 end
 
--- A kind's chip: the emblem at the left, the name over how many are complete.
+-- A kind's chip: the name over how many of it are complete.
 local function Chip(row, value)
 	local b = Art.Choice(row.frame, ChoiceClick)
 	b.row, b.field, b.value = row, "theme", value
-	b.emblem = b:CreateTexture(nil, "ARTWORK")
-	b.emblem:SetSize(28, 28)
-	b.emblem:SetPoint("LEFT", b, "LEFT", 5, 0)
-	b.label:SetPoint("TOPLEFT", b, "TOPLEFT", CHIP_TEXT, -7)
-	b.count = W.Text(b, T.fonts.disabledSmall, T.hint)
+	b.label:SetPoint("BOTTOMLEFT", b, "LEFT", CHIP_TEXT, 0)
+	b.count = W.Text(b, T.fonts.small, T.hint)
 	b.count:SetWordWrap(false)
-	b.count:SetPoint("TOPLEFT", b, "TOPLEFT", CHIP_TEXT, -23)
+	b.count:SetPoint("TOPLEFT", b, "LEFT", CHIP_TEXT, 0)
 	return b
 end
 
@@ -429,14 +394,8 @@ local function RefreshChips(row, st)
 		Art.ChoiceLook(b, chosen == b.value)
 		b.label:SetText(theme and theme.name or L["All"])
 		b.count:SetText(L["%d of %d"]:format(done[b.value] or 0, total[b.value] or 0))
-		if theme then
-			Art.Emblem(b.emblem, theme)
-		else
-			-- All of them: the crest of the rank they add up to.
-			Art.Put(b.emblem, Art.Crest(A.Standing(st).rank))
-		end
 		if b.wanted then
-			row.chipNeed = math.max(row.chipNeed, CHIP_TEXT + math.ceil(math.max(W.Measure(b.label), W.Measure(b.count))) + 6)
+			row.chipNeed = math.max(row.chipNeed, CHIP_TEXT + math.ceil(math.max(W.Measure(b.label), W.Measure(b.count))) + 10)
 		end
 	end
 end

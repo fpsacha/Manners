@@ -560,7 +560,7 @@ api:RegisterOptionsPage("achievements", function()
 	return { type = "group", name = L["Achievements"], args = args }
 end, {
 	title = L["Achievements"],
-	noCaption = true,
+	caption = L["Settings"],
 	blurb = L["Quiet rewards for good manners: returning favours, helping passers-by, answering and thanking."],
 	-- In the interface files of all five clients, which the rest are not.
 	icon = "Interface\\Icons\\INV_Misc_Ribbon_01",
@@ -569,7 +569,18 @@ end, {
 		{ key = "achievements.standing", items = {
 			{ "achievements.achievementStanding", widget = "achievementStanding" },
 		} },
-		{ key = "achievements.board", title = L["Achievements"], items = {
+		-- What is near, and what the week asks, side by side; then the last ones earned (Goals.lua).
+		{ key = "achievements.next", title = L["Next up"], shows = function() return not session.account end, items = {
+			{ "achievements.achievementStanding", again = true, widget = "achievementNext" },
+		} },
+		{ key = "achievements.week", title = L["This week"], shows = function() return not session.account and Database().weekly end,
+			aside = function() return A.WeekDone() end, items = {
+			{ "achievements.achievementStanding", again = true, widget = "achievementWeek" },
+		} },
+		{ key = "achievements.lately", title = L["Lately earned"], shows = function() return not session.account end, items = {
+			{ "achievements.achievementStanding", again = true, widget = "achievementLately", wide = true },
+		} },
+		{ key = "achievements.board", title = L["All goals"], items = {
 			{ composite = "achievementBoard", ids = { "achievements.achievementBoard", "achievements.achievementSort",
 				"achievements.achievementSearch" } },
 		} },
@@ -619,7 +630,7 @@ do
 	end
 	-- What is drawn runs the page's whole width.
 	if layout and type(layout.spans) == "table" then
-		for _, key in ipairs({ "standing", "board", "journal", "stats" }) do
+		for _, key in ipairs({ "standing", "lately", "board", "journal", "stats" }) do
 			layout.spans["achievements." .. key] = true
 		end
 	end

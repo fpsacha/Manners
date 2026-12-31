@@ -464,7 +464,7 @@ function W.PlaceLine(row, width, fw, control, never)
 	-- How it stands (the layout's `state`), after the words where there is room, else under them.
 	local how = row.how
 	if row.howText then row.howText:Hide() end
-	if how and words <= one + 1 and not W.OffNote(row) then
+	if how and not row.big and words <= one + 1 and not W.OffNote(row) then
 		local fs = row.howText or W.Text(label:GetParent(), T.fonts.small, T.hint)
 		row.howText = fs
 		fs:SetText(how)
@@ -481,9 +481,10 @@ function W.PlaceLine(row, width, fw, control, never)
 	row.how = how
 	local tall = words + (why > 0 and why + 1 or 0)
 	local body = under and tall + 4 + W.FIELD_H or math.max(tall, control and control:GetHeight() or 0)
-	local least = row.compact and 28 or row.parentRow and W.FIELD_H + 4 or W.LINE
+	local least = row.compact and 28 or row.parentRow and W.FIELD_H + 4 or row.big and ns.WindowUI.Measures().fold or W.LINE
+	if row.big then body = math.max(body, ns.WindowUI.Measures().foldIcon - 2) end
 	local h = math.max((row.fill or least) - (row.below or 0), math.ceil(body) + ROW_AIR)
-	local top = math.floor((h - (under and body or tall)) / 2)
+	local top = math.floor((h - (under and tall + 4 + W.FIELD_H or tall)) / 2)
 	label:ClearAllPoints()
 	label:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -top)
 	label:SetHeight(math.max(words, 1))
@@ -491,7 +492,7 @@ function W.PlaceLine(row, width, fw, control, never)
 		row.offNote:ClearAllPoints()
 		row.offNote:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -(top + words + 1))
 	end
-	local cy = under and top + body - W.FIELD_H / 2 or h / 2
+	local cy = under and top + tall + 4 + W.FIELD_H / 2 or h / 2
 	if control then
 		control:ClearAllPoints()
 		control:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, -cy)
@@ -499,7 +500,7 @@ function W.PlaceLine(row, width, fw, control, never)
 	end
 	if row.icon then
 		row.icon:ClearAllPoints()
-		row.icon:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -(top + tall / 2))
+		row.icon:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -(row.big and h / 2 or top + tall / 2))
 	end
 	row.lined, row.under = not row.parentRow and not row.compact, under
 	row.markY, row.controlW, row.controlY = top + one / 2, under and 0 or fw, cy
@@ -909,7 +910,7 @@ local function TipParagraphs(row)
 	end
 	-- Its words are in no place on the page.
 	if row.bare then table.insert(paras, 1, W.Trim(Bind().Text(item, "name"))) end
-	local changed = W.ChangedLine(row)
+	local changed = W.ChangedLine(row) or W.InsideLine(row)
 	if changed then table.insert(paras, 1, changed) end
 	if #paras == 0 then return nil end
 	return paras
@@ -1139,6 +1140,11 @@ local function ChangedLine(row)
 end
 W.ChangedLine = ChangedLine
 
+-- Of a switch whose own choices are folded into it (`opens`), how many of them were changed.
+function W.InsideLine(row)
+	return (row.inside or 0) > 0 and ns.L["%d changed in here."]:format(row.inside) or nil
+end
+
 -- The row's own setter puts the default back, so its hooks and any confirm
 -- run as they do for a hand on the control; then the window repaints.
 local function PutBack(row)
@@ -1200,7 +1206,7 @@ end
 local function MarkEnter(self)
 	local row = self.row
 	W.RowHover(row, true)
-	local line = ChangedLine(row)
+	local line = row.inside and W.InsideLine(row) or ChangedLine(row)
 	if not line then return end
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:AddLine(line, 1, 1, 1, true)
@@ -1236,6 +1242,8 @@ function W.PaintChanged(row, path)
 	local show = false
 	if (not row.parentRow or row.ruled) and not W.Off(row) then
 		show = ns.WindowUI.CountsChanged(path, row.item)
+		-- Or something folded into it was.
+		show = show or (row.inside or 0) > 0
 	end
 	if show then
 		W.ChangedMark(row):Show()
@@ -1654,7 +1662,40 @@ function W.RowIcon(parent)
 	return icon
 end
 
+-- One of a list with icons (DESIGN.md; the layout's `big`): the icon as large as a fold's, in a
+-- dark line, and under the name a second line (`says`: words, or a function giving them). `icon`:
+-- one of its own. Switched off, the icon is without colour.
+local function BigIcon(row, layout)
+	local image = layout.icon
+	if type(image) == "function" then image = image() end
+	image = image or W.Image(row)
+	local says = layout.says
+	if type(says) == "function" then says = says() end
+	row.big, row.how = true, says
+	local size = ns.WindowUI.Measures().foldIcon
+	row.icon:SetShown(image ~= nil)
+	if not row.iconEdge then
+		row.iconEdge = W.Solid(row.icon:GetParent(), "BORDER", 1, T.black)
+		row.iconEdge:SetPoint("TOPLEFT", row.icon, "TOPLEFT", -1, 1)
+		row.iconEdge:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT", 1, -1)
+	end
+	row.iconEdge:SetShown(image ~= nil)
+	if not image then return 0 end
+	local value = Bind().Value(row.item)
+	local on = value ~= false and value ~= "off" and not row.off
+	row.icon:SetSize(size, size)
+	row.icon:SetTexture(image)
+	row.icon:SetDesaturated(not on)
+	row.icon:SetAlpha(on and 1 or 0.55)
+	return size + 12
+end
+
+-- How high a row of such a list grows; nil for any other.
+function W.BigMost(row) return row.big and ns.WindowUI.Measures().foldMost or nil end
+
 function W.ShowIcon(row)
+	local layout = row.item.layout or {}
+	if layout.big then return BigIcon(row, layout) end
 	local image = W.Image(row)
 	if image then
 		row.icon:SetTexture(image)
@@ -1707,6 +1748,33 @@ end
 -- A row that sits among other things (the head's master switch, the rail's simple view) is
 -- compact: no hairline, and 28 high. One that stands in a heading (`bare`) is its switch alone:
 -- the heading says what it is.
+-- With choices of its own folded into it (the layout's `opens`), a caret after the switch opens
+-- them under it; `opens = false`: none, but room for one, so the switches of a list line up.
+-- `leads`: a function; the sign leads to where the rest of it is set.
+local CARET = 28
+
+local function Caret(row)
+	local b = CreateFrame("Button", nil, row.frame)
+	b:SetFrameLevel(row.frame:GetFrameLevel() + 4)
+	b:SetSize(CARET, 32)
+	b:RegisterForClicks("LeftButtonUp")
+	b.sign = W.Glyph(b, "caret", 18)
+	b.sign:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+	b:SetScript("OnClick", function()
+		ns.Guard("options fold", function()
+			local leads = (row.item.layout or {}).leads
+			if leads then return leads() end
+			local open, key = ns.WindowUI.State().open, W.SubKey(row.item.path)
+			open[key] = not open[key] or nil
+			ns.WindowUI.Refresh()
+		end)
+	end)
+	b:SetScript("OnEnter", function() b.sign:SetVertexColor(T.ink[1], T.ink[2], T.ink[3]) end)
+	b:SetScript("OnLeave", function() b.sign:SetVertexColor(T.gold[1], T.gold[2], T.gold[3]) end)
+	row.caret = b
+	return b
+end
+
 KIND.toggle = {
 	Build = function(row)
 		local hit = CreateFrame("Button", nil, row.frame)
@@ -1732,7 +1800,18 @@ KIND.toggle = {
 		TextColour(row.label, row.off and T.dim or T.ink)
 		row.textX = W.ShowIcon(row)
 		local state = (row.item.layout or {}).state
-		row.how = state and state() or nil
+		if not row.big then row.how = state and state() or nil end
+		local opens, leads = (row.item.layout or {}).opens, (row.item.layout or {}).leads
+		row.inside, row.right = nil, (opens ~= nil or leads) and CARET or 0
+		if leads and not row.caret then W.SetGlyph(Caret(row).sign, "right") end
+		if opens then
+			local n, changed = ns.WindowUI.SubRows(row.item.path)
+			local open = ns.WindowUI.State().open[W.SubKey(row.item.path)] == true
+			row.inside = not open and changed or nil
+			local b = row.caret or Caret(row)
+			b:SetShown(n > 0)
+			if open then b.sign:SetTexCoord(0, 1 / 8, 1, 0) else W.SetGlyph(b.sign, "caret") end
+		end
 		W.WashLook(row)
 		-- Held off by another setting it does nothing, whatever is saved: drawn off. What only
 		-- waits for the end of a fight, or for its spell to be learned, is drawn as it is set.
@@ -1752,13 +1831,21 @@ KIND.toggle = {
 			row.hit:SetSize(SW_W, h)
 			return h
 		else
-			h = W.PlaceLine(row, width, SW_W, nil, true)
+			local right = row.right or 0
+			h = W.PlaceLine(row, width, SW_W + right, nil, true)
 			row.fieldTop, row.fieldHeight = row.controlY - SW_H / 2, SW_H
+			row.box:ClearAllPoints()
+			row.box:SetPoint("RIGHT", row.hit, "RIGHT", -right, 0)
+			if row.caret then
+				row.caret:ClearAllPoints()
+				row.caret:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, -row.controlY)
+			end
 		end
 		row.hit:SetSize(width, h)
 		return h
 	end,
 	Natural = function(row) return (row.textX or 0) + W.Measure(row.label) + SW_W + 20 end,
+	Grown = W.BigMost,
 }
 
 ---------------------------------------------------------------------------

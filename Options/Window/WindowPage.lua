@@ -18,16 +18,9 @@ local models = {}
 local flat = false
 function UI.Flat() return flat end
 
--- A fold with a switch or two left of it in the simple view, drawn open there
--- too (Layout.lua, simpleOpen): a service's own switch behind a click would
--- be hidden for nothing.
-local function OpenInSimple(sec)
-	return sec.def.simpleOpen == true and ns.MenuView() == "simple"
-end
-
 -- Whether a section is drawn as a fold: its button, shut until it is pressed.
 function UI.AsFold(sec)
-	return sec.fold and not flat and not OpenInSimple(sec)
+	return sec.fold and not flat
 end
 
 ---------------------------------------------------------------------------
@@ -250,12 +243,15 @@ local function Shown(e)
 	-- One the layout itself has a rule for: which switches of other pages Home has room for.
 	if e.layout.shows and not e.layout.shows() then return false end
 	if SimpleHides(e) then return false end
-	-- A row of a submenu is drawn while the submenu is open.
-	local sub = e.layout.submenu
-	if sub and not UI.State().open[ns.WindowWidgets.SubKey(sub)] then return false end
 	return UnderOff(e) == nil
 end
 UI.EntryShown = Shown
+
+-- A row folded into another (a submenu's, a switch's own choices) is drawn while that is open.
+local function FoldedAway(e)
+	local sub = e.layout.submenu
+	return sub ~= nil and not UI.State().open[ns.WindowWidgets.SubKey(sub)]
+end
 
 -- Whether a control is one the simple view is leaving out now.
 function UI.HiddenBySimple(path)
@@ -341,7 +337,11 @@ local function Judge(sec)
 	for _, e in ipairs(sec.entries) do
 		e.shown = Shown(e)
 		-- With the changed ones alone on the page, only those, each under its heading.
-		e.visible = e.shown and (not UI.changedOnly or UI.changedOnly ~= sec.page or UI.EntryChanged(e))
+		if UI.changedOnly and UI.changedOnly == sec.page then
+			e.visible = e.shown and UI.EntryChanged(e)
+		else
+			e.visible = e.shown and not FoldedAway(e)
+		end
 		if e.visible then
 			if e.isControl then
 				control = true
@@ -722,6 +722,15 @@ local function ChangedParts(e)
 	return out
 end
 
+-- How many rows are folded into this one now, and how many settings of them were changed.
+function UI.SubRows(path)
+	local w, n, changed = UI.Where(path), 0, 0
+	for _, e in ipairs(w and w.sec.entries or {}) do
+		if e.layout.submenu == path and Shown(e) then n, changed = n + 1, changed + #ChangedParts(e) end
+	end
+	return n, changed
+end
+
 function UI.EntryChanged(e) return #ChangedParts(e) > 0 end
 
 -- How many settings of the open page were changed, each once, folded or not.
@@ -793,7 +802,7 @@ local function BuildFrames(m)
 		for _, e in ipairs(sec.entries) do e.row = BuildRow(e, child) end
 	end
 	-- The one heading over the page's folds.
-	m.finer = { key = m.id .. ".finer", def = { title = L["The finer points"] }, entries = {}, page = m.id }
+	m.finer = { key = m.id .. ".finer", def = { title = m.page.caption or L["The finer points"] }, entries = {}, page = m.id }
 	Flow.SectionTitle(m.finer, UI.view.child)
 	m.built = true
 end
@@ -804,6 +813,7 @@ function UI.HidePage(id)
 	if not (m and m.built) then return end
 	UI.Flow.HideSection(m.finer)
 	for _, sec in ipairs(m.sections) do UI.Flow.HideSection(sec) end
+	m.sorted = nil
 	if m.page.hero then UI.HideHero() end
 end
 
@@ -912,10 +922,9 @@ function UI.MenuRow(slot)
 end
 
 
--- Whether a section's rows are on screen as far as the page goes: a fold is while it is open,
--- one marked simpleOpen in the simple view.
+-- Whether a section's rows are on screen as far as the page goes: a fold is while it is open.
 function UI.SectionOpen(sec)
-	return flat or not sec.fold or OpenInSimple(sec) or UI.State().open[sec.key] == true
+	return flat or not sec.fold or UI.State().open[sec.key] == true
 end
 
 -- Where to break a run of sections into `n` columns: the sections stay in
@@ -996,6 +1005,22 @@ end
 
 -- What is left free under the last thing on a page.
 local PAGE_FOOT = 24
+-- A list with the ones that are on first (the layout's `onFirst`), each with what is indented under
+-- it: put in that order as the page is opened and left so while it is, or a row would jump away
+-- from the pointer as it is switched.
+local function OnFirst(sec)
+	local on, off, block = {}, {}, nil
+	for _, e in ipairs(sec.entries) do
+		if e.level == 0 or not block then
+			local value = e.isControl and not e.subs and ns.WindowBind.Value(e.item)
+			block = (e == sec.head or e.isControl and value ~= false and value ~= "off") and on or off
+		end
+		block[#block + 1] = e
+	end
+	for _, e in ipairs(off) do on[#on + 1] = e end
+	sec.entries = on
+end
+
 -- mode: nil reads every row again and lays the page out; "layout" places the
 -- rows again without reading them (a row changed height by itself); "reflow"
 -- also keeps which rows show as the last paint judged it, so nothing of the
@@ -1005,6 +1030,10 @@ function UI.PaintPage(mode)
 	local m, Flow = UI.Model(UI.page), UI.Flow
 	if mode == "reflow" and not m.judged then mode = "layout" end
 	BuildFrames(m)
+	if not m.sorted then
+		m.sorted = true
+		for _, sec in ipairs(m.sections) do if sec.def.onFirst then ns.Guard("options list", OnFirst, sec) end end
+	end
 	-- Nothing left of the changed ones: the page is whole again.
 	if mode ~= "reflow" and UI.changedOnly == m.id then
 		for _, sec in ipairs(m.sections) do Judge(sec) end
@@ -1056,7 +1085,9 @@ function UI.PaintPage(mode)
 	for _, sec in ipairs(list) do
 		if mode == nil and sec.visible then
 			-- A shut fold's rows are not drawn, so not read either.
-			if not UI.AsFold(sec) or open[sec.key] then RefreshRows(sec) end
+			-- (But for its own switch, which stands on it.)
+			if not UI.AsFold(sec) or open[sec.key] then RefreshRows(sec)
+			elseif sec.head and sec.head.row and sec.head.visible then ns.Guard("options row " .. sec.head.path, RefreshRow, sec.head, sec.head.row) end
 		end
 		if sec.def.cloth then
 			-- (Laid once the page is, below.)

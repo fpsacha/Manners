@@ -339,6 +339,7 @@ KIND.select = {
 		return W.PlaceLine(row, width, W.FieldWidth(row, width, row.fieldNeed), row.field)
 	end,
 	Natural = function(row) return math.max((row.textX or 0) + W.Measure(row.label), Widest(row) + 40) end,
+	Grown = W.BigMost,
 }
 
 ---------------------------------------------------------------------------

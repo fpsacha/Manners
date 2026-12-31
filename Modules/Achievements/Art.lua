@@ -85,13 +85,21 @@ end
 ---------------------------------------------------------------------------
 
 -- The frame with the achievement's icon cut to its opening.
-function Art.Shield(parent, size)
+-- `plain`: in the options window, which has no metal in it: the icon alone, square, in a dark line,
+-- an amber one once every goal is reached; only a hidden moment keeps its covered shield.
+function Art.Shield(parent, size, plain)
 	local s = CreateFrame("Frame", nil, parent)
+	s.plain = plain
+	if plain then
+		s.line = W.Solid(s, "BORDER", 0, T.black)
+		s.line:SetPoint("TOPLEFT", s, "TOPLEFT", -1, 1)
+		s.line:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", 1, -1)
+	end
 	s.face = s:CreateTexture(nil, "ARTWORK", nil, 0)
 	s.face:SetAllPoints(s)
 	s.icon = s:CreateTexture(nil, "ARTWORK", nil, 1)
 	s.icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
-	if s.CreateMaskTexture and s.icon.AddMaskTexture then
+	if not plain and s.CreateMaskTexture and s.icon.AddMaskTexture then
 		s.mask = s:CreateMaskTexture()
 		s.mask:SetTexture(PATH .. "ShieldMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 		s.mask:SetAllPoints(s)
@@ -104,6 +112,10 @@ end
 function Art.ShieldSize(s, size)
 	s:SetSize(size, size)
 	s.icon:ClearAllPoints()
+	if s.plain then
+		s.icon:SetAllPoints(s)
+		return
+	end
 	s.icon:SetPoint("TOPLEFT", s, "TOPLEFT", size * ICON.left, -size * ICON.top)
 	s.icon:SetPoint("BOTTOMRIGHT", s, "TOPLEFT", size * ICON.right, -size * ICON.bottom)
 end
@@ -111,6 +123,15 @@ end
 -- A hidden one's cloth, cold, warm and nearly there (A.Warmth): the painting
 -- itself is the middle one.
 local CLOTH = { [0] = { 0.72, 0.80, 0.94 }, { 1, 1, 1 }, { 1, 0.80, 0.52 } }
+
+-- In the window: the painting only for a hidden one, the line for the rest.
+local function Plain(s)
+	if not s.plain then return end
+	local veiled = s.metal == "Veiled"
+	s.face:SetShown(veiled)
+	s.line:SetShown(not veiled)
+	W.Colour(s.line, s.metal == "ShieldGold" and T.amber or T.black)
+end
 
 -- Dressed for `def` as the character has it: the metal of the goals reached,
 -- the icon in grey until something was counted for it, a hidden one under its
@@ -132,6 +153,7 @@ function Art.DressShield(s, def, st, away, goal)
 	Art.Put(s.face, PATH .. s.metal)
 	s.warmth = s.metal == "Veiled" and A.Warmth(st, def) or nil
 	W.Colour(s.face, s.warmth and CLOTH[s.warmth] or T.white)
+	Plain(s)
 	s:SetAlpha(away and 0.55 or 1)
 end
 
@@ -146,6 +168,7 @@ function Art.DressSeal(s, season)
 	s.warmth = nil
 	W.Colour(s.face, T.white)
 	Art.Put(s.face, PATH .. s.metal)
+	Plain(s)
 end
 
 -- The emblem of a kind. The calling's has its field left out of it: the field is a
@@ -179,7 +202,7 @@ function Art.Bar(parent, fill)
 	local bar = CreateFrame("Frame", nil, parent)
 	bar.track = W.Solid(bar, "BACKGROUND", 0, TRACK)
 	bar.track:SetAllPoints(bar)
-	bar.fill = W.Solid(bar, "ARTWORK", 0, fill or T.gold)
+	bar.fill = W.Solid(bar, "ARTWORK", 0, fill or T.amber)
 	bar.fill:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
 	bar.fill:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
 	bar.share = 0
@@ -246,28 +269,19 @@ function Art.Hit(parent, onClick)
 	return b
 end
 
-local CHOSEN_FILL = { 0.937, 0.776, 0.424, 0.10 }
-local CHOSEN_EDGE = { 0.561, 0.471, 0.302 }
-
--- A word on a flat face with a one-pixel edge: a kind or a part of the Show
--- choice. Chosen, it takes a faint gold tint, a gold-brown edge and gold words
--- (gold is the selection).
+-- A word on the window's plate: a kind or a part of the Show choice. Chosen, it is a dull amber,
+-- as a switch that is on.
 function Art.Choice(parent, onClick)
 	local b = Art.Hit(parent, onClick)
-	b.wash = W.Solid(b, "BACKGROUND", 0, CHOSEN_FILL)
-	b.wash:SetAllPoints(b)
-	b.edges = W.Border(b, T.rule)
-	W.Solid(b, "HIGHLIGHT", nil, { 1, 1, 1, 0.06 }):SetAllPoints(b)
-	b.label = W.Text(b, T.fonts.normalSmall, T.ink)
+	W.ChipWash(b)
+	b.label = W.Text(b, T.fonts.small, T.ink)
 	b.label:SetWordWrap(false)
 	return b
 end
 
 function Art.ChoiceLook(b, on)
-	b.on = on
-	b.wash:SetShown(on)
-	W.BorderColour(b.edges, on and CHOSEN_EDGE or T.rule)
-	W.TextColour(b.label, on and T.gold or T.ink)
+	b.on, b.chosen = on, on
+	W.ChipLook(b)
 end
 
 -- The star that pins an achievement to Next up: gold while it is pinned, a dim

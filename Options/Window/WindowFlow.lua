@@ -337,7 +337,7 @@ local function FoldReset(sec, b)
 	link.text:SetPoint("CENTER", link, "CENTER", 0, 0)
 	link.text:SetText(L["Reset"])
 	link:SetSize(math.ceil(W.Measure(link.text)) + 12, 24)
-	link:SetPoint("RIGHT", b, "RIGHT", -28, 0)
+	link:SetPoint("RIGHT", b, "RIGHT", sec.head and -(28 + W.SWITCH_W + 10) or -28, 0)
 	link:SetScript("OnClick", UI.Guarded(function() ns.OptionsPage.ResetFields(sec.page, sec.def.reset) end))
 	-- The fold stays lit under it: it is part of it.
 	link:SetScript("OnEnter", UI.Guarded(function(self)
@@ -423,7 +423,7 @@ local function FoldWords(sec, width)
 	b.edge:SetShown(sec.iconTex ~= nil)
 	b.icon:SetSize(size, size)
 	if sec.iconTex then PaintIcon(b.icon, sec) end
-	local room = width - x - CARET
+	local room = width - x - CARET - (sec.head and Usable(sec.head) and W.SWITCH_W + 14 or 0)
 	b.label:SetText(UI.SectionText(sec))
 	b.label:SetWidth(room)
 	local says, short = sec.says or "", sec.saysShort
@@ -461,6 +461,14 @@ local function FoldCell(sec, width)
 		if open then b.chevron:SetTexCoord(0, 1 / 8, 1, 0) end
 		b:Show()
 		b.Lit(false)
+		-- Its own switch, before the caret: turned without opening it.
+		local head = sec.head
+		if head and Usable(head) then
+			head.row.fill = high
+			head.row.frame:SetFrameLevel(b:GetFrameLevel() + 3)
+			Put(head, x, y, w - CARET, head.row:Layout(w - CARET))
+			if head.row.mark then head.row.mark:Hide() end
+		end
 	end }
 end
 
@@ -491,7 +499,7 @@ local function OffCell(sec, width)
 	-- One whose cards stay where they are has the sentence alone.
 	if not off.picture then
 		f.art:Hide()
-		f.says:SetText(off.says)
+		f.says:SetText(type(off.says) == "function" and off.says() or off.says)
 		f.says:SetWidth(math.min(W.NOTE_W, width))
 		h = math.ceil(W.TextHeight(f.says))
 		return { h = h + 2 * AIR, kind = "loose", w = width, place = function(x, y)

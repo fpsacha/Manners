@@ -291,8 +291,9 @@ api:RegisterOptionsExtension("who", function(_, args)
 	end
 end)
 
+-- A service's own switch stands on its fold; what it holds is under it.
 local function Items(service, prefix, words)
-	local out = { "who." .. prefix }
+	local out = { { "who." .. prefix, head = true } }
 	for _, suffix in ipairs({ "Scope", "Combat", "Where", words ~= false and "Words" or nil }) do
 		if suffix then out[#out + 1] = { "who." .. prefix .. suffix, indent = true } end
 	end
@@ -362,33 +363,35 @@ local layout = {
 	icon = "Interface\\Icons\\INV_Drink_18",
 	-- Every fold is a service, off until it is turned on: the one thing to change
 	-- on this page, and no fine print to be left alone.
-	noCaption = true,
+	caption = L["What you offer"],
 	sections = {
 		-- The module's own switch and its Reload lead the page (Layout.lua,
 		-- ModuleLead); who.servicesModule, its help and its reload stay in the
 		-- model for the fallback dialog and are not drawn twice.
 		{ key = "services.module", items = {
-			"who.servicesAsked", { "who.servicesNone", standIn = true },
+			{ composite = "cards", across = true, ids = { "who.servicesAsked" }, pictures = { "services" }, most = 230,
+				says = { L["Somebody asks in chat, and it is on your prompt for a minute. One press makes it, the next hands it over."] } },
+			{ "who.servicesNone", standIn = true },
 		} },
 		{ key = "services.water", title = L["Conjured water"], fold = true, items = Items("water", "courtesyWater") },
 		{ key = "services.food", title = L["Conjured food"], fold = true, items = Items("food", "courtesyFood") },
 		{ key = "services.target", title = L["My target"], fold = true, items = {
-			"who.courtesyTarget", { "who.courtesyAmount", indent = true },
+			{ "who.courtesyTarget", head = true }, { "who.courtesyAmount", indent = true },
 		} },
 		{ key = "services.portals", title = L["Portals"], fold = true, items = (function()
 			local items = Items("portal", "courtesyPortal", false)
-			items[1] = "who.courtesyPortals"
+			items[1] = { "who.courtesyPortals", head = true }
 			items[#items + 1] = { "who.courtesyPortalDestinations", indent = true }
 			return items
 		end)() },
 		{ key = "services.healthstone", title = L["Healthstones"], fold = true, items = (function()
 			local items = Items("healthstone", "courtesyHealthstone")
-			items[1] = "who.courtesyHealthstones"
+			items[1] = { "who.courtesyHealthstones", head = true }
 			return items
 		end)() },
 		{ key = "services.summon", title = L["Group summons"], fold = true, items = (function()
 			local items = Items("summon", "courtesySummon")
-			items[1] = "who.courtesySummons"
+			items[1] = { "who.courtesySummons", head = true }
 			return items
 		end)() },
 		{ key = "services.soulstone", title = L["Soulstones"], fold = true, items = Items("soulstone", "courtesySoulstone") },
@@ -400,7 +403,7 @@ local layout = {
 if type(Courtesy.SetFireShield) == "function" then
 	layout.sections[#layout.sections + 1] = {
 		key = "services.fireshield", title = L["Fire Shield"], fold = true,
-		items = { "who.courtesyFireShield" },
+		items = { { "who.courtesyFireShield", head = true } },
 	}
 end
 -- My target and Fire Shield need no request. Count them separately so that
@@ -417,31 +420,45 @@ function Courtesy.PickedServices()
 	return requests, other
 end
 
--- What a shut fold says at its right: whether its service is on, rather than
--- how many settings it holds. The section's service by the name Courtesy.lua
--- has for it; My target and Fire Shield are nobody's asking.
+-- The spells the game casts at your party or raid alone.
+local GROUP_ONLY = { portal = true, summon = true, slowfall = true, levitate = true }
+-- What a fold says under its name: who is answered, which its switch says nothing of.
 local function Summary(key)
 	local service = SERVICE_OF[key] or key:match("%.(%w+)$")
+	local group = GROUP_ONLY[service]
 	return function()
-		local profile = Profile()
-		local on
-		if key == "services.target" then
-			on = profile ~= nil and profile.sources.courtesyTarget == true
-		elseif key == "services.fireshield" then
-			on = Courtesy.FireShieldOn() == true
-		else
-			on = Courtesy.ServiceOn(service)
-			if on and not (profile and profile.sources.asked) then return L["Waiting for the switch above"] end
+		if key == "services.target" then return L["Water and food without asking"] end
+		if key == "services.fireshield" then return L["For the tank of your party"] end
+		if service == "portal" then
+			local names = {}
+			for spell, name in pairs(Courtesy.PortalDestinations() or {}) do
+				if Courtesy.Destination(spell) then names[#names + 1] = tostring(name) end
+			end
+			table.sort(names)
+			if #names > 0 then return table.concat(names, ", "), L["%d cities"]:format(#names) end
 		end
-		return on and L["On"] or L["Off"]
+		return group and L["For my party or raid"] or L["For anybody who asks"]
 	end
 end
+local extras = {}
 for _, section in ipairs(layout.sections) do
 	if SECTION_ICONS[section.key] then section.icon = ServiceIcon(section.key) end
-	if section.fold then section.summary = Summary(section.key) end
-	-- One switch each in the simple view, so no fold to open for it.
-	section.simpleOpen = section.fold
+	if section.fold then
+		section.summary = Summary(section.key)
+		-- What it is, while it is off and there is nothing to set.
+		local path = section.items[1][1]
+		section.off = { says = function() return ns.WindowLayout.ask.desc(path) end }
+		-- On All extras a row of the same: the same icon, words and switch; the rest of it is here.
+		extras[#extras + 1] = { path, again = true, big = true, short = section.title, icon = section.icon, says = section.summary,
+			leads = function() ns.WindowLayout.ask.show("services", section.key) end }
+	end
 end
+extras[#extras + 1] = { "who.servicesAsked", again = true, big = true, icon = "Interface\\Icons\\INV_Letter_15",
+	short = L["People who ask me in chat"], says = L["Services wait for this switch"],
+	leads = function() ns.WindowLayout.ask.show("services", "services.module") end }
+api:AddLayoutSection("extras", { key = "extras.offer", title = L["What you offer"], items = extras,
+	shows = function() return api:ModuleActive("services") == true and #Courtesy.Kinds() > 0 end,
+	aside = function() return L["Open Services"], function() ns.WindowLayout.ask.show("services") end end })
 api:RegisterOptionsPage("services", function()
 	return { type = "group", name = L["Services"], args = {} }
 end, layout, "modules")

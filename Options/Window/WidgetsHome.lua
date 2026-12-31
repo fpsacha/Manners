@@ -441,8 +441,9 @@ function Home.FootCount()
 	return L["%d of %d candles"]:format(s.rank, #s.ladder)
 end
 
-local function Goal(row)
-	local g = CreateFrame("Button", nil, row.frame)
+-- A row of a list of goals, which Manners: Achievements draws too (Modules/Achievements/Goals.lua).
+function W.GoalLine(parent, press)
+	local g = CreateFrame("Button", nil, parent)
 	g:RegisterForClicks("LeftButtonUp")
 	W.Solid(g, "HIGHLIGHT", nil, T.rowHover):SetAllPoints(g)
 	g.edge = W.Solid(g, "BORDER", 1, T.black)
@@ -459,13 +460,19 @@ local function Goal(row)
 	g.count = W.Text(g, T.fonts.small, T.inkSoft)
 	g.count:SetJustifyH("RIGHT")
 	g.count:SetWordWrap(false)
-	g:SetScript("OnClick", function(self) ns.Guard("options goal", function() ns.Achievements.Open(self.def) end) end)
+	g:SetScript("OnClick", function(self) ns.Guard("options goal", press, self) end)
 	return g
 end
 
+-- How long ago, in the ledger's words.
+function W.Ago(seconds) return ns.Ledger.Ago(seconds) end
+
 local GOAL_BAR = 134
-local function LayGoal(g, x, y, width, h)
-	local size = h >= 70 and 45 or 40
+-- `icon`: how large its icon is; `right`: room kept at its right end. One with no `share` has no
+-- bar, and its count is a day.
+function W.LayGoal(g, x, y, width, h, icon, right)
+	local size = icon or h >= 70 and 45 or 40
+	right = right or 0
 	g:ClearAllPoints()
 	g:SetPoint("TOPLEFT", g:GetParent(), "TOPLEFT", x, -y)
 	g:SetSize(width, h)
@@ -473,23 +480,25 @@ local function LayGoal(g, x, y, width, h)
 	local number = math.max(52, math.ceil(W.Measure(g.count)))
 	g.count:SetWidth(number + 1)
 	g.count:ClearAllPoints()
-	g.count:SetPoint("RIGHT", g, "RIGHT", 0, 0)
-	local bar = math.min(GOAL_BAR, width - size - number - 180)
+	g.count:SetPoint("RIGHT", g, "RIGHT", -right, 0)
+	number = number + right
+	local bar = g.share and math.max(0, math.min(GOAL_BAR, math.floor(width * 0.28), width - size - number - 200)) or 0
 	for _, t in ipairs({ g.track, g.bar }) do
 		t:SetHeight(5)
 		t:ClearAllPoints()
 		t:SetPoint("LEFT", g, "RIGHT", -(number + 14 + bar), 0)
 	end
 	g.track:SetWidth(math.max(1, bar))
-	g.bar:SetWidth(math.max(1, bar * g.share))
-	g.bar:SetShown(g.share > 0)
-	local room = width - size - 13 - number - 14 - bar - 14
+	g.bar:SetWidth(math.max(1, bar * (g.share or 0)))
+	g.track:SetShown(bar > 0)
+	g.bar:SetShown(bar > 0 and g.share > 0)
+	local room = width - size - 13 - number - 14 - (bar > 0 and bar + 14 or 0)
 	g.name:SetWidth(room)
 	g.line:SetWidth(room)
 	local words = math.ceil(W.TextHeight(g.name)) + math.ceil(W.TextHeight(g.line))
 	-- What it asks for goes where the two would not fit one over the other.
-	g.line:SetShown(words <= h)
-	if words > h then words = math.ceil(W.TextHeight(g.name)) end
+	g.line:SetShown(words <= h - 6)
+	if words > h - 6 then words = math.ceil(W.TextHeight(g.name)) end
 	g.name:ClearAllPoints()
 	g.name:SetPoint("TOPLEFT", g, "TOPLEFT", size + 13, -math.floor((h - words) / 2))
 	g.line:ClearAllPoints()
@@ -502,7 +511,7 @@ KIND.rank = {
 	Build = function(row)
 		row.candles, row.goals = {}, {}
 		for i = 1, CANDLES do row.candles[i] = W.Candle(row.frame) end
-		for i = 1, 2 do row.goals[i] = Goal(row) end
+		for i = 1, 2 do row.goals[i] = W.GoalLine(row.frame, function(self) ns.Achievements.Open(self.def) end) end
 		row.rule = W.Solid(row.frame, "BORDER", nil, T.rule)
 		row.rule:SetHeight(1)
 		row.name = W.Text(row.frame, T.fonts.label, T.ink)
@@ -571,7 +580,7 @@ KIND.rank = {
 		row.rule:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -high)
 		local half = math.floor((width - m.columns) / 2)
 		for i, g in ipairs(row.goals) do
-			if g.def then LayGoal(g, (i - 1) * (half + m.columns), high + 1, half, goals - 1) end
+			if g.def then W.LayGoal(g, (i - 1) * (half + m.columns), high + 1, half, goals - 1) end
 		end
 		return high + goals
 	end,

@@ -13,6 +13,8 @@ local SECTION_ICONS = {
 	["pet.companion"] = "Interface\\Icons\\INV_Box_PetCarrier_01",
 }
 
+ns.WindowLayout.spans["pet.companion"] = true
+
 local function AddBeastControls(args)
 	local function NotHunter() return not (ns.Beast and ns.Beast.IsHunter()) end
 	local function SelfOff() return S().self ~= true end
@@ -212,7 +214,8 @@ local function CompanionSection()
 	local members = {}
 	for _, key in ipairs(COMPANION_MOMENTS) do members[#members + 1] = "who.beastCompanion" .. key end
 	local items = {
-		{ "who.beastCompanion", head = true },
+		{ composite = "cards", across = true, ids = { "who.beastCompanion" }, pictures = { "companion" }, most = 279,
+			names = { L["Moments with my companion"] }, says = { L["Now and then, a moment with the companion pet that follows you."] } },
 		{ "who.beastCompanionMode", indent = true },
 		{ "who.beastCompanionPace", indent = true },
 		{ "who.beastCompanionMenu", indent = true, widget = "submenu", master = "who.beastCompanion", members = members },
@@ -222,8 +225,8 @@ local function CompanionSection()
 	end
 	items[#items + 1] = { "who.beastCompanionAnswer", indent = true }
 	items[#items + 1] = { "who.beastCompanionWords", indent = true }
-	return { key = "pet.companion", title = L["Moments with my companion"], icon = SECTION_ICONS["pet.companion"], items = items,
-		off = { picture = "moment", says = L["Now and then, a moment with the companion pet that follows you."] } }
+	return { key = "pet.companion", title = L["My companion"], icon = SECTION_ICONS["pet.companion"], items = items,
+		under = "who.beastCompanion" }
 end
 local COMPANION_SECTION = CompanionSection()
 -- The pieces under the switch, folded into it in the window (Layout.lua, parents).

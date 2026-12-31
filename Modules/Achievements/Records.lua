@@ -48,10 +48,11 @@ local function JournalLine(row)
 	line.day = W.Text(line, T.fonts.disabledSmall, T.hint)
 	line.day:SetWordWrap(false)
 	line.day:SetPoint("LEFT", line, "LEFT", 0, 0)
-	line.shield = Art.Shield(line, 32)
+	line.shield = Art.Shield(line, 30, true)
 	line.shield:SetPoint("LEFT", line, "LEFT", 78, 0)
 	line.crest = line:CreateTexture(nil, "ARTWORK")
-	line.crest:SetSize(34, 34)
+	line.crest:SetSize(30, 30)
+	line.crest:SetTexCoord(0.06, 0.94, 0.06, 0.94)
 	line.crest:SetPoint("CENTER", line.shield, "CENTER", 0, 0)
 	line.name = W.Text(line, T.fonts.label, T.ink)
 	line.name:SetWordWrap(false)
@@ -101,15 +102,14 @@ local function DressLine(line, entry, st)
 		line.name:SetText(entry.seal.name)
 		line.goal:SetText(L["season seal"])
 	elseif entry.week then
-		Art.Put(line.crest, Art.EmblemFile("devotion"))
+		line.crest:SetTexture(A.ICONS .. "INV_Misc_Note_01")
 		line.name:SetText(L["This week's three"])
 		line.goal:SetText(L["the week counts"])
 	else
-		Art.Put(line.crest, Art.Crest(entry.rank))
+		line.crest:SetTexture(A.ICONS .. "INV_Misc_Ribbon_01")
 		line.name:SetText(entry.name)
 		line.goal:SetText(L["new rank"])
 	end
-	W.TextColour(line.name, (def or entry.week) and T.ink or T.gold)
 end
 
 KIND.achievementJournal = {
@@ -208,15 +208,13 @@ local function StatLine(parent, font, colour)
 	return line
 end
 
--- One kind's ledger: its emblem and name with the heads of the columns, and
+-- One kind's ledger: its name with the heads of the columns, and
 -- a line for every count of it this character can have.
 local function Block(row, theme)
 	local block = { theme = theme, lines = {} }
 	block.head = StatLine(row.frame, T.fonts.disabledSmall, T.hint)
-	block.emblem = block.head:CreateTexture(nil, "ARTWORK")
-	block.emblem:SetSize(24, 24)
-	block.emblem:SetPoint("BOTTOMLEFT", block.head, "BOTTOMLEFT", 0, 4)
 	W.SetFont(block.head.label, T.fonts.label)
+	W.TextColour(block.head.label, T.ink)
 	for _, figure in ipairs(FIGURES) do block.head[figure.key]:SetText(figure.words) end
 	return block
 end
@@ -229,7 +227,7 @@ local FUTURE = { 0.286, 0.263, 0.216 }
 local function SeasonLine(row)
 	local line = CreateFrame("Frame", nil, row.frame)
 	Rule(line)
-	line.shield = Art.Shield(line, 26)
+	line.shield = Art.Shield(line, 26, true)
 	line.shield:SetPoint("LEFT", line, "LEFT", 0, 1)
 	line.name = W.Text(line, T.fonts.small, T.inkSoft)
 	line.name:SetWordWrap(false)
@@ -312,9 +310,7 @@ local function RefreshStats(row)
 	local week = A.ThisWeek(st)
 	row.shownStats = 0
 	for _, block in ipairs(row.blocks) do
-		Art.Emblem(block.emblem, block.theme)
 		block.head.label:SetText(block.theme.name)
-		W.TextColour(block.head.label, Art.Rgb(block.theme.colour))
 		block.count = 0
 		local daily = false
 		for _, stat in ipairs(A.STATS) do
@@ -417,7 +413,7 @@ KIND.achievementStats = {
 		for _, block in ipairs(row.blocks) do
 			local c = column()
 			local x, y = (c - 1) * (w + BLOCK_GAP), at[c]
-			PlaceLine(block.head, f, x, y, w, HEAD_H, 32)
+			PlaceLine(block.head, f, x, y, w, HEAD_H, 0)
 			y = y + HEAD_H
 			for i = 1, block.count do
 				local line = block.lines[i]

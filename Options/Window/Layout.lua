@@ -15,9 +15,8 @@
 --
 -- A section is { header = "tab.key" (the model header's name is its title) or
 -- title = L[...], fold = true for a row that opens its settings under it (plain = true for a
--- fold that is no fine print and wants no heading over it: What's new; simpleOpen = true
--- for a fold the simple view draws open under its title, being a switch or two
--- there: a service; summary = a function giving the line that says how it stands, and a
+-- fold that is no fine print and wants no heading over it: What's new; an item with `head` in it
+-- is a switch that stands on the fold, turned without opening it: a service; summary = a function giving the line that says how it stands, and a
 -- shorter one; reset = a list of
 -- the profile fields its Reset puts back, there under the pointer while something in it is
 -- changed, Options/Advanced.lua), off = { picture, says, press } (what a part shows while its
@@ -52,6 +51,14 @@
 -- `again` draws a switch that has its own place on another page.
 -- `waits` on cards that stay while their part is off names its switch, for the search.
 -- `state` on a switch is a function for how it stands, a few words after its label.
+--
+-- A list with icons (Widgets.lua): an item with `big` has its icon (`icon`: another than its own)
+-- as large as a fold's and a second line (`says`: words, or a function). `opens` = true folds the
+-- items that name it (`submenu`) into it, behind a caret; false keeps the caret's room, so that
+-- the switches of a list line up; `leads` is a function, and the sign leads to the page that has
+-- the rest. `onFirst` on a section puts the ones that are on first as the page opens. `caption` on
+-- a page is the heading over its folds in place of The finer points. `across` on a row of one
+-- card gives it the page's width. `drawn`: the section's row draws the heading itself.
 --
 -- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first
 -- and then the other in the order they are listed here, never cut in two. So that order is the
@@ -250,6 +257,17 @@ end
 -- is switched off, and the search then points at that switch (parents, below).
 local ruleOf = {}
 
+-- What a dropdown stands at now, in its own words, for the line under another control.
+local function ChoiceOf(path)
+	return function()
+		local B = ns.WindowBind
+		local item = B.Item(path)
+		if not item or B.Hidden(item) then return nil end
+		local value = B.Value(item)
+		for _, choice in ipairs(B.Values(item)) do if choice[1] == value then return choice[2] end end
+	end
+end
+
 local function OfferItems(placed)
 	local items, seen, classes = {}, {}, {}
 	local own = OwnClass()
@@ -268,7 +286,9 @@ local function OfferItems(placed)
 			local path = "who.offer_" .. tostring(buff.key)
 			if not seen[path] then
 				seen[path] = true
-				items[#items + 1] = path
+				-- One of a list with icons; the switches that are this buff's alone are folded into it.
+				local mine = #items + 1
+				items[mine] = { path, big = true, opens = false }
 				-- Thorns, held to the tanks (Buffs.lua, tankChoice), under its switch.
 				if buff.tankChoice then items[#items + 1] = { "who.tank_" .. tostring(buff.key), indent = true, short = L["Offer it to"] } end
 				-- Held to your group or to yourself (Buffs.lua, meChoice).
@@ -308,6 +328,12 @@ local function OfferItems(placed)
 				if class == own and buff == shout and shoutAlone then
 					items[#items + 1] = { "who.shoutOffFight", indent = true }
 					placed["who.shoutOffFight"] = true
+				end
+				-- Its second line: who is offered it, as the choice under it says.
+				local whom = buff.tankChoice and "who.tank_" or buff.meChoice and "who.me_"
+				if whom then items[mine].says = ChoiceOf(whom .. tostring(buff.key)) end
+				for i = mine + 1, #items do
+					if items[i].indent then items[i].submenu, items[mine].opens = path, true end
 				end
 			end
 		end
@@ -351,13 +377,20 @@ end
 
 -- What to cast: the buff dropdown, each buff's switch with its own under it,
 -- then what is about all of them.
+local castAlone
 local function CastItems()
 	local items, placed = { "who.choice" }, {}
 	for _, item in ipairs(OfferItems(placed)) do items[#items + 1] = item end
 	-- The model is built before the class probe; the controls hide themselves
 	-- from classes without Battle Shout.
 	for _, path in ipairs({ "who.shoutMelee", "who.shoutCombatInstances", "who.shoutOffFight", "who.skipCasters", "who.relevantOnly" }) do
-		if not placed[path] then items[#items + 1] = path end
+		if not placed[path] and path == "who.relevantOnly" then
+			-- A class whose one buff it is about has a picture of it, over the page's width.
+			local own = OwnClass()
+			castAlone = own ~= nil and LastWith((ns.BUFFS or {})[own], "manaOnly") ~= nil
+			table.insert(items, 2, { composite = "cards", across = true, ids = { path }, pictures = { "mana" }, most = 230,
+				says = { L["Whoever has no use for it is passed over: warriors, rogues and the like."] } })
+		elseif not placed[path] then items[#items + 1] = path end
 	end
 	items[#items + 1] = { "who.autoNote", standIn = true }
 	items[#items + 1] = "who.pinNote"
@@ -569,6 +602,22 @@ ns.WindowLayout = {
 	},
 
 	ModuleLead = ModuleLead,
+	-- What a module's own layout asks of the window as it is painted: a control's icon and its
+	-- tooltip's words, the live word of a page; and the way to a page, or to one of its parts.
+	ask = {
+		icon = function(path)
+			local item = ns.WindowBind.Item(path)
+			return item and ns.WindowWidgets.Image({ item = item }) or nil
+		end,
+		desc = function(path)
+			local item = ns.WindowBind.Item(path)
+			return item and ns.WindowBind.Text(item, "desc") or ""
+		end,
+		state = function(page) return ns.WindowUI.PageState(page) end,
+		show = function(page, part)
+			if part then ns.WindowUI.ShowPart(page, part) else ns.WindowUI.ShowPage(page) end
+		end,
+	},
 	-- The pages that are an optional module's: its id and its switch, which the
 	-- sidebar row carries at its right.
 	modules = MODULES,
@@ -662,7 +711,9 @@ ns.WindowLayout = {
 			},
 		},
 
-		-- The modules that are extras, a card each with its switch (WidgetsCards.lua).
+		-- The modules that are extras, a card each with its switch (WidgetsCards.lua). Under them what
+		-- is alive in those that are on: each module brings its own part (Modules/Achievements/Goals.lua,
+		-- Modules/Services/Options.lua).
 		extras = {
 			title = L["All extras"],
 			heading = L["Extras"],
@@ -676,7 +727,7 @@ ns.WindowLayout = {
 						pages = OwnClass() == "HUNTER" and { "services", "achievements" } or { "services", "achievements", "pet" },
 						pictures = { "services", "achievements", "companion" },
 						names = { L["Services"], L["Achievements"], L["My companion"] },
-						says = { L["Water, portals, summons."], L["Small goals for good manners."], L["Moments with your companion."] } },
+						most = 227, says = { L["Water, portals, summons."], L["Small goals for good manners."], L["Moments with your companion."] } },
 				} },
 			},
 		},
@@ -692,7 +743,7 @@ ns.WindowLayout = {
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.
 				{ key = "who.now", items = { "who.rightNow" } },
-				-- What to cast, the order it is tried in, and the group's own casts.
+				-- What to cast, a list with icons, the order it is tried in, and the group's own casts.
 				-- Who gets them is on People, your own buffs on My own buffs, and a
 				-- hunter's pet on Pets.
 				{ key = "who.cast", header = "who.buffsHeader", items = CastItems() },
@@ -881,22 +932,23 @@ ns.WindowLayout = {
 				-- switch of its own (Battle.lua), which decides there alone: beside the
 				-- dungeon one, never under it.
 				{ key = "quiet.towns", title = L["Places"], home = true, items = {
-					"who.quietInTowns",
-					{ "who.quietInTownsWhere", indent = true },
+					{ composite = "cards", ids = { "who.quietInTowns", "who.quietInInstances", "when.battleTeam" },
+						pictures = { "towns", "dungeons", "battle" },
+						names = { L["Cities and inns"], L["Dungeons and raids"], L["Battlegrounds and arenas"] },
+						says = { L["Nothing is offered there."], L["Nothing is offered there."], L["Nothing is offered there."] } },
+					{ "who.quietInTownsWhere", needs = { "who.quietInTowns" } },
+					-- For all of them, there while one holds back.
+					{ "who.quietTargets", needs = { "who.quietInTowns", "who.quietInInstances", "when.battleTeam" } },
 					-- Only the short buffs, where the rule above holds everything.
 					"who.quietShortInTowns",
 					{ "who.quietShortMinutes", indent = true },
-					"who.quietInInstances",
-					"when.battleTeam",
-					-- For all of them, there while one holds back.
-					"who.quietTargets",
 				} },
 				{ key = "quiet.busy", title = L["While I'm busy"], items = {
 					-- In a fight's own switch, drawn here too on purpose.
-					"when.hideInFight",
-					"when.hideMounted",
-					"when.hideFishing",
-					"when.hideCrafting",
+					{ "when.hideInFight", big = true, icon = GAME .. "Ability_DualWield", short = L["In a fight"], says = L["The prompt goes away."] },
+					{ "when.hideMounted", big = true, icon = GAME .. "Ability_Mount_RidingHorse", short = L["Mounted"], says = L["The prompt goes away."] },
+					{ "when.hideFishing", big = true, icon = GAME .. "Trade_Fishing", short = L["Fishing"], says = L["The prompt goes away."] },
+					{ "when.hideCrafting", big = true, icon = GAME .. "INV_Misc_Gear_01", short = L["Crafting"], says = L["The prompt goes away."] },
 				} },
 				{ key = "quiet.mana", title = L["Low on mana"], items = {
 					"when.manaFloor",
@@ -1438,7 +1490,7 @@ ns.WindowLayout = {
 	-- a page opens with, read before the columns under it.
 	spans = {
 		-- The painted cards, a row of pictures.
-		["people.sources"] = true, ["extras.cards"] = true,
+		["people.sources"] = true, ["extras.cards"] = true, ["extras.offer"] = true, ["quiet.towns"] = true, ["quiet.busy"] = true,
 		-- What sets the switches in the cards under it, or stands for the whole page.
 		["click.asking"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
 		["general.firstRun"] = true, ["general.firstSays"] = true, ["general.firstKey"] = true, ["general.next"] = true,
@@ -1989,6 +2041,7 @@ ns.WindowLayout = {
 -- The short list's buffs: each buff's own switch, wherever the pages place
 -- them, and each module's own controls, which are all the simple view shows
 -- of a module's page (the sidebar lists the page, and its switch).
+ns.WindowLayout.spans["who.cast"] = castAlone or nil
 do
 	local keep, words = ns.WindowLayout.simple.items, ns.WindowLayout.keywords
 	-- What a module does, in the words somebody types looking for it: with the

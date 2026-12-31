@@ -16,7 +16,8 @@ local function Bind() return ns.WindowBind end
 -- The words stand under the picture; every card is as tall as the one with the most to say.
 local GAP = 14
 -- As tall as a card grows where the window has the room, and the least its picture is given.
-local MOST, PICTURE = 279, { friend = 132, party = 132, passer = 132, speech = 128 }
+local MOST, PICTURE = 279, { friend = 132, party = 132, passer = 132, speech = 128, services = 96, achievements = 96, companion = 96,
+	towns = 96, dungeons = 96, battle = 96, mana = 96 }
 -- From a card's top to its picture, and under its words.
 local TOP, FOOT = 18, 15
 -- What a card shows, by the path of its setting (WidgetsSpeech.lua); the buffs, for any other.
@@ -77,7 +78,33 @@ function PictureCard:Words(w)
 	return math.ceil(W.TextHeight(self.name)) + 2 + math.ceil(W.TextHeight(self.line))
 end
 
+-- One that has the page's width to itself (`across`): the picture in its left half, the words and
+-- the switch in the right.
+local ACROSS_H = 150
+function PictureCard:LayAcross(w, h)
+	local left = math.floor(w * 0.46)
+	local side = self.side or self.box
+	local room = w - left - PAD - (side and side:GetWidth() + 24 or 0)
+	self.name:SetFont(T.display, T.cardSize, "")
+	self.name:SetWidth(room)
+	self.line:SetWidth(math.min(W.NOTE_W, room))
+	local words = math.ceil(W.TextHeight(self.name)) + 4 + math.ceil(W.TextHeight(self.line))
+	self.name:ClearAllPoints()
+	self.name:SetPoint("TOPLEFT", self, "TOPLEFT", left, -math.floor((h - words) / 2))
+	self.line:ClearAllPoints()
+	self.line:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4)
+	self.nameY = h - math.floor((h - words) / 2) - 12
+	if side then
+		side:ClearAllPoints()
+		side:SetPoint("RIGHT", self, "RIGHT", -PAD, 0)
+	end
+	self.art:Draw(self.picture, left - 2 * PAD, h - 2 * TOP, self)
+	self.art:ClearAllPoints()
+	self.art:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -TOP)
+end
+
 function PictureCard:Least(w)
+	if self.across then return ACROSS_H end
 	local high = PICTURE[self.picture] or math.min(self.tall, math.floor(self.tall * (w - 2 * GAP) / self.wide))
 	return TOP + high + 10 + self:Words(w) + FOOT
 end
@@ -89,6 +116,7 @@ function PictureCard:Lay(x, w, h)
 	-- Its own stretch of the cloth, as deep as the head's.
 	self.cloth:SetTexCoord(0.09 + x / 1024, 0.09 + (x + w) / 1024, 0, h / 375)
 	self.stitches:Lay(w, h)
+	if self.across then return self:LayAcross(w, h) end
 	local words = self:Words(w)
 	self.line:ClearAllPoints()
 	self.line:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", PAD, FOOT)
@@ -151,7 +179,9 @@ end
 -- Cards side by side, all as high as the tallest needs or as the page hands the row. Two over the
 -- whole page stand under its halves. Answers the height.
 function W.LayCards(row, cards, width)
-	local n = math.max(2, #cards)
+	local alone = #cards == 1 and (row.item.layout or {}).across == true and width >= 640
+	local n = (row.item.layout or {}).across and 1 or math.max(2, #cards)
+	if cards[1] then cards[1].across = alone end
 	local gap = n == 2 and width >= 640 and ns.WindowUI.Measures().columns or GAP
 	local w = math.floor((width - (n - 1) * gap) / n)
 	local least = 0
