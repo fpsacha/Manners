@@ -12,7 +12,6 @@ local spSet, HasClassBuffs, TAB = Page.spSet, Page.HasClassBuffs, Page.TAB
 -- other control on the tab is about the line said with a cast.
 local THANKS_ONLY = { speechHeader = true, thankEmote = true, thankEmoteToken = true, thankWhisper = true }
 THANKS_ONLY.thankEmoteMore = true
-THANKS_ONLY.thankEmoteOpen = true
 THANKS_ONLY.thankOdd = true
 -- And the pause before either.
 THANKS_ONLY.thankDelay = true
@@ -39,8 +38,7 @@ THANKS_ONLY.thankOwn = true
 local MIXED_SHARES = { "third", "half", "twothirds", "always" }
 
 -- What I say: the social replies to a buff, the /thank and the line that goes
--- out with a cast. The options window leads the page with Start here's voice
--- choice (general.quickVoice), so the page needs no intro pointing at it.
+-- out with a cast.
 function Page.BuildSpeechTab()
 	-- The dropdown's own names for two sets, where the set's label alone does
 	-- not say what it is. Every other set keeps the label ns.PHRASE_SETS gives.
@@ -131,27 +129,6 @@ function Page.BuildSpeechTab()
 				get = function() return P().thankEmoteToken end,
 				set = function(_, v) P().thankEmoteToken = v end,
 			},
-			-- The window shows the others only when asked: two dozen boxes for a
-			-- choice few make pushed the rest of the thanks off the page. Open or
-			-- shut is a state of the window, like Page.reportOpen.
-			thankEmoteOpen = {
-				type = "execute",
-				name = function()
-					if Page.emotesOpen then return L["Hide the other emotes"] end
-					local n = 0
-					for token, on in pairs(P().thankEmoteMore) do
-						if on == true and token ~= P().thankEmoteToken then n = n + 1 end
-					end
-					return L["Others, picked at random: %d chosen"]:format(n)
-				end,
-				order = 11.54,
-				hidden = function() return not windowShown() end,
-				disabled = function() return not P().thankEmote end,
-				func = function()
-					Page.emotesOpen = not Page.emotesOpen
-					ns.RefreshOptionsDisplay()
-				end,
-			},
 			-- Others to pick from at random, the one above always among them
 			-- (Favours.lua, ns.ThankEmoteToken).
 			thankEmoteMore = {
@@ -166,7 +143,6 @@ function Page.BuildSpeechTab()
 					end
 					return values
 				end,
-				hidden = function() return windowShown() and not Page.emotesOpen end,
 				disabled = function() return not P().thankEmote end,
 				get = function(_, token) return P().thankEmoteMore[token] == true end,
 				set = function(_, token, on) P().thankEmoteMore[token] = on and true or nil end,

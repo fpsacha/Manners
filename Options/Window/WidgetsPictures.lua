@@ -6,7 +6,8 @@
 -- A picture is a plain frame that keeps its textures and strings and lays them again at
 -- every Draw: Pictures.New(parent), then Draw(name, width). Its numbers are in units of
 -- the drawing (a card's is 230 by 140, a head's 340 by 116), multiplied by one factor.
--- Nothing secure, no script but what the caller gives it.
+-- Nothing secure, no script but what the caller gives it. The pictures of FLEX are laid in the
+-- room their card has for them, in units of the window, so that no word in one gets small.
 
 local _, ns = ...
 local L = ns.L
@@ -22,7 +23,9 @@ local INTELLECT, FORTITUDE = ICONS .. "Spell_Holy_MagicalSentry", ICONS .. "Spel
 local EDGE, DARK, GOLD = { 0.45, 0.35, 0.29, 1 }, { 0.055, 0.035, 0.043, 1 }, { T.gold[1], T.gold[2], T.gold[3], 1 }
 local SAY, WHISPER = { 1, 0.50, 0.25, 1 }, { 1, 0.55, 1, 1 }
 local BARS = { health = { 0.16, 0.72, 0.22, 1 }, mana = { 0.18, 0.42, 0.95, 1 }, rage = { 0.80, 0.16, 0.13, 1 } }
-local WHITE = { 1, 1, 1, 1 }
+local WHITE, DULL = { 1, 1, 1, 1 }, { 0.56, 0.52, 0.50, 1 }
+-- The brightest the cloth of a card gets, which names on it are measured against.
+local ON_CLOTH = { 0.494, 0.212, 0.286 }
 
 ---------------------------------------------------------------------------
 -- what is set, and whose it is
@@ -85,6 +88,7 @@ local function MyName()
 	local name = ns.plain(UnitName("player"))
 	return type(name) == "string" and name or L["You"]
 end
+Pictures.MyName = MyName
 
 ---------------------------------------------------------------------------
 -- the pieces
@@ -138,7 +142,7 @@ function Kit:File(file, x, y, w, h, layer, sub, cut)
 end
 
 -- A spell's or an item's icon in the game's own cut. `state`: "lit" in gold, "off" without
--- colour, "gone" a place that wants it. `over`: laid over a portrait.
+-- colour, "none" the same and still to be seen, "gone" a place that wants it. `over`: laid over a portrait.
 function Kit:Icon(file, x, y, s, state, over)
 	local lit = state == "lit" or state == "gone"
 	local layer, sub = over and "ARTWORK" or "BORDER", over and 3 or 0
@@ -150,7 +154,10 @@ function Kit:Icon(file, x, y, s, state, over)
 		glow:SetVertexColor(1, 0.82, 0.35, 0.75)
 	end
 	local t = self:File(file, x, y, s, s, "ARTWORK", over and 5 or 0, 0.07)
-	if state == "off" or state == "gone" then
+	if state == "none" then
+		t:SetDesaturated(true)
+		t:SetVertexColor(0.6, 0.6, 0.6, 0.9)
+	elseif state == "off" or state == "gone" then
 		t:SetDesaturated(true)
 		local light = state == "gone" and 0.55 or 1
 		t:SetVertexColor(light, light, light, state == "gone" and 0.55 or 0.45)
@@ -225,13 +232,19 @@ end
 
 -- What somebody says in a bubble as wide as the words need, in the middle of `w`: on the
 -- window's own plate, smaller where the words are long.
-function Kit:Bubble(text, x, y, w, h, colour, size)
-	local fs = self:Words(text, x + 14, y, w - 28, size, colour or WHITE, "CENTER", true)
+-- `full`: as wide as it may be. `left`: at the left of its room, with a tail toward who says it.
+function Kit:Bubble(text, x, y, w, h, colour, size, full, left)
+	local side = full and 8 or 14
+	local fs = self:Words(text, x + side, y, w - 2 * side, size, colour or WHITE, "CENTER", true)
 	while size > 15.5 and W.TextHeight(fs) > (h - 8) * self.k do
 		size = size - 1
 		fs:SetFont(fs.face, size * self.k, "")
 	end
-	local wide = math.min(w, W.Measure(fs) / self.k + 30)
+	local wide = full and w or math.min(w, W.Measure(fs) / self.k + 30)
+	if left then
+		fs:SetWidth((wide - 2 * side) * self.k)
+		x = x - (w - wide) / 2
+	end
 	local n = (self.used.plates or 0) + 1
 	self.used.plates = n
 	local p = self.pool.plates[n]
@@ -246,6 +259,7 @@ function Kit:Bubble(text, x, y, w, h, colour, size)
 	p:Show()
 	fs:SetHeight(h * self.k)
 	if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
+	return wide
 end
 
 -- One of the window's own signs (W.Glyph), `s` large.
@@ -287,6 +301,13 @@ function Kit:Asks(icon, x, y)
 	self:Words("?", x + 36, y + 7, 22, 20, GOLD)
 end
 
+-- Somebody's name under a face of `s`, in the class's colour as it reads on the card.
+function Kit:Name(who, x, y, s, card)
+	local class = who == "me" and ns.caps.class or Side()[who][2]
+	local r, g, b = W.ClassInk(class, card.on and ON_CLOTH or nil)
+	self:Words(who == "me" and MyName() or NAMES[who], x - 14, y, s + 28, 16, { r, g, b, 1 })
+end
+
 function Kit:Key(text, x, y, s)
 	self:Panel(x, y, s, s, { 0.66, 0.58, 0.51, 1 })
 	self:Words(text, x, y + s * 0.22, s, s * 0.5, T.ink)
@@ -298,39 +319,64 @@ end
 
 local CARD = {}
 
-function CARD.friend(kit)
-	kit:Face("anna", 20, 42, 56)
-	kit:Words(NAMES.anna, 0, 106, 96, 13, ColourOf("anna"))
-	kit:Face("me", 154, 42, 56)
-	kit:Words(MyName(), 134, 106, 96, 13, ClassColour(ns.caps.class))
-	kit:Arrow(84, 147, 42)
-	kit:Icon(Theirs(), 102, 28, 28)
-	kit:Arrow(147, 84, 96)
-	kit:Icon(Given(), 102, 82, 28, "lit")
+---------------------------------------------------------------------------
+-- the cards of People and Words, in the room they have: (kit, w, h, card)
+---------------------------------------------------------------------------
+
+local FLEX = {}
+
+-- What the card's buff looks like, read once a Refresh (KIND.cards), never as a drag lays it.
+function Pictures.Read(card) card.gives, card.theirs = Given(), Theirs() end
+
+-- A buff given, and one given back.
+function FLEX.friend(kit, w, h, card)
+	local s = math.min(86, math.floor((w - 100) / 2), h - 28)
+	local x, y = (w - 2 * s - 95) / 2, math.floor((h - s - 26) / 2)
+	kit:Face("anna", x, y, s)
+	kit:Name("anna", x, y + s + 8, s, card)
+	kit:Face("me", w - x - s, y, s)
+	kit:Name("me", w - x - s, y + s + 8, s, card)
+	local from, top = (w - 71) / 2, y + s / 2 - 45
+	kit:Icon(card.theirs, from, top, 39)
+	kit:Sign("arrow", from + 45, top + 7, 25)
+	kit:Sign("arrow", from + 1, top + 58, 25):SetTexCoord(3 / 8, 2 / 8, 0, 1)
+	kit:Icon(card.gives, from + 32, top + 51, 39)
 end
 
-function CARD.party(kit)
-	local icon = Given()
+-- Four of a party, the third still without it.
+function FLEX.party(kit, w, h, card)
+	local s = math.min(62, math.floor((w - 36) / 4), h - 72)
+	local x, y = (w - 4 * s - 36) / 2, math.floor((h - s - 64) / 2)
 	for i, who in ipairs({ "elowen", "mira", "anna", "aldric" }) do
-		local y = 14 + (i - 1) * 31
-		kit:Face(who, 34, y, 23)
-		kit:Words(NAMES[who], 66, y - 1, 92, 12, ColourOf(who), "LEFT")
-		kit:Bar(67, y + 17, 86)
-		kit:Icon(icon, 172, y + 1, 21, who == "anna" and "gone" or nil)
+		local at = x + (i - 1) * (s + 12)
+		kit:Face(who, at, y, s)
+		kit:Name(who, at, y + s + 7, s, card)
+		kit:Icon(card.gives, at + (s - 32) / 2, y + s + 32, 32, who == "anna" and "none" or nil)
 	end
 end
 
-function CARD.passer(kit)
-	kit:Face("brannoc", 20, 58, 44)
-	kit:Words(NAMES.brannoc, 0, 30, 84, 12, ColourOf("brannoc"))
-	kit:Bar(20, 46, 44)
-	kit:Face("wren", 84, 48, 62)
-	kit:Words(NAMES.wren, 70, 18, 90, 13, ColourOf("wren"))
-	kit:Bar(84, 36, 62)
-	kit:Face("tomas", 168, 62, 42)
-	kit:Words(NAMES.tomas, 148, 34, 82, 12, ColourOf("tomas"))
-	kit:Bar(168, 50, 42)
-	kit:Icon(Given(), 128, 92, 28, "lit", true)
+-- Somebody going by among others, with your buff.
+function FLEX.passer(kit, w, h, card)
+	local s = math.min(86, math.floor((w - 44) * 0.4), h - 28)
+	local side = math.floor(s * 0.74)
+	local x, y = (w - s - 2 * side - 44) / 2, math.floor((h - s - 26) / 2)
+	kit:Face("brannoc", x, y + (s - side) / 2, side)
+	kit:Name("brannoc", x, y + (s + side) / 2 + 8, side, card)
+	kit:Face("wren", x + side + 22, y, s)
+	kit:Name("wren", x + side + 22, y + s + 8, s, card)
+	kit:Face("tomas", w - x - side, y + (s - side) / 2, side)
+	kit:Name("tomas", w - x - side, y + (s + side) / 2 + 8, side, card)
+	kit:Icon(card.gives, x + side + 22 + s - 28, y + s - 34, 36, nil, true)
+end
+
+-- What is said, in the chat's own colour, and the faces of those who get it.
+function FLEX.speech(kit, w, h, card)
+	local tall = math.min(80, h - 58)
+	kit:Bubble(card.text, 0, 0, w, tall, card.colour, 21, true)
+	local n = #card.faces
+	local s = n == 1 and 52 or 44
+	local x, y = (w - n * s + (n - 1) * 10) / 2, tall + math.min(28, (h - tall - s) / 2)
+	for i, who in ipairs(card.faces) do kit:Face(who, x + (i - 1) * (s - 10), y, s) end
 end
 
 -- What this class can hand out, with whether it does.
@@ -449,17 +495,17 @@ function CARD.ask(kit)
 	kit:Arrow(146, 84, 92)
 end
 
--- Your own face, and the line you would whisper to Anna.
+-- Your own face, and the line you would whisper to Anna: the one place on Words with your face.
 function OFF.asking(kit)
 	local Ask = ns.Ask
 	local line = Ask.LINES[ns.db.profile.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]]
 	line = ns.Swap(ns.Swap(line, "{name}", NAMES.anna), "{class}", ClassName(Side().anna[2]))
 	kit:Face("me", 3, 12, 76)
-	kit:Says(ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or ""), 96, 16, 372, 68, WHISPER, 17)
+	kit:Bubble(ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or ""), 96, 25, 372, 51, WHISPER, 19, false, true)
 end
 
 -- One line this character would say to Anna.
-function Pictures.Line(set)
+function Pictures.Line(set, name)
 	local own = set == "incharacter" and ns.InCharacter and ns.InCharacter.CLASS and ns.InCharacter.CLASS[ns.caps.class]
 	local line = own and own.thanks and own.thanks[1]
 	if not line and set == "incharacter" and ns.InCharacter then
@@ -467,7 +513,8 @@ function Pictures.Line(set)
 			buff = ns.ResolveBuff(true), sampleClass = ns.caps.class }, "/say", 90)
 		line = type(said) == "string" and said ~= "" and said:gsub("^/+%a+%s+", "") or nil
 	end
-	return ns.Swap(line or ns.PHRASE_SETS.polite.lines[1], "{name}", "Anna")
+	line = line or ns.PHRASE_SETS.polite.lines[1]
+	return ns.Swap(ns.db.profile.speech.nameWho == "none" and ns.WithoutName(line) or line, "{name}", name or "Anna")
 end
 
 function CARD.silent(kit)
@@ -526,12 +573,12 @@ function HEAD.quiet(kit)
 end
 
 -- The first line of a box of the player's own, said to Anna; nil for an empty one.
-local function FirstOf(box)
+local function FirstOf(box, name)
 	for row in (type(box) == "string" and box or ""):gmatch("[^\r\n]+") do
 		row = row:match("^%s*(.-)%s*$")
 		if row ~= "" then
 			local _, buff = Given()
-			row = ns.Swap(row, "{name}", "Anna")
+			row = ns.Swap(ns.db.profile.speech.nameWho == "none" and ns.WithoutName(row) or row, "{name}", name or "Anna")
 			row = ns.Swap(row, "{class}", ClassName(Side().anna[2]))
 			return (ns.Swap(row, "{buff}", buff and ns.BuffName(buff) or ""))
 		end
@@ -539,28 +586,48 @@ local function FirstOf(box)
 	return nil
 end
 
+-- A line of the set chosen, or of the player's own, as it would be said to Anna with a buff.
+function Pictures.Said()
+	local speech = ns.db.profile.speech
+	local own = ns.InCharacter and ns.InCharacter.Active and ns.InCharacter.Active(speech)
+	if speech.buffTags then
+		local sample = ns.BuffLineSamples("Anna", Side().anna[2], nil, 1)[1]
+		-- Anna is a one-word stand-in. A regional whisper parser would
+		-- take the first word of the phrase for her surname.
+		if sample and speech.channel == "WHISPER" then
+			return sample.line:sub(#ns.CHANNEL_COMMANDS.WHISPER + #"/ Anna " + 1)
+		end
+		return sample and ns.SpokenText(sample.line) or (own and Pictures.Line("incharacter") or "...")
+	end
+	return own and Pictures.Line("incharacter") or FirstOf(speech.phrases) or Pictures.Line("polite")
+end
+
+-- The whispered thank-you to somebody who gets nothing back: the player's own first line, else
+-- one of In character's, the same one for the session.
+local thanks = {}
+function Pictures.Thanks(name)
+	local speech = ns.db.profile.speech
+	local own = FirstOf(speech.thankOwn, name)
+	if own then return own end
+	local key = name .. tostring(speech.nameWho)
+	if not thanks[key] then
+		local said = ns.InCharacter and ns.safecall(ns.InCharacter.Pick, { short = name, name = name, reason = "owed", nothingBack = true,
+			sampleClass = ns.caps.class }, "/say", 60)
+		said = type(said) == "string" and said:gsub("^/+%a+[ ]+", "") or nil
+		if not said or said == "" then return Pictures.Line("polite", name) end
+		thanks[key] = said
+	end
+	return thanks[key]
+end
+
 -- What is said now, or nothing at all.
 function HEAD.click(kit)
 	local p = ns.db.profile
 	kit:Face("me", 70, 30, 62)
 	if On("click.enabled") then
-		local own = ns.InCharacter and ns.InCharacter.Active and ns.InCharacter.Active(p.speech)
-		local line
-		if p.speech.buffTags then
-			local sample = ns.BuffLineSamples("Anna", Side().anna[2], nil, 1)[1]
-			-- Anna is a one-word stand-in. A regional whisper parser would
-			-- take the first word of the phrase for her surname.
-			if sample and p.speech.channel == "WHISPER" then
-				line = sample.line:sub(#ns.CHANNEL_COMMANDS.WHISPER + #"/ Anna " + 1)
-			else
-				line = sample and ns.SpokenText(sample.line) or (own and Pictures.Line("incharacter") or "...")
-			end
-		else
-			line = own and Pictures.Line("incharacter") or FirstOf(p.speech.phrases) or Pictures.Line("polite")
-		end
-		kit:Says(line, 148, 14, 184, 78)
+		kit:Says(Pictures.Said(), 148, 14, 184, 78)
 	elseif On("click.thankWhisper") then
-		kit:Says(FirstOf(p.speech.thankOwn) or Pictures.Line("incharacter"), 148, 14, 184, 78, { 1, 0.50, 1, 1 })
+		kit:Says(Pictures.Thanks("Anna"), 148, 14, 184, 78, { 1, 0.50, 1, 1 })
 	elseif On("click.thankEmote") then
 		kit:Says("/" .. tostring(p.prompt.thankEmoteToken or "THANK"):lower(), 148, 28, 96, 42, SAY)
 	else
@@ -722,7 +789,7 @@ local function Aloud(kit, text, colour)
 	kit:Bubble(text, 10, 4, 302, 47, colour, 20)
 	for i, who in ipairs({ "anna", "wren", "tomas" }) do kit:Face(who, 117 + (i - 1) * 26, 62, 34) end
 end
-function HEAD.emote(kit) Aloud(kit, L["%s thanks %s."]:format(MyName(), NAMES.anna), SAY) end
+function HEAD.emote(kit) Aloud(kit, Pictures.Emote("THANK"), SAY) end
 function HEAD.aloud(kit) Aloud(kit, Pictures.Line("polite")) end
 
 ---------------------------------------------------------------------------
@@ -744,14 +811,17 @@ Pictures.Size = SizeOf
 local Picture = {}
 
 -- Draws `name` as wide as asked. Answers the height, and how much of the width it fills
--- from its right edge; nil where this character has nothing to show there.
-function Picture:Draw(name, width)
-	local kit = self.kit
+-- from its right edge; nil where this character has nothing to show there. One of FLEX takes
+-- the height it is given too, and the card it is on.
+function Picture:Draw(name, width, height, card)
+	local kit, flex = self.kit, FLEX[name]
 	local w, h = SizeOf(name)
+	if flex then w, h = width, height end
 	local used = kit.used
 	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates = 0, 0, 0, 0, 0, 0
 	kit.k, kit.left = width / w, w
-	local there = (CARD[name] or OFF[name] or HEAD[name])(kit) ~= false
+	local there
+	if flex then there = flex(kit, w, h, card) ~= false else there = (CARD[name] or OFF[name] or HEAD[name])(kit) ~= false end
 	for layer, pool in pairs(kit.pool) do
 		for i = used[layer] + 1, #pool do pool[i]:Hide() end
 	end
@@ -779,14 +849,25 @@ function Pictures.New(parent)
 	return f
 end
 
-function Pictures.Has(name) return CARD[name] ~= nil or OFF[name] ~= nil or HEAD[name] ~= nil end
-function Pictures.IsCard(name) return CARD[name] ~= nil end
+function Pictures.Has(name) return CARD[name] ~= nil or OFF[name] ~= nil or HEAD[name] ~= nil or FLEX[name] ~= nil end
+function Pictures.IsCard(name) return CARD[name] ~= nil or FLEX[name] ~= nil end
+function Pictures.IsFlex(name) return FLEX[name] ~= nil end
 
 -- Without colour as a whole, for a card or a module that is off. Asked after or before a Draw.
 function Pictures.Grey(pic, off)
 	pic.grey = off == true
-	pic:SetAlpha(off and 0.45 or 1)
+	-- One laid in its card's room keeps its words readable: grey, and only the rest faint.
+	local flex = FLEX[pic.name] ~= nil
+	pic:SetAlpha(off and not flex and 0.45 or 1)
+	if flex then
+		for _, layer in ipairs({ "BORDER", "ARTWORK" }) do
+			for _, t in ipairs(pic.kit.pool[layer]) do t:SetAlpha(off and 0.5 or 1) end
+		end
+	end
 	if not off then return end
+	if flex then
+		for _, fs in ipairs(pic.kit.pool.words) do W.TextColour(fs, DULL) end
+	end
 	for _, layer in ipairs({ "BORDER", "ARTWORK", "OVERLAY" }) do
 		for _, t in ipairs(pic.kit.pool[layer]) do t:SetDesaturated(true) end
 	end

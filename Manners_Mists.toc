@@ -123,6 +123,7 @@ Options\Start.lua
 Options\Who.lua
 Options\When.lua
 Options\Say.lua
+Options\Standing.lua
 Options\Look.lua
 Options\Advanced.lua
 Options\Diagnostics.lua
@@ -137,6 +138,7 @@ Options\Window\WidgetsEntry.lua
 Options\Window\WidgetsOrder.lua
 Options\Window\WidgetsPictures.lua
 Options\Window\WidgetsCards.lua
+Options\Window\WidgetsSpeech.lua
 Options\Window\WidgetsHomeHead.lua
 Options\Window\WidgetsHome.lua
 Options\Window\WidgetsFirst.lua

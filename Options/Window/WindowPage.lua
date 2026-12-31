@@ -171,6 +171,12 @@ end
 -- A row that belongs to more than one switch (the layout's `needs`) goes the
 -- same way once every one of them is off: the first on screen is the one to
 -- turn on.
+-- A switch drawn as one of several cards is asked for itself.
+local function SwitchOf(path)
+	local w = UI.Where(path)
+	return w and (w.e.subs and { item = UI.Item(path), kind = "toggle", path = path, level = 0 } or w.e)
+end
+
 local function UnderOff(e)
 	local needs = e.layout.needs
 	if not (e.parent or needs) or e.subs then return nil end
@@ -178,10 +184,10 @@ local function UnderOff(e)
 	if needs then
 		local first
 		for _, path in ipairs(needs) do
-			local w = UI.Where(path)
-			if w and not UI.Hidden(w.e.item) then
-				if not SwitchedOff(w.e.item) then return nil end
-				first = first or w.e
+			local on = SwitchOf(path)
+			if on and not UI.Hidden(on.item) then
+				if not SwitchedOff(on.item) then return nil end
+				first = first or on
 			end
 		end
 		if first then return first end
@@ -435,13 +441,15 @@ local function AnyTicked(ticks, only)
 	return false
 end
 
--- The line set, by its definition rather than what the box shows: a set
--- other than Role-play, or the box no longer holding the set's own lines.
-local function LinesChanged()
+-- The box of lines no longer holds the set's own, but the player's; and a set other than
+-- Role-play is in it. One change, so one of the two counts it.
+local function LinesWritten()
 	local speech = Profile().speech
-	local choice = speech.presetChoice or "roleplay"
-	if choice ~= "roleplay" then return true end
-	return ns.PhraseSetText ~= nil and speech.phrases ~= ns.PhraseSetText(choice)
+	if ns.InCharacter and ns.InCharacter.Active(speech) then return false end
+	return ns.PhraseSetText ~= nil and speech.phrases ~= ns.PhraseSetText(speech.presetChoice or "roleplay")
+end
+local function SetChanged()
+	return (Profile().speech.presetChoice or "roleplay") ~= "roleplay" and not LinesWritten()
 end
 
 -- Controls whose shown value is computed: a later layout that folds one
@@ -470,8 +478,7 @@ local DIFFERS = {
 	end,
 	["appearance.combatActionGroup"] = function() return false end,
 	["appearance.posPreset"] = function() return ns.CurrentPositionPreset() ~= "bars" end,
-	["general.quickWho"] = function() return ns.QuickSetup.Match(ns.QuickSetup.WHO) ~= "nearby" end,
-	["general.quickVoice"] = function() return ns.QuickSetup.Match(ns.QuickSetup.VoiceList()) ~= "silent" end,
+	["click.thankEmoteMore"] = function() return next(Profile().prompt.thankEmoteMore or {}) ~= nil end,
 	["who.choice"] = function() return Profile().buff.choice ~= "auto" end,
 	["who.skipRaidGroups"] = function() return next(Profile().filters.skipRaidGroups or {}) ~= nil end,
 	["who.skipNearbyClasses"] = function() return next(Profile().filters.skipNearbyClasses or {}) ~= nil end,
@@ -491,8 +498,8 @@ local DIFFERS = {
 	["appearance.cureFightShift"] = function() return CureModSaved("shift") end,
 	["appearance.cureFightCtrl"] = function() return CureModSaved("ctrl") end,
 	["general.minimap"] = function() return Profile().minimap.hide == true end,
-	["click.preset"] = LinesChanged,
-	["click.phrases"] = LinesChanged,
+	["click.preset"] = SetChanged,
+	["click.phrases"] = LinesWritten,
 }
 
 -- Numbers within half a step, colours per component within 0.002 (alpha 1
@@ -1055,7 +1062,7 @@ function UI.PaintPage(mode)
 			-- (Laid once the page is, below.)
 		elseif not sec.visible then
 			Flow.HideSection(sec)
-		elseif UI.AsFold(sec) and sec.def.beside and not short then
+		elseif UI.AsFold(sec) and (sec.def.beside and not short or sec.def.asRow and #run > 0) then
 			run[#run + 1] = sec
 		elseif UI.AsFold(sec) then
 			if #run > 0 then Flush() end

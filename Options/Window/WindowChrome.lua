@@ -315,7 +315,7 @@ local function Headings()
 	for _, sec in ipairs(m.sections) do
 		-- Folds under one heading are found by it; a page that is all folds has a link to each.
 		if sec.visible and UI.AsFold(sec) and m.finer and m.finer.visible then finer = true
-		elseif sec.visible and (sec.def.title or sec.headerItem) then out[#out + 1] = sec end
+		elseif sec.visible and not sec.def.asRow and (sec.def.title or sec.headerItem) then out[#out + 1] = sec end
 	end
 	if finer then out[#out + 1] = m.finer end
 	return #out > 1 and out or {}

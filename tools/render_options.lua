@@ -969,6 +969,21 @@ function AFTER.changed(ns)
 	UI.ShowChangedHere(true)
 end
 
+-- Words with something said on both sides: the emote WHAT (blush by default), or "whisper",
+-- "off", "party" and the like for what the cards show then.
+function AFTER.words(ns, _, what)
+	local p = ns.db.profile
+	what = tostring(what or "BLUSH"):upper()
+	p.prompt.thankEmote, p.prompt.thankEmoteToken = what ~= "OFF", ns.THANK_EMOTE_SET[what] and what or "BLUSH"
+	for _, token in ipairs({ "THANK", "BOW", "SMILE", "WAVE" }) do p.prompt.thankEmoteMore[token] = true end
+	p.prompt.thankOdd, p.prompt.thankAsk, p.battle.thank = true, true, false
+	p.speech.enabled, p.speech.onlyWhenReturning = what ~= "OFF", true
+	p.prompt.thankWhisper = what == "WHISPER"
+	if ns.CHANNEL_COMMANDS[what] then p.speech.channel = what end
+	p.speech.presetChoice, p.speech.phrases = "polite", ns.PhraseSetText("polite")
+	ns.WindowUI.Refresh()
+end
+
 function AFTER.search(ns, win, text)
 	local search = ns.WindowUI and ns.WindowUI.search
 	local box = search and search.box or searchBox(win)
@@ -1029,7 +1044,7 @@ function R.page(page, spec)
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
 			local takes = s.name == "home" or s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "cards" or s.name == "banner"
-				or s.name == "small" or s.name == "fight" or s.name == "hover" or s.name == "ticks"
+				or s.name == "small" or s.name == "fight" or s.name == "hover" or s.name == "words" or s.name == "ticks"
 			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end
 		-- Past the window's fades, every timer run and every one-shot settled

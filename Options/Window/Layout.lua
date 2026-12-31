@@ -22,7 +22,8 @@
 -- the profile fields its Reset puts back, there under the pointer while something in it is
 -- changed, Options/Advanced.lua), off = { picture, says, press } (what a part shows while its
 -- own switch, the item with `head`, is off: a drawing of WidgetsPictures.lua, a sentence and
--- the path of a button that works all the same), key =
+-- the path of a button that works all the same; with no picture its cards stay as they are and the
+-- sentence is under them), asRow = true for a fold that is the last row of the part before it, key =
 -- "<page>.<name>" (stable: an open fold is remembered by it), icon = a texture
 -- path, or a function giving one (given below from SECTION_ICONS; a titled
 -- section without one lays out with no gap for it), items = { ... } }. An item is "tab.key"
@@ -49,6 +50,7 @@
 -- one), `aside` (a function giving the words at a heading's end, and a press that makes them a
 -- link). `shows`, on a section or an item, is a function for when it is there at all; an item with
 -- `again` draws a switch that has its own place on another page.
+-- `state` on a switch is a function for how it stands, a few words after its label.
 --
 -- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first
 -- and then the other in the order they are listed here, never cut in two. So that order is the
@@ -138,14 +140,12 @@ local SECTION_ICONS = {
 	["who.cast"] = "Interface\\Icons\\Spell_Holy_WordFortitude",
 	["who.orderClass"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
 	["who.order"] = "Interface\\Icons\\Spell_Holy_SurgeOfLight",
-	["people.groupBuffs"] = "Interface\\Icons\\Spell_Holy_PrayerOfFortitude",
 	["who.beyond"] = "Interface\\Icons\\Spell_Holy_Resurrection",
 	["who.castFine"] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice",
 	["people.sources"] = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02",
 	["people.group"] = "Interface\\Icons\\Spell_Holy_PrayerofFortitude",
 	["people.passers"] = "Interface\\Icons\\Spell_Holy_HolyBolt",
 	["people.first"] = "Interface\\Icons\\Spell_Holy_SurgeOfLight",
-	["people.rightClick"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
 	["people.skip"] = "Interface\\Icons\\Spell_Nature_Sleep",
 	["people.never"] = "Interface\\Icons\\Spell_Holy_DispelMagic",
 	["who.topUps"] = "Interface\\Icons\\Spell_Holy_Renew",
@@ -155,8 +155,8 @@ local SECTION_ICONS = {
 	["quiet.instances"] = "Interface\\Icons\\INV_BannerPVP_02",
 	["quiet.busy"] = "Interface\\Icons\\Ability_Mount_RidingHorse",
 	["quiet.mana"] = "Interface\\Icons\\INV_Drink_07",
-	["click.speech"] = "Interface\\Icons\\Spell_Holy_SealOfSalvation",
-	["click.said"] = "Interface\\Icons\\INV_Misc_Note_02",
+	["click.thanks"] = "Interface\\Icons\\Spell_Holy_SealOfSalvation",
+	["click.line"] = "Interface\\Icons\\INV_Misc_Note_02",
 	["click.lines"] = "Interface\\Icons\\INV_Misc_Note_01",
 	["click.asking"] = "Interface\\Icons\\INV_Letter_15",
 	-- The key: the fight's prompt is the key's (Manners: Combat takes both
@@ -331,6 +331,13 @@ end
 
 -- The two switches the pause, the press and the places of a thank-you hold for.
 local THANKS = { "click.thankEmote", "click.thankWhisper" }
+-- The one the emote's own rows are for, and the one the line's are.
+local EMOTE, LINE = { "click.thankEmote" }, { "click.enabled" }
+
+-- How a fold of People or Words stands (Options/Standing.lua, after this file's own).
+local function Standing(name)
+	return function() return ns.OptionsPage.Standing[name]() end
+end
 
 -- Another control's label as it reads now, in gold, for a sentence that
 -- points at it (offNotes). Asked at paint time, when the model is built.
@@ -550,13 +557,13 @@ ns.WindowLayout = {
 	-- (UI.State copies it once): old section key -> new.
 	renamedFolds = {
 		["who.sources"] = "people.sources", ["who.first"] = "people.first",
-		["skip.rightClick"] = "people.rightClick", ["skip.lead"] = "people.skip", ["skip.never"] = "people.never",
+		["skip.rightClick"] = "people.sources", ["skip.lead"] = "people.skip", ["skip.never"] = "people.never",
 		["quiet.holdBack"] = "quiet.towns", ["fight.prompt"] = "combat.rota", ["fight.buttons"] = "combat.buttons",
-		["people.raid"] = "people.sources", ["when.targeting"] = "appearance.key", ["general.key"] = "appearance.key", ["appearance.keycapSec"] = "appearance.key",
+		["people.raid"] = "people.sources", ["click.said"] = "click.line", ["click.speech"] = "click.thanks", ["when.targeting"] = "appearance.key", ["general.key"] = "appearance.key", ["appearance.keycapSec"] = "appearance.key",
 			["general.support"] = "diagnostics.support",
 		["quiet.battle"] = "quiet.towns", ["quiet.targets"] = "quiet.towns", ["quiet.instances"] = "quiet.towns", ["quiet.consumables"] = "self.use",
-		["quiet.group"] = "click.speech", ["quiet.mounted"] = "quiet.busy",
-		["who.group"] = "people.groupBuffs", ["who.groupBuffs"] = "people.groupBuffs",
+		["quiet.group"] = "click.thanks", ["quiet.mounted"] = "quiet.busy",
+		["who.group"] = "people.group", ["who.groupBuffs"] = "people.group",
 		["when.timing"] = "who.timing", ["when.favours"] = "people.favours",
 	},
 
@@ -748,25 +755,28 @@ ns.WindowLayout = {
 			end,
 			icon = ICONS.people,
 			sections = {
-				-- Who the prompt is on right now: what a change here does is seen.
-				{ key = "people.now", items = { "who.rightNowSkip" } },
-				-- Your group and the people who come to you; passers-by, the
-				-- crowd, have the next section to themselves.
-				{ key = "people.sources", items = {
+				-- Who gets it, a card each with its switch; under them who else is answered, and how
+				-- long a right-click leaves somebody alone.
+				{ key = "people.sources", title = function()
+						return ns.OptionsPage.HasClassBuffs() and L["Who gets your buff"] or L["After a right-click"]
+					end, items = {
 					{ composite = "cards", ids = { "who.owed", "who.group", "who.strangers" },
 						pictures = { "friend", "party", "passer" },
 						names = { nil, nil, L["Passers-by"] },
 						says = { L["You buff them back."], L["Whoever is missing your buff."], L["Players near me, not in my group."] } },
 					"who.emptyWarning",
-					-- A new profile's first question (Start.lua, Quick.Asking), and a hunter's
-					-- own-buff sentence in its place.
-					"general.quickWho",
-					{ "general.quickWhoSummary", standIn = true },
 					"who.asked",
 					-- What a class hands out to whoever asks (Courtesy.lua: a mage's
 					-- water and portals, a warlock's healthstones and summons) is
 					-- on Services.
+					"advanced.skipSeconds",
+					-- Your own buffs' two are here for Combat alone, whose cure for yourself a
+					-- right-click skips too: My Buffs takes them to its own page
+					-- (Modules/MyBuffs/Layout.lua).
+					"advanced.ownSkipMinutes",
+					"advanced.ownSkipChoices",
 				} },
+				-- Your group, and the casts that reach a whole party.
 				{ key = "people.group", title = L["My party and raid"], under = "who.group", items = {
 					-- The raid's own groups.
 					{ "who.skipRaidGroups", pills = true },
@@ -776,23 +786,15 @@ ns.WindowLayout = {
 					-- whom when two of you are in it) goes here. The split with
 					-- the others of your class in it (Share.lua); the model shows
 					-- it only while My party and raid is on.
-					"who.share",
+					{ "who.share", short = L["Split the group with others of my class"] },
 					-- HOME: the group's pets (anything more about them goes here).
 					"who.pets",
-				} },
-				-- The casts that reach a whole party: under no switch, so they are found with
-				-- the one above off, and turn it on.
-				{ key = "people.groupBuffs", title = L["Group buffs"], items = {
-					"who.groupBuffsUse",
-					-- What is in the bags, or that no group version is learned yet:
-					-- read before the settings about it, which are gone with none.
-					{ "who.reagentNote", indent = true },
+					{ "who.groupBuffsUse", state = function() return ns.OptionsPage.GroupUnlearned() and L["none learned yet"] or nil end },
+					-- What is in the bags: read before the settings about it.
+					{ "who.reagentNote", indent = true, shows = function() return not ns.OptionsPage.GroupUnlearned() end },
 					{ "who.groupBuffsAtLeast", indent = true },
 					{ "who.groupBuffsLowStock", indent = true },
 					{ "who.groupBuffsRestNote", indent = true },
-					-- They are cast on your party and raid, whose switch is on
-					-- People: the one press that turns it on, while it is off.
-					{ "who.groupBuffsFix", buttons = true },
 				} },
 				-- Everything about passers-by, under the switch that offers them.
 				{ key = "people.passers", title = L["Passers-by"], under = "who.strangers", items = {
@@ -802,43 +804,22 @@ ns.WindowLayout = {
 					-- While passers-by are on and the game's nameplates are off.
 					"who.strangersPlatesNote",
 					{ "who.strangersShowPlates", mends = true },
-					"who.passersPicked",
 					"who.proximity",
+					"who.passersPicked",
 					-- Their pets, under the switch it widens (issue 98)
 					"who.strangerPets",
 					-- What they cost in mana, under the switch that spends it.
 					"who.lowRankPassers",
 					"who.skipNearbyClasses",
-					"who.skipHigherPassers",
-					{ "who.higherPassersBy", indent = true },
-					-- Out in the world none of them.
-					"who.restingOnly",
 				} },
-				-- Who is left alone: by name, for a while, then by kind.
-				{ key = "people.never", title = L["Never buff these people"], items = {
-					-- One list with a remove button per name, built from five
-					-- model entries (Widgets.lua).
-					{ composite = "never", ids = {
-						"who.neverNote", "who.neverPick", "who.neverRemove", "who.neverAdd", "who.neverClear",
-					} },
-					"who.neverPaste",
-				} },
-				-- How long a right-click leaves someone alone (it was a fold on When
-				-- to offer). Your own buffs' two are here for Combat alone, whose cure
-				-- for yourself a right-click skips too: My Buffs takes them to its own
-				-- page (Modules/MyBuffs/Layout.lua).
-				{ key = "people.rightClick", title = L["After a right-click"], items = {
-					"advanced.skipSeconds",
-					"advanced.ownSkipMinutes",
-					"advanced.ownSkipChoices",
-				} },
-				-- By kind: a longer list, shut on the page and open in its part.
-				{ key = "people.skip", title = L["Players to skip"], fold = true, items = {
+				-- The finer points, a fold each that says how it stands (Options/Standing.lua).
+				-- Who is left alone: by kind, then by name.
+				{ key = "people.skip", title = L["Players to skip"], fold = true, summary = Standing("Skip"), items = {
+					"who.skipFighting",
+					{ "who.skipSameClass", short = L["Skip players of my class"] },
 					"who.skipPvP",
 					-- Who that switch holds back right now, under it.
 					{ "diagnostics.pvpDiag", indent = true },
-					"who.skipFighting",
-					"who.skipSameClass",
 					-- Nobody whose buffs the game hides.
 					"when.verifiedOnly",
 					"who.skipGuilds",
@@ -846,9 +827,21 @@ ns.WindowLayout = {
 					"who.requireInRange",
 					"who.minLevel",
 					"who.minLevelNote",
+					{ "who.skipHigherPassers", needs = { "who.strangers" } },
+					{ "who.higherPassersBy", indent = true },
+					-- Out in the world none of them.
+					{ "who.restingOnly", needs = { "who.strangers" }, short = L["Skip passers-by outside cities and inns"] },
+				} },
+				{ key = "people.never", title = L["Never buff these people"], fold = true, summary = Standing("Never"), items = {
+					-- One list with a remove button per name, built from five
+					-- model entries (Widgets.lua).
+					{ composite = "never", ids = {
+						"who.neverNote", "who.neverPick", "who.neverRemove", "who.neverAdd", "who.neverClear",
+					} },
+					"who.neverPaste",
 				} },
 				-- The fine print of People who buff me: what counts as a favour, how long it is kept.
-				{ key = "people.favours", title = L["Returning favours"], under = "who.owed", fold = true, items = {
+				{ key = "people.favours", title = L["Returning favours"], under = "who.owed", fold = true, summary = Standing("Favours"), items = {
 					-- What counts, then how long it is kept.
 					"advanced.owedClassBuffsOnly",
 					-- A favour from somebody who already has your buff.
@@ -858,8 +851,7 @@ ns.WindowLayout = {
 					{ "advanced.graceSeconds", indent = true },
 					"advanced.keepDebts",
 				} },
-				-- The page's last fold.
-				{ key = "people.first", header = "who.firstHeader", fold = true, items = {
+				{ key = "people.first", header = "who.firstHeader", fold = true, summary = Standing("First"), items = {
 					"who.target",
 					"who.friends",
 					"who.readyCheck",
@@ -918,61 +910,57 @@ ns.WindowLayout = {
 
 		click = {
 			title = L["Words and emotes"],
-			blurb = L["Your thank-yous, the line said with a buff, and asking others for one."],
+			blurb = L["What you say when somebody buffs you, and when you buff them."],
 			icon = ICONS.click,
 			sections = {
-				-- The quick choice, directly above the switches it sets.
-				{ key = "click.lead", items = {
-					"general.quickVoice",
-					"general.quickVoiceHelp",
-					"general.quickVoiceSummary",
-				} },
-				{ key = "click.speech", title = L["Thank-yous"], items = {
-					"click.thankEmote",
-					{ "click.thankEmoteToken", indent = true },
-					-- Others to pick from, under the one picked, once asked for.
-					{ "click.thankEmoteOpen", indent = true, buttons = true },
-					{ "click.thankEmoteMore", indent = 2 },
-					{ "click.thankOdd", indent = true },
-					"click.thankWhisper",
-					{ "click.thankOwn", indent = true },
-					-- The pause, the press and the nobody-could-name rule hold for
-					-- the /thank and the whisper alike: there while either is on, so
-					-- none sits under one switch.
-					{ "click.thankDelay", needs = THANKS },
+				-- The page is its two moments, side by side: each its cards, whose bubbles are the
+				-- emote and the lines in use, and under them its own rows.
+				{ key = "click.thanks", title = L["When somebody buffs you"], items = {
+					{ composite = "cards", ids = { "click.thankEmote", "click.thankWhisper" }, pictures = { "speech", "speech" }, most = 248,
+						names = { L["An emote"], L["A whisper"] }, says = { L["Everybody near."], L["If I can't buff back."] } },
+					{ "click.thankEmoteToken", needs = EMOTE },
+					-- Others to pick from, beside the one picked.
+					{ "click.thankEmoteMore", needs = EMOTE, short = L["Others, picked at random"] },
+					{ "click.thankOdd", needs = EMOTE },
+					-- The press, the pause and the nobody-could-name rule hold for
+					-- the emote and the whisper alike: there while either is on.
 					-- Every thank waits for a press of the prompt (ThankPress.lua).
 					{ "click.thankAsk", needs = THANKS },
+					{ "click.thankDelay", needs = THANKS },
 					-- A thank for somebody nobody could name, the emote's or the whisper's.
 					{ "click.thankUnseen", needs = THANKS },
 					{ "click.unseenNote", indent = true },
 					-- Thanks while grouped, the party and raid rules in one choice;
 					-- a battleground has its own (Battle.lua).
 					{ "click.thankGrouped", needs = THANKS },
-					{ "click.battleThank", indent = true, needs = THANKS },
+					{ "click.battleThank", needs = THANKS },
 					-- {name} as the first word, for a class that says no line with a
 					-- buff: the whispered thank-you's and an ask's.
 					{ "click.thankFirstName", needs = { "click.thankWhisper", "who.ask" } },
 					{ "click.thankNameWho", needs = { "click.thankWhisper" } },
+					{ "click.thankOwn", needs = { "click.thankWhisper" }, lines = { 2, 6 } },
 				} },
-				{ key = "click.said", title = L["A line when I buff"], items = {
-					"click.enabled",
-					{ "click.channel", indent = true },
-					{ "click.onlyWhenReturning", indent = true },
-					{ "click.lineEvery", indent = true },
+				{ key = "click.line", title = L["When you buff somebody"], off = { says = L["Nothing is said when you buff somebody."] }, items = {
+					{ "click.enabled", head = true },
+					-- Out loud, with the way it is said, or whispered (WidgetsSpeech.lua).
+					{ composite = "voice", ids = { "click.channel" } },
 					-- While speaking with friendly nameplates off (Speech.lua).
-					{ "click.platesNote", indent = true },
-					{ "click.showPlates", indent = true, mends = true },
+					"click.platesNote",
+					{ "click.showPlates", mends = true },
+					{ "click.preset", placeholder = L["Your lines"] },
+					{ "click.onlyWhenReturning", needs = LINE },
+					"click.lineEvery",
 					-- Where it is not said, or is said after all: the party and raid
 					-- rules in one choice, as the thanks have them.
-					{ "click.lineGrouped", indent = true },
-					{ "when.battleSpeak", indent = true },
+					{ "click.lineGrouped", needs = LINE },
+					{ "when.battleSpeak", needs = LINE },
 					-- {name} as the first word, in the line, the whispered thank-you
 					-- and an ask alike.
 					{ "click.firstNameOnly", needs = { "click.enabled", "click.thankWhisper", "who.ask" } },
 					{ "click.nameWho", needs = { "click.enabled", "click.thankWhisper" } },
 				} },
-				{ key = "click.lines", title = L["Line sets and my own words"], items = {
-					{ "click.preset", placeholder = L["Your lines"] },
+				-- The last of its rows: a fold, whose settings take the page's width.
+				{ key = "click.lines", title = L["My own words"], fold = true, asRow = true, summary = Standing("Words"), items = {
 					"click.buffTags",
 					"click.phrasesHelp",
 					"click.inCharacterNote",
@@ -1013,7 +1001,7 @@ ns.WindowLayout = {
 					{ "who.askTargetNow", indent = true },
 					{ "who.askMinLevel", indent = true },
 					{ "who.askInTowns", indent = true },
-					{ "who.askNow", buttons = true },
+					{ "who.askNow", buttons = true, short = L["Ask now"] },
 				} },
 			},
 		},
@@ -1418,7 +1406,7 @@ ns.WindowLayout = {
 			["profiles.profilesIntro"] = true, ["profiles.current"] = true, ["general.ownProfile"] = true,
 			["appearance.hideInFight"] = true,
 			-- People and Buffs I give: who gets it and which buff.
-			["who.rightNowSkip"] = true, ["who.emptyWarning"] = true, ["general.quickWho"] = true, ["general.quickWhoSummary"] = true,
+			["who.emptyWarning"] = true,
 			["who.owed"] = true, ["who.group"] = true, ["who.strangers"] = true,
 			["who.strangersPlatesNote"] = true, ["who.strangersShowPlates"] = true, ["who.strangersNote"] = true,
 			["who.rightNow"] = true, ["who.choice"] = true, ["who.autoNote"] = true, ["who.pinNote"] = true,
@@ -1432,7 +1420,7 @@ ns.WindowLayout = {
 			["when.rightNowPlaces"] = true, ["who.quietInTowns"] = true, ["who.quietInInstances"] = true,
 			["when.battleTeam"] = true, ["when.hideMounted"] = true, ["when.hideInFight"] = true,
 			-- The thanks, the line, asking and the voice: each one's own switch.
-			["general.quickVoice"] = true, ["general.quickVoiceHelp"] = true, ["general.quickVoiceSummary"] = true, ["click.thankEmote"] = true,
+			["click.thankEmote"] = true, ["click.channel"] = true, ["click.preset"] = true,
 			["click.thankWhisper"] = true, ["click.enabled"] = true, ["who.ask"] = true, ["who.askNow"] = true,
 			-- The look, a few.
 			["appearance.style"] = true, ["appearance.classLook"] = true,
@@ -1452,11 +1440,11 @@ ns.WindowLayout = {
 		-- The painted cards, a row of pictures.
 		["people.sources"] = true, ["extras.cards"] = true,
 		-- What sets the switches in the cards under it, or stands for the whole page.
-		["click.lead"] = true, ["click.asking"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
+		["click.asking"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
 		["general.firstRun"] = true, ["general.firstSays"] = true, ["general.firstKey"] = true, ["general.next"] = true,
 		["general.lead"] = true,
 		["general.moduleChooser"] = true,
-		["who.now"] = true, ["people.now"] = true, ["quiet.now"] = true,
+		["who.now"] = true, ["quiet.now"] = true,
 		-- A module's own controls lead its page across the whole width.
 		["self.switch"] = true, ["combat.switch"] = true, ["services.switch"] = true,
 		["pet.switch"] = true, ["achievements.switch"] = true,
@@ -1577,7 +1565,7 @@ ns.WindowLayout = {
 		["general.keyReminder"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		-- The pause before a thank, greyed while the thanks wait for a press; with
 		-- both thanks off it is not drawn at all.
-		["click.thankDelay"] = function() return L["Off while %s is on."]:format(NameOf("click.thankAsk")) end,
+		["click.thankDelay"] = L["Off while you are asked first."],
 		["appearance.flashStyle"] = L["Needs the spell icon, the colour marker or Full animations."],
 		["appearance.fightButtons"] = L["Turn on the Will of the Forsaken or Mend Pet button first"],
 		-- Greyed where the look rounds its icon itself, or with the icon off.
@@ -1720,8 +1708,7 @@ ns.WindowLayout = {
 		["who.res"] = L["resurrect rez res dead revive"],
 		["who.resStrangers"] = L["resurrect rez res dead revive"],
 		["click.thankDelay"] = L["delay wait pause seconds later"],
-		-- The boxes it opens are away until it does.
-		["click.thankEmoteOpen"] = L["Or one of these, at random"],
+		["click.thankEmoteMore"] = L["Or one of these, at random"],
 		["click.phrases"] = L["custom own reply replies message messages phrase phrases rp roleplay text words"],
 		["click.mixedLines"] = L["custom own reply replies message messages phrase phrases rp roleplay text words"],
 		["click.thankOwn"] = L["custom own thanks thank whisper message words text roleplay rp"],
@@ -1738,7 +1725,7 @@ ns.WindowLayout = {
 			.. " " .. L["dungeon instance raid bg battleground arena pvp"],
 		["when.battleTeam"] = L["dungeon instance raid bg battleground arena pvp"],
 		["when.battleSpeak"] = L["say whisper party raid yell emote talk speak"],
-		["click.channel"] = L["say whisper party raid yell emote talk speak"],
+		["click.channel"] = L["say whisper party raid yell emote talk speak"] .. " " .. L["A polite line, whispered"],
 		["click.thankWhisper"] = L["whisper tell dm stranger"],
 		-- Two switches once, whose words still find it.
 		["click.lineGrouped"] = L["quiet silent group party raid mute"]
@@ -1756,10 +1743,15 @@ ns.WindowLayout = {
 		["appearance.alpha"] = L["transparency transparent alpha see through"],
 		["general.moveToggle"] = L["unlock lock drag position place"],
 		["general.setupAgain"] = L["wizard guide start first setup"],
-		["who.strangers"] = L["stranger strangers random people"],
+		["who.strangers"] = L["stranger strangers random people"] .. " " .. L["Everyone near me"],
+		-- The quick choices, whose answer the cards are: their names lead to the card.
+		["who.owed"] = L["Offer my buff to"] .. " " .. L["Only people who buff me"],
+		["who.group"] = L["People who buff me, and my group"] .. " " .. L["My group, kept topped up (dungeons and raids)"],
+		["click.thankEmote"] = L["Quick choice for what I say"] .. " " .. L["When someone buffs me"] .. " " .. L["Only /thank people who buff me"]
+			.. " " .. L["Stay silent"],
 		["appearance.move"] = L["unlock lock drag position place"],
 		["appearance.soundFile"] = L["volume alert noise"],
-		["click.preset"] = L["role play roleplay character"],
+		["click.preset"] = L["role play roleplay character"] .. " " .. L["A polite line"],
 		["diagnostics.fullReport"] = L["error errors broken problem lua"],
 		["general.welcomeAgain"] = L["what's new changelog version update release notes"],
 	},
@@ -1905,6 +1897,14 @@ ns.WindowLayout = {
 		-- "The defaults suit most players...": the fallback dialog's words over its fine print; the
 		-- window has a heading over the folds.
 		["advanced.advIntro"] = true,
+		-- The quick choices and the lines about them: the cards of People and Words ask the same.
+		-- The fallback dialog keeps them, and so do the slash words and the first questions.
+		["general.quickWho"] = true, ["general.quickWhoSummary"] = true,
+		["general.quickVoice"] = true, ["general.quickVoiceHelp"] = true, ["general.quickVoiceSummary"] = true,
+		-- Who the prompt is on: Home says it.
+		["who.rightNowSkip"] = true,
+		-- "Turn on My party and raid": its card is over the group's settings.
+		["who.groupBuffsFix"] = true,
 		-- The two switches click.thankGrouped is the one choice for, and
 		-- click.lineGrouped's two; the fallback dialog keeps them in its place.
 		["click.thankNotInGroup"] = true, ["click.thankNotInRaid"] = true,

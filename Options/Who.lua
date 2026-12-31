@@ -1109,6 +1109,8 @@ function Page.BuildWhoTab()
 		return true
 	end
 
+	Page.GroupUnlearned = GroupUnlearned
+
 	-- One line per reagent the group spells this character would cast eat, as
 	-- the bags hold it now: a group buff that is never offered is most often a
 	-- bag with no candles in it, and nothing else on the page says so.

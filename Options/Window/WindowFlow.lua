@@ -32,6 +32,8 @@ local INDENT = 16
 local HEAD_GAP, HEAD_GAP_MOST, PART_GAP, OPEN_GAP, AIR = 28, 41, 12, 20, 6
 -- Under a row of picture cards.
 local CARD_AIR = 10
+-- And from a heading to the cards under it.
+local CARD_DOWN = 8
 local RULE_GAP = 14
 
 -- What the paint under way is laid by: the page's left edge, its width, the room between the
@@ -69,7 +71,7 @@ local RANK = { gap = 1, card = 2, row = 3 }
 -- picture) beside other rows, which stands over as many of them as it is high.
 local function Spans(cell, alone)
 	if cell.spans then return cell.spans end
-	if alone or cell.kind == "row" or cell.kind == "gap" or cell.kind == "title" or cell.h <= 1.6 * W.LINE then return 1 end
+	if alone or cell.kind == "row" or cell.kind == "gap" or cell.kind == "title" or cell.kind == "card" or cell.h <= 1.6 * W.LINE then return 1 end
 	return math.ceil(cell.h / W.LINE)
 end
 
@@ -157,10 +159,11 @@ local function RowCell(e, width)
 	end
 	-- A row of picture cards has a most of its own.
 	local most = row.Most and row:Most() or nil
-	local air, under = most and 0 or AIR, most and CARD_AIR or AIR
-	return { h = h + air + under, most = most and most + under, kind = most and "card" or "loose", w = width, place = function(x, y, w, high)
+	local headed = e.kind ~= "cards" and e.kind ~= "voice" or e.sec.title == nil
+	local air, under = most and (headed and 0 or CARD_DOWN) or AIR, most and CARD_AIR or AIR
+	return { h = h + air + under, most = most and most + air + under, kind = most and "card" or "loose", w = width, place = function(x, y, w, high)
 		if most then
-			row.fill = high - under
+			row.fill = high - air - under
 			h = row:Layout(w - dx)
 		end
 		-- In the middle of a row it has to itself, at the top of several.
@@ -396,6 +399,19 @@ end
 local ICON_GAP, CARET = 12, 28
 local function FoldWords(sec, width)
 	local b, size = sec.button, M.foldIcon
+	-- One that stands among the settings of the part before it (`asRow`) is a row like them: its
+	-- name, and how it stands before the caret.
+	if sec.def.asRow then
+		b.icon:Hide()
+		b.edge:Hide()
+		b.summary:SetText(sec.saysShort or sec.says or "")
+		b.summary:SetWidth(math.ceil(W.Measure(b.summary)) + 2)
+		b.label:SetText(UI.SectionText(sec))
+		b.label:SetWidth(width - CARET - math.ceil(W.Measure(b.summary)) - 16)
+		b.count = sec.changes or 0
+		b.dot:SetShown(b.count > 0 and not UI.SectionOpen(sec))
+		return math.ceil(W.TextHeight(b.label))
+	end
 	local x = sec.iconTex and size + ICON_GAP or 0
 	b.icon:SetShown(sec.iconTex ~= nil)
 	b.edge:SetShown(sec.iconTex ~= nil)
@@ -416,8 +432,9 @@ end
 
 local function FoldCell(sec, width)
 	local words = FoldWords(sec, width)
-	local least = math.max(M.fold, words + 2 * AIR)
-	return { h = least, most = math.max(least, M.foldMost), kind = "row", w = width, sec = sec, place = function(x, y, w, high)
+	local row = sec.def.asRow
+	local least = math.max(row and M.row or M.fold, words + 2 * AIR)
+	return { h = least, most = math.max(least, row and M.rowMost or M.foldMost), kind = "row", w = width, sec = sec, place = function(x, y, w, high)
 		local b = sec.button
 		HideTitle(sec)
 		sec.y = y
@@ -426,9 +443,13 @@ local function FoldCell(sec, width)
 		b:SetSize(w, high)
 		local top = (high - words) / 2
 		b.label:ClearAllPoints()
-		b.label:SetPoint("TOPLEFT", b, "TOPLEFT", b.textX, -top)
+		b.label:SetPoint("TOPLEFT", b, "TOPLEFT", row and 0 or b.textX, -top)
 		b.summary:ClearAllPoints()
-		b.summary:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -1)
+		if row then
+			b.summary:SetPoint("RIGHT", b, "RIGHT", -CARET, 0)
+		else
+			b.summary:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -1)
+		end
 		-- Pointing down when shut, up when open.
 		local open = UI.SectionOpen(sec)
 		b.open = open
@@ -463,6 +484,21 @@ local function OffCell(sec, width)
 	press = press and Usable(press.e) and press.e or nil
 	local two = UI.ColumnsFor(width) == 2
 	local h = two and OFF_H or OFF_HALF_H
+	-- One whose cards stay where they are has the sentence alone.
+	if not off.picture then
+		f.art:Hide()
+		f.says:SetText(off.says)
+		f.says:SetWidth(math.min(W.NOTE_W, width))
+		h = math.ceil(W.TextHeight(f.says))
+		return { h = h + 2 * AIR, kind = "loose", w = width, place = function(x, y)
+			f:SetSize(width, h)
+			f:ClearAllPoints()
+			f:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", x, -y - AIR)
+			f.says:ClearAllPoints()
+			f.says:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+			f:Show()
+		end }
+	end
 	return { h = h, kind = "loose", w = width, place = function(x, y, w, high)
 		f:SetSize(w, h)
 		f:ClearAllPoints()
@@ -499,7 +535,7 @@ local function IsOff(sec) return sec.isOff == true and Usable(sec.head) and not 
 -- Fields of one `match` are as wide as the widest of them, so that two questions one under the
 -- other line up in any language; those of a section line up while none of them is so wide that
 -- the others would be stretched for it.
-local FIELDS = { select = true, input = true }
+local FIELDS = { select = true, input = true, multiselect = true }
 local MATCH_MOST = 240
 
 local function MatchFields(sec)
@@ -548,7 +584,12 @@ local function Units(sec)
 			i = i + (mended and 2 or 1)
 		end
 	end
-	if off then out[#out + 1] = { kind = "off", level = 0, list = {} } end
+	if off then
+		-- Under the cards, over a row that still counts for something else.
+		local at = #out + 1
+		for k = #out, 1, -1 do if out[k].kind ~= "voice" then at = k end end
+		table.insert(out, sec.def.off.picture and #out + 1 or at, { kind = "off", level = 0, list = {} })
+	end
 	return out
 end
 
@@ -584,9 +625,18 @@ local function CellsOf(sec, unit, width)
 	return out
 end
 
--- All of a section in one column.
+local function PutAway(sec)
+	for _, e in ipairs(sec.entries) do if e.row then e.row.frame:Hide() end end
+	if sec.offPart then sec.offPart:Hide() end
+end
+
+-- All of a section in one column; a fold that stands there as a row is that row.
 local function Column(sec, width)
 	local out = {}
+	if UI.AsFold(sec) then
+		if not UI.SectionOpen(sec) then PutAway(sec) end
+		return Of(sec, { FoldCell(sec, width) })
+	end
 	if sec.title and not UI.AsFold(sec) then out[1] = TitleCell(sec, width) end
 	for _, unit in ipairs(Units(sec)) do
 		for _, cell in ipairs(CellsOf(sec, unit, width)) do out[#out + 1] = cell end
@@ -718,11 +768,7 @@ local function Uneven(run)
 				local cells
 				if UI.AsFold(sec) then
 					cells = { FoldCell(sec, widths[side]) }
-					if UI.SectionOpen(sec) then
-						opened[#opened + 1] = sec
-					else
-						for _, e in ipairs(sec.entries) do if e.row then e.row.frame:Hide() end end
-					end
+					if UI.SectionOpen(sec) then opened[#opened + 1] = sec else PutAway(sec) end
 				else
 					cells = Column(sec, widths[side])
 				end
@@ -743,7 +789,14 @@ end
 -- Sections beside each other: in order, each whole, the first half filled first.
 function Flow.Run(run)
 	if #run == 1 or half == wide then
-		for _, sec in ipairs(run) do Flow.Whole(sec) end
+		for _, sec in ipairs(run) do
+			if UI.AsFold(sec) then
+				Band(Column(sec, wide))
+				if UI.SectionOpen(sec) then Alone(sec) end
+			else
+				Flow.Whole(sec)
+			end
+		end
 		return
 	end
 	if split then return Uneven(run) end
@@ -754,10 +807,12 @@ function Flow.Run(run)
 		heights[i] = Height(lists[i]) + HEAD_GAP
 	end
 	local cut = UI.ColumnBreaks(heights, 2)[2]
+	-- (A fold that is a row stays with the part it ends.)
+	while run[cut] and UI.AsFold(run[cut]) and cut > 2 do cut = cut - 1 end
 	local columns = { {}, {} }
 	for i, list in ipairs(lists) do
 		local column = columns[i < cut and 1 or 2]
-		if #column > 0 then
+		if #column > 0 and not UI.AsFold(run[i]) then
 			local titled = Titled(run[i])
 			column[#column + 1] = { h = titled and HEAD_GAP or PART_GAP, most = titled and HEAD_GAP_MOST or PART_GAP,
 				kind = "gap", place = function() end }
@@ -765,6 +820,8 @@ function Flow.Run(run)
 		for _, cell in ipairs(list) do column[#column + 1] = cell end
 	end
 	Band(columns[1], columns[2])
+	-- An opened one has its settings under both halves.
+	for _, sec in ipairs(run) do if UI.AsFold(sec) and UI.SectionOpen(sec) then Alone(sec) end end
 end
 
 -- Folds, two by two, under one heading where the page has one for them (`caption`); an open
@@ -788,8 +845,7 @@ function Flow.Folds(run, caption)
 			Alone(sec)
 			if i < #run then Row(OPEN_GAP) end
 		else
-			for _, e in ipairs(sec.entries) do if e.row then e.row.frame:Hide() end end
-			if sec.offPart then sec.offPart:Hide() end
+			PutAway(sec)
 			local cell = FoldCell(sec, half)
 			if waiting then
 				Band({ waiting }, { cell })

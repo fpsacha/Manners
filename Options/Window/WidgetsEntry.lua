@@ -200,6 +200,9 @@ local function UnitText(unit, v, step)
 	return Plain(v, step)
 end
 
+-- A setting's value in the words its slider's box has for it.
+function W.UnitWords(path, v) return UnitText(ns.WindowLayout.units[path], v, 1) end
+
 -- As many decimals as the step has, kept when they are zeros (1.00, 0.50),
 -- as the mock-up shows them, so the box does not jump between 1 and 1.05
 -- while the thumb moves. A slider with a unit (Layout.lua, units) says it.

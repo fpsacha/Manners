@@ -44,6 +44,15 @@ local function FacePath(key)
 	return fetch and fetch:Fetch("font", key, true) or nil
 end
 
+-- Its choices; without one that has a card of its own (`row.leave`: Whisper, on Words).
+local function Choices(row)
+	local values = Bind().Values(row.item)
+	if not row.leave then return values end
+	local out = {}
+	for _, v in ipairs(values) do if v[1] ~= row.leave then out[#out + 1] = v end end
+	return out
+end
+
 local choicesRevision = 0
 
 local function FillMenu(row, root, values)
@@ -250,7 +259,7 @@ end
 local function SelectClicked(field)
 	local row = field.row
 	if W.Off(row) then return end
-	local values = Bind().Values(row.item)
+	local values = Choices(row)
 	if type(MenuUtil) ~= "table" or type(MenuUtil.CreateContextMenu) ~= "function" or ns.GamepadActive() then
 		OpenList(field, row, values)
 		return
@@ -267,6 +276,7 @@ end
 
 local function ChoiceLabel(row)
 	local now = Bind().Value(row.item)
+	if row.leave and now == row.leave then now = row.stands end
 	for _, v in ipairs(row.values or {}) do
 		if v[1] == now then return v[2] end
 	end
@@ -311,7 +321,7 @@ KIND.select = {
 		TextColour(row.label, row.off and T.dim or T.ink)
 		-- The same icon a switch wears, so the words of both start at one place.
 		row.textX = W.ShowIcon(row)
-		row.values = Bind().Values(row.item)
+		row.values = Choices(row)
 		-- What its longest choice needs, for a layout that lines up two
 		-- dropdowns (WindowFlow.lua, MatchFields).
 		row.fieldNeed = math.ceil(Widest(row)) + 40

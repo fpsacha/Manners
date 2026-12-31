@@ -75,7 +75,7 @@ MARGIN = 18
 MIN_RATIO = 4.5
 # How far past an edge counts as past it, in UI units.
 TOL = 0.5
-STATES = ("owner", "hall", "changed", "combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
+STATES = ("owner", "hall", "changed", "words", "combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
           "platesoff", "learned", "modulesoff", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
           "home", "small", "next-results", "fight", "hover", "ticks")
@@ -114,9 +114,22 @@ ESCAPE = re.compile(r"\|T.*?\|t|\|A.*?\|a")
 TOKEN = re.compile(r"\|c[0-9a-fA-F]{8}|\|r|.", re.S)
 
 
+PARTICLE = re.compile(r"(.)\|1([^;|]*);([^;|]*);")
+
+
+def particles(text):
+    """Korean's |1A;B;: the first after a syllable that ends on a consonant, else the second,
+    as the client writes it."""
+    def pick(m):
+        c = ord(m.group(1))
+        closed = (c - 0xAC00) % 28 != 0 if 0xAC00 <= c <= 0xD7A3 else m.group(1) in "lmnLMN136780"
+        return m.group(1) + (m.group(2) if closed else m.group(3))
+    return PARTICLE.sub(pick, str(text or ""))
+
+
 def plain(text):
     """What a line shows: colour codes gone, inline art left out."""
-    return ESCAPE.sub("", CODE.sub("", str(text or "")))
+    return ESCAPE.sub("", CODE.sub("", particles(text)))
 
 
 def use_faces(locale):
@@ -171,7 +184,7 @@ def measure(text, size, face=None):
 
 
 def paragraphs(text):
-    return str(text).replace("|n", "\n").split("\n")
+    return particles(text).replace("|n", "\n").split("\n")
 
 
 def break_word(word, width, size, face=None):
@@ -1409,7 +1422,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight", "hover", "ticks", "home"):
+        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight", "hover", "words", "ticks", "home"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the part's key, e.g. who.beyond"))
@@ -1553,7 +1566,7 @@ def main():
                          "switching (Switch profile automatically on, with two profiles), "
                          "learned (every spell of the class known), modulesoff (Combat and Pets just switched off), platesoff (the game's friendly nameplates off, as a fresh install has them), "
                          "firstrun (a new profile, Quick setup's two questions still asking), "
-                         "sub KEY (the page at the part with that key, as a link in its head leads there, e.g. who.beyond), owner (the author's window, 1291 x 1161), hall (1700 x 1000), changed (its changed settings alone), "
+                         "sub KEY (the page at the part with that key, as a link in its head leads there, e.g. who.beyond), owner (the author's window, 1291 x 1161), hall (1700 x 1000), changed (its changed settings alone), words WHAT (a line and an emote in use on Words: an emote, a channel, whisper or off), "
                          "look KEY (that look chosen, e.g. frost), earlier (Earlier art on), "
                          "record SHARE (the Achievements record of somebody with about that share of it, 0 to 1), "
                          "pick FIELD=VALUE (the Achievements board's choice: theme, filter, sort, search, others, account, or pin=ID), "

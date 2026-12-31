@@ -460,8 +460,24 @@ function W.PlaceLine(row, width, fw, control, never)
 	end
 	-- A part of a row of several, and one among other things, has no line of its own.
 	row.rule:SetShown(not row.parentRow and not row.compact and row.divides ~= false)
+	-- How it stands (the layout's `state`), after the words where there is room, else under them.
+	local state = row.state
+	if row.stateText then row.stateText:Hide() end
+	if state and words <= one + 1 and not W.OffNote(row) then
+		local fs = row.stateText or W.Text(label:GetParent(), T.fonts.small, T.hint)
+		row.stateText = fs
+		fs:SetText(state)
+		local at = math.ceil(W.Measure(label)) + 12
+		if at + W.Measure(fs) <= room then
+			fs:ClearAllPoints()
+			fs:SetPoint("LEFT", label, "LEFT", at, 0)
+			fs:Show()
+			row.state = nil
+		end
+	end
 	-- Why it cannot be used, under the words.
 	local why = W.PlaceWhy(row, x, room)
+	row.state = state
 	local tall = words + (why > 0 and why + 1 or 0)
 	local body = under and tall + 4 + W.FIELD_H or math.max(tall, control and control:GetHeight() or 0)
 	local least = row.compact and 28 or row.parentRow and W.FIELD_H + 4 or W.LINE
@@ -969,7 +985,7 @@ Row.__index = Row
 -- The greyed-out row's reason (W.OffNote) in hint, laid at a width: its height, 0 for none.
 -- The caller hangs it.
 function W.PlaceWhy(row, _, width)
-	local note = W.OffNote(row)
+	local note = W.OffNote(row) or row.state
 	local fs = row.offNote
 	if not note then
 		if fs then fs:Hide() end
@@ -1704,6 +1720,8 @@ KIND.toggle = {
 		row.label:SetText(row.off and W.Dimmed(name) or name)
 		TextColour(row.label, row.off and T.dim or T.ink)
 		row.textX = W.ShowIcon(row)
+		local state = (row.item.layout or {}).state
+		row.state = state and state() or nil
 		W.WashLook(row)
 		-- Held off by another setting it does nothing, whatever is saved: drawn off. What only
 		-- waits for the end of a fight, or for its spell to be learned, is drawn as it is set.

@@ -14,10 +14,13 @@ local T, KIND = W.Theme, W.KIND
 local function Bind() return ns.WindowBind end
 
 -- The words stand under the picture; every card is as tall as the one with the most to say.
-local GAP, WIDEST, FOOT = 14, 380, 13
--- As tall as a card grows where the window has the room.
-local MOST = 279
-local GROUND, OVER = { 0.106, 0.067, 0.078, 1 }, { 0.176, 0.118, 0.133, 1 }
+local GAP = 14
+-- As tall as a card grows where the window has the room, and the least its picture is given.
+local MOST, PICTURE = 279, { friend = 132, party = 132, passer = 132, speech = 128 }
+-- From a card's top to its picture, and under its words.
+local TOP, FOOT = 18, 15
+-- What a card shows, by the path of its setting (WidgetsSpeech.lua); the buffs, for any other.
+W.READS = {}
 
 ---------------------------------------------------------------------------
 -- one card
@@ -33,7 +36,8 @@ function PictureCard:Say(name, line)
 	self.line:SetText(line)
 end
 
-function PictureCard:Look(on)
+-- `off`: it cannot be used now.
+function PictureCard:Look(on, off)
 	self.on = on == true
 	self.cloth:SetShown(self.on)
 	self.sheen:SetShown(self.on)
@@ -42,8 +46,25 @@ function PictureCard:Look(on)
 	self.plate:SetShown(not self.on)
 	W.TextColour(self.name, self.on and T.onCloth or T.ink)
 	W.TextColour(self.line, self.on and T.onClothSoft or T.hint)
-	if self.box then W.SwitchLook(self.box, self.on) end
-	ns.WindowPictures.Grey(self.art, self.box ~= nil and not self.on)
+	if self.box then W.SwitchLook(self.box, self.on, off) end
+	ns.WindowPictures.Grey(self.art, off or self.box ~= nil and not self.on)
+end
+
+-- The room of its words at a width, beside its switch or its field; a line too long to stand
+-- there goes under both, over the whole card.
+local PAD = 20
+function PictureCard:Words(w)
+	local side = self.side and self.side:GetWidth() - 12 or self.box and W.SWITCH_W
+	local room = w - 2 * PAD - (side and side + 12 or 0)
+	self.name:SetWidth(room)
+	self.split = side ~= nil and W.Measure(self.line) > room
+	self.line:SetWidth(self.split and w - 2 * PAD or room)
+	return math.ceil(W.TextHeight(self.name)) + 2 + math.ceil(W.TextHeight(self.line))
+end
+
+function PictureCard:Least(w)
+	local high = PICTURE[self.picture] or math.min(self.tall, math.floor(self.tall * (w - 2 * GAP) / self.wide))
+	return TOP + high + 10 + self:Words(w) + FOOT
 end
 
 function PictureCard:Lay(x, w, h)
@@ -53,24 +74,27 @@ function PictureCard:Lay(x, w, h)
 	-- Its own stretch of the cloth, as deep as the head's.
 	self.cloth:SetTexCoord(0.09 + x / 1024, 0.09 + (x + w) / 1024, 0, h / 375)
 	self.stitches:Lay(w, h)
-	local pad = 20
-	local room = w - 2 * pad - (self.box and W.SWITCH_W + 12 or 0)
-	self.name:SetWidth(room)
-	self.line:SetWidth(room)
-	local words = math.ceil(W.TextHeight(self.name)) + 2 + math.ceil(W.TextHeight(self.line))
+	local words = self:Words(w)
 	self.line:ClearAllPoints()
-	self.line:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", pad, 15)
+	self.line:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", PAD, FOOT)
 	self.name:ClearAllPoints()
 	self.name:SetPoint("BOTTOMLEFT", self.line, "TOPLEFT", 0, 2)
-	if self.box then
-		self.box:ClearAllPoints()
-		self.box:SetPoint("RIGHT", self, "BOTTOMRIGHT", -pad, 15 + words / 2)
+	self.nameY = FOOT + words - 12
+	local side = self.side or self.box
+	if side then
+		side:ClearAllPoints()
+		side:SetPoint("RIGHT", self, "BOTTOMRIGHT", self.side and -14 or -PAD, self.split and self.nameY + 2 or FOOT + words / 2)
+	end
+	self.art:ClearAllPoints()
+	if ns.WindowPictures.IsFlex(self.picture) then
+		self.art:Draw(self.picture, w - 2 * GAP, h - words - FOOT - 10 - TOP, self)
+		self.art:SetPoint("TOPLEFT", self, "TOPLEFT", GAP, -TOP)
+		return
 	end
 	-- The picture in the middle of what is over the words, no larger than it was drawn for.
-	local over = h - words - 15 - 12
+	local over = h - words - FOOT - 12
 	local k = math.min(1.06, w / self.wide, over / self.tall)
 	self.art:Draw(self.picture, math.floor(self.wide * k))
-	self.art:ClearAllPoints()
 	self.art:SetPoint("CENTER", self, "TOP", 0, -(10 + over / 2))
 end
 
@@ -100,10 +124,33 @@ function W.PictureCard(parent, picture, switched, press)
 end
 
 ---------------------------------------------------------------------------
--- the switches of a page, a card each
+-- a row of cards
 ---------------------------------------------------------------------------
 
-local function IsOn(card) return Bind().Value(card.item) == true end
+-- Cards side by side, all as high as the tallest needs or as the page hands the row. Two over the
+-- whole page stand under its halves. Answers the height.
+function W.LayCards(row, cards, width)
+	local n = math.max(2, #cards)
+	local gap = n == 2 and width >= 640 and ns.WindowUI.Measures().columns or GAP
+	local w = math.floor((width - (n - 1) * gap) / n)
+	local least = 0
+	for _, card in ipairs(cards) do least = math.max(least, card:Least(w)) end
+	local h = math.max(least, row.fill or 0)
+	for i, card in ipairs(cards) do card:Lay((i - 1) * (w + gap), w, h) end
+	-- The ribbon of a changed one stands before its name.
+	for _, part in ipairs(row.marks or {}) do
+		local card = part.mark:IsShown() and row:PartOf(part.item.path)
+		if card then
+			part.mark:ClearAllPoints()
+			part.mark:SetPoint("LEFT", card, "BOTTOMLEFT", card == cards[1] and -15 or -13, card.nameY)
+		end
+	end
+	return h
+end
+
+---------------------------------------------------------------------------
+-- the switches of a page, a card each
+---------------------------------------------------------------------------
 
 local function Clicked(card)
 	if card.off then return end
@@ -112,24 +159,11 @@ local function Clicked(card)
 end
 
 local function Card(row, item, picture)
-	local card = CreateFrame("Button", nil, row.frame)
-	card:RegisterForClicks("LeftButtonUp")
+	local card
+	card = W.PictureCard(row.frame, picture, true, function() Clicked(card) end)
+	-- The pointer tells what the short name leaves out.
+	W.Tip(card, { item = item, frame = card, kind = "toggle", bare = true, single = true })
 	card.row, card.item = row, item
-	card.ground = W.Solid(card, "BACKGROUND", 0, GROUND)
-	card.ground:SetAllPoints(card)
-	card.edges = W.Border(card, T.fieldEdge)
-	card.art = ns.WindowPictures.New(card)
-	card.art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
-	card.picture = picture
-	card.name = W.Text(card, T.fonts.large, T.ink)
-	card.name:SetFont(T.display, T.cardSize, "")
-	W.Wrapping(card.name)
-	card.line = W.Text(card, T.fonts.small, T.hint)
-	W.Wrapping(card.line)
-	card.box = W.Switch(card)
-	card:SetScript("OnClick", function(self) ns.Guard("options card", Clicked, self) end)
-	card:SetScript("OnEnter", function(self) if not self.off then W.Colour(self.ground, OVER) end end)
-	card:SetScript("OnLeave", function(self) W.Colour(self.ground, GROUND) end)
 	return card
 end
 
@@ -157,57 +191,20 @@ KIND.cards = {
 			-- One the model hides (a shout reaches no passer-by) is not drawn, and the rest close up.
 			local shown = not Bind().Hidden(card.item) and not (card.useless and card.useless())
 			card:SetShown(shown)
-			card.stale = true
 			if shown then row.shown[#row.shown + 1] = card end
 			card.off = Bind().Disabled(card.item)
 			local on = Bind().Value(card.item) == true
-			card.name:SetText(card.short or Bind().Text(card.item, "name") or "")
 			local waits = card.waits and ns.WindowUI.ModuleWaits(card.page) and Bind().Text(card.waits, "name")
-			local says = card.says
-			if type(says) == "function" then says = says() end
 			-- An extra that is there says how it is set, as its row in the list does.
-			local state = card.page and IsOn(card) and ns.WindowUI.PageState(card.page) or nil
-			card.line:SetText(waits or state or says or "")
-			W.SwitchLook(card.box, on, card.off)
-			-- A switch that is off dims its picture: the page is read at a glance.
-			ns.WindowPictures.Grey(card.art, not on or card.off)
+			local state = card.page and on and ns.WindowUI.PageState(card.page) or nil
+			card:Say(card.short or Bind().Text(card.item, "name") or "", waits or state or card.says or "")
+			-- What its picture is of, read here and only here: a drag lays it again and asks nothing.
+			if shown then (W.READS[card.item.path] or ns.WindowPictures.Read)(card) end
+			card:Look(on, card.off)
 		end
 	end,
-	Layout = function(row, width)
-		local n = #row.cards -- the width of a full row, whoever is missing
-		local w = math.min(WIDEST, math.floor((width - (n - 1) * GAP) / math.max(1, n)))
-		local tall, said = 0, 0
-		for _, card in ipairs(row.shown or row.cards) do
-			-- Read again only after a Refresh: a drag of the window's grip scales the drawing.
-			if card.stale or not card.art.drawn then
-				tall, card.stale = math.floor(card.art:Draw(card.picture, w) or 0), nil
-			else
-				tall = math.floor(card.art:Fit(w))
-			end
-			card.name:SetWidth(w - 2 * FOOT - 42)
-			card.line:SetWidth(w - 2 * FOOT)
-			said = math.max(said, math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)))
-		end
-		local least = tall + 6 + said + 12
-		local h = math.max(least, row.fill or 0)
-		-- The words stay at the foot; the picture is in the middle of what is over them.
-		tall = tall + h - least
-		for i, card in ipairs(row.shown or row.cards) do
-			card:ClearAllPoints()
-			card:SetPoint("TOPLEFT", row.frame, "TOPLEFT", (i - 1) * (w + GAP), 0)
-			card:SetSize(w, h)
-			card.art:ClearAllPoints()
-			card.art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -math.floor((h - least) / 2) / (card.art:GetScale() or 1))
-			card.name:ClearAllPoints()
-			card.name:SetPoint("TOPLEFT", card, "TOPLEFT", FOOT, -(tall + 6))
-			card.line:ClearAllPoints()
-			card.line:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -5)
-			card.box:ClearAllPoints()
-			card.box:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -(tall + 4))
-		end
-		return h
-	end,
-	Most = function() return MOST end,
+	Layout = function(row, width) return W.LayCards(row, row.shown or row.cards, width) end,
+	Most = function(row) return (row.item.layout or {}).most or MOST end,
 	Part = function(row, path)
 		for _, card in ipairs(row.shown or row.cards) do
 			if card.item.path == path then return card, 0 end
