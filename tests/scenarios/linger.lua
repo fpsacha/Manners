@@ -29,7 +29,7 @@ local ANNA, BERT, ZED = full("Anna Aim"), full("Bert Beside"), "Zed Far"
 -- Globals a scenario below replaces for its own length, and puts back. The
 -- spellbook pair is knowShout's, which Mock.reset does not own.
 local TOUCHED = { "UnitIsDeadOrGhost", "IsResting", "IsSpellKnown", "IsPlayerSpell",
-	"UnitIsVisible", "IsMounted", "UnitOnTaxi", "UnitInVehicle", "UnitIsCharmed",
+	"UnitIsVisible", "UnitIsConnected", "IsMounted", "UnitOnTaxi", "UnitInVehicle", "UnitIsCharmed",
 	"UnitPower", "UnitPowerMax" }
 local original = {}
 for _, name in ipairs(TOUCHED) do original[name] = rawget(_G, name) end
@@ -949,15 +949,17 @@ for _, case in ipairs({
 	{ label = "dead" },
 	{ label = "out of casting range" },
 	{ label = "out of sight" },
+	{ label = "offline" },
 }) do
 	Mock.reset()
 	Mock.groupSize = 3
 	local scenario = "linger: under the cursor a group member turned down yields the panel (" .. case.label .. ")"
 	local names = { party1 = { "Anna", "Aim" }, party2 = { "Bert", "Beside" } }
 	local restoreUnits = strangers(names)
-	local dead, visible = {}, {}
+	local dead, visible, offline = {}, {}, {}
 	local function isVisible(unit) return visible[unit] ~= false end
-	run(scenario, { UnitIsDeadOrGhost = deathsIn(dead), UnitIsVisible = isVisible }, function()
+	local function connected(unit) return offline[unit] ~= true end
+	run(scenario, { UnitIsDeadOrGhost = deathsIn(dead), UnitIsVisible = isVisible, UnitIsConnected = connected }, function()
 		local ns = load(scenario)
 		if not ns then return end
 		fresh(ns, scenario)
@@ -974,6 +976,8 @@ for _, case in ipairs({
 			dead[unit] = true
 		elseif case.label == "out of casting range" then
 			Mock.rangeByUnit = { [unit] = false }
+		elseif case.label == "offline" then
+			offline[unit] = true
 		else
 			visible[unit] = false
 		end
@@ -1001,12 +1005,14 @@ Mock.reset()
 -- The ordinary hold has run out, so only the cursor could have kept them.
 Mock.reset()
 Mock.groupSize = 3
-do
-	local scenario = "linger: a press under the cursor does not cast at a group member just found dead"
+for _, how in ipairs({ "dead", "offline" }) do
+	Mock.reset()
+	Mock.groupSize = 3
+	local scenario = "linger: a press under the cursor does not cast at a group member just found " .. how
 	local names = { party1 = { "Anna", "Aim" }, party2 = { "Bert", "Beside" } }
 	local restoreUnits = strangers(names)
-	local dead = {}
-	run(scenario, { UnitIsDeadOrGhost = deathsIn(dead) }, function()
+	local dead, offline = {}, {}
+	run(scenario, { UnitIsDeadOrGhost = deathsIn(dead), UnitIsConnected = function(unit) return offline[unit] ~= true end }, function()
 		local ns = load(scenario)
 		if not ns then return end
 		fresh(ns, scenario)
@@ -1019,11 +1025,11 @@ do
 		end
 		enter(ns)
 		scan(ns, 1)
-		dead[unit] = true
+		if how == "dead" then dead[unit] = true else offline[unit] = true end
 		Mock.advance(2)
 		local ran = tostring(pressButton(ns) or "")
 		if ran:find(painted, 1, true) then
-			fail(scenario, "a press under the cursor cast at a group member found dead: " .. oneLine(ran))
+			fail(scenario, "a press under the cursor cast at a group member found " .. how .. ": " .. oneLine(ran))
 		end
 		noErrors(scenario, ns)
 	end)

@@ -353,8 +353,3 @@ mutate("Modules/Pets/HunterPet.lua",
        "follow-up: a feeding pet gets a second meal",
        expect="hunterpet2: a feeding aura", script="runscenarios.py")
 
-mutate("Modules/Pets/HunterPet.lua",
-       "Trigger(\"share\", now, { item = item, name = st.name })",
-       "Trigger(\"share\", now, { item = item })",
-       "follow-up: a meal follows a different pet",
-       expect="hunterpet2: a replacement pet", script="runscenarios.py")

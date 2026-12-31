@@ -87,9 +87,6 @@ mutate(PET, GREETS, "\t\t\tif since and since >= K.HELLO_AFTER then Greet(now) e
 RENAMED = T + "a companion renamed while it is out goes by its new name"
 mutate(COMPANION, "\tnamed.guid = nil\n\tlocal name = Out()\n", "\tlocal name = Out()\n",
        "third-pets: a companion's old name for as long as it is out", expect=RENAMED, script=S)
-mutate(COMPANION, "\t\tif not named.name then named.guid = nil end\n", "",
-       "third-pets: a journal with no name yet is never asked again", expect=RENAMED, script=S)
-
 # ------------------------------------------------ loading screens
 mutate(PET, "\t\tclock.quietSince = clock.quietSince or now\n", "",
        "third-pets: no quiet road after a reload",

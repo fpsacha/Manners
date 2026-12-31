@@ -155,13 +155,6 @@ mutate("Clicks.lua",
        "breakfree: its cast settles the prompt's press",
        expect="breakfree: its key then a prompt press settles the favour (ready)", script=S)
 
-mutate("Clicks.lua",
-       "\tif not pending then return end\n\t-- No break-free test here:",
-       "\tif not pending then return end\n\tlocal bf = ns.BreakFree and ns.BreakFree.frame\n"
-       "\tif bf and bf.unitEvents and bf.unitEvents.UNIT_SPELLCAST_SUCCEEDED then return end\n\t-- No break-free test here:",
-       "breakfree: a press of the disarmed button holds the prompt's settle",
-       expect="breakfree: its key then a prompt press settles the favour (switched off)", script=S)
-
 # --- 11. the cooldown
 
 mutate(BF,

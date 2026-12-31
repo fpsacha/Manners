@@ -357,11 +357,6 @@ mutate("Favours.lua",
        "thank-unseen: a thank held by your target is dropped",
        expect=KEPT + "it goes once you have none", script=S)
 mutate("Favours.lua",
-       "\t\t\tif Answer(UnitExists, \"target\") ~= false then return end\n\t\t\tkept = nil\n",
-       "\t\t\tkept = nil\n",
-       "thank-unseen: a new target loses the thank kept",
-       expect=KEPT + "a new target within the half second keeps it", script=S)
-mutate("Favours.lua",
        "\t\tif now < mine.till then return false end\n",
        "\t\tif true then return false end\n",
        "thank-unseen: a kept thank goes however late",

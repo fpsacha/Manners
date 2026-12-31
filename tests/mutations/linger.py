@@ -292,13 +292,13 @@ mutate("Prompt/Refresh.lua",
        "\tlocal queue, verdicts = ns.BuildQueue(S.hovering)\n\tNoteVerdicts(verdicts)\n\t-- The pull's own pass arms",
        "\tlocal queue, verdicts = ns.BuildQueue()\n\tNoteVerdicts(verdicts)\n\t-- The pull's own pass arms",
        "linger: the repaint does not watch",
-       expect="linger: under the cursor a group member turned down yields the panel (dead)", script=S)
+       expect="linger: under the cursor a group member turned down yields the panel (offline)", script=S)
 
 mutate("Prompt/Press.lua",
        "\tlocal queue, verdicts = ns.BuildQueue(S.hovering)\n\tNoteVerdicts(verdicts)\n\tlocal top = Prompt:PickTop(",
        "\tlocal queue, verdicts = ns.BuildQueue()\n\tNoteVerdicts(verdicts)\n\tlocal top = Prompt:PickTop(",
        "linger: the press does not watch",
-       expect="a press under the cursor cast at a group member found dead", script=S)
+       expect="a press under the cursor cast at a group member found offline", script=S)
 
 mutate("Queue.lua",
        "\t\t\tif person and (dead or watch or next(owed) or next(passing)) then\n",
