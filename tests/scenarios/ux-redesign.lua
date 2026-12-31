@@ -456,6 +456,8 @@ do
 			if sec.visible and not sec.def.cloth then fail(scenario, "something stands over the questions: " .. sec.key) end
 		end
 		if #sections < 3 then fail(scenario, "SKIPPED -- no sections") end
+		-- Nor does the old dialog, which draws the model, ask the first of them a second time.
+		if not UI.Hidden(UI.Item("general.quickWho")) then fail(scenario, "Offer my buff to is asked beside the question") end
 		-- What the addon does is the line under the title then, said once.
 		if UI.header.line:GetText() ~= ns.L["Somebody buffs you. Their name comes up on one button. You buff them back."] then
 			fail(scenario, "nothing over the questions says what Manners does: " .. tostring(UI.header.line:GetText()))
@@ -473,6 +475,7 @@ do
 		if UI.header.snooze:IsShown() or UI.header.enabled.frame:IsShown() or UI.footer.frame:IsShown() then fail(scenario, "the head's controls or the foot do not wait") end
 		if UI.rail.buttons.buffing.sub:IsShown() then fail(scenario, "the rail says how things are set before they are") end
 		ns.QuickSetup.FinishFirstRun(false)
+		if UI.Hidden(UI.Item("general.quickWho")) then fail(scenario, "answered, Offer my buff to stays away") end
 		-- Two buttons of one run, on any page, stand side by side.
 		UI.State().open["diagnostics.support"] = true
 		UI.ShowPage("diagnostics")

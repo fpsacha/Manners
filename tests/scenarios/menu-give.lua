@@ -430,6 +430,9 @@ do
 			if not UI.HiddenBySimple(path) then fail(scenario, path .. " is in the simple view") end
 		end
 		-- One switch a service: on the page, turned on its fold, with nothing to open for it.
+		-- (Its fold shut: the page opens one by itself where it has the room.)
+		UI.State().open["services.water"] = false
+		UI.Refresh()
 		local water = UI.Where("who.courtesyWater")
 		if not (water and UI.RowShown("who.courtesyWater") and water.e.row.frame:IsShown()) then
 			fail(scenario, "Conjured water's switch is behind a fold")

@@ -233,6 +233,8 @@ do
 	end
 	A.SetView("theme", "nonsense")
 	if MannersAchievementsDB.theme ~= "all" then fail(scenario, "an unknown kind was kept") end
+	A.SetView("filter", "nonsense")
+	if MannersAchievementsDB.filter ~= "all" then fail(scenario, "an unknown filter was kept") end
 	A.SetView("sort", "closest")
 	if A.Database().sort ~= "closest" then fail(scenario, "the order was not kept") end
 	A.SetView("sort", "theme")

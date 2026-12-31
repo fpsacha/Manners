@@ -79,9 +79,9 @@ mutate(
     script="runscenarios.py",
 )
 mutate(
-    "Modules/Achievements/Achievements.lua",
-    'db.theme = (value == "all" or THEME[value]) and value or "all"',
-    "db.theme = value",
+    "Modules/Achievements/Rules.lua",
+    '\tif db.theme ~= "all" and not THEME[db.theme] then db.theme = "all" end\n',
+    "",
     "achievements-module: an unknown kind is kept for the board",
     expect="an unknown kind was kept",
     script="runscenarios.py",

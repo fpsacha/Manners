@@ -317,8 +317,7 @@ local STATS = {
 ---------------------------------------------------------------------------
 
 -- What the board shows (Board.lua): one kind or every kind, what of it, and
--- in which order; a value it does not know is the default.
-local VIEW_DEFAULT = { theme = "all", filter = "all", sort = "theme" }
+-- in which order; a value it does not know is the default (Rules.lua, Database).
 local function SetView(field, value)
 	local db = Database()
 	-- The words searched for, and the ones out of reach: for this session only.
@@ -332,13 +331,9 @@ local function SetView(field, value)
 		session.account = value == true
 		return
 	end
-	if field == "theme" then
-		db.theme = (value == "all" or THEME[value]) and value or "all"
-	elseif field == "filter" or field == "sort" then
-		db[field] = SETTINGS[field][value] and value or VIEW_DEFAULT[field]
-	else
-		return
-	end
+	if field ~= "theme" and field ~= "filter" and field ~= "sort" then return end
+	db[field] = value
+	Database()
 	Bump()
 end
 

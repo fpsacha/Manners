@@ -291,6 +291,15 @@ do
 		Mock.runTimers(0)
 		ns.RefreshOptionsDisplay()
 		if not first.fresh then fail(scenario, "a repaint took the mark off") end
+		-- Another of the page's tabs looked at and back: the page did not go.
+		H.tabs(ns)
+		UI.Refresh()
+		local tabs = {}
+		for i, tab in ipairs(UI.Model("achievements").tabs or {}) do tabs[i] = tab.key end
+		if #tabs < 2 then fail(scenario, "SKIPPED -- the page has no tabs") return end
+		for i = #tabs, 1, -1 do UI.ShowTab(tabs[i]) end
+		ns.RefreshOptionsDisplay()
+		if not first.fresh then fail(scenario, "another tab took the mark off") end
 		Mock.advance(60)
 		UI.ShowPage("general")
 		Mock.runTimers(0)
