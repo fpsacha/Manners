@@ -373,6 +373,11 @@ do
 		-- A run of them wears no card's share off.
 		for _ = 1, 8 do w.G.Step(-1) end
 		for _ = 1, 8 do w.G.Step(1) end
+		local kept = w.G.Copy()
+		w.groups({ { x = 0, y = 0, size = 50, keys = { w.list[2], w.list[3] } }, { x = 0, y = 200, size = 44, keys = { a } } })
+		for _ = 1, 8 do w.G.Step(-1) end
+		if w.size(a) ~= 37 then fail(scenario, "eight steps down from 50 and 44 the smaller is " .. w.size(a)) end
+		w.groups(kept)
 		if w.size(w.list[2]) ~= 48 or w.size(a) ~= 108 then fail(scenario, "down and up again they are " .. w.size(a) .. ", " .. w.size(w.list[2])) end
 	end)
 end

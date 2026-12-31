@@ -13,7 +13,7 @@ def _t(file, old, new, label, expect):
 _SHAPE = "a line, lines or a column, any gap, round a middle that stays"
 _t(G, "math.max(0, math.min(math.max(GAP_MAX, list[i].gap or 0), Round(gap)))", "math.max(0, math.min(GAP_MAX, Round(gap)))",
    "a larger gap brought along jumps to 40", _SHAPE)
-_t(G, "		if g.place and p and (upright == true) ~= p.upright then g.x, g.y, g.place = p.x, p.y, nil end\n", "",
+_t(G, "	if g.place and p and (upright == true) ~= p.upright then g.x, g.y, g.place = p.x, p.y, nil end\n", "",
    "a row at your left cannot be laid down", _SHAPE)
 _t(G, "	local mid = (first + low) / 2\n", "	local mid = 0\n", "lines hang from their first, not round their middle", _SHAPE)
 _MIXED = "cards of different sizes stand on their middles, the gap is between their edges, none on another"
@@ -25,7 +25,7 @@ for _who in ("mage", "priest", "hunter"):
     _t(G, "	for key, mine in pairs(g.sizes or {}) do g.sizes[key] = Fine(mine * size / own) end\n", "", "a group resized leaves its odd card behind (%s)" % _who, _OWN)
 _OWN = "every card can be made bigger or smaller by itself, alone or in its group, and keeps it (mage)"
 _t(G, "math.floor(size * 100 + 0.5) / 100", "math.floor(size)", "a card's share wears off step by step", _OWN)
-_t(G, "	if g.sizes then g.sizes[key] = nil end\n	return g, size\n", "	return g, SizeOf(g)\n", "a card pulled out loses its size", _OWN)
+_t(G, "	if own then g.sizes[key] = nil end\n	return g, size, own\n", "	return g, SizeOf(g)\n", "a card pulled out loses its size", _OWN)
 _OUT = "a card pulled out leaves the longer side of its group where it stands"
 _t(G, "	if at - 1 >= #keys - at + 1 then return keys[1] end\n", "	if at - 1 < #keys - at + 1 then return keys[1] end\n", "the longer side closes up", _OUT)
 _t(G, "	if nx then g.x, g.y = Tenth(g.x + x - nx), Tenth(g.y + y - ny) end\n", "", "every card of the group moves", _OUT)
@@ -45,7 +45,10 @@ _t(CURE, "	button:SetClampedToScreen(false)\n	button:RegisterForClicks", "	butto
 _FAR = "a group grows as far as the screen allows, and never past 112 or under 32"
 _t(G, "	while size > own and size > SIZE_MIN and not Fits(g, keys, now, size) do size = size - 1 end\n", "", "a group grows off the screen", _FAR)
 _t(G, "and (b[2] <= sw / 2 or was[2] > sw / 2)", "and b[2] <= sw / 2", "a group partly off the screen cannot grow", _FAR)
-_t(G, "g.sizes[key] = Fine(mine + by) end\n", "end\n", "a step leaves a card of its own size out", _FAR)
+_t(G, "g.sizes[key] = Fine(mine * by) end\n", "end\n", "a step leaves a card of its own size out", _FAR)
+_t(G, "math.min(math.max(1, SIZE_MAX / from.high), share)", "share", "the largest card stops and the others go on", _FAR)
+_t(G, "	if not run or run.now ~= Said(Groups.List()) then\n", "	if true then\n", "a card's share wears off as all are stepped", _FAR)
+_t(G, "			sizes = own and { [key] = own }\n", "", "a card sized by hand takes the size of the group it joins", _OWN)
 _NEW = "a card just switched on joins the end of the first group, where nothing else moves"
 _t(G, "		Holding(g, before[1], function()\n", "		Holding(g, nil, function()\n", "a card switched on moves the others", _NEW)
 _t(G, "			if not g.place and not g.perLine and #before == ONE_LINE then g.perLine = LINE_MAX end\n", "", "the seventh card breaks the line", _NEW)

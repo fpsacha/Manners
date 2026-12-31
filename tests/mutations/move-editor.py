@@ -124,7 +124,7 @@ _m(G, "if not list[i] or fits < want and fits == SizeOf(list[i]) then return fal
 _H = "the one row has a way back to its usual place"
 _m(P, "away = g.place == nil and Groups.Count() == 1 or nil,", "", "a row dragged away has no way back", _H)
 _K2 = "a row or column turned, or drawn by its side, stays whole on the screen, and clear of the prompt where it was at a usual place"
-_m(G, "		if not g.place and p then KeepWhole(g, i, was or p) end\n", "", "a column hangs below the screen", _K2)
+_m(G, "	if not g.place and p then KeepWhole(g, i, was or p) end\n", "", "a column hangs below the screen", _K2)
 _m(G, "	local prompt = was.place and PromptMove.Box()\n", "	local prompt = nil\n", "a column runs through the buff prompt", _K2)
 _m(G, "		g.perLine = Groups.Lines(#keys, g.perLine)[1] - 1\n", "		break\n", "twelve cards are one column too long for the screen", _K2)
 _m(G, "	if b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2 then return end\n", "", "a group put half off the screen is pulled in by its turn", _K2)
