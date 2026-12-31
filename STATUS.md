@@ -12,11 +12,11 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 - **The options window made new (branch `hall`, not merged).** Owner's yes to the design, 31 December.
   Its rules: `.agents/context/DESIGN.md`. Built whole: frame, rows, every page, the search, *What I changed*, the first
-  setup's window, motion (`W.FadeIn`, `W.Breathe`, `W.Calm`), a gamepad's way through it (`WindowPad.lua`) and the hall's colours in the
+  setup's window, motion (`W.FadeIn`, `W.Breathe`, `W.Calm`), a gamepad's way through it (`WindowPad.lua`), a page whole where it fits and tabs where it does not (`UI.PaintPage`), and the hall's colours in the
   move screen's table (`Prompt/MoveStyle.lua`). The branch rewrites `Modules/Combat/FightPage.lua`, which the branch
   `onerow` has in an older shape. To see in the client: the character from behind on Fight (`BEHIND` in `WidgetsFigure.lua`), the
-  character's framing by race (`CAMERA`, one entry for all so far), the hollowed corners (four masks a texture,
-  `CLAMPTOWHITE`), the text at a small interface scale, the red of three switched-on cards on People, and the pad with a real one.
+  character's framing by race (`CAMERA`, one entry for all so far), the hollowed corners (two masks a texture,
+  `CLAMPTOWHITE`; the client throws at a fourth, and so do the mocks), the text at a small interface scale, the red of three switched-on cards on People, and the pad with a real one.
   Not done: the move screen's words are still the client's font (the design wants Alegreya, a size up); the painted
   shields, crests and emblems of Achievements are drawn by the notice alone, and some of its `Textures/` by nothing; the look
   gallery's tabs (`WidgetsTheme.lua`, a gallery not marked `dense`) are drawn by no page.
