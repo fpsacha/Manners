@@ -394,17 +394,16 @@ local function WidestText(row, unit)
 		local unitsOf60 = math.floor(hi / 60)
 		forms[3] = UnitText(unit, (hi % 60 == 0 and unitsOf60 - 1 or unitsOf60) * 60 + 55, step)
 	end
-	local keep, widest = row.high:GetText(), 0
+	local widest = 0
 	for _, text in ipairs(forms) do
-		row.high:SetText(text)
-		widest = math.max(widest, W.Measure(row.high))
+		row.measure:SetText(text)
+		widest = math.max(widest, W.Measure(row.measure))
 	end
-	row.high:SetText(keep or "")
 	return widest
 end
 
--- The least a rail is drawn beside its words.
-local RAIL_MIN = 150
+-- How long the rail is, and what stands between it and its box.
+local RAIL, RAIL_GAP = 107, 15
 
 KIND.range = {
 	Build = function(row)
@@ -414,13 +413,14 @@ KIND.range = {
 		row.box.row = row
 		row.parse, row.show = RangeParse, RangeText
 		ValueScripts(row.box)
-		row.low = W.Text(row.frame, T.fonts.small, T.hint)
-		row.high = W.Text(row.frame, T.fonts.small, T.hint)
-		row.high:SetJustifyH("RIGHT")
+		row.measure = W.Text(row.frame, T.fonts.small, T.hint)
+		row.measure:Hide()
 		W.Tip(row.slider, row)
+		W.Tip(row.box, row)
+		W.RowTarget(row)
 		-- A hold ends with the page: a slider hidden under the mouse never
 		-- hears the button come up.
-		row.frame:SetScript("OnHide", function() ns.Guard("options slider", SliderHeld, row.slider, false) end)
+		row.frame:HookScript("OnHide", function() ns.Guard("options slider", SliderHeld, row.slider, false) end)
 	end,
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
@@ -438,13 +438,10 @@ KIND.range = {
 		end
 		row.refreshing = false
 		if not row.box:HasFocus() then row.box:SetText(RangeText(row, row.held and row.shown or v)) end
-		row.low:SetText(RangeText(row, lo, true))
-		row.high:SetText(RangeText(row, hi, true))
-		-- What the box and the least rail need, so that the dropdowns of the
-		-- section start where this does (WindowPage.lua, MatchFields).
+		-- What the box needs for the longest thing it can say.
 		local unit = UnitOf(row)
-		row.boxWidth = unit and math.max(72, math.ceil(WidestText(row, unit)) + 18) or 58
-		row.fieldNeed = RAIL_MIN + 10 + row.boxWidth
+		row.boxWidth = unit and math.max(56, math.ceil(WidestText(row, unit)) + 18) or 56
+		row.fieldNeed = RAIL + RAIL_GAP + row.boxWidth
 		row.slider:SetEnabled(not row.off)
 		row.box:EnableMouse(not row.off)
 		TextColour(row.box, row.off and T.dim or T.ink)
@@ -452,36 +449,14 @@ KIND.range = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
-		local boxWidth = row.boxWidth
-		-- On one line, as a dropdown is, its rail starting where a dropdown would; the
-		-- words for the two ends of the rail only where it is under its label.
-		local fw = W.FieldWidth(row, width, row.fieldNeed)
-		local line = W.PlaceLine(row, width, fw, row.box)
-		row.low:SetShown(line == nil)
-		row.high:SetShown(line == nil)
-		if line then
-			row.box:SetWidth(boxWidth)
-			row.slider:ClearAllPoints()
-			row.slider:SetPoint("RIGHT", row.box, "LEFT", -10, 0)
-			row.slider:SetWidth(fw - boxWidth - 10)
-			return line
-		end
-		local lh = W.PlaceLabel(row.label, row.frame, width, W.LABEL_TOP)
-		row.markY = W.LABEL_TOP + 9
-		local cw = math.min(width, W.Grow(360, width))
-		local sw = math.max(40, cw - (boxWidth + 10))
+		local fw = math.min(width, RAIL + RAIL_GAP + row.boxWidth)
+		local h = W.PlaceLine(row, width, fw, row.box)
+		row.box:SetWidth(row.boxWidth)
 		row.slider:ClearAllPoints()
-		row.slider:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(lh + 8))
-		row.slider:SetWidth(sw)
-		row.box:ClearAllPoints()
-		row.box:SetPoint("TOPLEFT", row.frame, "TOPLEFT", sw + 10, -lh)
-		row.box:SetWidth(boxWidth)
-		row.low:ClearAllPoints()
-		row.low:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(lh + 36))
-		row.high:ClearAllPoints()
-		row.high:SetPoint("TOPRIGHT", row.frame, "TOPLEFT", sw, -(lh + 36))
-		row.fieldTop, row.fieldHeight = lh, 28
-		return lh + 56
+		row.slider:SetPoint("RIGHT", row.box, "LEFT", -RAIL_GAP, 0)
+		row.slider:SetWidth(math.max(40, fw - RAIL_GAP - row.boxWidth))
+		row.controlW = row.under and 0 or fw
+		return h
 	end,
 	Natural = function(row) return math.max(W.Measure(row.label), 200) end,
 	Focus = Focus,
@@ -564,6 +539,7 @@ KIND.number = {
 		row.up = Arrow(row, 1, true)
 		row.down = Arrow(row, -1)
 		W.Tip(row.box, row)
+		W.RowTarget(row)
 	end,
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
@@ -578,21 +554,15 @@ KIND.number = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
-		local line = W.PlaceLine(row, width, NUMBER_W + ARROW_W)
-		local lh = line and row.fieldTop or W.PlaceLabel(row.label, row.frame, width)
+		local h = W.PlaceLine(row, width, NUMBER_W + ARROW_W)
 		row.box:ClearAllPoints()
-		if line then
-			row.box:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", -ARROW_W, -lh)
-		else
-			row.box:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
-		end
-		row.box:SetWidth(math.min(NUMBER_W, math.max(40, width - ARROW_W)))
+		row.box:SetPoint("RIGHT", row.frame, "TOPRIGHT", -ARROW_W, -row.controlY)
+		row.box:SetWidth(NUMBER_W)
 		row.up:ClearAllPoints()
 		row.up:SetPoint("TOPLEFT", row.box, "TOPRIGHT", 3, 0)
 		row.down:ClearAllPoints()
 		row.down:SetPoint("BOTTOMLEFT", row.box, "BOTTOMRIGHT", 3, 0)
-		row.fieldTop, row.fieldHeight = lh, 28
-		return line or lh + 28
+		return h
 	end,
 	Natural = function(row) return math.max(W.Measure(row.label), NUMBER_W + ARROW_W) end,
 	Focus = Focus,
@@ -726,8 +696,9 @@ KIND.input = {
 		W.Tip(box, row)
 		row.box = box
 		row.err = ErrorText(row.frame)
-		-- What it asks for, and so a dropdown beside it (WindowPage.lua, MatchFields).
-		row.fieldNeed = 240
+		-- Words are typed in it: wider than a choice.
+		row.fieldNeed = 220
+		W.RowTarget(row)
 	end,
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
@@ -745,26 +716,19 @@ KIND.input = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
-		-- Under its words where it is part of a list (Add a name).
-		local h = not row.parentRow and W.PlaceLine(row, width, W.FieldWidth(row, width, row.fieldNeed), row.box)
-		if h then
-			row.boxTop = row.fieldTop
-		else
-			local lh = W.PlaceLabel(row.label, row.frame, width)
-			row.boxTop = lh
-			row.box:ClearAllPoints()
-			row.box:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
-			row.box:SetWidth(math.min(width, W.Grow(360, width)))
-			row.fieldTop, row.fieldHeight = lh, 28
-			h = lh + 28
+		-- Why it was refused, under it and over the hairline.
+		row.below = nil
+		if row.error then
+			row.err:SetWidth(width)
+			row.below = 3 + math.ceil(W.TextHeight(row.err)) + 7
 		end
+		local h = W.PlaceLine(row, width, W.FieldWidth(row, width, row.fieldNeed), row.box)
 		if row.error then
 			row.err:ClearAllPoints()
 			row.err:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(h + 3))
-			row.err:SetWidth(width)
-			-- Clear of the hairline along a one-line row's foot.
-			h = h + 3 + math.ceil(W.TextHeight(row.err)) + (row.lined and 7 or 0)
+			h = h + row.below
 		end
+		row.boxTop = row.fieldTop
 		return h
 	end,
 	Natural = function(row) return math.max(W.Measure(row.label), 200) end,
@@ -1070,10 +1034,10 @@ KIND.multiline = {
 local NEVER_PARTS = { neverNote = "note", neverPick = "pick", neverRemove = "remove",
 	neverAdd = "add", neverClear = "clear" }
 local NEVER_ORDER = { "note", "pick", "remove", "add", "clear" }
-local LIST_WIDTH, ADD_WIDTH, LINE = 360, 280, 28
+local LINE = 28
 -- A list longer than this goes into columns, each at least so wide: a guild
 -- pasted into the box under it made a page several windows tall.
-local ONE_COLUMN, COLUMN_WIDTH = 8, 250
+local ONE_COLUMN, COLUMN_WIDTH = 8, 200
 
 local function RemoveClicked(x)
 	local row = x.row
@@ -1128,8 +1092,8 @@ local function PlaceList(row, width, y)
 	local n = row.count or 0
 	row.list:SetShown(n > 0)
 	if n == 0 then return y end
-	local w, columns = math.min(width, W.Grow(LIST_WIDTH, width)), 1
-	if n > ONE_COLUMN then w, columns = width, math.max(1, math.floor(width / COLUMN_WIDTH)) end
+	local w, columns = width, 1
+	if n > ONE_COLUMN then columns = math.max(1, math.floor(width / COLUMN_WIDTH)) end
 	-- Down the first column, then the next, as the names are sorted.
 	local rows, cell = math.ceil(n / columns), (w - 6) / columns
 	local h = 6 + rows * LINE + (rows - 1) * 2
@@ -1146,28 +1110,20 @@ local function PlaceList(row, width, y)
 	return y + h + 8
 end
 
--- The add box, and Clear the list level with its box when both fit across,
--- under it when not. Answers the height they take.
+-- The add box, a row like any other, and Clear the list under it at the left. Answers the
+-- height they take.
 local function PlaceAdd(row, width, y)
-	local h, addWidth = 0, 0
+	local h = 0
 	if row.add then
-		addWidth = math.min(width, W.Grow(ADD_WIDTH, width))
-		h = row.add:Layout(addWidth)
+		h = row.add:Layout(width)
 		row.add.frame:ClearAllPoints()
 		row.add.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
 	end
 	if row.clear and (row.count or 0) > 0 then
-		local cw = row.clear:NaturalWidth()
-		row.clear:Layout(cw)
+		row.clear:Layout(row.clear:NaturalWidth())
 		row.clear.frame:ClearAllPoints()
-		if row.add and addWidth + 12 + cw <= width then
-			local top = (row.add.boxTop or 0) - 1
-			row.clear.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", addWidth + 12, -(y + top))
-			h = math.max(h, top + 34)
-		else
-			row.clear.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + h + (h > 0 and 6 or 0)))
-			h = h + (h > 0 and 6 or 0) + 34
-		end
+		row.clear.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + h + 6))
+		h = h + 6 + T.button
 	end
 	return h
 end
@@ -1216,6 +1172,6 @@ KIND.never = {
 		y = PlaceList(row, width, y)
 		return y + PlaceAdd(row, width, y)
 	end,
-	Natural = function() return LIST_WIDTH end,
+	Natural = function() return 360 end,
 	Focus = function(row) if row.add then row.add:Focus() end end,
 }

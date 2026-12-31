@@ -306,10 +306,13 @@ local function Headings()
 	local view = UI.view
 	if UI.page == "general" or UI.Searching() or UI.changedOnly
 		or (view.content or 0) <= UI.HEIGHT - (header.base or UI.HEADER) - UI.FOOTER then return {} end
-	local out = {}
-	for _, sec in ipairs(UI.Model(UI.page).sections) do
-		if sec.visible and (sec.def.title or sec.headerItem) then out[#out + 1] = sec end
+	local out, m, finer = {}, UI.Model(UI.page), false
+	for _, sec in ipairs(m.sections) do
+		-- Folds under one heading are found by it; a page that is all folds has a link to each.
+		if sec.visible and UI.AsFold(sec) and m.finer and m.finer.visible then finer = true
+		elseif sec.visible and (sec.def.title or sec.headerItem) then out[#out + 1] = sec end
 	end
+	if finer then out[#out + 1] = m.finer end
 	return #out > 1 and out or {}
 end
 

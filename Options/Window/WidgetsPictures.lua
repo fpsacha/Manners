@@ -20,7 +20,7 @@ local ICONS = "Interface\\Icons\\"
 local FACES = "Interface\\CharacterFrame\\TemporaryPortrait-"
 local INTELLECT, FORTITUDE = ICONS .. "Spell_Holy_MagicalSentry", ICONS .. "Spell_Holy_WordFortitude"
 local EDGE, DARK, GOLD = { 0.45, 0.35, 0.29, 1 }, { 0.055, 0.035, 0.043, 1 }, { T.gold[1], T.gold[2], T.gold[3], 1 }
-local SAY = { 1, 0.50, 0.25, 1 }
+local SAY, WHISPER = { 1, 0.50, 0.25, 1 }, { 1, 0.55, 1, 1 }
 local BARS = { health = { 0.16, 0.72, 0.22, 1 }, mana = { 0.18, 0.42, 0.95, 1 }, rage = { 0.80, 0.16, 0.13, 1 } }
 local WHITE = { 1, 1, 1, 1 }
 
@@ -235,9 +235,9 @@ function Kit:Panel(x, y, w, h, edge)
 end
 
 -- What somebody says: words, or an icon with a question mark.
-function Kit:Says(text, x, y, w, h, colour)
+function Kit:Says(text, x, y, w, h, colour, large)
 	self:Panel(x, y, w, h, { 0.60, 0.53, 0.47, 1 })
-	local size = 13
+	local size = large or 13
 	local fs = self:Words(text, x + 7, y + 6, w - 14, size, colour or WHITE, "CENTER", true)
 	-- Smaller until it fits, then cut by its own box.
 	while size > 9 and W.TextHeight(fs) > (h - 10) * self.k do
@@ -347,6 +347,17 @@ function CARD.companion(kit)
 	kit:Icon(ICONS .. "Ability_Hunter_Pet_Cat", 152, 42, 54)
 end
 
+-- What an off part would do (WindowFlow.lua), 480 by 100, as wide as half the owner's page.
+local OFF = {}
+
+function OFF.moment(kit)
+	kit:Face("me", 3, 12, 76)
+	kit:Arrow(96, 128, 50)
+	kit:Icon(ICONS .. "INV_Misc_PetBiscuit_01", 142, 25, 50)
+	kit:Arrow(204, 236, 50)
+	kit:Icon(ICONS .. "Ability_Hunter_Pet_Cat", 250, 12, 76)
+end
+
 function CARD.pets(kit)
 	kit:Face("pet", 84, 14, 62)
 	for i, icon in ipairs({ "Ability_Hunter_MendPet", "Ability_Hunter_BeastTraining", "Ability_Hunter_BeastCall" }) do
@@ -403,6 +414,15 @@ function CARD.ask(kit)
 	kit:Asks(Theirs(), 60, 14)
 	kit:Face("anna", 154, 62, 54)
 	kit:Arrow(146, 84, 92)
+end
+
+-- Your own face, and the line you would whisper to Anna.
+function OFF.asking(kit)
+	local Ask = ns.Ask
+	local line = Ask.LINES[ns.db.profile.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]]
+	line = ns.Swap(ns.Swap(line, "{name}", NAMES.anna), "{class}", ClassName(Side().anna[2]))
+	kit:Face("me", 3, 12, 76)
+	kit:Says(ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or ""), 96, 16, 372, 68, WHISPER, 17)
 end
 
 -- One line this character would say to Anna.
@@ -648,6 +668,7 @@ local SIZES = { hero = { 440, 250 }, press = { 354, 230 }, where = { 380, 214 } 
 
 local function SizeOf(name)
 	if CARD[name] then return 230, 140 end
+	if OFF[name] then return 480, 100 end
 	local own = SIZES[name]
 	return own and own[1] or 340, own and own[2] or 116
 end
@@ -662,7 +683,7 @@ function Picture:Draw(name, width)
 	local used = kit.used
 	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words = 0, 0, 0, 0, 0
 	kit.k, kit.left = width / w, w
-	local there = (CARD[name] or HEAD[name])(kit) ~= false
+	local there = (CARD[name] or OFF[name] or HEAD[name])(kit) ~= false
 	for layer, pool in pairs(kit.pool) do
 		for i = used[layer] + 1, #pool do pool[i]:Hide() end
 	end
@@ -690,7 +711,7 @@ function Pictures.New(parent)
 	return f
 end
 
-function Pictures.Has(name) return CARD[name] ~= nil or HEAD[name] ~= nil end
+function Pictures.Has(name) return CARD[name] ~= nil or OFF[name] ~= nil or HEAD[name] ~= nil end
 function Pictures.IsCard(name) return CARD[name] ~= nil end
 
 -- Without colour as a whole, for a card or a module that is off. Asked after or before a Draw.

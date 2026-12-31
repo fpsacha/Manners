@@ -383,7 +383,6 @@ ns.WindowLayout = {
 		combat = { general = "advanced.advCombatNotice", who = "who.combatNotice", people = "who.combatNoticePeople",
 			click = "click.combatNotice", quiet = "click.quietCombatNotice", combat = "appearance.fightCombatNotice", appearance = "appearance.combatNotice" },
 	},
-	foldCaption = "advanced.advIntro",
 	-- The simple view's own controls: the switch under the search box, and
 	-- under a page it leaves something out of, the line that says so.
 	-- A page with nothing in it for this class: neither in the short list nor a card among
@@ -561,8 +560,6 @@ ns.WindowLayout = {
 			blurbNow = function() return ns.OptionsPage.PressLine() end,
 			icon = ICONS.general,
 			noCaption = true,
-			-- Every part but the looks is a fold: a link in the head opens the one it leads to.
-			noCaption = true,
 			sections = {
 				-- A new profile's two questions (Start.lua, Quick.Asking), before
 				-- anything else on the page, each with what the pick does under it;
@@ -604,7 +601,7 @@ ns.WindowLayout = {
 					-- Passers-by on and the friendly nameplates off: the one thing a
 					-- fresh install needs, where the chat line says it is.
 					"general.startPlatesNote",
-					"general.startShowPlates",
+					{ "general.startShowPlates", mends = true },
 				} },
 				-- The optional modules' one-time welcome and the reload they ask
 				-- for: open, and there only while one of the two waits.
@@ -612,7 +609,7 @@ ns.WindowLayout = {
 					"general.modulesWelcome",
 					{ "general.modulesWelcomeDone", buttons = true },
 					"general.modulesPendingNote",
-					{ "general.modulesReload", buttons = true },
+					{ "general.modulesReload", mends = true },
 				} },
 				-- The step most players skip, and then can only click the prompt:
 				-- where it stands first (No key yet, or the key), then the box
@@ -797,7 +794,7 @@ ns.WindowLayout = {
 				} },
 				{ key = "people.group", title = L["My party and raid"], under = "who.group", items = {
 					-- The raid's own groups.
-					{ "who.skipRaidGroups", columns = 4 },
+					{ "who.skipRaidGroups", pills = true },
 					-- A shout cannot be aimed at a group: what the ticks do for it.
 					{ "who.skipRaidGroupsNote", indent = true },
 					-- HOME: sharing a group with other Manners users (who buffs
@@ -829,14 +826,14 @@ ns.WindowLayout = {
 					{ "who.strangersNote", standIn = true },
 					-- While passers-by are on and the game's nameplates are off.
 					"who.strangersPlatesNote",
-					"who.strangersShowPlates",
+					{ "who.strangersShowPlates", mends = true },
 					"who.passersPicked",
 					"who.proximity",
 					-- Their pets, under the switch it widens (issue 98)
 					"who.strangerPets",
 					-- What they cost in mana, under the switch that spends it.
 					"who.lowRankPassers",
-					{ "who.skipNearbyClasses", columns = 3 },
+					"who.skipNearbyClasses",
 					"who.skipHigherPassers",
 					{ "who.higherPassersBy", indent = true },
 					-- Out in the world none of them.
@@ -960,7 +957,7 @@ ns.WindowLayout = {
 					{ "click.thankEmoteToken", indent = true },
 					-- Others to pick from, under the one picked, once asked for.
 					{ "click.thankEmoteOpen", indent = true, buttons = true },
-					{ "click.thankEmoteMore", indent = 2, columns = 4 },
+					{ "click.thankEmoteMore", indent = 2 },
 					{ "click.thankOdd", indent = true },
 					"click.thankWhisper",
 					{ "click.thankOwn", indent = true },
@@ -989,7 +986,7 @@ ns.WindowLayout = {
 					{ "click.lineEvery", indent = true },
 					-- While speaking with friendly nameplates off (Speech.lua).
 					{ "click.platesNote", indent = true },
-					{ "click.showPlates", indent = true },
+					{ "click.showPlates", indent = true, mends = true },
 					-- Where it is not said, or is said after all: the party and raid
 					-- rules in one choice, as the thanks have them.
 					{ "click.lineGrouped", indent = true },
@@ -1023,8 +1020,9 @@ ns.WindowLayout = {
 				-- Asking, not only giving (Ask.lua): the switch, how the ask is said,
 				-- gone while it is off, and the one-minute ask that works with it off
 				-- too. Every class's, a rogue's included.
-				{ key = "click.asking", title = L["Asking for a buff"], home = true, items = {
-					"who.ask",
+				{ key = "click.asking", title = L["Asking for a buff"], home = true,
+					off = { picture = "asking", says = L["Asks somebody near you for a buff you are missing."], press = "who.askNow" }, items = {
+					{ "who.ask", head = true },
 					{ "who.askChannel", indent = true },
 					{ "who.askLine", indent = true },
 					-- While In character speaks in its place.
@@ -1126,8 +1124,8 @@ ns.WindowLayout = {
 		},
 
 		appearance = {
-			-- Its preview stands where a scene would.
-			sceneless = true,
+			-- Every part but the looks is a fold: a link in the head opens the one it leads to.
+			noCaption = true,
 			title = L["Prompt look"],
 			blurb = L["Pick a look, then adjust it. The preview shows every change."],
 			icon = ICONS.appearance,
@@ -1157,7 +1155,7 @@ ns.WindowLayout = {
 					-- With Colour marker, whatever else shows: Marker colour
 					-- follows on a row of its own while Colour marker by
 					-- reason is off.
-					{ "appearance.reasonPalette", pair = true },
+					"appearance.reasonPalette",
 					"appearance.accentMode",
 					"appearance.accentColor",
 					"appearance.accentDead",
@@ -1168,9 +1166,9 @@ ns.WindowLayout = {
 				} },
 				-- Text and words: the writing, then what it says.
 				{ key = "appearance.text", header = "appearance.textHeader", fold = true, items = {
-					{ "appearance.font", pair = true },
+					"appearance.font",
 					"appearance.fontSize",
-					{ "appearance.fontColor", pair = true },
+					"appearance.fontColor",
 					"appearance.classColor",
 					"appearance.textShadow",
 					"appearance.showSub",
@@ -1181,13 +1179,13 @@ ns.WindowLayout = {
 				{ key = "appearance.wording", header = "advanced.wordingHeader", fold = true, items = {
 					"advanced.formatHelp",
 					"advanced.format",
-					{ "advanced.reasonTarget", pair = true },
+					"advanced.reasonTarget",
 					"advanced.reasonOwed",
-					{ "advanced.reasonAsked", pair = true },
+					"advanced.reasonAsked",
 					"advanced.reasonSelf",
-					{ "advanced.reasonGroup", pair = true },
+					"advanced.reasonGroup",
 					"advanced.reasonNearby",
-					{ "advanced.reasonRefresh", pair = true },
+					"advanced.reasonRefresh",
 					"advanced.reasonUnknown",
 				} },
 				-- Icon and key. The model's header reads "Icon and waiting list", for
@@ -1222,14 +1220,14 @@ ns.WindowLayout = {
 				{ key = "appearance.where", title = L["On your screen"], fold = true, items = {
 					"appearance.posPreset",
 					{ "appearance.screenMap", widget = "placemap" },
-					{ "advanced.x", widget = "number", pair = true },
+					{ "advanced.x", widget = "number" },
 					{ "advanced.y", widget = "number" },
 					"appearance.moveInEditMode",
 				} },
 				{ key = "appearance.size", title = L["Size"], fold = true, items = {
-					{ "appearance.scale", pair = true },
+					"appearance.scale",
 					"appearance.alpha",
-					{ "appearance.width", pair = true },
+					"appearance.width",
 					"appearance.height",
 				} },
 				-- Alerts: the flash, the sound, and a way to try them on the sample.
@@ -1256,8 +1254,6 @@ ns.WindowLayout = {
 					"appearance.tooltipPosition",
 				} },
 			},
-			-- Eight tabs, no All; each section in exactly one. The folds
-			-- (fold = true) draw open, with no caption, inside a tab.
 		},
 
 		profiles = {
@@ -1444,7 +1440,7 @@ ns.WindowLayout = {
 		-- The painted cards, a row of pictures.
 		["people.sources"] = true, ["extras.cards"] = true,
 		-- What sets the switches in the cards under it, or stands for the whole page.
-		["click.lead"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
+		["click.lead"] = true, ["click.asking"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
 		["general.firstRun"] = true, ["general.next"] = true,
 		["general.lead"] = true,
 		["general.now"] = true,
@@ -1464,6 +1460,11 @@ ns.WindowLayout = {
 	-- apart from the items, which say where a row goes rather than how it
 	-- looks.
 	notes = {
+		-- Something keeps Manners from working as it is set: the game's warning sign, and the
+		-- button that mends it at the end of the words (the next item's `mends`).
+		["who.emptyWarning"] = { warn = true },
+		["who.strangersPlatesNote"] = { warn = true }, ["general.startPlatesNote"] = { warn = true },
+		["click.platesNote"] = { warn = true }, ["general.modulesPendingNote"] = { warn = true },
 		["general.firstWhoNote"] = { hint = true }, ["general.firstVoiceNote"] = { hint = true },
 		["general.newsMore"] = { hint = true },
 		["general.modulesCombatHelp"] = { hint = true },
@@ -1472,20 +1473,13 @@ ns.WindowLayout = {
 		["general.modulesMyBuffsHelp"] = { hint = true },
 		["general.modulesServicesHelp"] = { hint = true },
 		["who.autoNote"] = { hint = true },
-		-- Start here, step 2: whether there is a key, in a block that leads the step.
-		["general.bindStatus"] = { block = true },
-		-- What's new: the newest release's highlights, the second note (the
-		-- first is the release's title), in a well of their own.
-		["general.newsNote2"] = { block = true },
-		["diagnostics.ownDiag"] = { hint = true, block = true },
-		["diagnostics.pvpDiag"] = { hint = true, block = true },
-		["diagnostics.leadDiag"] = { hint = true, block = true },
+		["diagnostics.ownDiag"] = { hint = true },
+		["diagnostics.pvpDiag"] = { hint = true },
+		["diagnostics.leadDiag"] = { hint = true },
 		["diagnostics.reportHint"] = { hint = true },
 		["when.selfLeadNote"] = { hint = true },
 		["who.askLineNote"] = { hint = true },
 		["who.minLevelNote"] = { hint = true },
-		-- Every profile and who is on it, in a well (AutoProfile.lua).
-		["profiles.current"] = { block = true },
 		-- Why a button is greyed, under the row of them.
 		["profiles.pickNote"] = { hint = true },
 		["profiles.editNote"] = { hint = true },
@@ -1898,6 +1892,9 @@ ns.WindowLayout = {
 
 	-- In the model and drawn nowhere.
 	unplaced = {
+		-- "The defaults suit most players...": the fallback dialog's words over its fine print; the
+		-- window has a heading over the folds.
+		["advanced.advIntro"] = true,
 		-- The two switches click.thankGrouped is the one choice for, and
 		-- click.lineGrouped's two; the fallback dialog keeps them in its place.
 		["click.thankNotInGroup"] = true, ["click.thankNotInRaid"] = true,

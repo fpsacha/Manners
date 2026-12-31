@@ -78,7 +78,7 @@ TOL = 0.5
 STATES = ("owner", "hall", "changed", "combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
           "platesoff", "learned", "modulesoff", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
-          "small", "next-results", "fight")
+          "small", "next-results", "fight", "hover", "ticks")
 
 # Faces with the script of the languages Candara has no glyphs for, first in
 # the list for those languages; the Latin faces after them, for what is left.
@@ -1402,7 +1402,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight"):
+        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight", "hover", "ticks"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the part's key, e.g. who.beyond"))

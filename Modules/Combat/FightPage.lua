@@ -954,8 +954,6 @@ KIND.fightrow = {
 		row.waiting = n > 0 and waits == n
 		if row.leftW then Arrange(row) end
 		row.size:Refresh()
-		row.size.low:Hide()
-		row.size.high:Hide()
 		-- Of all the groups: from the smallest card to the largest, which go by as much each.
 		local low, high = Groups.Sizes()
 		if blank and low ~= high and not row.size.box:HasFocus() then row.size.box:SetText(low .. "-" .. high) end

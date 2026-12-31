@@ -413,61 +413,81 @@ function W.PlaceLabel(fs, parent, width, top)
 	return top + math.ceil(h) + 3
 end
 
--- How wide a field is drawn in a row of `width`: its usual width (`base`) in
--- a row up to the usual page's (W.USUAL, what a row has in the 820 window),
--- and from there half of every unit the row gains, up to half as wide again.
--- A window dragged wider in one column does not leave its sliders, dropdowns
--- and boxes as narrow as they were; a column no wider than the usual page
--- draws them as it always did.
-W.USUAL = 612
+-- A settings row (DESIGN.md): its words at the left, its control at the right edge, a second
+-- line under the words where one is needed, and a hairline along its foot. W.LINE is the least
+-- it is high, set by the page to the measures of the window's size (WindowFlow.lua); the page
+-- hands a row more (`row.fill`) where it has room, and the words and the control stay in the
+-- middle of it. A field is W.FIELD_W wide.
+W.LINE, W.FIELD_H, W.FIELD_W = 36, T.control, 178
+-- Between the words and the control, over and under them; the least the words are given beside
+-- a control before it goes under them.
+local WORDS_GAP, ROW_AIR, WORDS_LEAST = 20, 12, 110
 
-function W.Grow(base, width)
-	width = tonumber(width) or 0
-	if width <= W.USUAL then return base end
-	return math.min(math.floor(base * 1.5), base + math.floor((width - W.USUAL) / 2))
-end
-
--- A settings row: its words at the left and its control at the right edge, on one
--- line this high, a hairline along its foot. Rows of it stand against each other,
--- so the words are as far from the line over them as from the one under.
-W.LINE, W.FIELD_H = 40, T.control
-
--- How wide a dropdown, a slider with its box or a one-line box is in a row of
--- `width`: what it needs, or its usual share. The share is of the column and not of
--- the row (`row.column`, WindowPage.lua), so an indented row's field starts under
--- the others and not a step to their right.
+-- How wide a dropdown or a one-line box is: the usual width, or what its longest choice needs.
+-- Those of a section stand under each other (`row.matchField`, WindowFlow.lua).
 function W.FieldWidth(row, width, need)
-	local base = math.max(width, row.column or 0)
-	return math.min(width, math.max(need, row.matchField or 0, math.min(W.Grow(260, base), math.floor(base * 0.45))))
+	return math.min(width, math.max(W.FIELD_W, need or 0, row.matchField or 0))
 end
 
--- Puts a row on one line, for a control `fw` wide: answers its height, or nil when
--- the words do not fit beside it in this language, and the kind stacks them. The
--- control is hung at the right edge, unless the kind hangs it itself (none given).
-function W.PlaceLine(row, width, fw, control)
+-- The words of a row at a width, and how tall they and one line of them are.
+local function Words(label, width)
+	label:SetHeight(0)
+	label:SetWidth(10000)
+	local one = math.ceil(W.TextHeight(label))
+	label:SetWidth(math.max(1, width))
+	return math.ceil(W.TextHeight(label)), one
+end
+
+-- Lays a row at a width for a control `fw` wide and answers its height. The words take two
+-- lines beside the control at the most; longer ones have the control on a line of its own
+-- under them, still at the right edge. The control is hung in the middle, unless the kind
+-- hangs it itself (none given) by row.controlY, how far down the middle of it is. `never`: it
+-- never goes under (a switch, whose words have nearly the whole row).
+function W.PlaceLine(row, width, fw, control, never)
 	local label, x = row.label, row.textX or 0
-	local words = (label:GetText() or "") ~= "" and math.ceil(W.Measure(label)) or 0
-	row.lined = x + words + 24 + fw <= width
+	local room = width - x - fw - WORDS_GAP
+	local words, one = Words(label, room)
+	local under = not never and one > 0 and (room < WORDS_LEAST and W.Measure(label) > room or words > one * 2 + 2)
+	if under then
+		room = width - x
+		words = Words(label, room)
+	end
 	if not row.rule then
 		row.rule = W.Solid(row.frame, "BORDER", nil, T.line2)
 		row.rule:SetHeight(1)
 		row.rule:SetPoint("BOTTOMLEFT", row.frame, "BOTTOMLEFT", 0, 0)
 		row.rule:SetPoint("BOTTOMRIGHT", row.frame, "BOTTOMRIGHT", 0, 0)
 	end
-	row.rule:SetShown(row.lined and row.divides ~= false)
-	if not row.lined then return nil end
-	local middle = -W.LINE / 2
+	-- A part of a row of several, and one among other things, has no line of its own.
+	row.rule:SetShown(not row.parentRow and not row.compact and row.divides ~= false)
+	-- Why it cannot be used, under the words.
+	local why = W.PlaceWhy(row, x, room)
+	local tall = words + (why > 0 and why + 1 or 0)
+	local body = under and tall + 4 + W.FIELD_H or math.max(tall, control and control:GetHeight() or 0)
+	local least = row.compact and 28 or row.parentRow and W.FIELD_H + 4 or W.LINE
+	local h = math.max((row.fill or least) - (row.below or 0), math.ceil(body) + ROW_AIR)
+	local top = math.floor((h - (under and body or tall)) / 2)
 	label:ClearAllPoints()
-	label:SetPoint("LEFT", row.frame, "TOPLEFT", x, middle)
-	label:SetWidth(math.max(1, width - fw - 24 - x))
+	label:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -top)
+	label:SetHeight(math.max(words, 1))
+	if why > 0 then
+		row.offNote:ClearAllPoints()
+		row.offNote:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -(top + words + 1))
+	end
+	local cy = under and top + body - W.FIELD_H / 2 or h / 2
 	if control then
 		control:ClearAllPoints()
-		control:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, middle)
+		control:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, -cy)
 		control:SetWidth(fw)
 	end
-	row.markY, row.controlW = W.LINE / 2, fw
-	row.fieldTop, row.fieldHeight = (W.LINE - W.FIELD_H) / 2, W.FIELD_H
-	return W.LINE
+	if row.icon then
+		row.icon:ClearAllPoints()
+		row.icon:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -(top + tall / 2))
+	end
+	row.lined, row.under = not row.parentRow and not row.compact, under
+	row.markY, row.controlW, row.controlY = top + one / 2, under and 0 or fw, cy
+	row.fieldTop, row.fieldHeight = cy - W.FIELD_H / 2, W.FIELD_H
+	return h
 end
 
 -- Text with leading and trailing blank lines dropped: AceConfig spaced its
@@ -496,6 +516,11 @@ end
 -- brackets after a spell's name, stood out brighter than the name.
 function W.Dimmed(label)
 	return (label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+-- The game's yellow in a text of the model's, which gold would make a link of: the ink.
+function W.Inked(text)
+	return (tostring(text or ""):gsub("|c[fF][fF][fF][fF][dD][12]00", "|cfff4eadb"))
 end
 
 -- Asked at the moment of a click as well as on a repaint, since the model
@@ -869,6 +894,8 @@ local function TipParagraphs(row)
 	if row.kind == "keybinding" then
 		paras[#paras + 1] = ns.L["Click, then press the key you want. Right-click removes the key, Escape leaves it as it was."]
 	end
+	-- Its words are in no place on the page.
+	if row.bare then table.insert(paras, 1, W.Trim(Bind().Text(item, "name"))) end
 	local changed = W.ChangedLine(row)
 	if changed then table.insert(paras, 1, changed) end
 	if #paras == 0 then return nil end
@@ -898,6 +925,10 @@ end
 
 local function TipEnter(owner)
 	if owner.hover then owner.hover(owner, true) end
+	if owner.row.WashOff then
+		owner.row.hot = true
+		W.WashLook(owner.row)
+	end
 	W.RowHover(owner.row, true)
 	tipState.id = tipState.id + 1
 	local id = tipState.id
@@ -908,6 +939,7 @@ end
 
 local function TipLeave(owner)
 	if owner.hover then owner.hover(owner, false) end
+	if owner.row.WashOff then owner.row.WashOff() end
 	W.RowHover(owner.row, false)
 	W.HideTip()
 	GameTooltip:Hide()
@@ -938,29 +970,34 @@ end
 local Row = {}
 Row.__index = Row
 
--- The greyed-out row's reason (W.OffNote) under it, in hint grey, lined up
--- with a switch's label; answers the row's height with it.
-local function PlaceOffNote(row, width, h)
+-- The greyed-out row's reason (W.OffNote) in hint, laid at a width: its height, 0 for none.
+-- The caller hangs it.
+function W.PlaceWhy(row, _, width)
 	local note = W.OffNote(row)
-	if not note then
-		if row.offNote then row.offNote:Hide() end
-		return h
-	end
 	local fs = row.offNote
+	if not note then
+		if fs then fs:Hide() end
+		return 0
+	end
 	if not fs then
 		fs = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
 		row.offNote = fs
 	end
-	local x = row.kind == "toggle" and (row.textX or 25) or 0
-	fs:ClearAllPoints()
-	fs:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -(h + 2))
-	fs:SetWidth(math.max(1, width - x))
+	fs:SetWidth(math.max(1, width))
 	-- A control it names is in the window's ink, not the game's yellow: a quiet
 	-- line under a greyed row, with the name to look for standing out.
-	fs:SetText((note:gsub("|cffffd100", "|cfff4eadb")))
+	fs:SetText(W.Inked(note))
 	fs:Show()
-	-- The hairline runs along the row's foot: clear of the note.
-	return h + 2 + math.ceil(W.TextHeight(fs)) + (row.lined and 7 or 0)
+	return math.ceil(W.TextHeight(fs))
+end
+
+-- The same under a row that is not one line (a button, a list): answers the row's height with it.
+local function PlaceOffNote(row, width, h)
+	local why = W.PlaceWhy(row, 0, width)
+	if why == 0 then return h end
+	row.offNote:ClearAllPoints()
+	row.offNote:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(h + 2))
+	return h + 2 + why
 end
 
 -- The ribbon of a changed setting stands in a gutter of its own, 15 left of the row, level
@@ -975,9 +1012,10 @@ end
 
 function Row.Layout(row, width)
 	width = math.max(1, math.floor(width or row.width or 1))
-	row.markY = nil
+	row.markY, row.lined, row.controlY = nil, nil, nil
 	local h = math.ceil(KIND[row.kind].Layout(row, width) or 0)
-	h = PlaceOffNote(row, width, h)
+	-- (Laid by W.PlaceLine, its reason stands in it.)
+	if not row.controlY then h = PlaceOffNote(row, width, h) end
 	PlaceMark(row)
 	row.width, row.height = width, h
 	row.frame:SetSize(width, math.max(h, 1))
@@ -992,6 +1030,13 @@ end
 function Row.NaturalWidth(row)
 	local fn = KIND[row.kind].Natural
 	return math.ceil(fn and fn(row) or 0)
+end
+
+-- What a row that is no settings row (picture cards) grows to where the page has room; nil for
+-- one that does not grow.
+function Row.Most(row)
+	local fn = KIND[row.kind].Most
+	return fn and fn(row) or nil
 end
 
 function Row.Focus(row)
@@ -1225,9 +1270,10 @@ end
 -- description: wrapping text, colour codes kept. fontSize "medium" is
 -- GameFontHighlight, anything else GameFontHighlightSmall; a page's lead is a
 -- size up from that (two points, or as many as the layout's `lead` says). The layout's `hint` draws it grey rather than in the
--- label colour (a colour code in the text still wins), and `block` in a faint
--- well with a rule down its left, the text inset.
-local BLOCK_X, BLOCK_Y = 11, 6
+-- label colour (a colour code in the text still wins). `warn`: the game's own warning sign before
+-- it. No line of it is longer than can be read back (W.NOTE_W, about 65 letters).
+W.NOTE_W = 470
+local WARN_SIGN, WARN_X = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew", 30
 
 local function NoteFont(row)
 	local def = row.item.def or {}
@@ -1245,39 +1291,34 @@ local function NoteFont(row)
 		local path, px, flags = row.text:GetFont()
 		if path then row.text:SetFont(path, (px or 12) + up, flags or "") end
 	end
-	TextColour(row.text, layout.hint and T.hint or (up > 0 and T.ink or T.inkSoft))
+	TextColour(row.text, layout.hint and T.hint or ((up > 0 or layout.warn) and T.ink or T.inkSoft))
 end
 
 KIND.description = {
 	Build = function(row)
-		local block = (row.item.layout or {}).block
 		local fs = W.Wrapping(W.Text(row.frame, T.fonts.small, T.ink))
-		fs:SetPoint("TOPLEFT", row.frame, "TOPLEFT", block and BLOCK_X or 0, block and -BLOCK_Y or 0)
 		if fs.SetSpacing then fs:SetSpacing(2) end
 		row.text = fs
-		if block then
-			row.well = W.Solid(row.frame, "BACKGROUND", -1, T.well)
-			row.well:SetAllPoints(row.frame)
-			row.wellRule = W.Solid(row.frame, "BORDER", 1, T.wellRule)
-			row.wellRule:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
-			row.wellRule:SetPoint("BOTTOMLEFT", row.frame, "BOTTOMLEFT", 0, 0)
-			row.wellRule:SetWidth(2)
+		if (row.item.layout or {}).warn then
+			row.sign = row.frame:CreateTexture(nil, "ARTWORK")
+			row.sign:SetTexture(WARN_SIGN)
+			row.sign:SetSize(20, 20)
+			row.sign:SetPoint("LEFT", row.frame, "LEFT", 0, 0)
 		end
 	end,
 	Refresh = function(row)
 		NoteFont(row)
 		-- A note may name somebody: who the prompt is on right now.
-		W.SetName(row.text, W.Trim(W.Name(row)))
+		W.SetName(row.text, W.Inked(W.Trim(W.Name(row))))
 	end,
 	Layout = function(row, width)
-		if not row.well then
-			row.text:SetWidth(width)
-			return W.TextHeight(row.text)
-		end
-		row.text:SetWidth(math.max(1, width - BLOCK_X - 9))
-		return math.ceil(W.TextHeight(row.text)) + 2 * BLOCK_Y
+		local x = row.sign and WARN_X or 0
+		row.text:SetWidth(math.max(1, math.min(W.NOTE_W, width - x)))
+		row.text:ClearAllPoints()
+		row.text:SetPoint("LEFT", row.frame, "LEFT", x, 0)
+		return math.max(row.sign and 20 or 0, math.ceil(W.TextHeight(row.text)))
 	end,
-	Natural = function(row) return W.Measure(row.text) + (row.well and BLOCK_X + 9 or 0) end,
+	Natural = function(row) return W.Measure(row.text) + (row.sign and WARN_X or 0) end,
 }
 
 -- header: a heading, its words in the display face and a hairline beside them to the end of
@@ -1351,13 +1392,11 @@ KIND.execute = {
 -- toggle: a labelled switch (DESIGN.md): the words at the left, and at the
 -- right the track, 32 by 18 with a round knob that sits left when off and right when on, dull
 -- amber when on and with no On or Off beside it; the whole
--- row, the words and the track, is one click target, and a hairline under it
--- divides it from the next. A row is 40 px high at least. A named spell wears
+-- row, the words and the track, is one click target. A named spell wears
 -- its icon before the words.
 local SWITCH_W = 22
 local SW_W, SW_H, SW_KNOB = 32, 18, 13
 W.SWITCH_W, W.SWITCH_H = SW_W, SW_H
-local ROW_MIN = W.LINE
 -- A white disc with a smooth edge: the knob, and cut in three for a pill, so
 -- the ends and the bar between share one edge. It ships at 16, 32 and 64
 -- pixels (Textures/Menu/Disc16, Disc32, Disc) and is drawn from the smallest
@@ -1603,13 +1642,12 @@ end
 
 -- A row that is one target all across: a faint wash under the pointer says so.
 function W.WashLook(row)
-	row.wash:SetShown(row.hot == true and not row.off and not row.compact)
+	row.wash:SetShown(row.hot == true and not row.off and not row.compact and not row.bare)
 end
 
 function W.RowWash(row, hit)
 	row.wash = W.Solid(hit, "BACKGROUND", nil, T.rowHover)
-	row.wash:SetPoint("TOPLEFT", hit, "TOPLEFT", -6, 0)
-	row.wash:SetPoint("BOTTOMRIGHT", hit, "BOTTOMRIGHT", 6, 0)
+	row.wash:SetAllPoints(hit)
 	row.wash:Hide()
 	hit:HookScript("OnEnter", function()
 		row.hot = true
@@ -1621,8 +1659,23 @@ function W.RowWash(row, hit)
 	end)
 end
 
+-- A row whose control is not all of it (a dropdown, a slider, a box): the pointer anywhere on
+-- it washes it and brings its tooltip, on its words as on its control.
+function W.RowTarget(row)
+	local f = row.frame
+	f:EnableMouse(true)
+	W.Tip(f, row)
+	W.RowWash(row, f)
+	-- Onto the control and off it again, the pointer is still on the row.
+	row.WashOff = function()
+		row.hot = f:IsMouseOver() == true
+		W.WashLook(row)
+	end
+end
+
 -- A row that sits among other things (the head's master switch, the rail's simple view) is
--- compact: no hairline, and not 40 px high.
+-- compact: no hairline, and 28 high. One that stands in a heading (`bare`) is its switch alone:
+-- the heading says what it is.
 KIND.toggle = {
 	Build = function(row)
 		local hit = CreateFrame("Button", nil, row.frame)
@@ -1632,13 +1685,10 @@ KIND.toggle = {
 		row.box:SetPoint("RIGHT", hit, "RIGHT", 0, 0)
 		row.icon = W.RowIcon(hit)
 		local fs = W.Wrapping(W.Text(hit, T.fonts.label, T.ink))
-		fs:SetJustifyV("MIDDLE")
 		row.label = fs
 		row.textX = 0
-		row.rule = W.Solid(row.frame, "BORDER", nil, T.line2)
-		row.rule:SetHeight(1)
-		row.rule:SetPoint("BOTTOMLEFT", row.frame, "BOTTOMLEFT", 0, 0)
-		row.rule:SetPoint("BOTTOMRIGHT", row.frame, "BOTTOMRIGHT", 0, 0)
+		row.bare = (row.item.layout or {}).head == true
+		fs:SetShown(not row.bare)
 		hit:SetScript("OnClick", function(self) ns.Guard("options toggle", ToggleClicked, self) end)
 		-- The tooltip first: its SetScript would put away a hook made before it.
 		W.Tip(hit, row)
@@ -1650,30 +1700,29 @@ KIND.toggle = {
 		row.label:SetText(row.off and W.Dimmed(name) or name)
 		TextColour(row.label, row.off and T.dim or T.ink)
 		row.textX = W.ShowIcon(row)
-		row.rule:SetShown(not row.compact and row.divides ~= false)
 		W.WashLook(row)
 		W.SwitchLook(row.box, Bind().Value(row.item) == true, row.off)
 		row.hit:SetEnabled(not row.off)
 	end,
 	Layout = function(row, width)
-		local x = row.textX or 0
-		local room = math.max(1, width - x - SW_W - 12)
-		row.label:ClearAllPoints()
-		row.label:SetPoint("LEFT", row.hit, "LEFT", x, 0)
-		row.label:SetWidth(room)
-		-- The height the last layout gave it off first: a font string held to one
-		-- line answers one line, and a narrower column would cut the name there.
-		row.label:SetHeight(0)
-		local textH = math.ceil(W.TextHeight(row.label))
-		local h = math.max(row.compact and 28 or ROW_MIN, textH + 14)
-		row.markY = h / 2
+		local h
+		if row.bare then
+			h = row.fill or SW_H + 8
+			row.markY, row.controlW, row.controlY = h / 2, SW_W, h / 2
+			row.fieldTop, row.fieldHeight = (h - SW_H) / 2, SW_H
+			-- (Only the switch takes the pointer: the words beside it are the heading's.)
+			row.hit:ClearAllPoints()
+			row.hit:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, 0)
+			row.hit:SetSize(SW_W, h)
+			return h
+		else
+			h = W.PlaceLine(row, width, SW_W, nil, true)
+			row.fieldTop, row.fieldHeight = row.controlY - SW_H / 2, SW_H
+		end
 		row.hit:SetSize(width, h)
-		row.label:SetHeight(math.max(textH, 1))
-		row.fieldTop, row.fieldHeight = math.floor((h - SW_H) / 2), SW_H
-		row.lined, row.controlW = not row.compact, SW_W
 		return h
 	end,
-	Natural = function(row) return (row.textX or 0) + W.Measure(row.label) + SW_W + 12 end,
+	Natural = function(row) return (row.textX or 0) + W.Measure(row.label) + SW_W + 20 end,
 }
 
 ---------------------------------------------------------------------------
@@ -1686,7 +1735,7 @@ KIND.toggle = {
 -- layout's rows that name it (`submenu = <this row's path>`) follow it, drawn
 -- only while it is open. The layout gives the row `members` (the paths it
 -- counts and sets) and `master` (the switch they wait for).
-local SUB_H, SUB_BTN_H = 40, T.button
+local SUB_BTN_H = T.button
 
 -- The state key a submenu's open flag is kept under, with the folds'.
 function W.SubKey(path) return "sub:" .. tostring(path) end
@@ -1791,18 +1840,20 @@ KIND.submenu = {
 		row.wait:SetShown(open and not live)
 	end,
 	Layout = function(row, width)
-		row.hit:SetSize(width, SUB_H)
+		local head = row.opened and W.LINE or row.fill or W.LINE
+		row.hit:SetSize(width, head)
 		row.label:SetWidth(math.max(40, width - math.ceil(W.Measure(row.summary)) - 26 - 12))
-		if not row.opened then return SUB_H end
+		row.markY, row.lined = head / 2, not row.opened
+		if not row.opened then return head end
 		row.allOn:ClearAllPoints()
-		row.allOn:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(SUB_H + 6))
+		row.allOn:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(head + 6))
 		row.allOff:ClearAllPoints()
 		row.allOff:SetPoint("LEFT", row.allOn, "RIGHT", T.gap, 0)
 		row.wait:ClearAllPoints()
 		row.wait:SetPoint("LEFT", row.allOff, "RIGHT", 14, 0)
 		row.allOn:SetHeight(SUB_BTN_H)
 		row.allOff:SetHeight(SUB_BTN_H)
-		return SUB_H + 6 + SUB_BTN_H + 4
+		return head + 6 + SUB_BTN_H + 4
 	end,
 	Natural = function() return 300 end,
 }

@@ -14,7 +14,9 @@ local T, KIND = W.Theme, W.KIND
 local function Bind() return ns.WindowBind end
 
 -- The words stand under the picture; every card is as tall as the one with the most to say.
-local GAP, WIDEST, FOOT = 16, 360, 13
+local GAP, WIDEST, FOOT = 14, 380, 13
+-- As tall as a card grows where the window has the room.
+local MOST = 279
 local GROUND, OVER = { 0.106, 0.067, 0.078, 1 }, { 0.176, 0.118, 0.133, 1 }
 
 local function IsOn(card) return Bind().Value(card.item) == true end
@@ -102,11 +104,16 @@ KIND.cards = {
 			card.line:SetWidth(w - 2 * FOOT)
 			said = math.max(said, math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)))
 		end
-		local h = tall + 6 + said + 12
+		local least = tall + 6 + said + 12
+		local h = math.max(least, row.fill or 0)
+		-- The words stay at the foot; the picture is in the middle of what is over them.
+		tall = tall + h - least
 		for i, card in ipairs(row.shown or row.cards) do
 			card:ClearAllPoints()
 			card:SetPoint("TOPLEFT", row.frame, "TOPLEFT", (i - 1) * (w + GAP), 0)
 			card:SetSize(w, h)
+			card.art:ClearAllPoints()
+			card.art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -math.floor((h - least) / 2) / (card.art:GetScale() or 1))
 			card.name:ClearAllPoints()
 			card.name:SetPoint("TOPLEFT", card, "TOPLEFT", FOOT, -(tall + 6))
 			card.line:ClearAllPoints()
@@ -116,6 +123,7 @@ KIND.cards = {
 		end
 		return h
 	end,
+	Most = function() return MOST end,
 	Part = function(row, path)
 		for _, card in ipairs(row.shown or row.cards) do
 			if card.item.path == path then return card, 0 end

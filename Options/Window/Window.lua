@@ -887,7 +887,8 @@ local function Rehead()
 	if not UI.JumpsStale() then return end
 	UI.PaintHeader()
 	PlaceBody()
-	UI.SetContentHeight(UI.view.content)
+	-- The page's rows fill the room it now has.
+	UI.PaintPage("reflow")
 end
 
 -- Everything on screen from the values as they stand. Re-entered from a

@@ -87,7 +87,7 @@ end
 -- ignore any later selection from the client's menu for the old profile.
 function W.ForgetChoices()
 	choicesRevision = choicesRevision + 1
-	CloseList()
+	W.CloseList()
 end
 
 local function PaintList()
@@ -304,6 +304,7 @@ KIND.select = {
 		row.measure:Hide()
 		row.icon = W.RowIcon(row.frame)
 		row.textX = 0
+		W.RowTarget(row)
 	end,
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
@@ -313,7 +314,7 @@ KIND.select = {
 		row.values = Bind().Values(row.item)
 		-- What its longest choice needs, for a layout that lines up two
 		-- dropdowns (WindowPage.lua, MatchFields).
-		row.fieldNeed = math.ceil(Widest(row)) + 52
+		row.fieldNeed = math.ceil(Widest(row)) + 40
 		-- A profile may be named in Cyrillic.
 		W.SetName(row.value, W.WithIcon(ChoiceLabel(row)))
 		TextColour(row.value, row.off and T.dim or T.ink)
@@ -323,44 +324,22 @@ KIND.select = {
 		W.FieldLook(row.field.look, row.off and "off" or nil)
 		row.field:SetEnabled(not row.off)
 	end,
-	-- The words at the left and the field at the right, on one row, as the
-	-- mockup draws a choice; the field stacked under the words where the two do
-	-- not fit side by side (a narrow column, a long German label). The field is
-	-- as wide as its longest choice needs, and grows with a wide window
-	-- (W.Grow).
 	Layout = function(row, width)
-		local fw = W.FieldWidth(row, width, math.max(180, math.ceil(Widest(row)) + 52))
-		local x = row.textX or 0
 		row.field:SetHeight(FIELD_H)
-		row.icon:ClearAllPoints()
-		local line = W.PlaceLine(row, width, fw, row.field)
-		if line then
-			row.icon:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -line / 2)
-			return line
-		end
-		local lh = W.PlaceLabel(row.label, row.frame, width - x)
-		-- Over the field the icon stands level with the words beside it.
-		row.icon:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
-		if x > 0 then
-			local high = row.icon:GetHeight()
-			row.label:ClearAllPoints()
-			row.label:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -math.max(0, math.floor((high + 3 - lh) / 2)))
-			lh = math.max(lh, high + 4)
-		end
-		fw = math.min(width, math.max(fw, 200))
-		row.field:ClearAllPoints()
-		row.field:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
-		row.field:SetWidth(fw)
-		row.fieldTop, row.fieldHeight = lh, FIELD_H
-		return lh + FIELD_H + 4
+		return W.PlaceLine(row, width, W.FieldWidth(row, width, row.fieldNeed), row.field)
 	end,
 	Natural = function(row) return math.max((row.textX or 0) + W.Measure(row.label), Widest(row) + 40) end,
 }
 
 ---------------------------------------------------------------------------
--- multiselect: a grid of checkboxes, in the layout's columns where they fit;
--- get(info, key) and set(info, key, on).
+-- multiselect: a tick-list. Up to eight short names stand on the row itself as pills (the
+-- layout's `pills`: the raid's groups, by their numbers); more are behind a field that says how
+-- many are chosen and opens them in columns, over the page, where one tick after another can
+-- be given. get(info, key) and set(info, key, on).
 ---------------------------------------------------------------------------
+
+local PILL_W, PILL_H, PILL_STEP = 27, 25, 31
+local TICK_H, TICK_AIR = 30, 10
 
 local function GridClicked(hit)
 	local row = hit.row
@@ -368,99 +347,195 @@ local function GridClicked(hit)
 	W.Apply(row, hit.key, not (Bind().Value(row.item, hit.key) == true))
 end
 
-local function GridBox(row, i)
-	local hit = CreateFrame("Button", nil, row.frame)
+local function Tick(row, i)
+	local hit = CreateFrame("Button", nil, row.ticks or row.frame)
 	hit:RegisterForClicks("LeftButtonUp")
-	hit.box = W.CheckBox(hit)
-	hit.box:SetPoint("TOPLEFT", hit, "TOPLEFT", 0, 0)
-	-- The icon of a spell the choice names (W.SpellIcon), between box and words.
-	hit.icon = hit:CreateTexture(nil, "ARTWORK")
-	hit.icon:SetSize(22, 22)
-	hit.icon:SetPoint("TOPLEFT", hit, "TOPLEFT", 25, 0)
-	hit.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	hit.icon:Hide()
-	hit.text = W.Text(hit, T.fonts.label, T.ink)
-	hit.text:SetPoint("TOPLEFT", hit, "TOPLEFT", 28, -2)
+	if row.ticks then
+		hit.box = W.CheckBox(hit)
+		hit.box:SetPoint("LEFT", hit, "LEFT", 0, 0)
+		-- The icon of a spell the choice names (W.SpellIcon), between box and words.
+		hit.icon = hit:CreateTexture(nil, "ARTWORK")
+		hit.icon:SetSize(22, 22)
+		hit.icon:SetPoint("LEFT", hit, "LEFT", 25, 0)
+		hit.icon:Hide()
+		hit.text = W.Text(hit, T.fonts.small, T.ink)
+	else
+		hit:SetSize(PILL_W, PILL_H)
+		hit.plate, hit.on = W.Plate(hit, "Field"), W.Plate(hit, "Pill", "BACKGROUND", 2)
+		W.HoverPlate(hit)
+		hit.text = W.Text(hit, T.fonts.small, T.ink)
+		hit.text:SetPoint("CENTER", hit, "CENTER", 0, 0)
+	end
 	hit.text:SetWordWrap(false)
-	hit.textX = 28
 	hit:SetScript("OnClick", function(self) ns.Guard("options toggle", GridClicked, self) end)
 	W.Tip(hit, row)
 	row.boxes[i] = hit
 	return hit
 end
 
-local function GridColumns(row, width)
+-- One of them as it is set now. Answers whether it is chosen.
+local function PaintTick(row, hit, key, name)
+	hit.key = key
+	hit.isOn = Bind().Value(row.item, key) == true
+	hit:SetEnabled(not row.off)
+	hit:Show()
+	if not row.ticks then
+		hit.text:SetText(name:match("%d+") or name)
+		hit.on:SetShown(hit.isOn)
+		hit.on:Tint(T.white, row.off and 0.5 or 1)
+		TextColour(hit.text, (row.off or not hit.isOn) and T.dim or T.ink)
+		return hit.isOn
+	end
+	hit.text:SetText(name)
+	TextColour(hit.text, row.off and T.dim or T.ink)
+	W.CheckLook(hit.box, hit.isOn, row.off)
+	-- A class's own icon where the choice is a class (its key is the
+	-- class token), else the icon of a spell the words name.
+	local coords = type(key) == "string" and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[key] or nil
+	local icon = coords and "Interface\\GLUES\\CHARACTERCREATE\\UI-CharacterCreate-Classes" or W.SpellIcon(name)
+	if icon then
+		hit.icon:SetTexture(icon)
+		if coords then
+			hit.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+		else
+			hit.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		end
+	end
+	hit.icon:SetShown(icon ~= nil)
+	hit.textX = icon and 54 or 28
+	hit.text:ClearAllPoints()
+	hit.text:SetPoint("LEFT", hit, "LEFT", hit.textX, 0)
+	return hit.isOn
+end
+
+-- The list over the page: what covers the screen under it, so that a click anywhere else shuts
+-- it, and the row it is open for.
+local cover, ticking
+
+local function CloseTicks()
+	if cover then cover:Hide() end
+end
+W.CloseTicks = CloseTicks
+
+local function Cover()
+	if cover then return cover end
+	cover = CreateFrame("Button", nil, UIParent)
+	cover:SetAllPoints(UIParent)
+	cover:SetFrameStrata("FULLSCREEN_DIALOG")
+	cover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	-- (The page under it cannot scroll away.)
+	cover:EnableMouseWheel(true)
+	cover:SetScript("OnMouseWheel", function() end)
+	cover:SetScript("OnClick", function() ns.Guard("options list", CloseTicks) end)
+	cover:SetScript("OnUpdate", function()
+		if not (ticking and ticking.field:IsVisible()) then ns.Guard("options list", CloseTicks) end
+	end)
+	cover:SetScript("OnHide", function()
+		if ticking then ticking.ticks:Hide() end
+		ticking = nil
+	end)
+	cover:Hide()
+	return cover
+end
+
+-- The boxes in columns of twelve at the most, two columns from seven of them.
+local function LayTicks(row)
 	local n, widest = row.count or 0, 0
-	for i = 1, n do widest = math.max(widest, W.Measure(row.boxes[i].text) + (row.boxes[i].textX - 28)) end
-	local layout = row.item.layout or {}
-	local cols = math.max(1, math.min(n, layout.columns or 4))
-	while cols > 1 and math.floor(width / cols) < widest + 34 do cols = cols - 1 end
-	return cols, widest
+	for i = 1, n do widest = math.max(widest, math.ceil(W.Measure(row.boxes[i].text)) + row.boxes[i].textX) end
+	local cols = math.max(n > 6 and 2 or 1, math.ceil(n / 12))
+	local rows, w = math.ceil(n / cols), widest + 18
+	for i = 1, n do
+		local hit = row.boxes[i]
+		hit:ClearAllPoints()
+		hit:SetPoint("TOPLEFT", row.ticks, "TOPLEFT", TICK_AIR + math.floor((i - 1) / rows) * w, -(TICK_AIR - 2 + ((i - 1) % rows) * TICK_H))
+		hit:SetSize(widest, TICK_H)
+	end
+	row.ticks:SetSize(math.max(row.field:GetWidth(), 2 * TICK_AIR + cols * w - 18), 2 * TICK_AIR - 4 + rows * TICK_H)
+end
+
+local function TicksClicked(field)
+	local row = field.row
+	if W.Off(row) or (row.count or 0) == 0 then return end
+	if ticking == row then return CloseTicks() end
+	CloseTicks()
+	ticking = row
+	local over = Cover()
+	row.ticks:SetParent(over)
+	row.ticks:SetScale(field:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	LayTicks(row)
+	row.ticks:ClearAllPoints()
+	row.ticks:SetPoint("TOPRIGHT", field, "BOTTOMRIGHT", 0, -2)
+	row.ticks:Show()
+	over:Show()
+end
+
+local function TicksWords(row, chosen, only)
+	if chosen == 0 then return ns.L["None"] end
+	if chosen == row.count then return ns.L["All %d"]:format(chosen) end
+	return chosen == 1 and only or ns.L["%d chosen"]:format(chosen)
 end
 
 KIND.multiselect = {
 	Build = function(row)
 		row.label = W.Wrapping(W.Text(row.frame, T.fonts.label, T.ink))
 		row.boxes = {}
+		if not (row.item.layout or {}).pills then
+			local field = CreateFrame("Button", nil, row.frame)
+			field:RegisterForClicks("LeftButtonUp")
+			field:SetHeight(FIELD_H)
+			field.look = W.Field(field)
+			row.value = W.Text(field, T.fonts.small, T.ink)
+			row.value:SetPoint("LEFT", field, "LEFT", 9, 0)
+			row.value:SetPoint("RIGHT", field, "RIGHT", -24, 0)
+			row.value:SetWordWrap(false)
+			row.chevron = W.Glyph(field, "caret", 16)
+			row.chevron:SetPoint("RIGHT", field, "RIGHT", -6, 0)
+			field:SetScript("OnClick", function(self) ns.Guard("options list", TicksClicked, self) end)
+			W.Tip(field, row, FieldHover)
+			row.field = field
+			row.ticks = CreateFrame("Frame", nil, row.frame)
+			row.ticks:SetClampedToScreen(true)
+			row.ticks:EnableMouse(true)
+			W.Lifted(row.ticks)
+			row.ticks:Hide()
+		end
+		W.RowTarget(row)
 	end,
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
 		TextColour(row.label, row.off and T.dim or T.ink)
 		local values, was = Bind().Values(row.item), row.count
+		local chosen, only = 0, nil
 		for i, v in ipairs(values) do
-			local hit = row.boxes[i] or GridBox(row, i)
-			hit.key = v[1]
-			hit.text:SetText(v[2])
-			TextColour(hit.text, row.off and T.dim or T.ink)
-			-- A class's own icon where the choice is a class (its key is the
-			-- class token), else the icon of a spell the words name.
-			local coords = type(v[1]) == "string" and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[v[1]] or nil
-			local icon = coords and "Interface\\GLUES\\CHARACTERCREATE\\UI-CharacterCreate-Classes" or W.SpellIcon(v[2])
-			if icon then
-				hit.icon:SetTexture(icon)
-				if coords then
-					hit.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-				else
-					hit.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-				end
-				hit.icon:SetDesaturated(row.off and true or false)
-				hit.icon:SetAlpha(row.off and 0.55 or 1)
-			end
-			hit.icon:SetShown(icon ~= nil)
-			local x = icon and 54 or 28
-			if x ~= hit.textX then
-				hit.textX = x
-				hit.text:ClearAllPoints()
-				hit.text:SetPoint("TOPLEFT", hit, "TOPLEFT", x, -2)
-			end
-			W.CheckLook(hit.box, Bind().Value(row.item, v[1]) == true, row.off)
-			hit:SetEnabled(not row.off)
-			hit:Show()
+			if PaintTick(row, row.boxes[i] or Tick(row, i), v[1], tostring(v[2])) then chosen, only = chosen + 1, v[2] end
 		end
 		for i = #values + 1, #row.boxes do row.boxes[i]:Hide() end
 		row.count = #values
+		if row.field then
+			row.value:SetText(TicksWords(row, chosen, only))
+			TextColour(row.value, row.off and T.dim or T.ink)
+			W.Colour(row.chevron, row.off and T.dim or T.gold)
+			W.FieldLook(row.field.look, row.off and "off" or nil)
+			row.field:SetEnabled(not row.off)
+			if ticking == row then LayTicks(row) end
+		end
 		if was and was ~= row.count then W.Relayout(row) end
 	end,
 	Layout = function(row, width)
-		local lh = W.PlaceLabel(row.label, row.frame, width, W.LABEL_TOP)
-		local cols = GridColumns(row, width)
-		local colWidth = math.floor(width / cols)
-		for i = 1, row.count or 0 do
-			local hit = row.boxes[i]
-			local c, r = (i - 1) % cols, math.floor((i - 1) / cols)
-			hit:ClearAllPoints()
-			hit:SetPoint("TOPLEFT", row.frame, "TOPLEFT", c * colWidth, -(lh + r * 30))
-			hit.text:SetWidth(math.max(1, colWidth - 6 - hit.textX))
-			hit:SetSize(math.min(colWidth - 6, hit.textX + math.ceil(W.Measure(hit.text))), 24)
+		if row.field then
+			row.field:SetHeight(FIELD_H)
+			return W.PlaceLine(row, width, W.FieldWidth(row, width), row.field)
 		end
-		local rows = math.ceil((row.count or 0) / cols)
-		row.fieldTop, row.fieldHeight = lh, 24
-		return lh + math.max(0, rows * 30 - 6)
+		local n = row.count or 0
+		local h = W.PlaceLine(row, width, n * PILL_STEP - (PILL_STEP - PILL_W))
+		for i = 1, n do
+			local hit = row.boxes[i]
+			hit:ClearAllPoints()
+			hit:SetPoint("RIGHT", row.frame, "TOPRIGHT", -(n - i) * PILL_STEP, -row.controlY)
+		end
+		return h
 	end,
-	Natural = function(row)
-		local cols, widest = GridColumns(row, math.huge)
-		return math.max(W.Measure(row.label), cols * (widest + 34))
-	end,
+	Natural = function(row) return W.Measure(row.label) + (row.field and W.FIELD_W or (row.count or 0) * PILL_STEP) + 20 end,
 }
 
 ---------------------------------------------------------------------------
@@ -596,19 +671,9 @@ KIND.color = {
 		W.WashLook(row)
 		row.hit:SetEnabled(not row.off)
 	end,
-	-- As a switch: the whole row is the target, and words too long for one line
-	-- wrap beside the swatch.
+	-- As a switch: the whole row is the target.
 	Layout = function(row, width)
-		local h = W.PlaceLine(row, width, SWATCH_W)
-		if not h then
-			row.label:ClearAllPoints()
-			row.label:SetPoint("LEFT", row.hit, "LEFT", 0, 0)
-			row.label:SetWidth(math.max(1, width - SWATCH_W - 24))
-			h = math.max(W.LINE, math.ceil(W.TextHeight(row.label)) + 14)
-			row.lined, row.markY = true, h / 2
-			row.fieldTop, row.fieldHeight = (h - 20) / 2, 20
-			row.rule:SetShown(row.divides ~= false)
-		end
+		local h = W.PlaceLine(row, width, SWATCH_W, nil, true)
 		row.hit:SetSize(width, h)
 		return h
 	end,
@@ -845,6 +910,7 @@ KIND.keybinding = {
 		if b.EnableGamePadButton then b:EnableGamePadButton(false) end
 		W.Tip(b, row, KeyHover)
 		row.button = b
+		W.RowTarget(row)
 	end,
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
@@ -858,22 +924,17 @@ KIND.keybinding = {
 	end,
 	Layout = function(row, width)
 		local b = row.button
-		local bw = math.min(width, math.max(150, math.ceil(W.Measure(b.text)) + 24))
-		local line = W.PlaceLine(row, width, bw, b)
-		if line then return line end
-		local lh = W.PlaceLabel(row.label, row.frame, width)
-		b:ClearAllPoints()
-		b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
-		b:SetWidth(bw)
-		row.fieldTop, row.fieldHeight = lh, W.FIELD_H
-		return lh + W.FIELD_H
+		return W.PlaceLine(row, width, math.min(width, math.max(W.FIELD_W, math.ceil(W.Measure(b.text)) + 24)), b)
 	end,
 	Natural = function(row) return math.max(W.Measure(row.label), 150) end,
 }
 
 -- The list Manners draws itself, put away: it lies over the whole screen, and a
 -- fight's first click would go into closing it.
-W.CloseList = CloseList
+function W.CloseList()
+	CloseList()
+	W.CloseTicks()
+end
 
 -- The key row waiting for a key, or nil.
 function W.Capturing() return capturing end

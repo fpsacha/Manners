@@ -811,26 +811,31 @@ KIND.diagseg = {
 		row.short:ClearAllPoints()
 		row.short:SetPoint("TOPLEFT", row.full, "TOPRIGHT", T.joined, 0)
 		local x = row.full:GetWidth() + row.short:GetWidth() + T.joined + 14
-		row.tag:ClearAllPoints()
-		row.tag:SetPoint("LEFT", row.full, "RIGHT", row.short:GetWidth() + T.joined + 14, 0)
 		-- The buttons at the right, in a second row when the width runs out.
-		local rx = width
+		local rx, down = width, 0
+		local both = (row.run:IsShown() and row.run:GetWidth() + T.gap or 0) + (row.select:IsShown() and row.select:GetWidth() + T.gap or 0)
+		if x - 14 + both > width then down = T.button + 8 end
 		local function Right(b)
 			if not b:IsShown() then return end
 			rx = rx - b:GetWidth()
 			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", rx, 0)
+			b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", rx, -down)
 			rx = rx - T.gap
 		end
 		Right(row.run)
 		Right(row.select)
-		local tagRoom = rx - x
-		if row.shown and tagRoom < W.Measure(row.tag) then
-			row.tag:ClearAllPoints()
-			row.tag:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(T.control + 8))
-			y = T.control + 8 + 20
+		-- How long the report is: behind the choice, before the buttons under it, or on a line
+		-- of its own.
+		local wide = row.shown and W.Measure(row.tag) or 0
+		y = down + T.button
+		row.tag:ClearAllPoints()
+		if down == 0 and wide <= rx - x then
+			row.tag:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -8)
+		elseif down > 0 and wide <= rx then
+			row.tag:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(down + 8))
 		else
-			y = T.control
+			row.tag:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + 8))
+			y = y + 28
 		end
 		return y + 8
 	end,

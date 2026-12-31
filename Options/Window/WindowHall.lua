@@ -14,13 +14,15 @@ local T = W.Theme
 ---------------------------------------------------------------------------
 
 local SHORT = {
-	rail = 208, head = 102, jumps = 34, foot = 42, x = 24, right = 26,
+	rail = 208, head = 102, jumps = 34, foot = 42, x = 24, right = 26, top = 14,
+	row = 36, rowMost = 40, fold = 54, foldMost = 60, foldIcon = 38, headLine = 38,
 	title = 36, titleY = 17, line = 17.5, columns = 28,
 	banner = 134, mark = 60, markY = 10, name = 27, nameY = 75, search = 146, searchH = 30, nav = 180,
 	icon = 36, kid = 24, footRow = 32, footIcon = 27, view = 32,
 }
 local TALL = {
-	rail = 214, head = 114, jumps = 43, foot = 45, x = 30, right = 32,
+	rail = 214, head = 114, jumps = 43, foot = 45, x = 30, right = 32, top = 26,
+	row = 46, rowMost = 54, fold = 68, foldMost = 87, foldIcon = 46, headLine = 34,
 	title = 41, titleY = 21, line = 18, columns = 40,
 	banner = 168, mark = 77, markY = 14, name = 31, nameY = 102, search = 182, searchH = 32, nav = 226,
 	icon = 46, kid = 28, footRow = 46, footIcon = 30, view = 39,

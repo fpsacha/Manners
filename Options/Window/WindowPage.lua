@@ -11,35 +11,12 @@ local _, ns = ...
 local L = ns.L
 local UI = ns.WindowUI
 
--- The page's insets, its rows' width and the room between two columns, of the window's size
--- (WindowHall.lua, UI.Measures): read again at every layout, since the window can be resized
--- (Window.lua, UI.Resized).
-local PAD_LEFT, PAD_TOP, PAD_BOTTOM = 24, 14, 28
-local CONTENT_W, COLUMN_GAP = 842, 28
-local GAP, ROW_GAP, SECTION_GAP, INDENT = 18, 6, 10, 16
--- Columns: a page wide enough for two columns of MIN_COLUMN flows its sections
--- into two (UI.ColumnsFor). The usual 1100 window is one column of 842. COLUMN_W is the
--- width of the column being laid out, the page's own while there is one.
--- A page with fewer sections than columns does not stretch them past
--- MAX_COLUMN: a line of text that long is hard to read back.
-local MIN_COLUMN, MAX_COLUMN, MAX_COLUMNS = 420, 760, 2
-local COLUMN_W = CONTENT_W
-
-local function TakeMeasures()
-	local m = UI.Measures()
-	PAD_LEFT, CONTENT_W, COLUMN_GAP = m.x, UI.PageWidth(), m.columns
-end
--- Every row placed in the paint under way carries its number, so the columns
--- move only what this paint laid out.
-local stamp = 0
-local C = UI.C
-
 -- path -> { page, sec, e }, for every placed control and note
 local where = {}
 local models = {}
 -- While the page shows its changed settings alone, its folds are drawn open under their titles.
 local flat = false
-local NONE = {}
+function UI.Flat() return flat end
 
 -- A fold with a switch or two left of it in the simple view, drawn open there
 -- too (Layout.lua, simpleOpen): a service's own switch behind a click would
@@ -49,7 +26,7 @@ local function OpenInSimple(sec)
 end
 
 -- Whether a section is drawn as a fold: its button, shut until it is pressed.
-local function AsFold(sec)
+function UI.AsFold(sec)
 	return sec.fold and not flat and not OpenInSimple(sec)
 end
 
@@ -146,6 +123,8 @@ function UI.Model(id)
 				end
 				sec.entries[#sec.entries + 1] = e
 				sec.hasControls = sec.hasControls or e.isControl
+				-- The part's own switch stands in its heading.
+				if e.layout.head then sec.head = e end
 				-- A second drawing of switches that have their own page (`again`, the Extras
 				-- cards): that page is where they are.
 				if not e.layout.again then where[e.path] = { page = id, sec = sec, e = e } end
@@ -367,7 +346,14 @@ local function Judge(sec)
 	-- shows it too only while the module is off, its change waits for a reload, or the
 	-- search was asked for it (UI.Reveal), until the page is left.
 	if sec.def.lead and UI.leadSought ~= sec.def.lead and not UI.ModuleOff(sec.def.lead) and not UI.ModuleWaits(sec.def.lead) then sec.visible = false end
-	-- Its icon, read with the rows, so a reflow asks nothing again.
+	-- What the page draws of it besides its rows, read with them, so a reflow asks nothing again:
+	-- whether it is off (its own switch, in its heading), its icon, how it stands and how many
+	-- of its settings were changed.
+	sec.isOff = sec.visible and sec.def.off ~= nil and sec.head ~= nil and ns.WindowBind.Value(sec.head.item) ~= true
+	if sec.visible and UI.AsFold(sec) then
+		sec.says, sec.saysShort = UI.FoldSummary(sec)
+		sec.changes = UI.SectionChanges(sec)
+	end
 	sec.iconTex = sec.visible and sec.fold and sec.def.icon ~= nil and SectionIcon(sec.def) or nil
 	sec.iconDim = sec.iconTex ~= nil and SectionOff(sec)
 	return sec.visible
@@ -739,11 +725,13 @@ function UI.PageChanges()
 	return n
 end
 
-function UI.FoldChanged(sec)
+-- How many of a section's settings were changed, for its fold's ribbon.
+function UI.SectionChanges(sec)
+	local n = 0
 	for _, e in ipairs(sec.entries) do
-		if e.shown and UI.EntryChanged(e) then return true end
+		if e.shown then n = n + #ChangedParts(e) end
 	end
-	return false
+	return n
 end
 
 -- The page with its changed settings alone, or whole again.
@@ -781,456 +769,34 @@ local function BuildRow(e, child)
 	return row
 end
 
-local function ToggleFold(sec)
-	local open = UI.State().open
-	open[sec.key] = not open[sec.key] or nil
-	UI.Refresh()
-end
-
--- A fold: a row with its icon and its name, a
--- summary in grey and a caret at the right, where a dropdown and a nested list
--- have theirs, and a hairline under it.
-local FOLD_H = 46
--- The room between one fold's panel and the next; and between a panel's rows and its
--- head over them and its edge under them.
-local CARD_GAP, HEAD_GAP = 24, 0
--- A fold's icon, with the title to its right.
-local TITLE_ICON, TITLE_ICON_SHIFT = 30, 42
--- How far left of the rows a fold's head begins, so that it lights up a little wider
--- than its words; and what its caret takes at the right.
-local FOLD_IN, FOLD_CARET = 0, 26
-
--- The icon's picture as the last judge read it (Judge), dimmed while every
--- control of the section is greyed out. A game icon, by path or by file id (a
--- live spell's), has a border of its own baked in and is cropped as a row's is
--- (Widgets.lua); the addon's own art fills its square, as in the sidebar
--- (WindowChrome.lua, PaintPageButton).
-local function PaintIcon(tex, sec)
-	local icon = sec.iconTex
-	tex:SetTexture(icon)
-	if type(icon) == "string" and icon:find("^Interface\\AddOns\\") then
-		tex:SetTexCoord(0, 1, 0, 1)
-	else
-		tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	end
-	tex:SetDesaturated(sec.iconDim and true or false)
-	tex:SetAlpha(sec.iconDim and 0.55 or 1)
-end
-
--- A small Reset on a fold's head, after its name, for a section that
--- names what it puts back (Layout.lua, `reset`): there only while the ribbon is
--- (PlaceFold). A press on it does not open or shut the fold.
-local function FoldReset(sec, b)
-	local link = CreateFrame("Button", nil, b)
-	link.text = UI.Text(link, GameFontDisableSmall, C.gold)
-	link.text:SetPoint("CENTER", link, "CENTER", 0, 0)
-	link.text:SetWordWrap(false)
-	link.text:SetText(L["Reset"])
-	link:SetSize(math.ceil(UI.TextWidth(link.text, 16)) + 12, 24)
-	link:SetScript("OnClick", UI.Guarded(function() ns.OptionsPage.ResetFields(sec.page, sec.def.reset) end))
-	-- The head stays lit under it: it is part of it.
-	link:SetScript("OnEnter", function(self)
-		b.hover:Show()
-		self.text:SetTextColor(C.ink[1], C.ink[2], C.ink[3], 1)
-	end)
-	link:SetScript("OnLeave", function(self)
-		b.hover:Hide()
-		self.text:SetTextColor(C.gold[1], C.gold[2], C.gold[3], 1)
-	end)
-	link:Hide()
-	return link
-end
-
-local function FoldButton(sec, child)
-	local b = CreateFrame("Button", nil, child)
-	b:SetHeight(FOLD_H)
-	b.hover = UI.Solid(b, "BACKGROUND", C.hover)
-	b.hover:SetAllPoints()
-	b.hover:Hide()
-	local rule = UI.Solid(b, "BORDER", C.line)
-	rule:SetPoint("BOTTOMLEFT")
-	rule:SetPoint("BOTTOMRIGHT")
-	rule:SetHeight(1)
-	b.chevron = ns.WindowWidgets.Glyph(b, "right", 16)
-	b.chevron:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-	-- The section's icon; PlaceFold shows it and moves the title over for it.
-	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetSize(TITLE_ICON, TITLE_ICON)
-	b.icon:SetPoint("LEFT", b, "LEFT", FOLD_IN, 0)
-	b.icon:Hide()
-	b.label = UI.Text(b, GameFontHighlight, C.ink)
-	b.label:SetPoint("LEFT", b, "LEFT", FOLD_IN, 0)
-	b.label:SetWordWrap(false)
-	b.summary = UI.Text(b, GameFontDisableSmall, C.hint)
-	b.summary:SetJustifyH("RIGHT")
-	b.summary:SetPoint("RIGHT", b, "RIGHT", -FOLD_CARET, 0)
-	b.summary:SetWordWrap(false)
-	-- The ribbon of what was changed in it, in the gutter as a row's.
-	b.dot = CreateFrame("Button", nil, b)
-	b.dot:SetSize(9, 18)
-	b.dot:SetPoint("LEFT", b, "LEFT", -15, 0)
-	ns.WindowWidgets.Picture(b.dot, "ARTWORK", 1, "Ribbon"):SetAllPoints()
-	b.dot:SetScript("OnEnter", UI.Guarded(function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(L["%d changed in here."]:format(self.count or 0), 1, 1, 1, true)
-		GameTooltip:Show()
-	end))
-	b.dot:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	if sec.def.reset then b.reset = FoldReset(sec, b) end
-	b:SetScript("OnClick", UI.Guarded(function() ToggleFold(sec) end))
-	b:SetScript("OnEnter", function(self) self.hover:Show() end)
-	b:SetScript("OnLeave", function(self) self.hover:Hide() end)
-	b:Hide()
-	return b
-end
-
-local function SectionTitle(sec, child)
-	sec.title = UI.Text(child, GameFontNormalLarge, ns.WindowWidgets.Theme.heading)
-	sec.title:SetFont(ns.WindowWidgets.Theme.display, ns.WindowWidgets.Theme.sizes.GameFontNormalLarge, "")
-	sec.title:SetWordWrap(false)
-	sec.title:Hide()
-	sec.rule = ns.WindowWidgets.HeadRule(child)
-	sec.rule:Hide()
-	-- Where a link down the page has just led (UI.JumpTo).
-	sec.wash = UI.Solid(child, "BACKGROUND", ns.WindowWidgets.Theme.flash)
-	sec.wash:Hide()
-end
-
--- The hairline above the folds, captioned in grey with advIntro's sentence.
-local function Caption(m, child)
-	local cap = {}
-	cap.text = UI.Text(child, GameFontDisableSmall, C.hint)
-	cap.text:SetJustifyH("CENTER")
-	cap.text:SetWordWrap(true)
-	if cap.text.SetNonSpaceWrap then cap.text:SetNonSpaceWrap(true) end
-	cap.left = UI.Solid(child, "ARTWORK", C.line)
-	cap.left:SetHeight(1)
-	cap.right = UI.Solid(child, "ARTWORK", C.line)
-	cap.right:SetHeight(1)
-	cap.item = UI.Item(UI.Layout().foldCaption)
-	m.caption = cap
-	UI.ShowCaption(m, false)
-end
-
-function UI.ShowCaption(m, on)
-	local cap = m.caption
-	cap.text:SetShown(on)
-	cap.left:SetShown(on)
-	cap.right:SetShown(on)
-end
-
 local function BuildFrames(m)
 	if m.built then return end
-	local child = UI.view.child
+	local child, Flow = UI.view.child, UI.Flow
 	for _, sec in ipairs(m.sections) do
 		if sec.fold then
-			sec.button = FoldButton(sec, child)
+			sec.button = Flow.FoldButton(sec, child)
 		end
 		-- A fold has a title too: drawn open under it while the page shows what was changed.
-		if sec.def.title or sec.headerItem then SectionTitle(sec, child) end
+		if sec.def.title or sec.headerItem then Flow.SectionTitle(sec, child) end
 		for _, e in ipairs(sec.entries) do e.row = BuildRow(e, child) end
 	end
-	Caption(m, child)
+	-- The one heading over the page's folds.
+	m.finer = { key = m.id .. ".finer", def = { title = L["The finer points"] }, entries = {}, page = m.id }
+	Flow.SectionTitle(m.finer, child)
 	m.built = true
-end
-
-local function HideTitle(sec)
-	if sec.title then
-		sec.title:Hide()
-		sec.rule:Hide()
-		sec.wash:Hide()
-	end
-end
-
-local function HideSection(sec)
-	HideTitle(sec)
-	if sec.button then sec.button:Hide() end
-	for _, e in ipairs(sec.entries) do
-		if e.row then e.row.frame:Hide() end
-	end
 end
 
 -- Put a page's frames away when another one is shown.
 function UI.HidePage(id)
 	local m = models[id]
 	if not (m and m.built) then return end
-	UI.ShowCaption(m, false)
-	for _, sec in ipairs(m.sections) do HideSection(sec) end
+	UI.Flow.HideSection(m.finer)
+	for _, sec in ipairs(m.sections) do UI.Flow.HideSection(sec) end
 end
 
 ---------------------------------------------------------------------------
--- laying a page out
+-- a page's words
 ---------------------------------------------------------------------------
-
-local function NaturalWidth(e)
-	local row = e.row
-	local w = row and row.NaturalWidth and row.NaturalWidth(row)
-	return type(w) == "number" and w or math.huge
-end
-
--- A row laid out at a width and given its place within its section: x from
--- the column's left edge, y from the section's top. The section is put in its
--- column afterwards (AnchorSection), which is what anchors and shows the row.
--- `h` when the row was laid out at this width already.
-local function Place(e, x, y, width, h)
-	local row = e.row
-	h = h or row.Layout(row, width) or 20
-	row.frame:SetSize(width, h)
-	e.y, e.x, e.h, e.stamp = y, x, h, stamp
-	return h
-end
-
-local function Usable(e) return e.visible and e.row ~= nil end
-
--- How far in a row starts: `indent = true` one step, `indent = 2` two (a
--- choice that belongs to a switch which is itself indented).
-local function Indent(e)
-	local n = e.layout.indent
-	if not n then return 0 end
-	return (n == true and 1 or tonumber(n) or 1) * INDENT
-end
-
--- How far down a row the middle of its control is: under the label for a
--- dropdown, a slider or a box, at the top for a switch or a swatch. Nil for a
--- row with no control to line up (a note).
-local function Middle(row)
-	if not (row and row.fieldHeight) then return nil end
-	return (row.fieldTop or 0) + row.fieldHeight / 2
-end
-
--- A one-line row (row.lined, Widgets.lua) has its hairline as its foot, and the next
--- one stands against it; any other row keeps a gap under it. `above`: whether what
--- stands over y is such a hairline, or a section's head; a row that is not one line
--- itself (a note, a run of buttons, a long box) keeps clear of it.
-local LINE_GAP = 8
-local function Clear(y, above, lined)
-	return above and not lined and y + LINE_GAP or y
-end
-
--- The y under a row that ends at `y`, and whether a hairline is what stands there.
-local function After(y, lined)
-	return lined and y or y + ROW_GAP, lined
-end
-
--- One row on its own, at y or clear of what stands over it.
-local function PlaceOne(e, x, y, width, above)
-	local h = e.row.Layout(e.row, width) or 20
-	local lined = e.row.lined or false
-	y = Clear(y, above, lined)
-	return After(y + Place(e, x, y, width, h), lined)
-end
-
--- Two rows side by side, the one whose control sits higher moved down until
--- the two controls are level: Lock position beside its dropdown rather than
--- beside the dropdown's label.
-local function PlaceTwo(a, b, x, half, y, above)
-	local ha = a.row.Layout(a.row, half) or 20
-	local hb = b.row.Layout(b.row, half) or 20
-	local ma, mb = Middle(a.row), Middle(b.row)
-	local da, db = 0, 0
-	if ma and mb then
-		if ma > mb then db = math.floor(ma - mb + 0.5) else da = math.floor(mb - ma + 0.5) end
-	end
-	local lined = a.row.lined and b.row.lined or false
-	y = Clear(y, above, lined)
-	local tallest = math.max(ha + da, hb + db)
-	-- Both hairlines at one height, where the words of one take a line more.
-	if lined then ha, hb = tallest - da, tallest - db end
-	Place(a, x, y + da, half, ha)
-	Place(b, x + half + GAP, y + db, half, hb)
-	return After(y + tallest, lined)
-end
-
--- The items from i that a run of pairs covers: a pair and the item after it,
--- and the next pair when it starts straight after (the reason boxes are one
--- run of four pairs).
-local function PairRun(list, i)
-	local last, k = i, i
-	while list[k] and list[k].layout.pair and list[k + 1] do
-		last = k + 1
-		k = k + 2
-	end
-	return last
-end
-
--- A run's shown items two to a row, in order, so two still share a row when
--- the ones between them are hidden (a hunter's two reason boxes), and a pair
--- whose partner is hidden is not joined to whatever follows the run. Two share
--- a row when both fit half the width, measured in this language; otherwise
--- one goes above the other.
-local function PlacePairs(list, i, y, above)
-	local last, shown = PairRun(list, i), {}
-	for k = i, last do
-		if Usable(list[k]) then
-			shown[#shown + 1] = list[k]
-		elseif list[k].row then
-			list[k].row.frame:Hide()
-		end
-	end
-	local k = 1
-	while k <= #shown do
-		local a, b = shown[k], shown[k + 1]
-		local x, width = PAD_LEFT + Indent(a), COLUMN_W - Indent(a)
-		local half = math.floor((width - GAP) / 2)
-		if b and NaturalWidth(a) <= half and NaturalWidth(b) <= half then
-			y, above = PlaceTwo(a, b, x, half, y, above)
-			k = k + 2
-		else
-			y, above = PlaceOne(a, x, y, width, above)
-			k = k + 1
-		end
-	end
-	return y, last + 1, above
-end
-
--- A run of items in `columns` columns (the per-spell switches, the reason
--- boxes), when every one fits a column; stacked otherwise.
-local function PlaceColumns(list, i, y, above)
-	local e = list[i]
-	local cols = e.layout.columns
-	local run, last = {}, i
-	for k = i, #list do
-		if list[k].layout.columns ~= cols then break end
-		last = k
-		if Usable(list[k]) then
-			run[#run + 1] = list[k]
-		elseif list[k].row then
-			list[k].row.frame:Hide()
-		end
-	end
-	-- One switch alone has its box at the page's edge, as every other row has.
-	if #run == 1 and run[1].row.kind == "toggle" then cols = 1 end
-	local x, width = PAD_LEFT + Indent(e), COLUMN_W - Indent(e)
-	local colW = math.floor((width - (cols - 1) * GAP) / cols)
-	local fits = true
-	for _, r in ipairs(run) do
-		if NaturalWidth(r) > colW then fits = false end
-	end
-	if not fits then
-		for _, r in ipairs(run) do y, above = PlaceOne(r, PAD_LEFT + Indent(r), y, COLUMN_W - Indent(r), above) end
-		return y, last + 1, above
-	end
-	for from = 1, #run, cols do
-		local to, tallest, lined, high = math.min(from + cols - 1, #run), 0, true, {}
-		for k = from, to do
-			high[k] = run[k].row.Layout(run[k].row, colW) or 20
-			tallest = math.max(tallest, high[k])
-			lined = lined and run[k].row.lined or false
-		end
-		y = Clear(y, above, lined)
-		for k = from, to do Place(run[k], x + (k - from) * (colW + GAP), y, colW, lined and tallest or high[k]) end
-		y, above = After(y + tallest, lined)
-	end
-	return y, last + 1, above
-end
-
--- A run of buttons (the layout's `buttons`): the shown ones left to right at
--- their own widths, a gap between, onto the next line where the width runs
--- out; Done beside Skip rather than half a page apart.
-local BUTTON_GAP = ns.WindowWidgets.Theme.gap
-
--- A note in a run of buttons (the line Profiles' Undo stands beside) set
--- level with them: moved down by half of what the line's tallest has more.
-local function Level(line, tallest)
-	for _, e in ipairs(line) do
-		if e.row.kind == "description" and e.h < tallest then e.y = e.y + math.floor((tallest - e.h) / 2) end
-	end
-end
-
-local function PlaceButtons(list, i, y, above)
-	local last, top = i, y
-	y = Clear(y, above, false)
-	while list[last + 1] and list[last + 1].layout.buttons do last = last + 1 end
-	local x0 = PAD_LEFT + Indent(list[i])
-	local right = PAD_LEFT + COLUMN_W
-	local x, tallest, line = x0, 0, {}
-	-- `right`: a button the line keeps at its right edge (Home's Show the
-	-- prompt and Move), after the note that fills the room left of them.
-	local edge, far = right, {}
-	for k = last, i, -1 do
-		local e = list[k]
-		if e.layout.right and Usable(e) then
-			local w = math.min(NaturalWidth(e), right - x0)
-			edge = edge - w
-			far[e] = edge
-			edge = edge - BUTTON_GAP
-		end
-	end
-	right = math.max(x0 + 40, edge + BUTTON_GAP)
-	for k = i, last do
-		local e = list[k]
-		if far[e] then
-			tallest = math.max(tallest, Place(e, far[e], y, math.min(NaturalWidth(e), PAD_LEFT + COLUMN_W - x0)))
-			line[#line + 1] = e
-		elseif Usable(e) then
-			local w = math.min(NaturalWidth(e), right - x0)
-			if x > x0 and x + w > right then
-				Level(line, tallest)
-				y, x, tallest, line = y + tallest + ROW_GAP, x0, 0, {}
-			end
-			tallest = math.max(tallest, Place(e, x, y, w))
-			line[#line + 1] = e
-			x = x + w + BUTTON_GAP
-		elseif e.row then
-			e.row.frame:Hide()
-		end
-	end
-	Level(line, tallest)
-	if tallest == 0 then return top, last + 1, above end
-	return y + tallest + ROW_GAP, last + 1, false
-end
-
--- Dropdowns of one `match` draw their fields at the widest one's width
--- (WidgetsChoice.lua reads row.matchField), so two questions asked one under
--- the other line up in any language. Dropdowns with no `match` of their own
--- line up with the others of their section, and with its sliders and one-line
--- boxes: a column of fields with one left edge, not one edge a field.
-local FIELDS = { select = true, range = true, input = true }
-local function MatchTag(e)
-	return e.layout.match or (FIELDS[e.kind] and "section") or nil
-end
-
-local function MatchFields(sec)
-	local widest = {}
-	for _, e in ipairs(sec.entries) do
-		local tag = MatchTag(e)
-		if tag and e.row and Usable(e) then
-			widest[tag] = math.max(widest[tag] or 0, e.row.fieldNeed or 0)
-		end
-	end
-	for _, e in ipairs(sec.entries) do
-		local tag = MatchTag(e)
-		if tag and e.row then e.row.matchField = widest[tag] end
-	end
-end
-
-local function LayoutRows(sec, y)
-	local list, i = sec.entries, 1
-	-- Under a head the first row is as clear of its hairline as of a row's.
-	local above = false
-	MatchFields(sec)
-	while i <= #list do
-		local e = list[i]
-		local cols = e.layout.columns
-		if e.row then e.row.column = nil end
-		if e.layout.buttons then
-			y, i, above = PlaceButtons(list, i, y, above)
-		elseif e.layout.pair then
-			y, i, above = PlacePairs(list, i, y, above)
-		elseif not Usable(e) then
-			if e.row then e.row.frame:Hide() end
-			i = i + 1
-		elseif cols and cols > 1 and e.kind ~= "multiselect" and e.kind ~= "never" then
-			y, i, above = PlaceColumns(list, i, y, above)
-		else
-			-- Indented or not, its field starts where the others of the column do.
-			e.row.column = COLUMN_W
-			y, above = PlaceOne(e, PAD_LEFT + Indent(e), y, COLUMN_W - Indent(e), above)
-			i = i + 1
-		end
-	end
-	return y
-end
 
 local function SectionText(sec)
 	local title = sec.def.title
@@ -1241,168 +807,27 @@ local function SectionText(sec)
 end
 UI.SectionText = SectionText
 
--- What a fold says of itself at its right: how many of its settings differ
--- from the default, else how many it holds.
-local function FoldSummary(sec)
-	-- A fold with words of its own says them (Home's: the key, the version), and
-	-- may bring shorter ones, for when the first take over half its width.
+-- How a fold stands, in the one line under its name: its own words where the layout has them
+-- (`summary`, with shorter ones for when the first are too long), else how many of its
+-- switches are on, else how many settings it holds.
+function UI.FoldSummary(sec)
 	local own, short = sec.def.summary, nil
 	if type(own) == "function" then own, short = own() end
 	if type(own) == "string" and own ~= "" then return own, short end
-	local count, changed = 0, 0
+	local count, switches, on = 0, 0, 0
 	for _, e in ipairs(sec.entries) do
 		if e.isControl and e.visible then
 			count = count + 1
-			if UI.Differs(e.path, e.item) then changed = changed + 1 end
+			if e.kind == "toggle" then
+				switches = switches + 1
+				if ns.WindowBind.Value(e.item) == true then on = on + 1 end
+			end
 		end
 	end
 	if count == 0 then return "" end
-	if changed > 0 then return L["%d changed"]:format(changed) end
+	if switches == count then return L["%d of %d on"]:format(on, switches) end
 	if count == 1 then return L["1 setting"] end
 	return L["%d settings"]:format(count)
-end
-
-local function PlaceFold(sec, y)
-	local b = sec.button
-	b:SetWidth(COLUMN_W)
-	b.label:SetText(SectionText(sec))
-	local summary, short = FoldSummary(sec)
-	b.summary:SetText(summary)
-	if short and UI.TextWidth(b.summary, 16) > COLUMN_W / 2 then b.summary:SetText(short) end
-	-- The title moved over for the section's icon.
-	local shift = sec.iconTex and TITLE_ICON_SHIFT or 0
-	b.icon:SetShown(sec.iconTex ~= nil)
-	if sec.iconTex then PaintIcon(b.icon, sec) end
-	b.label:ClearAllPoints()
-	b.label:SetPoint("LEFT", b, "LEFT", FOLD_IN + shift, 0)
-	-- The title keeps what the summary, and Reset while it is there, leave.
-	local changed = 0
-	for _, e in ipairs(sec.entries) do
-		if e.shown then changed = changed + #ChangedParts(e) end
-	end
-	local reset = changed > 0 and b.reset and b.reset:GetWidth() + 14 or 0
-	b.label:SetWidth(math.max(40, COLUMN_W - shift - FOLD_CARET - math.ceil(UI.TextWidth(b.summary, 16)) - 16 - reset))
-	local open = UI.State().open[sec.key] == true
-	b.dot.count = changed
-	-- Open, each of them has its own.
-	b.dot:SetShown(changed > 0 and not open)
-	if b.reset then
-		b.reset:ClearAllPoints()
-		b.reset:SetPoint("LEFT", b.label, "LEFT", math.min(math.ceil(UI.TextWidth(b.label, 17)), b.label:GetWidth()) + 8, 0)
-		b.reset:SetShown(changed > 0)
-	end
-	-- Pointing right when shut, down when open.
-	ns.WindowWidgets.SetGlyph(b.chevron, open and "caret" or "right")
-	sec.y = y
-	return y + FOLD_H
-end
-
--- A heading: its words in the display face and a hairline beside them to the end of its
--- column. Measured here; AnchorSection puts both in the column.
-local HEAD_LINE, RULE_GAP = 34, 14
-local function PlaceTitle(sec, y)
-	sec.title:SetText(SectionText(sec))
-	sec.titleW = math.min(COLUMN_W, math.ceil(UI.TextWidth(sec.title, 23)) + 1)
-	sec.title:SetWidth(sec.titleW)
-	sec.y = y
-	return y + HEAD_LINE + HEAD_GAP
-end
-
--- A section laid out (LayoutSection) put where its column has it: its fold
--- button or its title and rule, and every row this paint placed in it, moved
--- by the column's left edge and the section's top. Placement only: nothing is
--- laid out or read again.
-local function AnchorSection(sec, ox, oy, column, height)
-	local child = UI.view.child
-	if AsFold(sec) then
-		HideTitle(sec)
-		local b = sec.button
-		b:ClearAllPoints()
-		b:SetPoint("TOPLEFT", child, "TOPLEFT", ox + PAD_LEFT, -(oy + sec.y))
-		b:Show()
-	elseif sec.title then
-		if sec.button then sec.button:Hide() end
-		local middle = -(oy + sec.y + HEAD_LINE / 2)
-		sec.title:ClearAllPoints()
-		sec.title:SetPoint("LEFT", child, "TOPLEFT", ox + PAD_LEFT, middle)
-		sec.title:Show()
-		sec.rule:ClearAllPoints()
-		sec.rule:SetPoint("LEFT", child, "TOPLEFT", ox + PAD_LEFT + sec.titleW + RULE_GAP, middle - 3)
-		sec.rule:SetPoint("RIGHT", child, "TOPLEFT", ox + PAD_LEFT + COLUMN_W, middle - 3)
-		sec.rule:SetShown(sec.titleW + RULE_GAP + 24 < COLUMN_W)
-		sec.wash:ClearAllPoints()
-		sec.wash:SetPoint("TOPLEFT", child, "TOPLEFT", ox + PAD_LEFT - 6, -(oy + sec.y))
-		sec.wash:SetSize(COLUMN_W + 12, HEAD_LINE)
-	end
-	local lines = {}
-	for _, e in ipairs(sec.entries) do
-		if e.stamp == stamp and e.row then
-			local frame = e.row.frame
-			e.x, e.y = e.x + ox, e.y + oy
-			frame:ClearAllPoints()
-			frame:SetPoint("TOPLEFT", child, "TOPLEFT", e.x, -e.y)
-			frame:Show()
-			if e.row.lined then lines[e.y] = true end
-		end
-	end
-	-- A row's hairline divides it from the row standing against it: none over a note
-	-- or the buttons that belong to it, nor along a panel's own edge.
-	for _, e in ipairs(sec.entries) do
-		if e.stamp == stamp and e.row and e.row.lined then
-			e.row.divides = lines[e.y + e.h] == true
-			e.row.rule:SetShown(e.row.divides)
-		end
-	end
-	if AsFold(sec) or sec.title then sec.y = sec.y + oy end
-	-- Where the section stands: its column (1 the leftmost), that column's
-	-- left edge and width, and its own top.
-	sec.column, sec.left, sec.width, sec.top = column, ox, COLUMN_W, oy
-end
-
--- Across the whole page, over however many columns the folds under it take.
-local function PlaceCaption(m, y)
-	local cap = m.caption
-	local text = cap.item and ns.WindowBind.Text(cap.item, "name")
-	text = text and UI.Plain(text) or ""
-	cap.text:SetWidth(CONTENT_W - 80)
-	cap.text:SetText(text)
-	local w = math.min(CONTENT_W - 80, UI.TextWidth(cap.text, 10))
-	local h = UI.TextHeight(cap.text, 10)
-	local mid = y + 6 + math.floor(h / 2)
-	cap.text:ClearAllPoints()
-	cap.text:SetPoint("TOP", UI.view.child, "TOPLEFT", PAD_LEFT + CONTENT_W / 2, -(y + 6))
-	local side = math.max(8, math.floor((CONTENT_W - w) / 2) - 10)
-	cap.left:ClearAllPoints()
-	cap.left:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -mid)
-	cap.left:SetWidth(side)
-	cap.right:ClearAllPoints()
-	cap.right:SetPoint("TOPRIGHT", UI.view.child, "TOPLEFT", PAD_LEFT + CONTENT_W, -mid)
-	cap.right:SetWidth(side)
-	UI.ShowCaption(m, true)
-	return y + h + 16
-end
-
--- A visible section laid out at the column's width from its own top: its
--- fold button or title, then its rows. Answers how tall it is, the gap under
--- it included.
-local function LayoutSection(sec)
-	local y = 0
-	if AsFold(sec) then
-		y = PlaceFold(sec, y)
-		if not UI.State().open[sec.key] then
-			for _, e in ipairs(sec.entries) do
-				if e.row then e.row.frame:Hide() end
-			end
-			return y
-		end
-		return LayoutRows(sec, y + HEAD_GAP) + HEAD_GAP + CARD_GAP
-	elseif sec.title then
-		y = PlaceTitle(sec, y)
-		return LayoutRows(sec, y) + HEAD_GAP + CARD_GAP
-	end
-	y = LayoutRows(sec, y)
-	-- The parts of a page of its own head stand closer.
-	return y + SECTION_GAP - (sec.def.close and ROW_GAP or 0)
 end
 
 -- Every row re-reads its label, value and greyed-out state; the widget
@@ -1480,16 +905,6 @@ function UI.SectionOpen(sec)
 	return flat or not sec.fold or OpenInSimple(sec) or UI.State().open[sec.key] == true
 end
 
--- How many columns a page of this width flows into: one until there is room
--- for two of MIN_COLUMN with the gap between them, two at most.
-function UI.ColumnsFor(width)
-	local n = math.floor(((tonumber(width) or 0) + COLUMN_GAP) / (MIN_COLUMN + COLUMN_GAP))
-	return math.max(1, math.min(MAX_COLUMNS, n))
-end
-
--- How many columns the page in view has room for as the window stands.
-function UI.Columns() return UI.ColumnsFor(UI.PageWidth()) end
-
 -- Where to break a run of sections into `n` columns: the sections stay in
 -- order and whole, each column a stretch of the run, and of every way to cut
 -- it the one whose tallest column is shortest; between two as short, the one
@@ -1523,44 +938,6 @@ local function Breaks(heights, n)
 end
 UI.ColumnBreaks = Breaks
 
--- A run of sections that share the page's width: laid out at the width of a
--- column, cut into columns (Breaks) and put there. A run of one section, or a
--- page with room for one column, is the page as it always was. Answers the y
--- under the tallest column.
-local function FlowRun(run, y, columns)
-	local n = math.min(columns, #run)
-	if n < 1 then return y end
-	local width = math.floor((CONTENT_W - (n - 1) * COLUMN_GAP) / n)
-	-- Fewer sections than the page has columns for: not stretched across it, but for one
-	-- alone, which ends where the rows over and under it do.
-	if columns > 1 and n > 1 then width = math.min(width, MAX_COLUMN) end
-	COLUMN_W = width
-	local heights = {}
-	for i, sec in ipairs(run) do heights[i] = LayoutSection(sec) end
-	local starts = Breaks(heights, n)
-	local bottom = y
-	for c, first in ipairs(starts) do
-		local last = (starts[c + 1] or (#run + 1)) - 1
-		local ox, oy = (c - 1) * (width + COLUMN_GAP), y
-		for i = first, last do
-			AnchorSection(run[i], ox, oy, c, heights[i])
-			oy = oy + heights[i]
-		end
-		bottom = math.max(bottom, oy)
-	end
-	COLUMN_W = CONTENT_W
-	return bottom
-end
-
--- A section that takes the page's whole width whatever the columns: one the
--- layout's `spans` names (the line a page opens with).
-local function FlowSpan(sec, y)
-	COLUMN_W = CONTENT_W
-	local h = LayoutSection(sec)
-	AnchorSection(sec, 0, y, 1, h)
-	return y + h
-end
-
 -- Whether the simple view leaves out something this page would show.
 local function LeavesOut(m)
 	for _, sec in ipairs(m.sections) do
@@ -1572,31 +949,22 @@ local function LeavesOut(m)
 	return false
 end
 
--- One of the view's own sections, across the page at y while its rules show
--- it. Answers the y under it.
-local function PaintChrome(sec, y, mode)
-	if mode ~= "reflow" and Judge(sec) and mode ~= "layout" then RefreshRows(sec) end
-	if not sec.visible then
-		HideSection(sec)
-		return y
-	end
-	return FlowSpan(sec, y)
-end
-
+local LEAD_GAP = 10
 -- A part of the window above the page's rows and of no section: the sample over The prompt, and
 -- over the changed settings alone the way to those of every page. Answers the y under it.
 local function PaintLead(m, y)
 	local view, stage = UI.view, ns.WindowStage
+	local x, width = UI.Measures().x, UI.PageWidth()
 	local alone = UI.changedOnly == m.id
 	if stage and m.id == "appearance" and not alone then
 		if not view.stage then view.stage = CreateFrame("Frame", nil, view.child) end
 		view.stage:ClearAllPoints()
-		view.stage:SetPoint("TOPLEFT", view.child, "TOPLEFT", PAD_LEFT, -y)
-		view.stage:SetWidth(CONTENT_W)
-		local h = stage.Paint(view.stage, CONTENT_W)
+		view.stage:SetPoint("TOPLEFT", view.child, "TOPLEFT", x, -y)
+		view.stage:SetWidth(width)
+		local h = stage.Paint(view.stage, width)
 		view.stage:SetHeight(math.max(1, h))
 		view.stage:Show()
-		y = y + h + SECTION_GAP
+		y = y + h + LEAD_GAP
 	elseif stage then
 		stage.Hide()
 	end
@@ -1607,31 +975,30 @@ local function PaintLead(m, y)
 	if alone then
 		view.everything:Say(L["Everything I changed: %d"]:format(#UI.AllChanged()))
 		view.everything:ClearAllPoints()
-		view.everything:SetPoint("TOPLEFT", view.child, "TOPLEFT", PAD_LEFT, -y)
-		y = y + view.everything:GetHeight() + SECTION_GAP
+		view.everything:SetPoint("TOPLEFT", view.child, "TOPLEFT", x, -y)
+		y = y + view.everything:GetHeight() + LEAD_GAP
 	end
 	return y
 end
 
+-- What is left free under the last thing on a page.
+local PAGE_FOOT = 24
 -- mode: nil reads every row again and lays the page out; "layout" places the
 -- rows again without reading them (a row changed height by itself); "reflow"
 -- also keeps which rows show as the last paint judged it, so nothing of the
 -- model is asked: the window being dragged wider or narrower, every frame.
 function UI.PaintPage(mode)
 	if mode == true then mode = "layout" end
-	TakeMeasures()
-	local m = UI.Model(UI.page)
+	local m, Flow = UI.Model(UI.page), UI.Flow
 	if mode == "reflow" and not m.judged then mode = "layout" end
 	BuildFrames(m)
-	stamp = stamp + 1
-	COLUMN_W = CONTENT_W
 	-- Nothing left of the changed ones: the page is whole again.
 	if mode ~= "reflow" and UI.changedOnly == m.id then
 		for _, sec in ipairs(m.sections) do Judge(sec) end
 		if UI.PageChanges() == 0 then UI.changedOnly = nil end
 	end
 	local alone = UI.changedOnly == m.id
-	local y = PaintLead(m, PAD_TOP)
+	local top = PaintLead(m, UI.Measures().top)
 	-- Which sections show, all of them, before any is placed: the links
 	-- down the page name the ones that are there.
 	for _, sec in ipairs(m.sections) do
@@ -1649,17 +1016,20 @@ function UI.PaintPage(mode)
 		for _, e in ipairs(lead.entries) do lead.visible = lead.visible or e.visible end
 	end
 	flat = alone
-	local captioned, open = flat, UI.State().open
-	local columns = UI.ColumnsFor(CONTENT_W)
-	m.columns = columns
-	-- The sections in order, in runs: the ones before the folds, then the
-	-- folds under their caption, a `span` section standing alone between runs.
-	local run = {}
+	local open = UI.State().open
+	Flow.Begin(m)
+	-- The sections in order, in runs: some beside each other, some folds together under one
+	-- heading, one that has the page's width to itself (`span`).
+	local run, folds, captioned = {}, {}, false
 	local function Flush()
-		if #run > 0 then
-			y = FlowRun(run, y, columns)
-			run = {}
+		if #run > 0 then Flow.Run(run) end
+		if #folds > 0 then
+			-- A `plain` fold holds no fine print, and a page may be all folds: no heading.
+			local caption = not captioned and not m.page.noCaption and not folds[1].def.plain and m.finer or nil
+			captioned = captioned or caption ~= nil
+			Flow.Folds(folds, caption)
 		end
+		run, folds = {}, {}
 	end
 	for _, sec in ipairs(m.sections) do
 		-- A fold that opens by itself the first time it shows (Quick setup,
@@ -1674,33 +1044,34 @@ function UI.PaintPage(mode)
 		end
 		if mode == nil and sec.visible then
 			-- A shut fold's rows are not drawn, so not read either.
-			if not AsFold(sec) or open[sec.key] then RefreshRows(sec) end
+			if not UI.AsFold(sec) or open[sec.key] then RefreshRows(sec) end
 		end
 		if not sec.visible then
-			HideSection(sec)
+			Flow.HideSection(sec)
+		elseif UI.AsFold(sec) then
+			if #run > 0 then Flush() end
+			folds[#folds + 1] = sec
 		else
-			-- Over the first fold of fine print: a `plain` fold (What's new
-			-- on Start here) holds no setting and takes no caption.
-			if AsFold(sec) and not sec.def.plain and not m.page.noCaption and not captioned then
-				Flush()
-				y = PlaceCaption(m, y)
-				captioned = true
-			end
+			if #folds > 0 then Flush() end
 			if sec.span then
 				Flush()
-				y = FlowSpan(sec, y)
+				Flow.Whole(sec)
 			else
 				run[#run + 1] = sec
 			end
 		end
 	end
 	Flush()
+	m.finer.visible = captioned
+	if not captioned then Flow.HideSection(m.finer) end
 	-- Under the page: the way to the rest of its settings, or back to the few, where it has more.
 	local more = MenuSections().more
-	if mode ~= "reflow" then m.leavesOut = LeavesOut(m) end
-	if m.leavesOut and not alone then y = PaintChrome(more, y, mode) else HideSection(more) end
-	if flat or not captioned then UI.ShowCaption(m, false) end
-	UI.SetContentHeight(y + PAD_BOTTOM)
+	if mode ~= "reflow" then
+		m.leavesOut = LeavesOut(m)
+		if Judge(more) and mode == nil then RefreshRows(more) end
+	end
+	if m.leavesOut and more.visible and not alone then Flow.Whole(more) else Flow.HideSection(more) end
+	UI.SetContentHeight(Flow.Finish(top, UI.view.height - PAGE_FOOT) + PAGE_FOOT)
 end
 
 ---------------------------------------------------------------------------

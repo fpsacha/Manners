@@ -616,6 +616,20 @@ function AFTER.cards(ns, _, key, notes)
 	notes[#notes + 1] = "cards: " .. tostring(key)
 end
 
+-- The pointer resting on a row: `hover PATH`; a tick-list opened over the page: `ticks PATH`.
+function AFTER.hover(ns, _, path)
+	local e = assert(ns.WindowUI.Reveal(path), "no row for " .. tostring(path))
+	local on = e.row.hit or e.row.frame
+	local over = on.IsMouseOver
+	on.IsMouseOver, e.row.frame.IsMouseOver = function() return true end, function() return true end
+	on:GetScript("OnEnter")(on)
+	on.IsMouseOver = over
+end
+function AFTER.ticks(ns, _, path)
+	local e = assert(ns.WindowUI.Reveal(path), "no row for " .. tostring(path))
+	e.row.field:Click()
+end
+
 -- One of the small windows, drawn in the options window's place: `small bug`
 -- (Report a bug as it opens), `made` (its report made, and Select all pressed),
 -- `fight` (asked for in a fight), `links`, or `names` (the ledger's Copy names).
@@ -947,7 +961,7 @@ function R.page(page, spec)
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
 			local takes = s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "cards" or s.name == "banner"
-				or s.name == "small" or s.name == "fight"
+				or s.name == "small" or s.name == "fight" or s.name == "hover" or s.name == "ticks"
 			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end
 		-- Past the window's fades, every timer run and every one-shot settled

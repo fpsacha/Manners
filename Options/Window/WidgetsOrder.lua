@@ -27,7 +27,7 @@ local PART_ORDER = { "note", "pick", "up", "down", "reset" }
 -- at the far end of a page's width is a long way to go. 520 leaves a name 384
 -- pixels, room for "Oath of Light (your group only) (not learned)" in any
 -- font the renderer is handed.
-local LIST_WIDTH, LINE, GAP, PAD = 520, 28, 2, 3
+local LINE, GAP, PAD = 28, 2, 3
 local ARROW_WIDTH, ARROW_HEIGHT = 24, 20
 -- The window's gold at a strength the grey notes on it stay readable over: the
 -- renderer's contrast check holds every word to 4.5:1 on what is behind it.
@@ -206,7 +206,7 @@ local function PlaceList(row, width, y)
 	local n = row.count or 0
 	row.list:SetShown(n > 0)
 	if n == 0 then return y end
-	local w = math.min(width, W.Grow(LIST_WIDTH, width))
+	local w = width
 	local h = 2 * PAD + n * LINE + (n - 1) * GAP
 	row.list:ClearAllPoints()
 	row.list:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
@@ -295,5 +295,5 @@ KIND.order = {
 		end
 		return y
 	end,
-	Natural = function() return LIST_WIDTH end,
+	Natural = function() return 360 end,
 }
