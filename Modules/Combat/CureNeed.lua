@@ -69,6 +69,29 @@ local probed, refused
 -- kindsKey, ring, hint }
 local needs = {}
 
+-- THE CLIENT REFUSED, the n-th time: whether that is its last word. While it hides auras (a
+-- fight's last moments: after a /reload in a fight the first card is made just then) it may
+-- well say yes a little later, so it is asked again after AGAIN seconds, TRIES times in all.
+-- For the tiles and boxes of the fight cards too (OwnTile.lua, NeedBox.lua).
+local TRIES, AGAIN = 3, 5
+local asking
+function CureNeed.LastWord(n)
+	local ask = _G.C_Secrets and _G.C_Secrets.ShouldAurasBeSecret
+	if n >= TRIES or type(ask) ~= "function" or plain(ask()) ~= true then return true end
+	if not asking then
+		asking = true
+		C_Timer.After(AGAIN, function()
+			asking = false
+			ns.CureFight.LookAgain()
+			ns.Moments.LookAgain()
+		end)
+	end
+	return false
+end
+-- Until then it is left alone.
+function CureNeed.Waits() return asking == true end
+local tries = 0
+
 -- One card of the game's as big as the cure's own (CureNeed.Dress).
 local function Fit(card, look)
 	ns.MomentCard.Picture(card.art, look.frame, look.size)
@@ -88,6 +111,10 @@ local function Dress(frame, box, need)
 	if type(frame.EnableMouse) == "function" then pcall(frame.EnableMouse, frame, false) end
 	local card = { art = ns.MomentCard.Art(frame), word = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight") }
 	card.word:SetWordWrap(false)
+	-- The key it is bound to, in the corner: Lua's own card, which has it, is out of sight here.
+	card.key = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	card.key:SetPoint("TOPRIGHT", card.art.icon, "TOPRIGHT", -2, -2)
+	card.key:SetText("")
 	Fit(card, need.look)
 	card.word:SetText(L["Debuff"])
 	need.cards[#need.cards + 1] = card
@@ -132,16 +159,20 @@ local function Probe()
 	local holder = CreateFrame("Frame", nil, UIParent)
 	holder:Hide()
 	local ok, err = pcall(NeedBox, holder, "player", { cards = {}, look = USUAL })
-	probed = ok == true
-	if not ok then refused = tostring(err) end
-	return probed
+	if ok then
+		probed = true
+	else
+		tries = tries + 1
+		if CureNeed.LastWord(tries) then probed, refused = false, tostring(err) end
+	end
+	return probed == true
 end
 
 -- The holder of a button's boxes, made the first time (out of combat); nil
 -- where the game's display is not to be had.
 function CureNeed.Attach(index, button)
 	if needs[index] then return needs[index] end
-	if not Probe() then return nil end
+	if asking or not Probe() then return nil end
 	local holder = CreateFrame("Frame", nil, UIParent)
 	-- The cure button's own strata (Modules/Combat/CureFight.lua, Create).
 	holder:SetFrameStrata("MEDIUM")
@@ -160,7 +191,8 @@ function CureNeed.Attach(index, button)
 		end
 	end)
 	if not ok then
-		probed, refused = false, tostring(err)
+		tries = tries + 1
+		if CureNeed.LastWord(tries) then probed, refused = false, tostring(err) end
 		return nil
 	end
 	-- The first of two clicks, on a frame of Lua's own above the boxes.
@@ -199,6 +231,16 @@ function CureNeed.Dress(index, frame, size, side, room)
 	if pcall(function()
 		for _, card in ipairs(need.cards) do Fit(card, need.look) end
 	end) then need.dressed = sig end
+end
+
+-- The key a button is bound to, or none, on every card of the game's under it. Out of a fight
+-- and at the pull, before the lockdown; refused, it is written the next time.
+function CureNeed.Key(index, key)
+	local need = needs[index]
+	if not need or need.key == key then return end
+	if pcall(function()
+		for _, card in ipairs(need.cards) do card.key:SetText(key or "") end
+	end) then need.key = key end
 end
 
 -- Just under the button in the client's stack, wherever that is. The boxes go with it.

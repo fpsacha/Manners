@@ -24,7 +24,8 @@
 -- draws an enemy's buffs, and whether an enrage's kind is "" or "Enrage" (both are asked).
 -- A slow or a root has no such filter, so Escape Artist and Blessing of Freedom have none.
 --
--- Made out of a fight, once a card. Refused, the card is dark there as before.
+-- Made out of a fight, once a card. Refused, the card is dark there as before; refused while
+-- the client hides auras, it is asked for again (CureNeed.lua, LastWord).
 
 local ns = assert(MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local caps = ns.caps
@@ -40,8 +41,9 @@ local ASKS = {
 	stealable = { unit = "target", filter = "HELPFUL" },
 	selfcleanse = { unit = "player", filter = "HARMFUL", kinds = true },
 }
--- Need -> why the client would not make one, once it did not.
-local refused = {}
+-- Need -> why the client would not make one, once that was its last word; and how often it
+-- was asked in vain.
+local refused, asked = {}, {}
 
 local function NeedOf(row)
 	for _, need in ipairs(row.needs or {}) do
@@ -79,9 +81,14 @@ function NeedBox.Attach(slot)
 	local need = NeedOf(slot.row)
 	slot.boxed = false
 	if not need or caps.secretRestrictions ~= true then return end
-	if not slot.box and not refused[need] and not InCombatLockdown() then
+	if not slot.box and not refused[need] and not CureNeed.Waits() and not InCombatLockdown() then
 		local ok, made = pcall(Make, slot, ASKS[need])
-		if ok then slot.box = made else refused[need] = tostring(made) end
+		if ok then
+			slot.box = made
+		else
+			asked[need] = (asked[need] or 0) + 1
+			if CureNeed.LastWord(asked[need]) then refused[need] = tostring(made) end
+		end
 	end
 	slot.boxed = slot.box ~= nil
 end

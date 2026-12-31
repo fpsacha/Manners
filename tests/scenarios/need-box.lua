@@ -7,7 +7,7 @@
 local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
 
-local GLOBALS = { "UnitExists", "UnitCanAttack", "UnitIsDeadOrGhost", "C_Spell", "C_UnitAuras", "PlaySound", "UnitRace" }
+local GLOBALS = { "UnitExists", "UnitCanAttack", "UnitIsDeadOrGhost", "C_Spell", "C_UnitAuras", "PlaySound", "UnitRace", "C_Secrets" }
 -- What lights each: the class, a spell of it, the unit and filter asked for, a record of
 -- the kind and one that is not.
 local PURGE = { class = "SHAMAN", known = 370, key = "purge", unit = "target", filter = "HELPFUL", kinds = { Magic = true },
@@ -45,6 +45,9 @@ local function run(scenario, case, env, body)
 			IsSpellUsable = function() return w.usable, false end,
 			IsSpellInRange = function() return w.range end,
 		}, { __index = saved.C_Spell }))
+		if env.hides ~= nil then
+			rawset(_G, "C_Secrets", setmetatable({ ShouldAurasBeSecret = function() return env.hides end }, { __index = C_Secrets }))
+		end
 		local function read(_, i)
 			if env.plain then return env.plain[i] end
 			if Mock.inCombat then error("Auras cannot be accessed when secret while tainted", 0) end
@@ -198,6 +201,43 @@ do
 			if slot.state ~= "lit" or w.seen() ~= "ours" then fail(scenario, flavour .. ": read plainly, the card is " .. slot.state) end
 			if slot.box and slot.box.wrap:IsShown() then fail(scenario, flavour .. ": two cards at once") end
 			if w.sounds ~= 1 or not slot.ring:IsShown() then fail(scenario, flavour .. ": a need plainly seen has no ring or sound") end
+		end)
+	end
+end
+
+do
+	-- After a /reload in a fight the first card is made as the fight ends, while the auras are
+	-- still hidden: a refusal then is not the client's last word.
+	local scenario = "need-box: refused while the auras are hidden, it is asked again a little later"
+	local function scan(ns) if ns.Moments:Wanted() then ns.Moments:Refresh() end end
+	for _, hidden in ipairs({ true, false }) do
+		run(scenario, PURGE, { refuse = true, hides = hidden }, function(ns, w, slot)
+			if slot.box then fail(scenario, "SKIPPED -- it was not refused") return end
+			Mock.auraContainer = true
+			scan(ns)
+			if slot.box then fail(scenario, "asked again at every scan") end
+			for _ = 1, 3 do
+				Mock.advance(6)
+				Mock.runTimers(6)
+				scan(ns)
+			end
+			if hidden and not slot.boxed then fail(scenario, "dark until the next login") end
+			if not hidden and slot.box then fail(scenario, "a plain refusal is asked again") end
+		end)
+		-- And no more than a few times.
+		run(scenario, PURGE, { refuse = true, hides = hidden }, function(ns)
+			local make, n = CreateFrame, 0
+			rawset(_G, "CreateFrame", function(kind, ...)
+				if kind == "AuraContainer" then n = n + 1 end
+				return make(kind, ...)
+			end)
+			for _ = 1, 8 do
+				Mock.advance(6)
+				Mock.runTimers(6)
+				scan(ns)
+			end
+			rawset(_G, "CreateFrame", make)
+			if n > 3 then fail(scenario, "refused again and again it was asked " .. n .. " times more") end
 		end)
 	end
 end

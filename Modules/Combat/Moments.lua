@@ -1545,6 +1545,9 @@ function Moments:Wanted()
 	return changed and not InCombatLockdown()
 end
 
+-- The next scan goes through the cards again (CureNeed.lua, LastWord).
+function Moments.LookAgain() dirtyRefresh = true end
+
 function Moments:Resume()
 	dirtyRefresh = true
 	if ev then

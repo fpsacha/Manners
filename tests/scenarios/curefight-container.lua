@@ -362,3 +362,59 @@ do
 		if Mock.auraBoxes and #Mock.auraBoxes > 0 then fail(s, "the game's display was made where the auras are read") end
 	end)
 end
+
+do
+	-- Lua's own card, with the key in its corner, stays out of sight here.
+	local s = "curefight-container: forever: the card the game draws says the key that casts, as it is bound now"
+	local make, written = CreateFrame, {}
+	rawset(_G, "CreateFrame", function(kind, name, parent, ...)
+		local f = make(kind, name, parent, ...)
+		if type(parent) == "table" and rawget(parent, "AddAuraSlot") then
+			local string = f.CreateFontString
+			f.CreateFontString = function(self, ...)
+				local fs = string(self, ...)
+				written[parent] = written[parent] or {}
+				table.insert(written[parent], fs)
+				return fs
+			end
+		end
+		return f
+	end)
+	with(s, { key = "F" }, function(ns, world)
+		local function keys()
+			local out, n = {}, 0
+			for box, list in pairs(written) do
+				-- The one the client was only asked with stands on no button.
+				local holder = box._parentFrame and box._parentFrame._parentFrame
+				local at = holder and holder.points and holder.points[1]
+				if at and at[2] == ns.CureFight:Button(1) then
+					n = n + 1
+					local said = "none"
+					for _, fs in ipairs(list) do
+						if fs:GetText() ~= "Debuff" and fs:GetText() ~= "" and fs:GetText() ~= nil then said = fs:GetText() end
+					end
+					out[said] = true
+				end
+			end
+			local all = {}
+			for key in pairs(out) do all[#all + 1] = key end
+			return table.concat(all, " "), n
+		end
+		world.debuffs.party1 = { { kind = "Curse" } }
+		pull(ns)
+		drain()
+		local said, n = keys()
+		if n == 0 then fail(s, "SKIPPED -- no card of the game's was found") return end
+		if said ~= "F" then fail(s, "bound to F, it says " .. said) end
+		release(ns)
+		Mock.bindings.F, Mock.bindings.G = nil, COMMAND
+		pull(ns)
+		if keys() ~= "G" then fail(s, "bound to G, it says " .. keys()) end
+		release(ns)
+		Mock.bindings.G = nil
+		pull(ns)
+		if keys() ~= "none" then fail(s, "with no key it says " .. keys()) end
+		release(ns)
+	end)
+	rawset(_G, "CreateFrame", make)
+end

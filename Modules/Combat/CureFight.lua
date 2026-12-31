@@ -864,10 +864,11 @@ local function PaintSlot(slot, fighting, now)
 	if key ~= slot.paintedKey then
 		slot.paintedKey = key
 		slot.look.icon:SetTexture(spell.cure.info and spell.cure.info.icon or FALLBACK_ICON)
-		-- What they carry; or who it is, where they are to be targeted first and have no
-		-- button of their own to say so. The tooltip has all of it.
+		-- What they carry; or who it is, where they are to be targeted first (not you, nor
+		-- your target) and have no button of their own to say so. The tooltip has all of it.
 		local who = WhoText(unit, rec)
-		local told = unit == "player" or slot.peopleOn and unit:find("^party%d$") ~= nil
+		local told = unit == "player" or unit == "target" or plain(UnitIsUnit(unit, "player")) == true
+			or plain(UnitIsUnit(unit, "target")) == true or slot.peopleOn and unit:find("^party%d$") ~= nil
 		slot.look.word:SetText(told and (rec.kind and ns.CureWord(rec.kind) or L["Debuff"]) or who)
 		local reason = L["a debuff you can remove"]
 		if rec.kind then
@@ -1294,6 +1295,11 @@ function CureFight:Create(index)
 	frame:RegisterEvent("UPDATE_BINDINGS")
 end
 
+-- The key it shows: on its own card as it lights, and on those the game draws in its place.
+local function ShowKey(slot)
+	if CureNeed then CureNeed.Key(slot.index, slot.keyLabel or RoutedKey(slot)) end
+end
+
 -- The key each button is bound to; read out of a fight and at every pull,
 -- before the lockdown.
 local function ReadKey(slot, promptKeys)
@@ -1330,6 +1336,9 @@ local function SetMouse(slot, used)
 	slot.mouseOn = used ~= false and slot.keyLabel == nil
 	slot.button:EnableMouse(slot.mouseOn)
 end
+
+-- The next scan looks at it all again (CureNeed.lua, LastWord).
+function CureFight.LookAgain() dirtyRefresh = true end
 
 -- From a scan (Core.lua, TickBody) when Wanted says something changed, and as a
 -- fight ends (Release). Out of combat only.
@@ -1432,6 +1441,7 @@ function CureFight:Refresh()
 			-- The game's own display under the button, where only it knows
 			-- (Modules/Combat/CureNeed.lua): asked once, then told the button's kinds.
 			if slot.button and CureNeed and CureNeed.Attach(index, slot.button) then CureNeed.SetKinds(index, kinds) end
+			ShowKey(slot)
 		end
 	end
 	if macro then Arm(first, macro) else Disarm(first) end
@@ -1525,6 +1535,7 @@ local function Pull()
 		if slot.button then
 			ReadKey(slot)
 			SetMouse(slot, slot.list ~= nil)
+			ShowKey(slot)
 		end
 	end
 	last.reads, last.secret, last.seen, last.shownFor, last.listed, last.shows = 0, 0, 0, 0, 0, 0
@@ -1586,6 +1597,7 @@ function CureFight:ArmPromptKey()
 	end
 	if RoutedKey(first) then
 		first.paintedKey = nil
+		ShowKey(first)
 		ns.Trail("fight", "cure in a fight: the prompt's key casts the cure this fight")
 	end
 end

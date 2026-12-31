@@ -90,3 +90,11 @@ _t(TILE, '	return verdict == "game"\n', "	return true\n", "a buff known gone kee
 _t(MOMENTS, "			slot.inner:SetAlpha(0)\n			return Still(slot, 1)\n", "			return Still(slot, 1)\n",
    "a card that cannot be paid for is lit under its tile", _REST)
 _t(MOMENTS, "			elseif not slot.resting then\n", "			else\n", "the tile is taken down by the next look", _REST)
+
+_AGAIN = "need-box: refused while the auras are hidden, it is asked again a little later"
+mutate("Modules/Combat/CureNeed.lua", '	if n >= TRIES or type(ask) ~= "function" or plain(ask()) ~= true then return true end\n', "	if true then return true end\n",
+       "need-box: one refusal at a fight's end lasts until the next login", expect=_AGAIN, script="runscenarios.py")
+mutate("Modules/Combat/CureNeed.lua", 'if n >= TRIES or type(ask) ~= "function"', 'if type(ask) ~= "function"',
+       "need-box: the client is asked for ever", expect=_AGAIN, script="runscenarios.py")
+mutate("Modules/Combat/CureNeed.lua", "			ns.Moments.LookAgain()\n", "",
+       "need-box: nobody asks again after a refusal", expect=_AGAIN, script="runscenarios.py")

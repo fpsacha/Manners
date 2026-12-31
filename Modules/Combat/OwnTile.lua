@@ -42,8 +42,10 @@ ns.OwnTile = OwnTile
 
 -- How the calm picture is drawn: no colour, and this much of its light.
 local DIM = 0.5
--- Why the client would not make one, once it did not.
+-- Why the client would not make one, once that was its last word (CureNeed.lua, LastWord);
+-- and how often it was asked in vain.
 local refused
+local asked = 0
 
 local function Make(slot, ranks)
 	local holder = CreateFrame("Frame", nil, slot.row.own and slot.face or slot.inner)
@@ -85,9 +87,14 @@ function OwnTile.Attach(slot)
 		slot.tiled = false
 		return OwnTile.Show(slot, false)
 	end
-	if not slot.tile and not refused and not InCombatLockdown() then
+	if not slot.tile and not refused and not CureNeed.Waits() and not InCombatLockdown() then
 		local ok, made = pcall(Make, slot, ranks)
-		if ok then slot.tile = made else refused = tostring(made) end
+		if ok then
+			slot.tile = made
+		else
+			asked = asked + 1
+			if CureNeed.LastWord(asked) then refused = tostring(made) end
+		end
 	end
 	slot.tiled = slot.tile ~= nil
 	OwnTile.Show(slot, true)

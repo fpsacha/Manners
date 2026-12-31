@@ -20,3 +20,9 @@ mutate("Modules/Combat/CureNeed.lua",
        "local FILTER = \"HARMFUL|RAID\"\n",
        "curefight-container: the client's count of your cures decides again",
        expect="curefight-container: forever: a curse the client does not count as yours to remove still shows", script="runscenarios.py")
+
+_KEY = "curefight-container: forever: the card the game draws says the key that casts, as it is bound now"
+mutate("Modules/Combat/CureNeed.lua", 'do card.key:SetText(key or "") end', 'do card.key:SetText("") end',
+       "curefight-container: a card of the game's says no key", expect=_KEY, script="runscenarios.py")
+mutate("Modules/Combat/CureFight.lua", "\t\t\tSetMouse(slot, slot.list ~= nil)\n\t\t\tShowKey(slot)\n", "\t\t\tSetMouse(slot, slot.list ~= nil)\n",
+       "curefight-container: a key bound since is not on the game's card at the pull", expect=_KEY, script="runscenarios.py")

@@ -1514,3 +1514,25 @@ with("curefight: forever: a withheld payload of a debuff landing is read through
 	end
 	release(ns)
 end)
+
+-- One short word: the ailment, unless somebody has to be targeted first.
+for _, case in ipairs({ { "party1", "Gwen in the party" }, { "player", "yourself" }, { "raid2", "somebody in the raid", raid = 6 } }) do
+	local scenario = "curefight: whoever needs the cure and is your target already, the card says the ailment (" .. case[2] .. ")"
+	with(scenario, { raid = case.raid }, function(ns, world)
+		world.setTarget(case[1])
+		world.debuffs[case[1]] = { debuff("Curse", 30) }
+		pull(ns)
+		drain(2)
+		local look = ns.CureFight:Look()
+		if look.alpha ~= 1 then fail(scenario, "SKIPPED -- the cure is not lit") return end
+		if look.word:GetText() ~= "Cursed" then fail(scenario, "its word is " .. tostring(look.word:GetText())) end
+		if case.raid then
+			-- Not your target: who it is, to be targeted first.
+			world.setTarget(nil)
+			Mock.frameEvent("PLAYER_TARGET_CHANGED")
+			drain(2)
+			if look.word:GetText() == "Cursed" then fail(scenario, "nothing says whom to target") end
+		end
+		release(ns)
+	end)
+end
