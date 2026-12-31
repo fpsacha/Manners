@@ -985,7 +985,6 @@ local joined = false
 
 PromptMove.RegisterProvider({
 	active = function() return joined and (Moments.Moving() or not Moments.AnyArmed()) end,
-	joined = function() return joined end,
 	start = function()
 		joined = true
 		Moments.Preview(true)
@@ -998,7 +997,7 @@ PromptMove.RegisterProvider({
 
 -- The move over (Done, Escape, a fight's start before the lockdown).
 function Move.Close()
-	Move.trying, open, wouldFor, state, flight = false, nil, nil, {}, nil
+	Move.trying, open, wouldFor, state, flight, joined = false, nil, nil, {}, nil, false
 	-- Nothing of the move is left on a card (the refresh that follows puts each at its place).
 	wipe(coming)
 	for key, s in pairs(shades) do

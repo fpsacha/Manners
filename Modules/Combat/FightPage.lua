@@ -610,14 +610,14 @@ KIND.fightstage = {
 		row.hint:SetWidth(wide)
 		row.hint:ClearAllPoints()
 		row.hint:SetPoint("BOTTOMLEFT", row.frame, "TOPLEFT", 0, -high)
-		high = high - math.ceil(W.TextHeight(row.hint)) - 5
-		Stage.Paint(row.stage, wide, high)
-		LayOffer(row, wide, high)
+		local tall = high - math.ceil(W.TextHeight(row.hint)) - 5
+		Stage.Paint(row.stage, wide, tall)
+		LayOffer(row, wide, tall)
 		-- Said where the offer would stand, or, once there are cards, over them.
 		local none = row.offered > 0 or not Groups.Any()
 		row.says:ClearAllPoints()
 		if none then
-			row.says:SetWidth(math.floor(wide * 0.5) - math.floor(high * 0.17) - 20)
+			row.says:SetWidth(math.floor(wide * 0.5) - math.floor(tall * 0.17) - 20)
 			row.says:SetPoint("RIGHT", row.stage.frame, "RIGHT", -20, 0)
 		else
 			row.says:SetWidth(math.min(W.NOTE_W, wide * 0.6))

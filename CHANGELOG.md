@@ -35,6 +35,7 @@
 
 ### Every fix: fight cards
 - Each row of *Pick your cards* says when its card lights, and its tooltip how often it did since you logged in, or why not.
+- The example on the prompt never wears a red question mark: a hunter sees an aspect the game has a picture for.
 - A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Stunned*. The words are whole and of one size in any font and language. It stands still and flashes white when you press it.
 - Drag the cards on the small screen into your order, or click one and use the arrows. Until you do, the most urgent stands first.
 - The box on a row can give its limit to every card that waits for the same thing.

@@ -87,6 +87,19 @@ for _, class in ipairs({ "HUNTER", "ROGUE", "SHAMAN", "WARRIOR", "MAGE" }) do
 end
 
 do
+	local scenario = P .. "the sample is a spell this client has a picture for"
+	with(scenario, "HUNTER", {}, function(ns)
+		-- The mock makes C_Spell anew at each reading: one of this scenario's own.
+		local own = setmetatable({ GetSpellTexture = function(id) return id == 469145 and 134400 or 135932 end }, { __index = C_Spell })
+		rawset(_G, "C_Spell", own)
+		local ok, spell = pcall(ns.SampleBuff)
+		rawset(_G, "C_Spell", nil)
+		if not ok then return fail(scenario, tostring(spell)) end
+		if not spell or spell.key ~= "aspecthawk" then fail(scenario, "the sample is " .. tostring(spell and spell.key)) end
+	end)
+end
+
+do
 	local scenario = P .. "what is kept beside the cards, or another class's, is not counted as a card"
 	with(scenario, "HUNTER", {}, function(ns)
 		ns.db.profile.moments.placesMigrated = true

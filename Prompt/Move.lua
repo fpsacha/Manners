@@ -1158,7 +1158,7 @@ function Mover.Discard() if host and host.discard then host.discard() end end
 -- Every Move control on every page (the options window's header, Look, the Fight page, My
 -- own buffs, Achievements, /manners move) opens this one mode: PromptMove.Begin. The options
 -- window is put away, the prompt is unlocked (an unlocked prompt is what the screen is up
--- for, and it casts nothing), and every PROVIDER ({ active(), joined(), start(), stop() })
+-- for, and it casts nothing), and every PROVIDER ({ active(), start(), stop() })
 -- puts its pieces up. Done and Escape end it: everything locked, the window back on the page
 -- it was opened from.
 
@@ -1292,9 +1292,7 @@ PromptMove.FromSetup = FromSetup
 
 local function StopAll()
 	for _, p in ipairs(providers) do
-		-- `joined`: a part that put something up and no longer says it is active (its
-		-- preview ended under it) is stopped all the same.
-		if p.active() or (p.joined and p.joined()) then ns.Guard("prompt move provider", p.stop) end
+		if p.active() then ns.Guard("prompt move provider", p.stop) end
 	end
 end
 
