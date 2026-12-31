@@ -60,7 +60,9 @@ do
 			end
 			-- On, it stands behind the page's name alone; the search brings it out on the page.
 			local sw = UI.header.module
-			if not (sw:IsShown() and sw.switch == switch) then fail(scenario, switch .. " is not behind the name of " .. page) end
+			-- (Fight's is on Home: the switch of that page rests the cards, and is over them.)
+			if page == "combat" and sw:IsShown() then fail(scenario, "Fight has two switches") end
+			if page ~= "combat" and not (sw:IsShown() and sw.switch == switch) then fail(scenario, switch .. " is not behind the name of " .. page) end
 			-- Alone there, it says what the page is for a class the module has nothing for.
 			local more = false
 			for _, sec in ipairs(UI.Model(page).sections) do more = more or (sec.visible and not sec.def.lead) end
@@ -85,13 +87,12 @@ do
 	if ns then
 		for page in pairs(MODULE_PAGES) do
 			local sections = ns.WindowLayout.pages[page].sections
-			-- Fight has its own head over them (FightPage.lua).
-			local lead = sections[page == "combat" and 2 or 1]
+			local lead = sections[1]
 			if not (lead and lead.key == page .. ".switch") then
 				fail(scenario, page .. " does not lead with its module's own controls")
 			end
 		end
-		local combat = ns.WindowLayout.pages.combat.sections[2].items
+		local combat = ns.WindowLayout.pages.combat.sections[1].items
 		local joined = {}
 		for _, item in ipairs(combat) do joined[#joined + 1] = type(item) == "table" and item[1] or item end
 		if table.concat(joined, " ") ~= "general.modulesCombat general.modulesCombatHelp general.modulesCombatState general.modulesCombatCancel general.modulesCombatReload" then
@@ -113,8 +114,8 @@ do
 				fail(scenario, page .. " leaves the rail in Simple view")
 			end
 		end
-		if not UI.RowFor("appearance.combatActionOn").pill:IsVisible() then
-			fail(scenario, "the Combat module's switch is hidden in Simple view")
+		if not UI.RowFor("appearance.combatActionOn").hit:IsVisible() then
+			fail(scenario, "the switch of the cards is hidden in Simple view")
 		end
 		ns.OpenOptions("services")
 		if not UI.header.module:IsVisible() then

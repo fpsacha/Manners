@@ -630,7 +630,7 @@ with("breakfree: the switch is on the Combat page and off by default", function(
 	walk(ns.WindowLayout)
 	local hasSwitch, hasKey
 	for _, item in ipairs(found and found.items or {}) do
-		if item == "appearance.breakFree" then hasSwitch = true end
+		if type(item) == "table" and item[1] == "appearance.breakFree" and not item.indent then hasSwitch = true end
 		if type(item) == "table" and item[1] == "appearance.breakFreeKey" and item.indent then hasKey = true end
 	end
 	if not (hasSwitch and hasKey) then fail(scenario, "not in the Combat page's fight buttons with its key under it") end

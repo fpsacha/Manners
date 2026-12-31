@@ -607,19 +607,19 @@ do
 			if not words:find(line, 1, true) then fail(scenario, id .. "'s card says: " .. words) end
 		end
 		if told(card("echo")):find("Ask people", 1, true) then fail(scenario, "A Kind Word Back waits for asking") end
-		local standing = W.Build("achievementStanding", UIParent, {})
-		standing:Layout(700)
-		if not standing.recentNone:GetText():find("Thank somebody", 1, true) then
-			fail(scenario, "a rogue is told: " .. tostring(standing.recentNone:GetText()))
+		local lately = W.Build("achievementLately", UIParent, { layout = {} })
+		lately:Layout(500)
+		if not lately.nothing.says:GetText():find("Thank somebody", 1, true) then
+			fail(scenario, "a rogue is told: " .. tostring(lately.nothing.says:GetText()))
 		end
 		st.thisWeek.ids = { "thanks", "gooddays", "answered" }
-		standing:Refresh()
-		for i, one in ipairs(standing.week) do
+		local week = W.Build("achievementWeek", UIParent, { layout = {} })
+		for i, one in ipairs(week.lines) do
 			if told(one) ~= thank then fail(scenario, "goal " .. i .. " of the week says: " .. told(one)) end
 		end
 		ns.db.profile.prompt.thankEmote = true
-		standing:Refresh()
-		if told(standing.week[1]) ~= "" then fail(scenario, "switched on, the week still says: " .. told(standing.week[1])) end
+		week:Refresh()
+		if told(week.lines[1]) ~= "" then fail(scenario, "switched on, the week still says: " .. told(week.lines[1])) end
 		if told(card("thanks")):find("Turn on", 1, true) then fail(scenario, "switched on, the card still says so") end
 		if not told(card("please")):find(ask, 1, true) then fail(scenario, "Please and Thank You no longer waits for asking") end
 	end)

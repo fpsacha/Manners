@@ -171,26 +171,6 @@ function Art.DressSeal(s, season)
 	Plain(s)
 end
 
--- The emblem of a kind. The calling's has its field left out of it: the field is a
--- grey one of its own under the rim and the book, and it alone takes the class's
--- colour. A white one (a priest's) is a warm dusk instead: white under the white
--- book was a shield switched off.
-local DUSK = { 0.62, 0.55, 0.42 }
-function Art.Emblem(tex, theme)
-	Art.Put(tex, PATH .. theme.emblem)
-	W.Colour(tex, T.white)
-	if theme.tint and not tex.field then
-		tex.field = tex:GetParent():CreateTexture(nil, "ARTWORK", nil, -1)
-		tex.field:SetAllPoints(tex)
-		Art.Put(tex.field, PATH .. "CallingField")
-	end
-	if tex.field then
-		tex.field:SetShown(theme.tint == true)
-		local c = Art.Rgb(theme.colour)
-		W.Colour(tex.field, math.min(c[1], c[2], c[3]) > 0.9 and DUSK or c)
-	end
-end
-
 ---------------------------------------------------------------------------
 -- small pieces
 ---------------------------------------------------------------------------

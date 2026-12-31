@@ -22,8 +22,9 @@ local Stage = {}
 Moments.Stage = Stage
 
 -- How much larger than its share a card is drawn, at the most and at the least: as large as
--- leaves the groups clear of each other. A word is never smaller than LEAST.
-local LARGE, SMALL, LEAST = 1.45, 0.85, 13
+-- leaves the groups clear of each other. Smaller only where a group would not fit the picture.
+-- A word is never smaller than LEAST.
+local LARGE, SMALL, TINY, LEAST = 1.45, 0.85, 0.30, 13
 -- From a card to its word beside it and under it; from the edge of the picture to a group.
 local BESIDE, UNDER, EDGE = 6, 3, 12
 -- How far outside its cards the line round a chosen group stands.
@@ -125,17 +126,21 @@ end
 -- All the groups, as large as leaves apart what is apart on the real screen.
 local function Solve(st)
 	local made
-	for z = LARGE, SMALL - 0.001, -0.05 do
-		local clear = true
+	for z = LARGE, TINY, -0.05 do
+		local clear, whole = true, true
 		made = {}
-		for i, p in pairs(Groups.placed) do made[i] = Stand(st, i, p, z) end
+		for i, p in pairs(Groups.placed) do
+			local g = Stand(st, i, p, z)
+			made[i] = g
+			whole = whole and g.r - g.l <= st.w - 2 * EDGE and g.b - g.t <= st.h - 2 * EDGE
+		end
 		for i, a in pairs(made) do
 			for j, b in pairs(made) do
 				if i < j and not Apart(a, b, 4) and RealApart(Groups.placed[i], Groups.placed[j]) then clear = false end
 			end
 		end
 		st.z = z
-		if clear then break end
+		if whole and (clear or z < SMALL) then break end
 	end
 	return made or {}
 end

@@ -282,17 +282,17 @@ do
 		if ns.db.profile.filters.quietInTownsWhere ~= "cities" then
 			fail(scenario, "the repair undid cities only")
 		end
-		-- Placed right under the switch, indented, on Quiet times.
+		-- Placed right under the card with the switch, and there while that is on, on Quiet times.
 		local found
 		for _, section in ipairs(ns.WindowLayout.pages.quiet.sections) do
 			for i, item in ipairs(section.items) do
-				if item == "who.quietInTowns" then
+				if type(item) == "table" and item.composite == "cards" and item.ids[1] == "who.quietInTowns" then
 					local nextItem = section.items[i + 1]
-					found = type(nextItem) == "table" and nextItem[1] == "who.quietInTownsWhere" and nextItem.indent == true
+					found = type(nextItem) == "table" and nextItem[1] == "who.quietInTownsWhere" and nextItem.needs[1] == "who.quietInTowns"
 				end
 			end
 		end
-		if not found then fail(scenario, "the choice is not indented right under the switch on Quiet times") end
+		if not found then fail(scenario, "the choice is not right under the switch's card on Quiet times") end
 	end)
 end
 

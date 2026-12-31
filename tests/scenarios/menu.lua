@@ -47,6 +47,8 @@ local function with(scenario, opts, body)
 		drive(scenario, ns)
 		if KNOWS[opts.class or ""] then ns.Guard("probe", ns.ProbeCapabilities) end
 		ns.Prompt:ExitTest()
+		-- What is a buff's alone is folded into its row (Layout.lua, `opens`).
+		for _, list in pairs(ns.BUFFS) do for _, buff in ipairs(list) do ns.WindowUI.State().open["sub:who.offer_" .. tostring(buff.key)] = true end end
 		if opts.before then opts.before(ns) end
 		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions(opts.page or "who")

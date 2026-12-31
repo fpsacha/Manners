@@ -212,7 +212,7 @@ do
 end
 
 do
-	local scenario = P .. "eight weeks kept of a season earn its seal, and the page tells of it in three places"
+	local scenario = P .. "eight weeks kept of a season earn its seal, and the page tells of it"
 	clocked(scenario, epochOf(2026, 12, 16), { setup = function() Mock.class = "PRIEST" end }, function(ns, api, st, go)
 		local A = ns.Achievements
 		local now, n, this = A.Seasons(st)[1], 0, A.WeekNumber(A.Day())
@@ -232,14 +232,14 @@ do
 		if st.log[#st.log].seal ~= now.season then fail(scenario, "the journal does not have the seal") return end
 		ns.OpenOptions("achievements", true)
 		local UI = ns.WindowUI
-		local stand = UI.RowFor("achievements.achievementStanding")
-		if stand.sealCount ~= 1 or not stand.seals[1]:IsShown() or stand.seals[1].shield.metal ~= "ShieldGold" then
-			fail(scenario, "no seal on the week's line")
+		local weekSec
+		for _, sec in ipairs(UI.Model("achievements").sections) do if sec.key == "achievements.week" then weekSec = sec end end
+		local week = weekSec.entries[1].row
+		if weekSec.beside.label:GetText() ~= "3 of 3 kept" then fail(scenario, "the heading says " .. tostring(weekSec.beside.label:GetText())) end
+		if week.note:GetText() ~= "All three reached: this week counts." then
+			fail(scenario, "the week kept reads " .. tostring(week.note:GetText()))
 		end
-		if stand.weekNote:GetText() ~= "All three reached: this week counts." then
-			fail(scenario, "the week kept reads " .. tostring(stand.weekNote:GetText()))
-		end
-		if stand.week[1].count:GetText() ~= "3 / 3" then fail(scenario, "three days of thanks read " .. tostring(stand.week[1].count:GetText())) end
+		if week.lines[1].count:GetText() ~= "3 of 3" then fail(scenario, "three days of thanks read " .. tostring(week.lines[1].count:GetText())) end
 		UI.ShowPart("achievements", "achievements.journal")
 		local journal = UI.RowFor("achievements.achievementJournal")
 		local function name(i) return tostring(journal.lines[i].name:GetText()) end
@@ -254,7 +254,7 @@ do
 		-- With Weekly goals off none of it is drawn, and nothing is lost.
 		H.findOption(ns.optionsTable, "achievementWeekly").set(nil, false)
 		Mock.runTimers(0)
-		if stand.weekTitle:IsShown() or stand.seals[1]:IsShown() or stats.seasonsHead:IsShown() then
+		if weekSec.visible or week.frame:IsShown() or week.note:IsShown() or stats.seasonsHead:IsShown() then
 			fail(scenario, "switched off, the week stays on the page")
 		end
 		if not st.weeksKept[this] then fail(scenario, "switched off, the weeks kept are gone") end

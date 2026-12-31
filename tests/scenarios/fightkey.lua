@@ -752,6 +752,8 @@ do
 		if not layout then fail(scenario, "SKIPPED -- no layout") return end
 		local items, at = holder(layout, "appearance.fightRota")
 		if not items then fail(scenario, "appearance.fightRota is not placed") return end
+		if pathOf(items[at + 1]) ~= "appearance.hideInFight" then fail(scenario, "Hide the prompt does not stand between them") end
+		at = at + 1
 		if pathOf(items[at + 1]) ~= "appearance.fightKeySpell" then fail(scenario, "the spell does not follow the rota's switch") end
 		local rest = { "fightKeyWho", "fightKeyShift", "fightKeyShiftWho", "fightKeyCtrl", "fightKeyCtrlWho" }
 		for i, name in ipairs(rest) do

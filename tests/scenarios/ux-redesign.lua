@@ -155,7 +155,9 @@ do
 				fail(scenario, path .. " is not drawn on Quiet times")
 			end
 		end
-		before(UI, scenario, "who.quietInTowns", "who.quietInInstances")
+		-- Two cards side by side, the towns first.
+		local cards = UI.RowFor("who.quietInTowns").shown
+		if cards[1].item.path ~= "who.quietInTowns" or cards[2].item.path ~= "who.quietInInstances" then fail(scenario, "the cards of the places are in another order") end
 		before(UI, scenario, "who.quietInInstances", "when.hideMounted")
 		local list = ns.OptionsPage.RESET
 		local function has(id, field)

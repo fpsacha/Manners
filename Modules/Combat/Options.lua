@@ -763,8 +763,8 @@ do
 		for i, name in ipairs({ ... }) do out[i] = "appearance.combatAction" .. name end
 		return out
 	end
-	local STAGE = Paths("News", "OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Size", "Gap", "PerLine", "OneRow", "Tidy", "Back",
-		"Frame", "Words", "ClickCasts", "Sound", "Move", "Try")
+	local STAGE = Paths("Size", "OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Gap", "PerLine", "OneRow", "Tidy", "Back",
+		"Frame", "Words", "ClickCasts", "Sound", "Move", "Try", "News")
 	local sections = {
 		-- The module's own switch, with its state and its reload: while it is off, or changed.
 		ns.WindowLayout.ModuleLead("combat"),

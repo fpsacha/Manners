@@ -287,7 +287,7 @@ do
 		end
 		local count = 0
 		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
-			for _, path in ipairs(section.items[1] and type(section.items[1]) == "table" and section.items[1].ids or {}) do
+			for _, path in ipairs(section.items[#section.items] and type(section.items[#section.items]) == "table" and section.items[#section.items].ids or {}) do
 				if path == "appearance.momentOwn_innerfire" then
 					count = count + 1
 					if section.key ~= "combat.tiles" then fail(scenario, "placed in " .. tostring(section.key)) end

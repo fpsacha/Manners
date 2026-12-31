@@ -240,7 +240,7 @@ def signs():
 def figure():
     """Somebody standing with their back to you, 48 by 96 units: dark, with a warm line of the light
     before them. Where the client has not drawn the player's own character yet, or never does."""
-    x, y = grid(96, 192)
+    x, y = (.75 * v for v in grid(128, 256))
 
     def limb(ax, ay, bx, by, ra, rb):
         dx, dy = bx - ax, by - ay
@@ -258,7 +258,7 @@ def figure():
     far = np.minimum(cloak, np.minimum(limb(37, 150, 35, 178, 8, 6), limb(59, 150, 62, 178, 8, 6)))
     far = np.minimum(far, np.minimum(limb(35, 181, 31, 184, 6, 4.5), limb(62, 181, 66, 184, 6, 4.5)))
     rim = smooth(1 + far / 4.5)[..., None] * (1 - .55 * y[..., None] / 192)
-    yield "Figure", picture(cover(far), np.array((26., 14, 18)) * (1 - rim) + np.array((150., 82, 58)) * rim)
+    yield "Figure", picture(cover(far / .75), np.array((26., 14, 18)) * (1 - rim) + np.array((150., 82, 58)) * rim)
 
 
 def mark():

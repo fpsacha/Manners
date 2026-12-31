@@ -100,7 +100,8 @@ do
 			local said
 			Mock.inCombat = true
 			ns.RefreshOptionsDisplay()
-			said = row.offNote and row.offNote:IsShown() and row.offNote:GetText() or nil
+			-- On its fold, whose switch it is.
+			said = sections(UI)[case[2]].button.summary:GetText()
 			if said ~= ns.L["Available after the fight."] then
 				fail(scenario, case[3] .. " is greyed in a fight and says " .. tostring(said))
 			end
@@ -112,10 +113,14 @@ end
 -- A shut fold said "1 setting" of a service on or off, under a line telling
 -- players to leave the page alone.
 do
-	local scenario = P .. "a shut fold says whether its service is on"
+	local scenario = P .. "a fold says who is answered, and its switch whether they are"
 	local function says(UI, key)
 		local sec = sections(UI)[key]
 		return sec and sec.button:IsShown() and sec.button.summary:GetText() or nil
+	end
+	local function on(UI, key)
+		local head = sections(UI)[key].head
+		return head.row.frame:IsShown() and head.row.box.isOn
 	end
 	window(scenario, "MAGE", function(ns, UI)
 		local L = ns.L
@@ -126,40 +131,38 @@ do
 		local p = ns.db.profile
 		p.sources.asked = true
 		ns.RefreshOptionsDisplay()
-		for _, key in ipairs({ "services.water", "services.food", "services.target", "services.portals" }) do
-			expect(key, L["Off"], "in a new profile")
+		for _, key in ipairs({ "services.water", "services.food" }) do
+			expect(key, L["For anybody who asks"], "in a new profile")
+			if on(UI, key) then fail(scenario, key .. " is on in a new profile") end
+		end
+		expect("services.target", L["Water and food without asking"], "in a new profile")
+		if not tostring(says(UI, "services.portals")):find(",", 1, true) and says(UI, "services.portals") ~= L["%d cities"]:format(6) then
+			fail(scenario, "the portals' fold says " .. tostring(says(UI, "services.portals")))
 		end
 		ns.Courtesy.SetServiceOn("food", true)
-		p.sources.courtesyPortals = true
 		ns.RefreshOptionsDisplay()
-		expect("services.food", L["On"], "switched on")
-		expect("services.portals", L["On"], "switched on")
-		expect("services.water", L["Off"], "with food alone on")
-		-- Nobody listened to: a service that is on does nothing, and says why not.
+		if not on(UI, "services.food") or on(UI, "services.water") then fail(scenario, "food alone on, the switches say otherwise") end
+		-- Turned on its fold, without opening it.
+		sections(UI)["services.water"].head.row.hit:Click()
+		ns.RefreshOptionsDisplay()
+		if not on(UI, "services.water") or UI.State().open["services.water"] then fail(scenario, "the switch on the fold did not turn it on, or opened it") end
+		-- Nobody listened to: a service that is on does nothing, and its switch says so.
 		p.sources.asked, p.sources.courtesyTarget = false, true
 		ns.RefreshOptionsDisplay()
-		expect("services.food", L["Waiting for the switch above"], "with nobody listened to")
-		expect("services.water", L["Off"], "with nobody listened to")
+		if on(UI, "services.food") then fail(scenario, "with nobody listened to food is drawn on") end
 		-- Your target is nobody's asking.
-		expect("services.target", L["On"], "with nobody listened to")
-		if UI.Model("services").finer.title:IsShown() then
-			fail(scenario, "the services stand under a heading for fine print")
-		end
+		if not on(UI, "services.target") then fail(scenario, "water for your target waits for the others") end
+		-- Their heading says what they are, not that they are fine print.
+		if UI.Model("services").finer.title:GetText() ~= L["What you offer"] then fail(scenario, "the services stand under " .. tostring(UI.Model("services").finer.title:GetText())) end
 	end)
 	window(scenario, "WARLOCK", function(ns, UI)
-		if says(UI, "services.fireshield") ~= ns.L["Off"] then
-			fail(scenario, "Fire Shield says " .. tostring(says(UI, "services.fireshield")) .. " in a new profile")
-		end
+		if on(UI, "services.fireshield") then fail(scenario, "Fire Shield is on in a new profile") end
 		ns.Courtesy.SetFireShield(true)
 		ns.RefreshOptionsDisplay()
-		if says(UI, "services.fireshield") ~= ns.L["On"] then
-			fail(scenario, "Fire Shield says " .. tostring(says(UI, "services.fireshield")) .. " switched on")
-		end
+		if not on(UI, "services.fireshield") then fail(scenario, "Fire Shield is off switched on") end
 	end)
 end
 
--- One switch for each of the two, and no third over them that said On while
--- neither was offered. A profile that has the old one on keeps both.
 do
 	local scenario = P .. "water and food have one switch each, and an old profile keeps both"
 	window(scenario, "MAGE", function(ns, UI)

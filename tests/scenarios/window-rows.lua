@@ -189,7 +189,7 @@ do
 	with(scenario, { page = "quiet" }, function(_, UI, W)
 		local function look()
 			local least, most = math.huge, 0
-			rows(UI, function(e) if e.row.lined then least, most = math.min(least, e.h), math.max(most, e.h) end end)
+			rows(UI, function(e) if e.row.lined and not e.row.big then least, most = math.min(least, e.h), math.max(most, e.h) end end)
 			return least, most, UI.view.content
 		end
 		-- Room and to spare: every row at its most, and no more.
@@ -198,6 +198,8 @@ do
 		local least, most, content = look()
 		if least ~= m.rowMost or most ~= m.rowMost then fail(scenario, ("with room to spare the rows are %s to %s high"):format(least, most)) end
 		if content > UI.view.height then fail(scenario, "the page was made to scroll") end
+		-- Those with an icon to theirs.
+		rows(UI, function(e) if e.row.big and not near(e.h, m.foldMost) then fail(scenario, e.path .. " is " .. e.h .. " high with room to spare") end end)
 		local busy, mana = section(UI, "quiet.busy"), section(UI, "quiet.mana")
 		local last = 0
 		for _, e in ipairs(busy.entries) do if e.visible then last = math.max(last, e.y + e.h) end end
@@ -240,17 +242,17 @@ do
 end
 
 do
-	local scenario = P .. "picture cards grow after the rows, to 279 at the most"
+	local scenario = P .. "picture cards grow after the rows, to their most"
 	with(scenario, { page = "extras" }, function(_, UI)
 		UI.SetWindowSize(1291, 1161)
 		local row
 		rows(UI, function(e) if e.kind == "cards" then row = e.row end end)
 		if not row then fail(scenario, "SKIPPED -- no cards on Extras") return end
 		local h = row.shown[1]:GetHeight()
-		if not near(h, 279) then fail(scenario, "with all the room there is a card is " .. tostring(h) .. " high") end
+		if not near(h, 227) then fail(scenario, "with all the room there is a card is " .. tostring(h) .. " high") end
 		UI.SetWindowSize(1291, 860)
 		UI.SetWindowSize(1100, 720)
-		if row.shown[1]:GetHeight() > 279.5 then fail(scenario, "a card is " .. tostring(row.shown[1]:GetHeight())) end
+		if row.shown[1]:GetHeight() > 227.5 then fail(scenario, "a card is " .. tostring(row.shown[1]:GetHeight())) end
 	end)
 end
 
@@ -449,7 +451,7 @@ do
 		-- One that waits for the end of a fight.
 		ns.OpenOptions("combat")
 		local waits
-		rows(UI, function(e) if e.kind == "toggle" and e.row.box.isOn then waits = waits or e.row end end)
+		rows(UI, function(e) if e.kind == "toggle" and not e.layout.head and e.row.box.isOn then waits = waits or e.row end end)
 		if not waits then fail(scenario, "SKIPPED -- no switch is on under Fight") return end
 		local def, was = waits.item.def, waits.item.def.disabled
 		def.disabled = function() return true end

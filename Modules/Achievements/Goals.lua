@@ -67,7 +67,7 @@ local function List(kind, Fill, empty, note)
 		Build = function(row)
 			row.lines, row.count = {}, 0
 			row.nothing = W.EmptyPlace(row.frame)
-			row.note = W.Wrapping(W.Text(ns.WindowUI.view.child, T.fonts.small, T.hint))
+			row.note = W.Wrapping(W.Text(ns.WindowUI.view and ns.WindowUI.view.child or row.frame, T.fonts.small, T.hint))
 			row.note:Hide()
 			row.frame:HookScript("OnHide", function() row.note:Hide() end)
 		end,
@@ -179,7 +179,8 @@ List("achievementLately", function(row, st)
 		Dress(g, def.icon, true, def.name, def.desc)
 		g.count:SetText(W.Ago(now - st.when[def.id]))
 		-- What came since the page was last looked at.
-		W.TextColour(g.count, st.when[def.id] > A.Since() and T.gold or T.inkSoft)
+		g.fresh = st.when[def.id] > A.Since()
+		W.TextColour(g.count, g.fresh and T.gold or T.inkSoft)
 	end
 	return n
 end, function()

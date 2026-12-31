@@ -209,9 +209,9 @@ do
 	shown = 0
 	for _, card in ipairs(board.cards) do if card:IsShown() then shown = shown + 1 end end
 	if shown ~= #earned then fail(scenario, ("Earned shows %d cards for %d earned"):format(shown, #earned)) end
-	local standing = W.Build("achievementStanding", UIParent, {})
-	standing:Layout(700)
-	if (standing.recentCount or 0) < 1 then fail(scenario, "Earned lately shows nothing after a medal") end
+	local lately = W.Build("achievementLately", UIParent, { layout = {} })
+	lately:Layout(700)
+	if (lately.count or 0) < 1 then fail(scenario, "Earned lately shows nothing after a medal") end
 	-- A card of several goals says which one it works toward, never a medal.
 	A.SetView("filter", "all")
 	board:Refresh()

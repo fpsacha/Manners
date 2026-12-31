@@ -417,17 +417,12 @@ end
 
 do
 	-- A priest had the Dispel Magic card on and waited for it to light for the group.
-	local scenario = "third-page-fight: a card that strips an enemy's buff says so, and the cure for friends is a button away"
+	local scenario = "third-page-fight: a card that strips an enemy's buff says so, and the cure for friends is on the same page"
 	with(scenario, { class = "PRIEST", globals = named() }, function(ns, UI)
 		ns.OpenOptions("combat")
 		local tip = say(UI.Item("appearance.momentDispel").def, "desc")
 		if not has(tip, "For enemies") then fail(scenario, "the card's tooltip reads " .. tostring(tip)) end
-		local go = UI.RowFor("appearance.combatActionPrompt"):PartOf("appearance.combatActionPrompt")
-		if not go:IsShown() then fail(scenario, "no button to the rest of the fight") return end
-		UI.ScrollTo(0)
-		go:Click()
-		if UI.view.scrollY <= 0 then fail(scenario, "the button leads nowhere") end
-		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the button does not lead to the prompt in a fight") end
+		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the prompt in a fight is not on the page") end
 		if not drawn(UI, "appearance.cureFight") then fail(scenario, "the cure's switch is not on the page") end
 	end)
 end

@@ -105,28 +105,28 @@ do
 	local scenario = "menu-structure: a module's switch asks for a change, Reload pending shows, Cancel puts it back, nothing reloads"
 	with(scenario, "MAGE", function(ns, UI, reloads)
 		local api = _G.MannersAPI
-		ns.OpenOptions("combat")
+		ns.OpenOptions("services")
 		local switch = UI.header.module
-		if not switch:IsShown() then fail(scenario, "no switch behind Fight's name") return end
-		if api:ModulePending("combat") then fail(scenario, "a fresh session has a change pending") end
+		if not switch:IsShown() then fail(scenario, "no switch behind Services' name") return end
+		if api:ModulePending("services") then fail(scenario, "a fresh session has a change pending") end
 		-- A press on the switch asks for the change and marks it pending.
 		switch:GetScript("OnClick")(switch)
-		if not api:ModulePending("combat") then fail(scenario, "the switch did not ask for the change") end
+		if not api:ModulePending("services") then fail(scenario, "the switch did not ask for the change") end
 		UI.Refresh()
 		if not (switch.pending and switch.state:IsShown()) then fail(scenario, "Reload is not said beside the switch") end
-		if not UI.RowShown("general.modulesCombatCancel") or not UI.RowShown("general.modulesCombatReload") then
+		if not UI.RowShown("general.modulesServicesCancel") or not UI.RowShown("general.modulesServicesReload") then
 			fail(scenario, "Cancel change and Reload now are not on the module's page while a change waits")
 		end
-		if not UI.RowShown("general.modulesCombatState") then fail(scenario, "the state line is not on the module's page") end
+		if not UI.RowShown("general.modulesServicesState") then fail(scenario, "the state line is not on the module's page") end
 		if reloads() ~= 0 then fail(scenario, "asking for the change reloaded the UI") end
 		-- A second press takes it back.
 		switch:GetScript("OnClick")(switch)
-		if api:ModulePending("combat") then fail(scenario, "a second press did not cancel the change") end
+		if api:ModulePending("services") then fail(scenario, "a second press did not cancel the change") end
 		if reloads() ~= 0 then fail(scenario, "cancelling reloaded the UI") end
 		-- Cancel change on the page does the same.
-		api:SetModuleEnabled("combat", false)
-		if not api:ModulePending("combat") then fail(scenario, "SetModuleEnabled left nothing pending") end
-		if not api:CancelModuleChange("combat") or api:ModulePending("combat") then
+		api:SetModuleEnabled("services", false)
+		if not api:ModulePending("services") then fail(scenario, "SetModuleEnabled left nothing pending") end
+		if not api:CancelModuleChange("services") or api:ModulePending("services") then
 			fail(scenario, "CancelModuleChange did not put the module back")
 		end
 	end)
@@ -136,15 +136,15 @@ do
 	local scenario = "menu-structure: a loaded module's switch and Cancel change wait for the fight's end"
 	with(scenario, "MAGE", function(ns, UI)
 		local api = _G.MannersAPI
-		api:SetModuleEnabled("combat", false)
+		api:SetModuleEnabled("services", false)
 		Mock.inCombat = true
-		if api:CancelModuleChange("combat") then fail(scenario, "Cancel change ran in a fight") end
-		if not api:ModulePending("combat") then fail(scenario, "the change was undone in a fight") end
-		ns.OpenOptions("combat")
+		if api:CancelModuleChange("services") then fail(scenario, "Cancel change ran in a fight") end
+		if not api:ModulePending("services") then fail(scenario, "the change was undone in a fight") end
+		ns.OpenOptions("services")
 		UI.Refresh()
 		if UI.header.module:IsEnabled() then fail(scenario, "the switch is live in a fight") end
 		Mock.inCombat = false
-		if not api:CancelModuleChange("combat") then fail(scenario, "Cancel change did not run after the fight") end
+		if not api:CancelModuleChange("services") then fail(scenario, "Cancel change did not run after the fight") end
 	end)
 end
 

@@ -429,18 +429,14 @@ do
 		for _, path in ipairs({ "who.courtesyWaterScope", "who.courtesyPortals" }) do
 			if not UI.HiddenBySimple(path) then fail(scenario, path .. " is in the simple view") end
 		end
-		-- One switch a service: on the page, with no fold to open for it.
+		-- One switch a service: on the page, turned on its fold, with nothing to open for it.
 		local water = UI.Where("who.courtesyWater")
 		if not (water and UI.RowShown("who.courtesyWater") and water.e.row.frame:IsShown()) then
 			fail(scenario, "Conjured water's switch is behind a fold")
 			return
 		end
-		if water.sec.button:IsShown() or not water.sec.title:IsShown() then fail(scenario, "Conjured water is drawn as a fold") end
-		ns.SetMenuView("full")
-		ns.RefreshOptionsDisplay()
-		if not water.sec.button:IsShown() or water.e.row.frame:IsShown() then
-			fail(scenario, "the full view draws Conjured water open")
-		end
+		water.e.row.hit:Click()
+		if not ns.Courtesy.ServiceOn("water") or UI.State().open["services.water"] then fail(scenario, "a press on it does not turn it on where it stands") end
 	end, "simple")
 end
 

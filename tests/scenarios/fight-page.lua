@@ -58,6 +58,23 @@ end
 local function row(UI, name) return UI.RowFor("appearance.combatAction" .. name) end
 local function run(frame, script, ...) return frame:GetScript(script)(frame, ...) end
 local function order(ns) return table.concat(ns.Moments.Groups.Keys(), " ") end
+local function stage(UI) return row(UI, "Place").stage end
+local function pill(UI) return UI.RowFor("appearance.combatActionOn").hit end
+-- The groups drawn on the small screen, by the number they have.
+local function drawn(UI)
+	local out, n = {}, 0
+	for _, g in ipairs(stage(UI).groups) do if g:IsShown() then out[g.i], n = g, n + 1 end end
+	return out, n
+end
+-- Two pieces that share some of the screen, each `less` smaller all round.
+local function crossed(a, b, less)
+	less = 0.5 + 2 * (less or 0)
+	local al, ar = FT.span(a, "x")
+	local bl, br = FT.span(b, "x")
+	local ab, at = FT.span(a, "y")
+	local bb, bt = FT.span(b, "y")
+	return al < br - less and bl < ar - less and ab < bt - less and bb < at - less
+end
 local function tileOf(UI, key)
 	for _, tile in ipairs(row(UI, "Status").shown) do
 		if tile.entry.key == key then return tile end
@@ -65,18 +82,23 @@ local function tileOf(UI, key)
 end
 
 do
-	local scenario = P .. "the cards lead the page, and the two other parts stand under them, a button away"
-	with(scenario, {}, function(ns, UI)
+	local scenario = P .. "the small screen leads the page, the cards to pick under it, and what else a fight has under them, all on one page"
+	with(scenario, { class = "PRIEST" }, function(ns, UI)
 		if UI.header.title:GetText() ~= ns.L["Fight"] then fail(scenario, "the head reads " .. tostring(UI.header.title:GetText())) end
 		if UI.header.line:GetText() ~= ns.L["A card lights up when you need it. Click it to cast."] then fail(scenario, "the line reads " .. tostring(UI.header.line:GetText())) end
-		local e = UI.Where("appearance.combatActionFrame").e
-		local rota = UI.Where("appearance.hideInFight")
-		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the buff prompt in a fight is not on the page") return end
-		if rota.e.y <= e.y then fail(scenario, "it stands over the cards") end
-		UI.ScrollTo(0)
-		row(UI, "Prompt"):PartOf("appearance.combatActionPrompt"):Click()
-		if (UI.view.scrollY or 0) <= 0 then fail(scenario, "the button does not lead to it") end
-		if not UI.RowShown("appearance.combatActionPlace") then fail(scenario, "the cards went as it was looked at") end
+		local last = -1
+		for _, path in ipairs({ "appearance.combatActionFrame", "appearance.combatActionStatus", "appearance.cureFight" }) do
+			local e = UI.Where(path).e
+			if not UI.RowShown(path) then fail(scenario, path .. " is not on the page") return end
+			if e.y <= last then fail(scenario, path .. " stands over what comes before it") end
+			last = e.y
+		end
+		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the buff prompt in a fight is not on the page") end
+		-- One switch for the cards, in their heading; the module's own is not behind the name.
+		if UI.header.module:IsShown() then fail(scenario, "two switches lead the page") end
+		local sec = UI.Where("appearance.combatActionOn").sec
+		if not sec.title:IsShown() or sec.title:GetText() ~= ns.L["Pick your cards"] then fail(scenario, "the cards to pick have no heading") end
+		if sec.beside.label:GetText() ~= ns.WindowBind.Text(UI.Item("appearance.combatActionStatus"), "name") then fail(scenario, "the heading counts " .. tostring(sec.beside.label:GetText())) end
 	end)
 end
 
@@ -85,7 +107,7 @@ do
 	with(scenario, { class = "PRIEST", on = 5, before = function(ns) ns.db.profile.prompt.cureFight = true end }, function(ns, UI, m)
 		ns.CureFight:Refresh()
 		local before, groups = order(ns), #m.groups[1].keys
-		local pill = row(UI, "On").pill
+		local pill = pill(UI)
 		pill:Click()
 		if m.cardsOff ~= true then fail(scenario, "the switch set " .. tostring(m.cardsOff)) end
 		for n = 1, 64 do
@@ -96,9 +118,10 @@ do
 		if not ns.Moments.Groups.at["@cure"] then fail(scenario, "the cure has lost its place") end
 		if _G.MannersAPI:ModulePending("combat") == true then fail(scenario, "it asks for a reload") end
 		if not UI.RowShown("appearance.combatActionPlace") then fail(scenario, "the page went with the cards") end
-		if row(UI, "On").line:GetText() ~= ns.L["Off. Your picks are kept."] then fail(scenario, "the head does not say it") end
+		if UI.Where("appearance.combatActionOn").sec.beside.label:GetText() ~= ns.L["Off. Your picks are kept."] then fail(scenario, "the heading does not say it") end
 		if row(UI, "Place").try:IsEnabled() then fail(scenario, "Try it has cards to show") end
 		if row(UI, "Status").shown[1].lit then fail(scenario, "the tiles look as if they were at work") end
+		for _, b in pairs(stage(UI).cards) do if b:IsShown() and b:GetAlpha() > 0.9 then fail(scenario, b.key .. " looks at work on the small screen") break end end
 		-- A scan finds nothing to do, or it would arm them again.
 		if ns.Moments:Wanted() then fail(scenario, "every scan reads the cards again") end
 		pill:Click()
@@ -118,7 +141,7 @@ do
 		UI.Refresh()
 		if not UI.RowShown("general.modulesCombatReload") then fail(scenario, "nothing says a reload finishes it") end
 		if UI.RowShown("appearance.combatActionPlace") then fail(scenario, "the cards' settings stay on the page") end
-		if not (UI.header.module:IsShown() and UI.header.module.pending) then fail(scenario, "the module's switch behind the name does not wait") end
+		if not UI.RowShown("general.modulesCombat") then fail(scenario, "its own switch is not on the page") end
 		ns.WindowBind.Run(UI.Item("general.modulesCombatCancel"))
 		if not UI.RowShown("appearance.combatActionPlace") then fail(scenario, "taken back, the cards do not come back") end
 	end)
@@ -158,15 +181,16 @@ do
 end
 
 do
-	local scenario = P .. "the row's cards are dragged into another order, and a card this character does not know keeps its place"
+	local scenario = P .. "the cards of a group are dragged into another order, and a card this character does not know keeps its place"
 	with(scenario, { on = 4 }, function(ns, UI, m, cursor)
 		table.insert(m.groups[1].keys, 2, "combat-interrupt-pummel")
-		local keys, r = ns.Moments.Groups.Keys(), row(UI, "Place")
-		local first = r.byKey[keys[1]]
+		local keys, st = ns.Moments.Groups.Keys(), stage(UI)
+		local first = st.cards[keys[1]]
 		-- The pointer over the third card's place, then let go.
 		run(first, "OnDragStart")
-		local scale = r.left:GetEffectiveScale()
-		cursor[1], cursor[2] = (r.left:GetLeft() + r.spots[3][1] + 4) * scale, (r.left:GetTop() - r.spots[3][2] + 6) * scale
+		local scale = st.frame:GetEffectiveScale()
+		local function over(n) cursor[1], cursor[2] = (st.frame:GetLeft() + st.spots.x + st.spots.cards[n].x + 4) * scale, (st.frame:GetTop() - st.spots.y - st.spots.cards[n].y + 6) * scale end
+		over(3)
 		run(first, "OnUpdate", 0.02)
 		if order(ns) ~= table.concat(keys, " ") then fail(scenario, "the order was saved with the card still in the hand") end
 		run(first, "OnDragStop")
@@ -178,70 +202,95 @@ do
 		for _, key in ipairs({ keys[3], keys[1], keys[4] }) do
 			local other = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)
 			if slot.placedAt[1] >= other.placedAt[1] then fail(scenario, "the cards on the screen do not follow") end
+			if FT.span(st.cards[keys[2]], "x") >= FT.span(st.cards[key], "x") then fail(scenario, "the small screen does not follow") end
 		end
 		-- A fight that begins with a card in the hand: refused, and shown as it is.
 		run(first, "OnDragStart")
-		cursor[1] = (r.left:GetLeft() + r.spots[1][1]) * scale
+		over(1)
 		run(first, "OnUpdate", 0.02)
 		Mock.inCombat = true
 		run(first, "OnDragStop")
-		if order(ns) ~= want or table.concat(r.keys, " ") ~= want then fail(scenario, "the order changed in a fight") end
+		if order(ns) ~= want then fail(scenario, "the order changed in a fight") end
 		run(first, "OnDragStart")
-		if r.held then fail(scenario, "a card is picked up in a fight") end
+		if st.held then fail(scenario, "a card is picked up in a fight") end
 	end)
 end
 
 do
 	local scenario = P .. "without a drag, a card clicked is moved by the two arrows"
 	with(scenario, { on = 3 }, function(ns, UI)
-		local keys, r = ns.Moments.Groups.Keys(), row(UI, "Place")
-		if r.toLeft:IsShown() then fail(scenario, "the arrows are there with no card chosen") end
+		local keys, st = ns.Moments.Groups.Keys(), stage(UI)
+		local left, right = st.arrows.left, st.arrows.right
+		if st.arrows:IsShown() then fail(scenario, "the arrows are there with no card chosen") end
 		-- As the old dialog has them: two buttons, and the first card until one is chosen.
-		local right = UI.Item("appearance.combatActionOrderRight").def
-		right.func()
-		right.func()
+		local step = UI.Item("appearance.combatActionOrderRight").def
+		step.func()
+		step.func()
 		if order(ns) ~= table.concat({ keys[2], keys[3], keys[1] }, " ") then fail(scenario, "two steps of the first card give " .. order(ns)) end
 		ns.Moments.Groups.Reorder(keys)
 		UI.Refresh()
-		r.byKey[keys[1]]:Click()
-		if not (r.toLeft:IsShown() and r.toRight:IsShown()) then fail(scenario, "no arrows for a chosen card") return end
-		if r.toLeft:IsEnabled() then fail(scenario, "the first card can go further left") end
-		r.toRight:Click()
+		st.cards[keys[1]]:Click()
+		if not st.arrows:IsShown() then fail(scenario, "no arrows for a chosen card") return end
+		if left:IsEnabled() then fail(scenario, "the first card can go further left") end
+		right:Click()
 		if order(ns) ~= table.concat({ keys[2], keys[1], keys[3] }, " ") then fail(scenario, "a step right gives " .. order(ns)) end
-		r.toRight:Click()
-		if r.toRight:IsEnabled() then fail(scenario, "the last card can go further right") end
-		r.toLeft:Click()
-		r.toLeft:Click()
+		right:Click()
+		if right:IsEnabled() then fail(scenario, "the last card can go further right") end
+		left:Click()
+		left:Click()
 		if order(ns) ~= table.concat(keys, " ") then fail(scenario, "two steps back give " .. order(ns)) end
-		r.byKey[keys[1]]:Click()
-		if r.toLeft:IsShown() then fail(scenario, "a second click does not let go of it") end
-		r.byKey[keys[3]]:Click()
-		r.toLeft:Click()
+		st.cards[keys[1]]:Click()
+		if st.arrows:IsShown() then fail(scenario, "a second click does not let go of it") end
+		st.cards[keys[3]]:Click()
+		left:Click()
 		if order(ns) ~= table.concat({ keys[1], keys[3], keys[2] }, " ") then fail(scenario, "the last card a step left gives " .. order(ns)) end
 	end)
 end
 
 do
-	local scenario = P .. "the small screen, the size, and Move and Try it do what they say"
+	local scenario = P .. "the small screen follows the places, the size and the move, and Move and Try it do what they say"
 	with(scenario, {}, function(ns, UI, m)
-		local r = row(UI, "Place")
-		for _, place in ipairs({ "left", "over", "right", "under" }) do
-			r.spotsAt[place]:Click()
-			if m.groups[1].place ~= place then fail(scenario, place .. " set " .. tostring(m.groups[1].place)) end
-			for key, spot in pairs(r.spotsAt) do
-				if spot.wash:IsShown() ~= (key == place) then fail(scenario, "with " .. place .. " chosen, " .. key .. " is marked wrong") end
-			end
+		local r, st = row(UI, "Place"), stage(UI)
+		r.more:Click()
+		local more = ns.Moments.Page.More()
+		if not (more and more:IsShown()) then fail(scenario, "More opens nothing") return end
+		if more.places.free:IsShown() then fail(scenario, "a place of its own is offered to a row that has none") end
+		-- Where its middle stands, from the middle of the picture.
+		local function at()
+			local g = drawn(UI)[1]
+			local l, rr = FT.span(g, "x")
+			local b, t = FT.span(g, "y")
+			local fl, fr = FT.span(st.frame, "x")
+			local fb, ft = FT.span(st.frame, "y")
+			return (l + rr - fl - fr) / 2, (b + t - fb - ft) / 2
 		end
-		if r.own:IsShown() then fail(scenario, "a place of its own is drawn for a row that has none") end
+		for _, place in ipairs({ "left", "over", "right", "under" }) do
+			more.places[place]:Click()
+			if m.groups[1].place ~= place then fail(scenario, place .. " set " .. tostring(m.groups[1].place)) end
+			for key, b in pairs(more.places) do if (b.chosen == true) ~= (key == place) then fail(scenario, "with " .. place .. " chosen, " .. key .. " is marked wrong") end end
+			local x, y = at()
+			local right = place == "left" and x < -40 or place == "right" and x > 40 or place == "over" and y > 20 or place == "under" and y < 0
+			if not right then fail(scenario, ("%s is drawn at %d, %d"):format(place, x, y)) end
+		end
+		more:Hide()
 		ns.Moments.Groups.Move(1, -300, 100)
 		UI.Refresh()
-		if not r.own:IsShown() then fail(scenario, "a row that was moved is nowhere on the small screen") end
+		local x, y = at()
+		if x > -60 or y < 5 then fail(scenario, ("a row that was moved is drawn at %d, %d"):format(x, y)) end
 		Mock.drag(r.size.slider, 64)
 		if m.groups[1].size ~= 64 or r.size.box:GetText() ~= "64" then fail(scenario, "the slider set " .. tostring(m.groups[1].size)) end
 		r.move:Click()
 		if not ns.Moments.Moving() or ns.OptionsOpen() then fail(scenario, "Move on screen opens no move, or leaves the window up") end
 		ns.PromptMove.Finish()
 		if not ns.OptionsOpen() then fail(scenario, "the move does not come back to the window") end
+		-- The page's one gold thing, and the light of all its cards while the pointer is on Try it.
+		if not r.move.primary or r.move.plate.file ~= "Gold" then fail(scenario, "Move on screen is not the gold one") end
+		local function lit() local n = 0 for _, b in pairs(st.cards) do if b.glow:IsShown() then n = n + 1 end end return n end
+		if lit() ~= 1 then fail(scenario, lit() .. " cards are lit at rest") end
+		run(r.try, "OnEnter")
+		if lit() ~= 5 then fail(scenario, "over Try it, " .. lit() .. " cards are lit") end
+		run(r.try, "OnLeave")
+		if lit() ~= 1 then fail(scenario, "off it, " .. lit() .. " cards stay lit") end
 	end)
 end
 
@@ -286,22 +335,26 @@ do
 end
 
 do
-	local scenario = P .. "the frames are chosen by their pictures, and the last line's switches set what they name"
+	local scenario = P .. "the frames are chosen by their pictures, and the switches beside the small screen set what they name"
 	with(scenario, {}, function(ns, UI, m)
-		local r = row(UI, "Frame")
-		r.field:Click()
+		local r = row(UI, "Place")
+		r.Frame.field:Click()
 		local frames = ns.Moments.Page.Frames()
 		if not (frames and frames:IsShown() and #frames.cells == 19) then fail(scenario, "the frames on offer are " .. tostring(frames and #frames.cells)) return end
 		for _, cell in ipairs(frames.cells) do
 			if cell.key == "dragon" then cell:Click() break end
 		end
 		if m.row.frame ~= "dragon" or frames:IsShown() then fail(scenario, "a click chose " .. tostring(m.row.frame)) end
-		if r.field.value:GetText() ~= ns.Looks.COMBAT_ONLY.dragon then fail(scenario, "the field reads " .. tostring(r.field.value:GetText())) end
-		r.pills[1]:Click()
-		if m.row.words ~= false then fail(scenario, "Word under card changed nothing") end
-		r.pills[2]:Click()
+		if r.Frame.field.value:GetText() ~= ns.Looks.COMBAT_ONLY.dragon then fail(scenario, "the field reads " .. tostring(r.Frame.field.value:GetText())) end
+		if not r.Frame.mark or not r.Frame.mark:IsShown() then fail(scenario, "the frame was changed, and has no ribbon before it") end
+		-- Its own Reset, as any row's: that setting back and no other.
+		r.Words.hit:Click()
+		if m.row.words ~= false then fail(scenario, "Show the word changed nothing") end
+		ns.WindowWidgets.PutBack(r.Frame)
+		if m.row.frame ~= "plain" or m.row.words ~= false then fail(scenario, "Reset left the frame at " .. tostring(m.row.frame)) end
+		r.ClickCasts.hit:Click()
 		if m.clickThrough ~= true then fail(scenario, "Click casts changed nothing") end
-		r.pills[3]:Click()
+		r.Sound.hit:Click()
 		if m.alertSound ~= true then fail(scenario, "Sound changed nothing") end
 	end)
 end
@@ -313,42 +366,45 @@ do
 		if #shown < 4 or shown[1].entry.key ~= "counterspell" or shown[1].later then fail(scenario, "Counterspell does not come first") return end
 		for i = 2, #shown do
 			if not shown[i].later then fail(scenario, shown[i].entry.key .. " stands among what is to be learned") end
-			if shown[i].box:IsShown() or (shown[i].word:GetText() or "") == "" then fail(scenario, "tile " .. i .. " does not say when it lights") end
+			if shown[i].word:GetText() ~= ns.L["Not learned yet"] then fail(scenario, "tile " .. i .. " does not say it is to be learned") end
+			if shown[i].box:IsShown() and shown[i].box:IsEnabled() then fail(scenario, "a limit can be set before it is learned") end
 		end
-		local head = row(UI, "Status").laterHead
-		if not head:IsShown() or head:GetText() ~= ns.L["Not learned yet"] then fail(scenario, "nothing says they are to be learned") end
 		shown[2]:Click()
 		if m[shown[2].entry.key] ~= true then fail(scenario, "it is not switched on ahead") end
 		if order(ns) ~= "" then fail(scenario, "a card it cannot cast stands in the row") end
-		-- On the page alone it stands there, faint, and can be put in its order.
+		-- Not on the small screen, which is the real one's picture; there it is said.
 		local r, key = row(UI, "Place"), shown[2].entry.key
-		local b = r.byKey[key]
-		if not (b and b:IsShown() and b:GetAlpha() < 0.9 and b.word:GetText() == ns.L["When learned"]) then fail(scenario, "the page's row does not show what is on ahead") end
-		if r.empty:GetText() ~= ns.L["Ready the day you learn it."] then fail(scenario, "nothing says it is ready the day it is learned") end
+		if stage(UI).cards[key] then fail(scenario, "a card it cannot cast is drawn on the small screen") end
+		if r.says:GetText() ~= ns.L["Ready the day you learn it."] then fail(scenario, "nothing says it is ready the day it is learned") end
 		shown[1]:Click()
+		if (r.says:GetText() or "") ~= "" then fail(scenario, "with a card on the picture still says " .. r.says:GetText()) end
 		ns.Moments.Groups.Reorder({ key, "counterspell" })
-		UI.Refresh()
-		if table.concat(r.keys, " ") ~= key .. " counterspell" then fail(scenario, "put in an order, the row is " .. table.concat(r.keys, " ")) end
+		if table.concat((ns.Moments.Groups.PageKeys()), " ") ~= key .. " counterspell" then fail(scenario, "its place in the order is lost") end
 	end)
 	with(scenario, { none = true, on = 0 }, function(ns, UI)
 		local r = row(UI, "Place")
-		if (r.empty:GetText() or "") == "" then fail(scenario, "with nothing learned the row's room says nothing") end
+		if (r.says:GetText() or "") == "" then fail(scenario, "with nothing learned the picture says nothing") end
 		if r.move:IsEnabled() or r.try:IsEnabled() then fail(scenario, "with no card there is a row to move") end
 	end)
 end
 
 do
-	local scenario = P .. "sixteen tiles take no more than four lines of three, and the last line stands under them"
+	local scenario = P .. "the cards to pick stand in columns, level with each other, and what comes next right under them"
 	with(scenario, { on = 40 }, function(ns, UI)
-		local n = #row(UI, "Status").shown
-		if n < 9 then fail(scenario, "SKIPPED -- " .. n .. " tiles") return end
-		local e, tiles = UI.Where("appearance.combatActionFrame").e, UI.Where("appearance.combatActionStatus").e
-		if e.y < tiles.y + tiles.h or e.y > tiles.y + tiles.h + 24 then fail(scenario, ("the last line starts at %d, the tiles end at %d"):format(e.y, tiles.y + tiles.h)) end
-		-- More of them than the page has lines for: lower, so sixteen still fit.
 		local r = row(UI, "Status")
-		while #r.shown < 16 do r.shown[#r.shown + 1] = r.shown[1] end
-		local high = r:Layout(945)
-		if high > 4 * 64 + 3 * 8 + 30 then fail(scenario, "sixteen take " .. high) end
+		local n = #r.shown
+		if n < 9 then fail(scenario, "SKIPPED -- " .. n .. " tiles") return end
+		-- Down the first column, then the next: at most as many lines as three columns need.
+		local lines = math.ceil(n / 3)
+		for i, tile in ipairs(r.shown) do
+			local other = r.shown[i + lines]
+			if other and math.abs(select(2, FT.span(tile, "y")) - select(2, FT.span(other, "y"))) > 0.5 then fail(scenario, "tile " .. i .. " and the one beside it are not level") return end
+			if i % lines ~= 0 and r.shown[i + 1] and FT.span(tile, "x") ~= FT.span(r.shown[i + 1], "x") then fail(scenario, "tile " .. (i + 1) .. " is not under the one before it") return end
+			if not (tile.icon:GetWidth() >= 38) then fail(scenario, "its icon is " .. tile.icon:GetWidth() .. " wide") end
+			for _, fs in ipairs({ tile.name, tile.word }) do
+				if tile.box:IsShown() and crossed(fs, tile.box) or crossed(fs, tile.switch) then fail(scenario, tostring(fs:GetText()) .. " runs under what stands beside it") end
+			end
+		end
 	end)
 end
 
@@ -374,7 +430,7 @@ do
 		ns.OpenOptions("general")
 		m.row.news = true
 		ns.OpenOptions("combat")
-		local head = row(UI, "On")
+		local head = { line = row(UI, "Place").says }
 		if head.line:GetText() ~= ns.L["Your cards are now one row. Move it as a whole with Move on screen."] then fail(scenario, "nothing says it") end
 		ns.OpenOptions("general")
 		if m.row.news then fail(scenario, "it would be said again") end
@@ -419,13 +475,14 @@ do
 		local r, at = row(UI, "Status")
 		for i, tile in ipairs(r.shown) do if tile.entry.key == "dispel" then at = i end end
 		if not at or at ~= #r.shown or r.shown[at].lit then fail(scenario, "Dispel Magic, with no box from the game, does not stand last, grey") end
-		if not r.neverHead:IsShown() then fail(scenario, "nothing says this client hides it") end
+		if r.shown[at] and r.shown[at].word:GetText() ~= ns.L["Hidden by the game"] then fail(scenario, "nothing says this client hides it") end
 		local n = #r.shown - 1
-		if r.count:GetText() ~= ns.L["%d of %d on"]:format(n, n) then fail(scenario, "the count reads " .. tostring(r.count:GetText())) end
+		local count = UI.Where("appearance.combatActionOn").sec.beside.label:GetText()
+		if count ~= ns.L["%d of %d on"]:format(n, n) then fail(scenario, "the count reads " .. tostring(count)) end
 	end)
 	with(scenario, { on = 40, flavour = "vanilla" }, function(ns, UI)
 		local r = row(UI, "Status")
-		if r.neverHead:IsShown() then fail(scenario, "Classic Era hides nothing, and a tile says it does") end
+		for _, tile in ipairs(r.shown) do if tile.word:GetText() == ns.L["Hidden by the game"] then fail(scenario, "Classic Era hides nothing, and a tile says it does") end end
 		for _, tile in ipairs(r.shown) do
 			if tile.entry.key == "blink" and tile.word:GetText() ~= ns.L["Stunned or rooted"] then fail(scenario, "Blink there says " .. tostring(tile.word:GetText())) end
 		end
@@ -437,28 +494,40 @@ do
 end
 
 do
-	local scenario = P .. "the pictures follow the size at every step: the row at its real size while it fits, the small screen always"
+	local scenario = P .. "the picture follows the size at every step, and shows the words as the switch beside it says, at every size of the window"
 	with(scenario, { on = 6 }, function(ns, UI, m)
-		local r, last, lastStrip = row(UI, "Place"), 0, 0
-		local function strip() return r.spotsAt.under:GetWidth() end
+		local r, st, last = row(UI, "Place"), stage(UI), 0
+		local keys = ns.Moments.Groups.Keys()
+		local function words()
+			local n = 0
+			for _, b in pairs(st.cards) do
+				if b:IsShown() and b.word:IsShown() and (b.word:GetText() or "") ~= "" then
+					n = n + 1
+					if select(2, b.word:GetFont()) < 13 then fail(scenario, b.word:GetText() .. " is " .. select(2, b.word:GetFont()) .. " high") end
+				end
+			end
+			return n
+		end
+		local fl, fr = FT.span(st.frame, "x")
 		for _, size in ipairs({ 40, 48, 56, 80, 112 }) do
 			Mock.drag(r.size.slider, size)
-			local wide = r.byKey[r.keys[1]].art.icon:GetWidth()
-			if size <= 56 and wide <= last then fail(scenario, "at " .. size .. " the cards are drawn no bigger") end
-			if strip() <= lastStrip then fail(scenario, "at " .. size .. " the small screen shows no difference") end
-			last, lastStrip = wide, strip()
+			local wide = st.cards[keys[1]]:GetWidth()
+			if wide <= last and size <= 56 then fail(scenario, "at " .. size .. " the cards are drawn no bigger") end
+			last = wide
+			if words() ~= 6 then fail(scenario, "at " .. size .. " " .. words() .. " words are read") end
+			for _, b in pairs(st.cards) do
+				for _, part in ipairs({ b, b.word }) do
+					local left, right = FT.span(part, "x")
+					if left < fl or right > fr then fail(scenario, "at " .. size .. " " .. b.key .. " is drawn out of the picture") return end
+				end
+			end
 		end
-		if r.small:GetText() ~= ns.L["Shown smaller"] then fail(scenario, "nothing says the row is drawn smaller than it is") end
-		for i, spot in ipairs(r.spots) do
-			if spot[1] - spot.icon / 2 < -1 or spot[1] + spot.icon / 2 > r.leftW + 1 then fail(scenario, "card " .. i .. " is drawn out of the panel") end
+		for _, wide in ipairs({ { 1291, 1161 }, { 1100, 720 } }) do
+			UI.SetWindowSize(wide[1], wide[2])
+			if words() ~= 6 then fail(scenario, wide[1] .. " wide, " .. words() .. " words are read") end
 		end
-		row(UI, "Frame").pills[1]:Click()
-		UI.Refresh()
-		if r.byKey[r.keys[1]].word:IsShown() then fail(scenario, "words off, and the row has words") end
-	end)
-	with(scenario, { on = 8 }, function(ns, UI)
-		local r = row(UI, "Place")
-		if not r.byKey[r.keys[8]].word:IsShown() then fail(scenario, "from seven cards on the words are gone") end
+		r.Words.hit:Click()
+		if words() ~= 0 then fail(scenario, "words off, and the picture has " .. words()) end
 	end)
 end
 
@@ -471,7 +540,7 @@ do
 			for _, entry in ipairs(ns.Moments.Rows()) do if m[entry.row.key] then out[#out + 1] = entry.row.key end end
 			return #out
 		end
-		if not r.start:IsShown() or r.offered < 2 then fail(scenario, "no offer") return end
+		if not r.offer:IsShown() or r.offered < 2 then fail(scenario, "no offer") return end
 		if on() ~= 0 then fail(scenario, "a card is on before the click") end
 		r.start:Click()
 		if order(ns) ~= want or on() ~= #ns.Moments.Groups.Keys() then fail(scenario, "the row is " .. order(ns) .. ", not " .. want) end
@@ -480,14 +549,14 @@ do
 		r.back:Click()
 		UI.Refresh()
 		if on() ~= 0 or #m.groups[1].keys > 0 then fail(scenario, "taken back, " .. on() .. " stay on") end
-		if not r.start:IsShown() then fail(scenario, "the offer does not come back") end
+		if not r.offer:IsShown() then fail(scenario, "the offer does not come back") end
 		r.start:Click()
 		ns.OpenOptions("general")
 		ns.OpenOptions("combat")
 		if r.back:IsShown() then fail(scenario, "the page left, the way back stays") end
 	end)
 	with(scenario, { none = true, on = 0 }, function(_, UI)
-		if row(UI, "Place").start:IsShown() then fail(scenario, "with nothing learned there is an offer") end
+		if row(UI, "Place").offer:IsShown() then fail(scenario, "with nothing learned there is an offer") end
 	end)
 end
 
@@ -562,18 +631,17 @@ do
 	local scenario = P .. "the player's own place is kept while a usual one is chosen, and one press brings it back"
 	with(scenario, {}, function(ns, UI, m)
 		local r = row(UI, "Place")
-		if r.mine:IsShown() then fail(scenario, "a row never moved has a place of its own") end
 		ns.Moments.Groups.Move(1, -260, 90)
 		UI.Refresh()
-		r.spotsAt.over:Click()
-		r.spotsAt.left:Click()
-		UI.Refresh()
-		if not r.mine:IsShown() then fail(scenario, "no way back to it") return end
-		r.mine:Click()
+		r.more:Click()
+		local places = ns.Moments.Page.More().places
+		places.over:Click()
+		places.left:Click()
+		if not places.free:IsShown() then fail(scenario, "no way back to it") return end
+		places.free:Click()
 		local g = m.groups[1]
 		if g.x ~= -260 or g.y ~= 90 or g.place or g.upright then fail(scenario, ("back at %s, %s, %s"):format(tostring(g.x), tostring(g.y), tostring(g.place))) end
-		UI.Refresh()
-		if r.mine:IsShown() then fail(scenario, "back there, it still offers the way back") end
+		if places.free.chosen ~= true then fail(scenario, "back there, it is not the place marked") end
 	end)
 end
 
@@ -610,12 +678,9 @@ do
 end
 
 do
-	local scenario = P .. "the fight buttons are one press away for who has any, and there is no way to them for who has none"
+	local scenario = P .. "the fight buttons have a part of the page for who has any, and none for who has none"
 	with(scenario, { class = "PRIEST" }, function(_, UI)
-		local b = row(UI, "Prompt"):PartOf("appearance.combatActionButtons")
-		if not (b and b.label and b:IsShown()) then fail(scenario, "a priest has no way to them") return end
-		b:Click()
-		if not UI.RowShown("appearance.cureFight") then fail(scenario, "it does not lead to the cure") end
+		if not UI.RowShown("appearance.cureFight") then fail(scenario, "a priest's cure is not on the page") end
 	end)
 	with(scenario, { class = "WARRIOR" }, function(ns, UI)
 		local any = false
@@ -623,7 +688,9 @@ do
 			local item = UI.Item("appearance." .. name)
 			any = any or item and not ns.WindowBind.Hidden(item)
 		end
-		if any ~= row(UI, "Prompt").ways[2]:IsShown() then fail(scenario, "a warrior with " .. (any and "some has no way" or "none has a way") .. " to them") end
+		for _, sec in ipairs(UI.Model("combat").sections) do
+			if sec.key == "combat.buttons" and (sec.visible == true) ~= (any == true) then fail(scenario, "a warrior with " .. (any and "some has no part" or "none has a part") .. " for them") end
+		end
 	end)
 end
 
@@ -635,25 +702,29 @@ do
 		G.Pull(keys[5], -400, 100)
 		G.Pull(keys[6], 400, -100)
 		UI.Refresh()
-		local shown = {}
-		for _, b in ipairs(r.groupsAt) do if b:IsShown() then shown[#shown + 1] = b end end
-		if #shown ~= 3 or r.spotsAt.under:IsShown() then fail(scenario, #shown .. " groups are drawn") return end
+		local shown, many = drawn(UI)
+		if many ~= 3 then fail(scenario, many .. " groups are drawn") return end
 		local function at(key)
-			for _, b in ipairs(shown) do if G.placed[b.group].keys[1] == key then return b end end
+			for i, b in pairs(drawn(UI)) do if G.placed[i].keys[1] == key then return b end end
 		end
+		for i, a in pairs(shown) do for j, b in pairs(shown) do if i < j and crossed(a, b, 8) then fail(scenario, "two groups are drawn over each other") end end end
+		if r.head:GetText() ~= ns.L["All cards"] then fail(scenario, "with none chosen the panel is headed " .. tostring(r.head:GetText())) end
 		local left, right = FT.span(at(keys[5]), "x"), FT.span(at(keys[6]), "x")
 		local middle = FT.span(at(keys[1]), "x")
 		if not (left < middle and middle < right) then fail(scenario, "they are not drawn where they stand") end
 		Mock.drag(r.size.slider, 60)
 		for i, g in ipairs(m.groups) do if g.size ~= 60 then fail(scenario, "none chosen, group " .. i .. " stands at " .. tostring(g.size)) end end
 		at(keys[5]):Click()
-		if table.concat(r.keys, " ") ~= keys[5] then fail(scenario, "one chosen, the cards shown are " .. table.concat(r.keys, " ")) end
+		if r.head:GetText() ~= ns.L["This group"] or r.count:GetText() ~= ns.L["1 card"] then fail(scenario, ("one chosen, the panel says %s, %s"):format(tostring(r.head:GetText()), tostring(r.count:GetText()))) end
+		for i, b in pairs(drawn(UI)) do if b.line:IsShown() ~= (G.placed[i].keys[1] == keys[5]) then fail(scenario, "the line is not round the chosen group alone") end end
 		Mock.drag(r.size.slider, 80)
 		if m.groups[G.Of(keys[5])].size ~= 80 or m.groups[1].size ~= 60 then fail(scenario, "the size went to more than the chosen group") end
 		r.more:Click()
 		local more = ns.Moments.Page.More()
 		if not (more and more:IsShown()) then fail(scenario, "More opens nothing") return end
-		at(keys[1]):Click()
+		-- A card of another group chooses that group, and nothing is picked by it.
+		stage(UI).cards[keys[1]]:Click()
+		if G.Chosen() ~= 1 or stage(UI).picked then fail(scenario, "a click on a card chose group " .. tostring(G.Chosen())) end
 		more:Hide()
 		r.more:Click()
 		Mock.drag(more.rows[1].slider, 20)
@@ -665,25 +736,30 @@ do
 		more.OneRow:Click()
 		if G.Count() ~= 1 then fail(scenario, "One row leaves " .. G.Count() .. " groups") end
 		UI.Refresh()
-		if more.OneRow:IsShown() or not r.spotsAt.under:IsShown() then fail(scenario, "one row, and the page still speaks of groups") end
-		if table.concat(r.keys, " ") ~= order(ns) or #r.keys ~= 6 then fail(scenario, "the row shows " .. table.concat(r.keys, " ")) end
+		if more.OneRow:IsShown() or r.head:GetText() ~= ns.L["Your cards"] then fail(scenario, "one row, and the page still speaks of groups") end
+		if select(2, drawn(UI)) ~= 1 or r.count:GetText() ~= ns.L["%d cards"]:format(6) then fail(scenario, "the panel counts " .. tostring(r.count:GetText())) end
+		-- A press beside the groups lets go of one.
+		G.Pull(keys[5], -400, 100)
+		G.Choose(1)
+		UI.Refresh()
+		stage(UI).frame:Click()
+		if G.Chosen() then fail(scenario, "a press beside the groups does not let go") end
 	end)
 end
 
 do
-	local scenario = P .. "the cure and the others that are no action stand in the page's row and are dragged like any card"
-	with(scenario, { class = "PRIEST", on = 2, before = function(ns) ns.db.profile.prompt.cureFight = true end }, function(ns, UI)
+	local scenario = P .. "the cure and the others that are no action stand on the small screen and are moved like any card"
+	with(scenario, { class = "PRIEST", on = 2, before = function(ns) ns.db.profile.prompt.cureFight = true end }, function(ns, UI, m)
 		ns.CureFight:Refresh()
 		UI.Refresh()
-		local r, last = row(UI, "Place"), nil
-		for i, key in ipairs(r.keys) do if key == "@cure" then last = i end end
-		if not last then fail(scenario, "the cure is not in the row: " .. table.concat(r.keys, " ")) return end
-		r.byKey["@cure"]:Click()
-		if not r.toLeft:IsShown() then fail(scenario, "it cannot be chosen") return end
-		if last > 1 then r.toLeft:Click() else r.toRight:Click() end
-		local now = 0
-		for i, key in ipairs(r.keys) do if key == "@cure" then now = i end end
-		if math.abs(now - last) ~= 1 then fail(scenario, "a step moved it from " .. last .. " to " .. now) end
+		local st = stage(UI)
+		local function at() for i, key in ipairs(m.groups[1].keys) do if key == "@cure" then return i end end end
+		local last = at()
+		if not (last and st.cards["@cure"] and st.cards["@cure"]:IsShown()) then fail(scenario, "the cure is not on the small screen") return end
+		st.cards["@cure"]:Click()
+		if not st.arrows:IsShown() then fail(scenario, "it cannot be chosen") return end
+		if last > 1 then st.arrows.left:Click() else st.arrows.right:Click() end
+		if math.abs((at() or 0) - last) ~= 1 then fail(scenario, "a step moved it from " .. last .. " to " .. tostring(at())) end
 	end)
 end
 

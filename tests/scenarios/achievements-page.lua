@@ -1,5 +1,5 @@
 -- The Achievements page: its model and choices (Modules/Achievements/
--- Achievements.lua), where you stand over every tab (Standing.lua), the board of
+-- Achievements.lua), where you stand over every tab (Standing.lua), the lists of goals (Goals.lua), the board of
 -- cards (Board.lua), the journal and the statistics (Records.lua).
 --
 -- Every scenario name starts with "achievements-page:" so the mutations in
@@ -61,6 +61,12 @@ end
 -- The page's own rows, as the window drew them.
 local function standing(UI) return UI.RowFor("achievements.achievementStanding") end
 local function board(UI) return UI.RowFor("achievements.achievementBoard") end
+-- A list of goals on the page (Goals.lua): "next", "week" or "lately", its row and its part.
+local function list(UI, name)
+	for _, sec in ipairs(UI.Model("achievements").sections) do
+		if sec.key == "achievements." .. name then return sec.entries[1].row, sec end
+	end
+end
 
 local function chip(list, value)
 	for _, b in ipairs(list) do if b.value == value then return b end end
@@ -73,13 +79,16 @@ do
 		H.findOption(ns.optionsTable, "achievementNotification").set(nil, "banner")
 		UI.Refresh()
 		local stand = standing(UI)
-		if not (UI.RowShown("achievements.achievementStanding") and stand.crest:IsShown() and stand.rankBar:IsShown()) then
-			fail(scenario, "no crest or no bar over the page")
+		if not (UI.RowShown("achievements.achievementStanding") and stand.candles[12]:IsShown() and stand.rankBar:IsShown()) then
+			fail(scenario, "no candles or no bar over the page")
 		end
-		for what, region in pairs({ ["the figures"] = stand.facts, ["Next up"] = stand.next[1], ["the ladder"] = stand.ladder[1],
-			["This week"] = stand.weekTitle, ["Earned lately"] = stand.recentTitle }) do
-			if not region:IsShown() then fail(scenario, what .. " is missing") end
+		if not stand.facts:IsShown() then fail(scenario, "the figures are missing") end
+		for name, title in pairs({ next = ns.L["Next up"], week = ns.L["This week"], lately = ns.L["Lately earned"] }) do
+			local row, sec = list(UI, name)
+			if not (sec.visible and sec.title:IsShown() and sec.title:GetText() == title and row.frame:IsShown()) then fail(scenario, title .. " is missing") end
 		end
+		local nextRow, weekRow = list(UI, "next"), list(UI, "week")
+		if nextRow.frame:GetHeight() ~= weekRow.frame:GetHeight() then fail(scenario, "the two lists side by side are not as high as each other") end
 		local last = -1
 		for _, path in ipairs({ "achievementStanding", "achievementBoard", "achievementJournal", "achievementStats", "achievementNotification", "achievementReset" }) do
 			local w = UI.Where("achievements." .. path)
@@ -89,7 +98,7 @@ do
 			else last = w.e.y end
 		end
 		-- Each part has its name, and the head leads to it.
-		local want = { ns.L["Achievements"], ns.L["Journal"], ns.L["Statistics"] }
+		local want = { ns.L["Next up"], ns.L["This week"], ns.L["Lately earned"], ns.L["All goals"], ns.L["Journal"], ns.L["Statistics"], ns.L["Settings"] }
 		for i, text in ipairs(want) do
 			local link = UI.header.jumps.links[i]
 			if not (link and link:IsShown() and link.label:GetText() == text) then fail(scenario, "no link to " .. text) end
@@ -99,8 +108,8 @@ end
 
 do
 	-- At the window's own size, on a tree measured as the renderer draws, with all
-	-- there can be over the cards: the weekly goals, seals, a switch of characters,
-	-- two lines of figures and six earned lately.
+	-- there can be over the cards: the weekly goals, a switch of characters, two lines of figures
+	-- and six earned lately.
 	local scenario = P .. "the link to the board shows a whole row of cards"
 	local FT = dofile(dir .. "/tests/frametree.lua")
 	with(scenario, function(_, UI, A)
@@ -115,7 +124,7 @@ do
 		A.Database().characters.other = { version = 3, class = "PRIEST", who = "Tamsin", earned = { first = 1 }, metrics = {} }
 		UI.Refresh()
 		local stand, cards = standing(UI), board(UI)
-		if not (stand.many and stand.sealCount > 0 and stand.weekCount == 3 and stand.recentCount >= 4 and stand.laddered) then
+		if not (stand.many and list(UI, "week").count == 3 and list(UI, "lately").count >= 4) then
 			fail(scenario, "SKIPPED -- not all of it is over the cards") return
 		end
 		-- As the link to the board leaves it.
@@ -135,12 +144,12 @@ do
 end
 
 do
-	local scenario = P .. "the rank, its bar in words, the ladder and the figures"
+	local scenario = P .. "the rank, its bar in words, the candles and the figures"
 	with(scenario, function(ns, UI, A)
 		local stand = standing(UI)
 		local now = A.Standing(A.State())
 		local ladder = now.ladder
-		if #stand.ladder ~= 12 or #ladder ~= 12 then fail(scenario, "the ladder has " .. #stand.ladder .. " steps for " .. #ladder .. " ranks") end
+		if #stand.candles ~= 12 or #ladder ~= 12 then fail(scenario, "there are " .. #stand.candles .. " candles for " .. #ladder .. " ranks") end
 		if stand.rank:GetText() ~= ladder[1].name then fail(scenario, "the rank reads " .. tostring(stand.rank:GetText())) end
 		local words = stand.rankText:GetText() or ""
 		if not words:find("0 / " .. ladder[2].at, 1, true) or not words:find(ladder[2].name, 1, true) then
@@ -154,11 +163,7 @@ do
 		if not (stand.over:GetText() or ""):find("Rank 1 of 12", 1, true) then
 			fail(scenario, "the step is not told in words: " .. tostring(stand.over:GetText()))
 		end
-		-- A crest needs room to be told: too close together, the words alone say it.
-		if not stand.ladder[5]:IsShown() then fail(scenario, "no ladder on a page as wide as the window") end
-		stand:Layout(200)
-		if stand.ladder[5]:IsShown() then fail(scenario, "twelve crests are cramped into 200 points") end
-		-- Exactly the points of a rank is that rank, and the ones after it are in grey.
+		-- Exactly the points of a rank is that rank, and the candles after it are not lit.
 		local st = A.State()
 		local real = A.Ladder
 		A.Ladder = function(max)
@@ -171,10 +176,10 @@ do
 		if stand.points ~= 55 or stand.rankAt ~= 3 or stand.rank:GetText() ~= ladder[3].name then
 			fail(scenario, tostring(stand.points) .. " points read as " .. tostring(stand.rank:GetText()) .. " at step " .. tostring(stand.rankAt))
 		end
-		if stand.ladder[3].crest:IsDesaturated() or not stand.ladder[4].crest:IsDesaturated()
-			or not stand.ladder[3].mark:IsShown() or stand.ladder[2].mark:IsShown() then
-			fail(scenario, "the ladder does not show the third step reached and held")
-		end
+		stand:Layout(stand.width)
+		local function flame(i) return stand.candles[i].candle.flame end
+		if not flame(3):IsShown() or flame(4):IsShown() then fail(scenario, "the third candle is not the last one lit") end
+		if flame(3):GetWidth() <= flame(2):GetWidth() then fail(scenario, "the newest candle has no larger flame than the one before it") end
 		-- 55 of the 110 the next asks for: the bar is as full as its words say.
 		if math.abs(stand.rankBar.share - 0.5) > 0.001 then fail(scenario, "55 / 110 fills " .. stand.rankBar.share .. " of the bar") end
 		A.Ladder = real
@@ -200,22 +205,22 @@ end
 do
 	local scenario = P .. "Next up holds the pins first, three at most, then what is closest"
 	with(scenario, function(ns, UI, A)
-		local stand, cards = standing(UI), board(UI)
+		local up, cards = list(UI, "next"), board(UI)
 		local st = A.State()
 		favours(8)
 		local function ids()
 			local out = {}
-			for i = 1, stand.nextCount do out[i] = stand.next[i].def.id end
+			for i = 1, up.count do out[i] = up.lines[i].def.id end
 			return table.concat(out, " ")
 		end
 		-- Eight of the ten favours Returning the Favour asks for: the closest.
 		if ids():match("^%S+") ~= "returns" then fail(scenario, "the closest goal does not lead: " .. ids()) end
-		if stand.next[1].star:IsShown() then fail(scenario, "one nobody pinned wears a star") end
+		if up.lines[1].star:IsShown() then fail(scenario, "one nobody pinned wears a star") end
 		press(cards.byId.notes.star)
 		press(cards.byId.thanks.star)
 		press(cards.byId.seasons.star)
 		if ids() ~= "notes thanks seasons" then fail(scenario, "three pins leave Next up at: " .. ids()) end
-		if not stand.next[1].star:IsShown() or not cards.byId.notes.star.pinned then fail(scenario, "a pin shows no star") end
+		if not up.lines[1].star:IsShown() or not cards.byId.notes.star.pinned then fail(scenario, "a pin shows no star") end
 		press(cards.byId.please.star)
 		if ids() ~= "thanks seasons please" or #st.pinned ~= 3 then
 			fail(scenario, "a fourth pin did not take the place of the oldest: " .. ids())
@@ -223,9 +228,9 @@ do
 		A.SetView("filter", "pinned")
 		if #(A.List()) ~= 3 then fail(scenario, "Pinned lists " .. #(A.List())) end
 		A.SetView("filter", "all")
-		-- The star in the header takes the pin off.
-		press(stand.next[1].star)
-		if ids() ~= "seasons please returns" then fail(scenario, "unpinned in the header, Next up holds: " .. ids()) end
+		-- The star on it takes the pin off.
+		press(up.lines[1].star)
+		if ids() ~= "seasons please returns" then fail(scenario, "unpinned there, Next up holds: " .. ids()) end
 		-- A complete one has done with its pin, and no star to pin it with.
 		st.earned.seasons = 3
 		ns.RefreshOptionsDisplay()
@@ -239,7 +244,7 @@ do
 end
 
 do
-	local scenario = P .. "a goal in the header opens the board at its card and lights it once"
+	local scenario = P .. "a goal of Next up opens the board at its card and lights it once"
 	with(scenario, function(ns, UI, A)
 		favours(8)
 		UI.ShowPart("achievements", "achievements.stats")
@@ -248,7 +253,7 @@ do
 		local scrolled
 		local real = UI.ScrollTo
 		UI.ScrollTo = function(y) scrolled = y return real(y) end
-		press(standing(UI).next[1])
+		press(list(UI, "next").lines[1])
 		UI.ScrollTo = real
 		if not UI.RowShown("achievements.achievementBoard") then fail(scenario, "the board was not opened") return end
 		local card = board(UI).byId.returns
@@ -263,32 +268,33 @@ do
 		if card.shine[1]:IsShown() or card:GetScript("OnUpdate") then fail(scenario, "its edge stays lit past 0.6 seconds") end
 		-- One already on the board keeps the choices as they are.
 		A.SetView("theme", "gratitude")
-		press(standing(UI).next[1])
+		press(list(UI, "next").lines[1])
 		if A.Database().theme ~= "gratitude" then fail(scenario, "a card in sight threw the chosen kind away") end
 	end)
 end
 
 do
-	local scenario = P .. "Earned lately dates each one, and marks what is new until the page was looked at"
+	local scenario = P .. "Lately earned says how long ago each was, and marks what is new until the page was looked at"
 	with(scenario, function(ns, UI, A)
-		local stand = standing(UI)
-		if stand.recentCount ~= 0 or not stand.recentNone:IsShown() then fail(scenario, "nothing earned, and no word of it") end
+		local lately = list(UI, "lately")
+		if lately.count ~= 0 or not lately.nothing.says:IsShown() or lately.nothing.candle.flame:IsShown() then fail(scenario, "nothing earned, and no word of it") end
 		Mock.advance(DAY)
 		favours(1)
-		local first = stand.recent[1]
-		if stand.recentCount ~= 1 or first.def.id ~= "first" then fail(scenario, "Earned lately holds " .. tostring(stand.recentCount)) return end
-		if first.day:GetText() ~= date("%Y-%m-%d", time()) then fail(scenario, "dated " .. tostring(first.day:GetText())) end
-		if not first.fresh:IsShown() then fail(scenario, "what was just earned is not marked new") end
+		local first = lately.lines[1]
+		if lately.count ~= 1 or first.def.id ~= "first" then fail(scenario, "Lately earned holds " .. tostring(lately.count)) return end
+		if first.count:GetText() ~= ns.Ledger.Ago(0) then fail(scenario, "it was earned " .. tostring(first.count:GetText())) end
+		if lately.nothing.says:IsShown() then fail(scenario, "the empty candle stays") end
+		if not first.fresh then fail(scenario, "what was just earned is not marked new") end
 		-- Painted again and again while it is looked at, it stays marked.
 		ns.RefreshOptionsDisplay()
 		Mock.runTimers(0)
 		ns.RefreshOptionsDisplay()
-		if not first.fresh:IsShown() then fail(scenario, "a repaint took the mark off") end
+		if not first.fresh then fail(scenario, "a repaint took the mark off") end
 		Mock.advance(60)
 		UI.ShowPage("general")
 		Mock.runTimers(0)
 		UI.ShowPage("achievements")
-		if first.fresh:IsShown() then fail(scenario, "it is still new after the page was looked at") end
+		if first.fresh then fail(scenario, "it is still new after the page was looked at") end
 	end)
 end
 

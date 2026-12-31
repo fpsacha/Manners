@@ -113,7 +113,10 @@ local FLAGS = { indent = true, standIn = true, short = true, lead = true, widget
 	brief = true,
 	-- The switches a row shares (WindowPage.lua, UnderOff), and a text box
 	-- sized to what it holds (WidgetsEntry.lua, Lines).
-	needs = true, lines = true, placeholder = true }
+	needs = true, lines = true, placeholder = true,
+	-- A row of a list with icons, its second line, what is folded into it or where its sign
+	-- leads (Widgets.lua, BigIcon and Caret); a list of goals over the page's width.
+	big = true, icon = true, says = true, opens = true, leads = true, wide = true }
 
 -- What each of the frame's own slots has to be in the model.
 local SLOT_TYPES = {
@@ -359,8 +362,16 @@ local function CheckClass(scenario, ns, layout, seen)
 			if option and entry.widget == "themes" and kind ~= "select" then
 				problem(path .. " is a " .. tostring(kind) .. "; only a select is a gallery of looks")
 			end
-			if option and entry.big and kind ~= "execute" then
-				problem(path .. " is a " .. tostring(kind) .. "; only a button is big")
+			if option and entry.big and kind ~= "toggle" and kind ~= "select" then
+				problem(path .. " is a " .. tostring(kind) .. "; only a switch or a choice is a row of a list with icons")
+			end
+			if option and (entry.opens ~= nil or entry.leads) and not (kind == "toggle" and entry.big) then
+				problem(path .. " has a caret, and only a switch of a list with icons takes one")
+			end
+			if entry.opens == true then
+				local held = false
+				for _, others in pairs(uses) do for _, other in ipairs(others) do held = held or other.entry.submenu == path end end
+				if not held then problem(path .. " opens, and nothing is folded into it") end
 			end
 			if option and entry.pills and kind ~= "multiselect" then
 				problem(path .. " is a " .. tostring(kind) .. "; only a list of ticks is a row of pills")

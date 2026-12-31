@@ -40,6 +40,8 @@ local function window(scenario, class, page, opts, body)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
 		ns.db.profile.menuView = opts.view or "full"
+		-- What is a buff's alone is folded into its row (Layout.lua, `opens`).
+		for _, list in pairs(ns.BUFFS) do for _, buff in ipairs(list) do ns.WindowUI.State().open["sub:who.offer_" .. tostring(buff.key)] = true end end
 		if opts.before then opts.before(ns) end
 		ns.OpenOptions(page, true)
 		ns.Prompt:ExitTest()
@@ -63,6 +65,9 @@ end
 local function label(UI, path)
 	if not UI.RowShown(path) then return nil end
 	local row = UI.RowFor(path)
+	-- (A mage's is a card.)
+	local card = row and row.cards and row:PartOf(path)
+	if card then return tostring(card.name:GetText() or "") end
 	return row and row.label and tostring(row.label:GetText() or "") or nil
 end
 

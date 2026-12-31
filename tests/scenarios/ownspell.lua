@@ -274,7 +274,7 @@ do
 				for _, item in ipairs(section.items) do
 					local k = type(item) == "table" and item[1] or item
 					if k == "who.own_manashield" then seen = true end
-					if seen and not (type(item) == "table" and item.indent == 2) then row[#row + 1] = k end
+					if seen and not (type(item) == "table" and item.indent and k ~= "who.ownBriefNote") then row[#row + 1] = k end
 					if seen and k == "who.ownBarrierFoe" and row[#row] == "who.own_icebarrier" then under = true end
 				end
 				ok = row[1] == "who.own_manashield" and row[2] == "who.own_icebarrier" and row[3] == "who.own_ward" and row[4] == "who.ownBriefNote"

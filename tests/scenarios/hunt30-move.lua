@@ -328,12 +328,12 @@ do
 		if not (ns.OptionsOpen() and UI.page == "appearance") then fail(scenario, "Done did not come back to Look") end
 		ns.Prompt:ExitTest()
 
-		-- The combat cards' own Move leads their page, a button as high as any other.
+		-- The combat cards' own Move leads their page, a button as high as those beside it, and the widest.
 		ns.OpenOptions("combat", true)
 		UI.Reveal("appearance.combatActionMove")
 		local w = UI.Where("appearance.combatActionMove")
 		local big = w and w.e.row and w.e.row.move
-		if not (big and big:GetHeight() == 32 and big:GetWidth() == w.e.row.try:GetWidth()) then
+		if not (big and big:GetHeight() == w.e.row.try:GetHeight() and big:GetWidth() > w.e.row.try:GetWidth()) then
 			fail(scenario, "the combat card's Move is not as high as the others: " .. tostring(big and big:GetHeight()))
 		end
 	end)

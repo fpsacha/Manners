@@ -106,7 +106,7 @@ end
 do
 	local scenario = P .. "a goal gone to empties the search box with the search, and gives the keyboard back"
 	with(scenario, "PRIEST", function(ns, A)
-		local stand, board = opened(ns)
+		local _, board = opened(ns)
 		local box = board.search
 		local function typed(words)
 			box:SetFocus()
@@ -115,14 +115,16 @@ do
 		end
 		typed("nobody at all")
 		if board.listed ~= 0 then fail(scenario, "SKIPPED -- the search finds something") return end
-		press(stand.next[1])
+		local up
+		for _, sec in ipairs(ns.WindowUI.Model("achievements").sections) do if sec.key == "achievements.next" then up = sec.entries[1].row end end
+		press(up.lines[1])
 		if A.session.search ~= "" or board.listed == 0 then fail(scenario, "the card gone to is not on the board") end
 		if box:GetText() ~= "" then fail(scenario, "the box still says " .. box:GetText()) end
 		if box:HasFocus() then fail(scenario, "the next key goes on searching") end
 		-- A card the search does find keeps the words.
-		local name = stand.next[1].def.name
+		local name = up.lines[1].def.name
 		typed(name)
-		press(stand.next[1])
+		press(up.lines[1])
 		if box:HasFocus() then fail(scenario, "with the card in sight, the next key goes on searching") end
 		if box:GetText() ~= name or A.session.search ~= name then fail(scenario, "a search that finds the card is thrown away") end
 	end)
@@ -407,19 +409,3 @@ do
 	end)
 end
 
-do
-	local scenario = P .. "the season seals go with the weekly goals, straight from the settings"
-	with(scenario, "PRIEST", function(ns, A)
-		local st = A.State()
-		local season = A.Seasons(st)[1]
-		for i = 1, A.SEAL_WEEKS do st.weeksKept[season.weeks[i]] = true end
-		local stand, _, UI = opened(ns)
-		if not (stand.seals[1] and stand.seals[1]:IsShown()) then fail(scenario, "SKIPPED -- no seal on the page") return end
-		UI.ShowPart("achievements", SETTINGS)
-		H.findOption(ns.optionsTable, "achievementWeekly").set(nil, false)
-		Mock.runTimers(0)
-		UI.ShowPart("achievements", BOARD)
-		if stand.weekTitle:IsShown() then fail(scenario, "SKIPPED -- the weekly goals are still on") end
-		if stand.seals[1]:IsShown() then fail(scenario, "a seal floats over Earned lately") end
-	end)
-end

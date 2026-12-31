@@ -246,7 +246,8 @@ do
 				seen[e.kind] = true
 				local _, edge = FT.span(last, "x")
 				local rowLeft, rowRight = FT.span(e.row.frame, "x")
-				if not near(edge, rowRight) then
+				-- (A caret after a switch that has choices of its own, and room for one in its list.)
+				if not near(edge, rowRight - (e.row.right or 0)) then
 					fail(scenario, ("%s ends %s short of its row's edge"):format(e.path, tostring(rowRight - edge)))
 				end
 				local bottom, top = FT.span(last, "y")

@@ -481,7 +481,7 @@ do
 		if not stand.switches[2]:IsShown() then fail(scenario, "three characters and no switch") return end
 		if stand.account or not stand.rank:IsShown() then fail(scenario, "the page does not open on this character") end
 		press(stand.switches[2])
-		if stand.characterCount ~= 3 or stand.rank:IsShown() or stand.next[1]:IsShown() then
+		if stand.characterCount ~= 3 or stand.rank:IsShown() or stand.candles[1]:IsShown() then
 			fail(scenario, "All characters lists " .. stand.characterCount) return
 		end
 		local function reads(i)

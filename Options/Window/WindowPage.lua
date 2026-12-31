@@ -364,6 +364,10 @@ local function Judge(sec)
 	sec.isOff = sec.visible and sec.def.off ~= nil and sec.head ~= nil and ns.WindowBind.Value(sec.head.item) ~= true
 	if sec.visible and UI.AsFold(sec) then
 		sec.says, sec.saysShort = UI.FoldSummary(sec)
+		-- Its switch cannot be used now: why, in that line's place.
+		local head = sec.head and sec.head.visible and UI.Disabled(sec.head.item) and sec.head
+		local why = head and head.row and ns.WindowWidgets.OffNote({ item = head.item, off = true })
+		if why then sec.says, sec.saysShort = why, nil end
 		sec.changes = UI.SectionChanges(sec)
 	end
 	sec.iconTex = sec.visible and sec.fold and sec.def.icon ~= nil and SectionIcon(sec.def) or nil
@@ -1140,7 +1144,7 @@ function UI.Reveal(path)
 	UI.askedPast = nil
 	local gone = w.sec.def.shows or w.e.layout.shows
 	if gone and not gone() then UI.askedPast = true end
-	if w.sec.fold then UI.State().open[w.sec.key] = true end
+	if w.sec.fold and w.e ~= w.sec.head then UI.State().open[w.sec.key] = true end
 	if w.e.layout.submenu then UI.State().open[ns.WindowWidgets.SubKey(w.e.layout.submenu)] = true end
 	UI.Refresh()
 	-- Left out by the simple view: nothing is lost, the full view opens on it.
@@ -1156,6 +1160,9 @@ function UI.Reveal(path)
 	end
 	local e = w.e
 	local _, down = e.row:PartOf(path)
+	-- One drawn with others in one row: from the top of them, unless it stands further down than
+	-- the window shows.
+	if (down or 0) + 90 < UI.view.height then down = 0 end
 	UI.ScrollTo(e.y + (down or 0) - 30)
 	return e
 end
@@ -1174,7 +1181,8 @@ function UI.RowShown(path)
 	for _, sub in ipairs(w.e.subs or {}) do
 		if sub.path == path and UI.Hidden(sub) then return false end
 	end
-	return UI.SectionOpen(w.sec)
+	-- A fold's own switch stands on it, shut or open.
+	return w.e == w.sec.head or UI.SectionOpen(w.sec)
 end
 
 -- A heading of the open page brought to the top and washed, its fold opened: what a link in the
