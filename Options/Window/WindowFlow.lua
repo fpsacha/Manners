@@ -266,6 +266,8 @@ local function TitleCell(sec, width)
 		sec.wash:SetSize(w + 12, high)
 		if head then
 			head.row.fill = tall
+			-- Its row runs under the words of the heading, for the ribbon before them.
+			head.row.frame:SetFrameLevel(child:GetFrameLevel() + 3)
 			Put(head, x, y + high - tall, w, head.row:Layout(w))
 		end
 	end }
@@ -436,6 +438,7 @@ local function OffCell(sec, width)
 	local f = sec.offPart
 	if not f then
 		f = CreateFrame("Frame", nil, UI.view.child)
+		f:SetFrameLevel(UI.view.child:GetFrameLevel() + 3)
 		f.art = ns.WindowPictures.New(f)
 		f.art:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 		f.says = W.Wrapping(W.Text(f, T.fonts.label, T.inkSoft))
