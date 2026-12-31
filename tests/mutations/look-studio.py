@@ -35,8 +35,8 @@ mutate(STAGE, "\ts.pic:SetAlpha(Clamp(tonumber(p.alpha) or 1, 0.1, 1))\n",
        "look-studio: the sample ignores Opacity",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
-mutate(STAGE, "\tlocal wanted = ZOOM * scale\n",
-       "\tlocal wanted = ZOOM\n",
+mutate(STAGE, "\tlocal wanted = (zoom or ZOOM) * scale\n",
+       "\tlocal wanted = (zoom or ZOOM)\n",
        "look-studio: the sample ignores Scale",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
@@ -48,10 +48,6 @@ mutate(STAGE, "\tlocal stripe = kind == nil and (mode == \"stripe\" or mode == \
 # --- the name's line, choosing and trying on
 # Was "the left arrow steps forward": the arrows are gone, and Wearing and the
 # name share one line.
-mutate(STAGE, "\ts.name:SetPoint(\"BOTTOMLEFT\", s.eyebrow, \"BOTTOMRIGHT\", 6, 0)\n",
-       "\ts.name:SetPoint(\"TOPLEFT\", s.eyebrow, \"BOTTOMLEFT\", 0, -2)\n",
-       "look-studio: the name goes back under Wearing",
-       expect=P + "the sample wears the look and says what the prompt says", script=S)
 
 mutate(STAGE, "local SAMPLE_W, SAMPLE_MIN = 300, 120\n",
        "local SAMPLE_W, SAMPLE_MIN = 260, 120\n",
@@ -91,8 +87,8 @@ mutate(STAGE, "\tlocal shown = state.situation == \"queue\" and p.showQueue == t
        expect=P + "the four moments change the sample's words and its waiting list", script=S)
 
 # --- the two buttons
-mutate(STAGE, "\ts.show = Chip(s, function() Press(\"general.previewStart\") end)\n",
-       "\ts.show = Chip(s, function() end)\n",
+mutate(STAGE, "W.Button(s, \"\", function() Press(\"general.previewStart\") end)",
+       "W.Button(s, \"\", function() end)",
        "look-studio: Show a sample does nothing",
        expect=P + "Show a sample and Move are the window's own buttons, by Home's own names", script=S)
 
@@ -154,8 +150,10 @@ mutate(CHOICE, "\t\t\tif IsFontPick(row) then\n",
 IN = "look-studio: every part of The prompt holds its own controls, one under another in one order"
 mutate("Options/Window/Layout.lua", '\t\t\t\t\t"appearance.bgColor",\n', "",
        "look-studio: the panel's colour is nowhere", expect=IN, script="runscenarios.py")
-SAMPLE = "look-studio: the sample stands over the page's rows and goes with them, on The prompt alone"
-mutate("Options/Window/WindowPage.lua", '\t\ty = y + h + LEAD_GAP\n\telseif stage then\n', "\telseif stage then\n",
-       "look-studio: the rows run under the sample", expect=SAMPLE, script="runscenarios.py")
-mutate("Options/Window/WindowPage.lua", "\telseif stage then\n\t\tstage.Hide()\n", "",
+SAMPLE = "look-studio: the sample stands on the cloth over the page's rows and does not scroll, on The prompt alone"
+mutate("Options/Window/WindowPage.lua", "\tif m.page.stage then ns.WindowStage.Hide() end\n", "",
        "look-studio: the sample stays over the other pages", expect=SAMPLE, script="runscenarios.py")
+mutate("Options/Window/WidgetsStage.lua",
+       "\tdeeper[at] = most > size * 1.6 and math.ceil(size * 1.15) or 0\n\treturn deeper[at]\n",
+       "\treturn #LineOf(P().style, Trying()) % 5\n",
+       "look-studio: a look tried changes how deep the head is", expect=SAMPLE, script="runscenarios.py")

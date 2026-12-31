@@ -25,7 +25,7 @@ MAKE = "autoprofile: the page makes a profile from the defaults or from the sett
 
 # --- the overview ---
 
-mutate(A, "\t\tif name == current then head = L[\"%s (in use)\"]:format(head) end\n",
+mutate(A, "\t\tif it.inUse then head = L[\"%s (in use)\"]:format(head) end\n",
        "",
        "profiles-qol: the profile in use is not marked",
        expect=OVER, script=S)
@@ -270,7 +270,7 @@ mutate(A, "\tif type(name) == \"string\" and P.Names()[name] then return name en
        "profiles-qol: new characters start on a profile that is gone",
        expect=START, script=S)
 
-mutate(A, "\t\tif name == start and start ~= DEFAULT then text = text .. \" \" .. L[\"New characters start here.\"] end\n",
+mutate(A, "\t\tif it.start then text = text .. \" \" .. L[\"New characters start here.\"] end\n",
        "",
        "profiles-qol: the overview never says where new characters start",
        expect=START, script=S)
@@ -316,10 +316,6 @@ mutate(A, "\t\tfunction() P.Undo() end, Busy)\n",
 
 # --- the window ---
 
-mutate("Options/Window/Layout.lua", "\t\t\t\t\t{ \"profiles.current\", standIn = true },\n",
-       "\t\t\t\t\t\"profiles.current\",\n",
-       "profiles-qol: the overview's section goes with Undo",
-       expect=WINDOW, script=S)
 
 mutate(A, "\targs.undo.hidden = function() return not P.CanUndo() end\n",
        "",

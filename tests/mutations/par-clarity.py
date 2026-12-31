@@ -112,10 +112,10 @@ mutate("Commands.lua",
        expect="/manners debug does not name the rule", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "{ composite = \"diaghero\", ids = { \"diagnostics.holdDiag\",\n",
-       "{ composite = \"diaghero\", ids = {\n",
+       "\t\t\t\treturn line .. (S.note and \" \" .. S.note or \"\")\n",
+       "\t\t\t\treturn S.note or \"\"\n",
        "par-clarity: Diagnostics draws no line on what holds the prompt back",
-       expect="the line is not drawn on Diagnostics", script=S)
+       expect="par-clarity: the strip says a place rule on every page", script=S)
 
 # ------------------------------------------------------------ the greeting (Commands.lua)
 

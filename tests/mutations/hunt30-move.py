@@ -126,8 +126,8 @@ mutate("Options/Window/Layout.lua",
 
 # The one over the tabs opens nothing.
 mutate("Options/Window/WidgetsStage.lua",
-       "\ts.move = Chip(s, function() Press(\"appearance.move\") end)\n",
-       "\ts.move = Chip(s, function() end)\n",
+       "W.Button(s, \"\", function() Press(\"appearance.move\") end)",
+       "W.Button(s, \"\", function() end)",
        "hunt30-move: the button under Look's sample does nothing",
        expect=LOOK,
        script=S)

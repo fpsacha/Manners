@@ -535,7 +535,6 @@ function UI.PlaceResults()
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -(TOP + (i - 1) * RESULT_H))
 	end
-	for i = search.rows + 1, #search.buttons do search.buttons[i]:Hide() end
 	search.nothing:ClearAllPoints()
 	search.nothing:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -TOP)
 	search.moreLine:ClearAllPoints()

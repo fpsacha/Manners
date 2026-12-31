@@ -44,14 +44,14 @@ mutate(T, "\t\t\tcard.selected = now ~= nil and now == key\n",
        "theme-picker: the first card is always the chosen one",
        expect="theme-picker: the chosen card is the profile's style", script=S)
 
-mutate(T, "\tcard.badge:SetShown(on and true or false)\n",
-       "\tcard.badge:SetShown(false)\n",
-       "theme-picker: the chosen card has no tick",
+mutate(T, "\tcard:Dress(on)\n",
+       "\tcard:Dress(false)\n",
+       "theme-picker: the chosen card has no cloth",
        expect="theme-picker: the chosen card is the profile's style", script=S)
 
-mutate(T, "\tShowAll(card.inner, on and true or false)\n",
-       "\tShowAll(card.inner, false)\n",
-       "theme-picker: the chosen card has no gold edge",
+mutate(T, "\tcard:Dress(on)\n",
+       "\tcard:Dress(true)\n",
+       "theme-picker: every card is cloth",
        expect="theme-picker: the chosen card is the profile's style", script=S)
 
 # --- the pointer ----------------------------------------------------------
@@ -59,12 +59,12 @@ mutate(T, "\tShowAll(card.inner, on and true or false)\n",
 mutate(T, "local function Entered(card)\n\tcard.hover = true\n",
        "local function Entered(card)\n\tcard.hover = false\n",
        "theme-picker: a card under the pointer does not light up",
-       expect="theme-picker: the card under the pointer lights up", script=S)
+       expect="theme-picker: the card under the pointer is known and let go", script=S)
 
 mutate(T, "local function Left(card)\n\tcard.hover = false\n",
        "local function Left(card)\n\tcard.hover = true\n",
        "theme-picker: a card stays lit after the pointer leaves",
-       expect="theme-picker: the card under the pointer lights up", script=S)
+       expect="theme-picker: the card under the pointer is known and let go", script=S)
 
 # --- a click --------------------------------------------------------------
 
@@ -105,14 +105,14 @@ mutate(T, '\tlocal card = CreateFrame("Button", nil, row.frame)\n',
        "theme-picker: a card is a secure button",
        expect="theme-picker: nothing in the picker is secure, runs on a timer, or hangs off the prompt", script=S)
 
-mutate(T, "\tcard.row = row\n\tcard.fill",
-       "\tcard.row = row\n\tcard:SetScript(\"OnUpdate\", function() end)\n\tcard.fill",
+mutate(T, "\tcard.row = row\n\tW.CardGround(card)\n",
+       "\tcard.row = row\n\tcard:SetScript(\"OnUpdate\", function() end)\n\tW.CardGround(card)\n",
        "theme-picker: a card runs an OnUpdate",
        expect="theme-picker: nothing in the picker is secure, runs on a timer, or hangs off the prompt", script=S)
 
-mutate(T, '\tcard.badge:SetPoint("TOPRIGHT", card.ground, "BOTTOMRIGHT", 0, -3)\n',
-       '\tcard.badge:SetPoint("TOPRIGHT", ns.Prompt:GetButton(), "BOTTOMRIGHT", 0, -3)\n',
-       "theme-picker: the tick is anchored to the prompt",
+mutate(T, "\tcard.newTag:SetPoint(\"BOTTOMRIGHT\", card, \"BOTTOMRIGHT\", -PAD, FOOT)\n",
+       "\tcard.newTag:SetPoint(\"BOTTOMRIGHT\", ns.Prompt:GetButton(), \"BOTTOMRIGHT\", -PAD, FOOT)\n",
+       "theme-picker: the word New is anchored to the prompt",
        expect="theme-picker: nothing in the picker is secure, runs on a timer, or hangs off the prompt", script=S)
 
 # --- layout ---------------------------------------------------------------
@@ -137,7 +137,7 @@ mutate(T, "\t\t\t\tx = x + s.w + GAP\n", "\t\t\t\tx = x + s.w\n",
 mutate("Options/Window/Layout.lua", '\t\t\t\t\t{ "appearance.style", widget = "themes", dense = true },\n',
        '\t\t\t\t\t{ "appearance.style", dense = true },\n',
        "theme-picker: Look draws the dropdown, not the gallery",
-       expect="theme-picker: the Look page leads with the gallery", script=S)
+       expect="theme-picker: the gallery stands in place of the dropdown", script=S)
 
 # --- search and the fallback ----------------------------------------------
 

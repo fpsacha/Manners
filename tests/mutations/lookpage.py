@@ -107,10 +107,6 @@ mutate(T, "\t\t\tcard.newTag:SetShown(card.isNew)\n", "\t\t\tcard.newTag:SetShow
 
 # --- the chosen look's own settings -------------------------------------------
 
-mutate(LAYOUT, "\t\t\t\t{ key = \"appearance.lookOwn\", title = L[\"For every look\"], items = {\n",
-       "\t\t\t\t{ key = \"appearance.lookOwn\", header = \"appearance.lookHeader\", items = {\n",
-       "lookpage: what goes for every look is headed as the chosen look's own",
-       expect="the section is headed", script=S)
 
 mutate(LAYOUT, "\t\t\t\treturn L[\"%s always rounds its icon.\"]:format((ns.Looks.Card(p.style)))\n",
        "\t\t\t\treturn nil\n",
@@ -161,23 +157,23 @@ mutate(T, "\t\t\tcard.desc:SetText(brief and \"\" or W.Trim(line))\n",
        "lookpage: a dense card writes its line",
        expect="lookpage: card without its line", script=S)
 
-mutate(STAGE, "\ts.desc:SetText(W.Trim(line))\n", "\ts.desc:SetText(\"\")\n",
+mutate(STAGE, "W.Trim(title) .. \"|r\", W.Trim(line))", "W.Trim(title) .. \"|r\", \"\")",
        "lookpage: the stage writes no line for the look",
-       expect="lookpage: the stage names the look under the pointer", script=S)
+       expect="lookpage: the head names the look under the pointer", script=S)
 
-mutate(STAGE, 'room - 2 * PAD - 150)',
-       'room - 2 * PAD - 210)',
+mutate(STAGE, "s.maxSample = math.max(SAMPLE_MIN, room - BESIDE - BESIDE_LEAST)",
+       "s.maxSample = math.max(SAMPLE_MIN, room - BESIDE - BESIDE_LEAST - 60)",
        "lookpage: the sample still leaves room for the arrows",
        expect="lookpage: no arrows", script=S)
 
-mutate(STAGE, "\ts.pic:SetPoint(\"TOP\", s.well, \"TOP\", 0, -(PAD +",
-       "\ts.pic:SetPoint(\"TOPLEFT\", s.well, \"TOPLEFT\", PAD + 38, -(PAD +",
-       "lookpage: the sample is not in the middle of the well",
+mutate(STAGE, "s.pic:SetPoint(\"LEFT\", s, \"TOPLEFT\", s.left, -(s.top + at.band / 2))",
+       "s.pic:SetPoint(\"LEFT\", s, \"TOPLEFT\", s.left, -(s.top + at.band / 3))",
+       "lookpage: the sample is not in the middle of its band",
        expect="lookpage: no arrows", script=S)
 
-mutate(STAGE, "(s.textW or SAMPLE_W) - eyeW - 6)))\n", "(s.textW or SAMPLE_W))))\n",
-       "lookpage: a long name pushes the line past its room",
-       expect="lookpage: one name line", script=S)
+mutate(STAGE, "\tdeeper[at] = most > size * 1.6 and math.ceil(size * 1.15) or 0\n", "\tdeeper[at] = 0\n",
+       "lookpage: a second line of the head has no room",
+       expect="lookpage: a long line deepens the head for every look", script=S)
 
 
 mutate(LAYOUT, '{ key = "appearance.themes", title = L["Look"], items = {',
@@ -185,21 +181,18 @@ mutate(LAYOUT, '{ key = "appearance.themes", title = L["Look"], items = {',
        'lookpage: the gallery is on no part',
        expect='lookpage: gallery first', script=S)
 
-mutate(STAGE, "\t\ts.note:SetWidth(gutter)\n",
-       "\t\ts.note:SetWidth(math.max(60, room - 2 * (PAD + 8)))\n",
+mutate(STAGE, "\tlocal x = s.left + math.ceil(s.drawn or SAMPLE_W) + BESIDE\n",
+       "\tlocal x = s.left + BESIDE\n",
        "lookpage: the note runs under the sample",
        expect="lookpage: the note beside the sample", script=S)
 
-mutate(STAGE, "\tif Gutter(room, pw) < NOTE_MIN then wellH = wellH + NOTE_H end\n", "",
-       "lookpage: no line under a big sample for the note",
-       expect="lookpage: the note beside the sample", script=S)
 
-mutate(STAGE, "\tPlaceWords(s)\n\tPlaceNote(s)\n\treturn s.drawn\n", "\tPlaceWords(s)\n\treturn s.drawn\n",
+mutate(STAGE, "\tFill(s)\n\tPlaceBeside(s)\n\tW.SetName", "\tFill(s)\n\tW.SetName",
        "lookpage: a look tried on leaves the note where it was",
        expect="lookpage: the note beside the sample", script=S)
 
 # Was "a look named after its shelf says it twice": the shelf is over the card, not here.
-mutate(STAGE, "\ts.name:SetText(W.Trim(title))\n",
-       "\ts.name:SetText(W.Trim(title) .. \" \" .. (ns.Looks.CATEGORY_TITLE[ns.Looks.Category(key)] or \"\"))\n",
-       "lookpage: the stage says the look's shelf beside its name",
-       expect="lookpage: the stage names the look under the pointer", script=S)
+mutate(STAGE, "\tW.SetName(UI().header.line, Stage.Line())\n",
+       "",
+       "lookpage: the head keeps to the look worn under the pointer",
+       expect="lookpage: the head names the look under the pointer", script=S)

@@ -160,19 +160,19 @@ mutate(LAYOUT,
        expect="menu: Who to buff asks who before what, and every section has a heading", script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t{ key = \"appearance.hover\", header = \"appearance.tooltipHeader\", fold = true, items = {\n",
-       "\t\t\t\t{ key = \"appearance.hover\", header = \"appearance.tooltipHeader\", items = {\n",
+       "header = \"appearance.tooltipHeader\", fold = true, summary",
+       "header = \"appearance.tooltipHeader\", summary",
        "menu: Look's Tooltip out of its fold",
-       expect="appearance.hover is not a fold on Look", script=S)
+       expect="is not a fold on Look", script=S)
 
 # Was "Look's colours out of their fold": since the picker has tabs the
 # colours stand open with the chosen look's own settings under the gallery,
 # and folding those away is the fault.
 mutate(LAYOUT,
-       "\t\t\t\t{ key = \"appearance.lookOwn\", title = L[\"For every look\"], items = {\n",
-       "\t\t\t\t{ key = \"appearance.lookOwn\", title = L[\"For every look\"], fold = true, items = {\n",
-       "menu: the chosen look's own settings folded away under the gallery",
-       expect="the chosen look's own settings are folded away", script=S)
+       "{ key = \"appearance.themes\", title = L[\"Look\"], items",
+       "{ key = \"appearance.themes\", title = L[\"Look\"], fold = true, items",
+       "menu: the gallery folded away",
+       expect="appearance.themes is folded", script=S)
 
 # Width and Height in a card of their own again, below what else sizes the prompt.
 mutate(LAYOUT,

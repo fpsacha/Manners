@@ -27,7 +27,7 @@ local S = {
 	-- Under a picture of where all of it would go: almost gone.
 	rest = 0.70, restOfGroup = 0.55, first = 0.85, foresee = 0.30,
 
-	white = { 1, 1, 1 }, gold = { 0.965, 0.788, 0.373 }, red = { 0.878, 0.322, 0.247 }, black = { 0, 0, 0 },
+	white = { 1, 1, 1 }, gold = { 0.925, 0.741, 0.471 }, red = { 0.878, 0.322, 0.247 }, black = { 0, 0, 0 },
 
 	-- Shadows: { out, down, how dark }; under a word, which is read over snow as well.
 	shadowCard = { 9, 3, 0.75 }, shadowThing = { 6, 3, 0.34 }, shadowWord = { 12, 0, 0.62 }, shadowHeld = { 26, 22, 0.62 }, shadowPlate = { 18, 10, 0.55 },
@@ -45,13 +45,14 @@ local S = {
 	hole = { 0.012, 0.024, 0.043, 0.42 }, holeEdge = 0.20,
 	landing = 0.18, landingIcon = 0.45, patch = 0.30, patchWord = 0.45,
 
-	-- Plates: { the fill, the thin line inside the black }.
-	panel = { { 0.063, 0.078, 0.110 }, { 0.541, 0.455, 0.251, 0.75 } },
-	raised = { { 0.157, 0.188, 0.255 }, { 0.541, 0.455, 0.251, 0.55 } },
-	pressed = { { 0.031, 0.039, 0.059 }, { 0.722, 0.588, 0.290, 0.95 } },
-	golden = { { 0.914, 0.722, 0.306 }, { 1, 0.886, 0.565, 0.65 } },
+	-- Plates: { the fill, the thin line inside the black }: the options window's own
+	-- (tools/make_menu_textures.py, plates), each the middle of the two colours it falls between.
+	panel = { { 0.145, 0.096, 0.108 }, { 0.408, 0.314, 0.275, 0.85 } },
+	raised = { { 0.210, 0.137, 0.151 }, { 0.408, 0.314, 0.275, 0.90 } },
+	pressed = { { 0.075, 0.047, 0.055 }, { 0.690, 0.518, 0.318, 0.95 } },
+	golden = { { 0.906, 0.718, 0.459 }, { 1, 0.902, 0.722, 0.65 } },
 	bright = { { 1, 1, 1 }, { 1, 1, 1, 0 } },
-	chip = { { 0.965, 0.788, 0.373 }, { 1, 0.886, 0.565, 0 } },
+	chip = { { 0.925, 0.741, 0.471 }, { 1, 0.902, 0.722, 0 } },
 	-- A corner of a plate, in units: the radius goes with it.
 	corner = 8, cornerSmall = 7,
 	hover = 0.12, press = 0.08, off = 0.40,
@@ -59,10 +60,10 @@ local S = {
 	glint = 0.60, glintGroup = 0.22,
 
 	-- Text: { size, colour }.
-	label = { 14, { 0.706, 0.745, 0.812 } }, button = { 15, { 0.945, 0.957, 0.976 } }, number = { 17, { 1, 1, 1 } },
-	quiet = { 14, { 0.706, 0.745, 0.812 } }, tag = { 13, { 1, 1, 1 } }, say = { 14, { 0.945, 0.957, 0.976 } },
+	label = { 14, { 0.796, 0.725, 0.671 } }, button = { 15, { 0.945, 0.957, 0.976 } }, number = { 17, { 1, 1, 1 } },
+	quiet = { 14, { 0.796, 0.725, 0.671 } }, tag = { 13, { 1, 1, 1 } }, say = { 14, { 0.945, 0.957, 0.976 } },
 	done = { 15, { 0.133, 0.094, 0.012 } }, chipText = { 12, { 0.141, 0.102, 0.016 } }, hand = { 28, { 1, 1, 1 } },
-	ink = { 0.063, 0.082, 0.122 }, snapOff = { 0.561, 0.608, 0.678 }, magnetOff = { 0.435, 0.482, 0.561 },
+	ink = { 0.063, 0.082, 0.122 }, snapOff = { 0.647, 0.580, 0.533 }, magnetOff = { 0.533, 0.471, 0.431 },
 	-- What a new player is told once.
 	pill = { 15, { 0.063, 0.082, 0.122 } }, pillHigh = 32,
 	rule = 0.13,

@@ -100,12 +100,12 @@ mutate(SEARCH,
        "third-window: Escape shuts the window from under the list",
        expect='third-window: What I changed has the page, and goes with Escape or a page chosen', script=S)
 PAGES = P + "every search result can be reached and revisited"
-mutate(SEARCH, "local first = search.first + by * MAX_RESULTS", "local first = search.first",
+mutate(SEARCH, "local first = search.first + by * search.rows", "local first = search.first",
        "result pages: the buttons cannot change page", expect=PAGES, script=S)
 mutate(SEARCH, "TurnPage(delta > 0 and -1 or 1)", "TurnPage(0)",
        "result pages: the wheel leaves the same matches", expect=PAGES, script=S)
-mutate(SEARCH, "if index < search.first or index >= search.first + MAX_RESULTS then\n\t\tShowPage(index)",
-       "if index < search.first or index >= search.first + MAX_RESULTS then\n\t\treturn",
+mutate(SEARCH, "if index < search.first or index >= search.first + search.rows then\n\t\tShowPage(index)",
+       "if index < search.first or index >= search.first + search.rows then\n\t\treturn",
        "result pages: the arrows stop after eight", expect=PAGES, script=S)
 mutate(SEARCH, "search.resume = Destination(b.ref)", "search.resume = nil",
        "result pages: the last choice is lost", expect=PAGES, script=S)
@@ -254,8 +254,8 @@ mutate(STAGE,
        "third-window: the sample says the sound is off once it is on",
        expect=NOTE, script=S)
 mutate(STAGE,
-       "\t\tstage:Hide()\n\tend\n\tStage.note = nil\n",
-       "\t\tstage:Hide()\n\tend\n",
+       "\t\tUI().heroLamp = nil\n\tend\n\tStage.note = nil\n",
+       "\t\tUI().heroLamp = nil\n\tend\n",
        "third-window: the page opened again tells of a try long over",
        expect=NOTE, script=S)
 ANSWER = P + "a question's button says what it does, and the other says Cancel"

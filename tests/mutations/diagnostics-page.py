@@ -14,7 +14,7 @@ WIDGET = "Options/Window/WidgetsDiag.lua"
 
 TABS = P + "four tabs in the mock-up's order, the hero over every one"
 COUNT = P + "the Errors tab says how many have happened"
-OK = P + "working: a green lamp, all five steps passed, no fix"
+OK = P + "working: a lit candle, all five steps passed, no fix"
 OFF = P + "switched off: step 1 stops it, in red, and Turn Manners on turns it on"
 HELD = P + "snoozed and unlocked hold the prompt in amber, each with its own fix"
 MOUNT = P + "mounted stops step 3, and Open the setting goes to the switch that does it"
@@ -32,7 +32,7 @@ REPORT = P + "the report: Full check-up until it is run, Short summary on a pres
 mutate(LAYOUT, 'key = "diagnostics.report", title = L["The report"]',
        'key = "diagnostics.report", title = L["Report"]',
        'diagnostics-page: the report is not called The report',
-       expect='diagnostics-page: the verdict first, then what Manners sees, the errors, the report and the tools, on one page', script=S)
+       expect='diagnostics-page: the five things and the steps first, then the errors and the report, the rest folded, on one page', script=S)
 
 
 mutate(LAYOUT, "return n > 0 and (L[\"Errors\"] .. \" \" .. n) or L[\"Errors\"]",
@@ -53,7 +53,7 @@ mutate(DIAG, "return L[\"Turn Manners on\"], function() B.Commit(item, true) end
 
 mutate(DIAG, "off = { 1, \"bad\", L[\"Switched off\"], L[\"Off\"] },",
        "off = { 1, \"ok\", L[\"Switched off\"], L[\"Off\"] },",
-       "diagnostics-page: switched off is a green lamp",
+       "diagnostics-page: switched off ticks the first step",
        expect=OFF, script=S)
 
 mutate(DIAG, "\t\treturn Press(\"general.snoozeStop\", L[\"Stop snoozing\"])\n",
@@ -183,3 +183,6 @@ mutate(DIAG, "\t\t\t\t\tif Page.reportOpen or Page.fullText ~= nil then\n",
        "\t\t\t\t\tif false then\n",
        "diagnostics-page: the hint under a report still asks for one",
        expect=REPORT, script=S)
+
+mutate(LAYOUT, "candle = function() return ns.OptionsPage.DiagState().stop == 0 end", "candle = function() return true end",
+       "diagnostics-page: the candle burns whatever holds the prompt back", expect=OFF, script=S)

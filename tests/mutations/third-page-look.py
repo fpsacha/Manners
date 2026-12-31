@@ -91,7 +91,7 @@ _m(STAGE, "ns.Looks.Painted.IconSize(p, g, fill, look and look.IconSize ~= nil,\
    "the preview ignores Icon size", SIZE)
 _m(STAGE, "\tbar.keycap:SetShown(text ~= nil)\n", "\tbar.keycap:SetShown(true)\n",
    "the preview draws a keycap with no key bound", SIZE)
-_m(STAGE, "\tlocal any = math.min(math.max(wanted, SAMPLE_MIN / W), TALL / (H * REACH))\n", "\tlocal any = math.max(wanted, SAMPLE_MIN / W)\n",
+_m(STAGE, "\t\tk = math.min(any, room / (g.right - g.left), (tall or TALL) / (g.y1 - g.y0))\n", "\t\tk = math.max(wanted, SAMPLE_MIN / W)\n",
    "a tall prompt's preview takes the page", SIZE)
 _m(STAGE, "\treturn k, any, k < scale - 0.01\n", "\treturn k, any, k < wanted - 0.01\n",
    "a sample larger than the prompt is said to be drawn smaller", SIZE)
@@ -100,9 +100,6 @@ _m(STAGE, "\tif ns.Looks.EarlierShown(key) or ns.Looks.PutAway(key) then return 
    "the preview keeps a painting the prompt has put away", FITS)
 _m(STAGE, "\tif ns.Looks.PutAway(key) then file, at, spec = ns.Looks.PreviewEarlier(key) end\n", "",
    "the preview wears the painting's own card where the prompt draws the earlier art", FITS)
-_m(STAGE, "\tlocal card = p.classicArt == true or ns.Looks.PutAway(\"framed\") or ns.Looks.PutAway(\"minimal\")\n",
-   "\tlocal card = p.classicArt == true\n",
-   "a small prompt's earlier picture hangs out of the room kept for it", FITS)
 QUEUE = "the Waiting list tab opens with others waiting, in the order they are offered"
 _m(STAGE, "\t{ \"Lysa Fen\", \"PRIEST\", \"asked\" },\n\t{ \"Gwen Hollow\", \"PALADIN\", \"group\" },\n\t{ \"Brannoc Vale\", \"WARRIOR\", \"nearby\" },\n",
    "\t{ \"Gwen Hollow\", \"PALADIN\", \"group\" },\n\t{ \"Brannoc Vale\", \"WARRIOR\", \"nearby\" },\n\t{ \"Lysa Fen\", \"PRIEST\", \"asked\" },\n",

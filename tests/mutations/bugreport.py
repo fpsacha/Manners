@@ -107,16 +107,16 @@ mutate("Options/Diagnostics.lua",
 
 # The layout does not place the button.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\t\"diagnostics.markKey\", \"diagnostics.markNow\", \"diagnostics.reportBug\" } },\n",
-       "\t\t\t\t\t\t\"diagnostics.markKey\", \"diagnostics.markNow\" } },\n",
+       "{ composite = \"diaghelp\", ids = { \"diagnostics.markKey\", \"diagnostics.markNow\", \"diagnostics.reportBug\" } },\n",
+       "{ composite = \"diaghelp\", ids = { \"diagnostics.markKey\", \"diagnostics.markNow\" } },\n",
        "bugreport: the button is not placed",
        expect=ENTRY,
        script=S)
 
 # ... nor the key for Mark this moment.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\t\"diagnostics.markKey\", \"diagnostics.markNow\", \"diagnostics.reportBug\" } },\n",
-       "\t\t\t\t\t\t\"diagnostics.markNow\", \"diagnostics.reportBug\" } },\n",
+       "{ composite = \"diaghelp\", ids = { \"diagnostics.markKey\", \"diagnostics.markNow\", \"diagnostics.reportBug\" } },\n",
+       "{ composite = \"diaghelp\", ids = { \"diagnostics.markNow\", \"diagnostics.reportBug\" } },\n",
        "bugreport: the mark key is not placed",
        expect=ENTRY,
        script=S)

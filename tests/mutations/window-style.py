@@ -175,8 +175,8 @@ mutate('Options/Window/WindowFlow.lua',
 
 
 mutate("Options/Window/Widgets.lua",
-       "\tif painted and was ~= on and box.track:IsVisible() then\n",
-       "\tif false then\n",
+       "\tif painted and was ~= on and box.track:IsVisible() and not W.Calm() then",
+       "\tif false then",
        "window-style: a switch never slides",
        expect="window-style: a clicked switch slides to its new side and rests there", script=S)
 

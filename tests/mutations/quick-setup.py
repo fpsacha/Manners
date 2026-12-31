@@ -160,9 +160,9 @@ mutate("Options/Start.lua",
        "if mix then ApplyMix(mix) elseif who then",
        "if who then",
        "the cards are forgotten as the questions end", expect=CARDS, script="runscenarios.py")
-mutate("Options/Window/WidgetsCards.lua",
-       "\tself.stitches:SetShown(self.on)\n",
-       "",
+mutate("Options/Window/WidgetsPlates.lua",
+       "\tfor _, part in ipairs({ self.cloth, self.sheen, self.stitches, self.shadow }) do",
+       "\tfor _, part in ipairs({ self.cloth, self.sheen, self.shadow }) do",
        "a card switched off keeps its stitches", expect=CARDS, script="runscenarios.py")
 mutate("Options/Start.lua",
        "\treturn not Quick.first.mix and (Quick.first.who ~= nil or Quick.Match(Quick.WHO) ~= \"custom\")\n",

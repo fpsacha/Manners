@@ -68,7 +68,7 @@ _m(HEAD, "row.keyed = not row.practice and not", "row.keyed = not", "practice an
 SAYS = "each kindness says who, what, how long ago and how it stands, with what came and what went back"
 _m(HOME, "\tlocal got, gave = not given and (e.spells[1] or 0) or nil, given and e.spell or e.gave\n",
    "\tlocal got, gave = e.spells[1] or 0, given and e.spell or e.gave\n", "a gift of yours came from them", SAYS)
-_m(HOME, "\tIconAt(r.icons[2], back, owed)\n", "\tIconAt(r.icons[2], back)\n", "what is owed looks returned", SAYS)
+_m(HOME, "\tIconAt(r.icons[2], mine, owed)\n", "\tIconAt(r.icons[2], mine)\n", "what is owed looks returned", SAYS)
 _m(HOME, "\t\tif n > 0 then parts[#parts + 1]", "\t\tif n >= 0 then parts[#parts + 1]", "a count of nothing is written out", SAYS)
 _m(HOME, "\t\tif n == 0 then\n", "\t\tif false then\n", "an empty ledger says nothing", SAYS)
 _m(HOME, "\tr.ago = ns.Ledger.Ago(now - e.at)\n", "\tr.ago = ns.Ledger.Ago(e.at)\n", "every kindness is as old as the clock", SAYS)
