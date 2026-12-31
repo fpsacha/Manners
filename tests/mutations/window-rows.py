@@ -34,7 +34,7 @@ _m(FLOW, "unit.level <= least and unit.kind ~= \"description\" then", "unit.kind
 
 # ------------------------------------------------ the page fills
 FILLS = "what the window has over goes to the rows, then the room over the headings, and the rest stays at the foot"
-_m(FLOW, "\tFill(room - top)\n", "", "the rows never grow", FILLS)
+_m(FLOW, "\tFill(room - top - PANEL_FOOT)\n", "", "the rows never grow", FILLS)
 _m(FLOW, "math.min(1, room / want), 0\n", "1, 0\n", "the rows grow past the window's foot", FILLS)
 _m(FLOW, "local ORDER = { \"row\", \"card\", \"gap\" }\n", "local ORDER = { \"row\", \"card\" }\n",
    "the headings never get more room", FILLS)

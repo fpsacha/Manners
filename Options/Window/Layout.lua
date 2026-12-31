@@ -62,7 +62,7 @@
 -- card gives it the page's width. `drawn`: the section's row draws the heading itself.
 --
 -- A page of several parts has a tab for each and shows one at a time (WindowPage.lua, FindTabs):
--- a named section begins one, `with` on the next keeps it in the same; the folds of a page are one, its last. `whole` on a page: no tabs, all of it.
+-- a page that stands in the window whole has none; a named section begins one (`tab`: its word there, where that is not its name), `with` on the next keeps it in the same; the folds of a page are one, its last. `whole` on a page: no tabs, all of it.
 -- `left` on a page is called as it is left for another, or the window shut.
 -- `box` on a section: a panel, or none, whatever it holds.
 --
@@ -741,7 +741,7 @@ ns.WindowLayout = {
 				} },
 				-- The switch that hides every chat line, which people look for, then each on
 				-- its own; and what of Manners is always on the screen.
-				{ key = "general.minimap", title = L["Chat and minimap"], fold = true, half = 2, beside = true, shows = NotAsking,
+				{ key = "general.minimap", title = L["Chat and minimap"], fold = true, roomy = true, half = 2, beside = true, shows = NotAsking,
 					summary = function() return ns.db.profile.silentChat and L["My messages are hidden"] or L["Messages on"] end,
 					reset = { "silentChat", "verbose", "loginLine", "minimap.hide", "chat.frame", "givenBox" }, items = {
 					"general.silentChat",

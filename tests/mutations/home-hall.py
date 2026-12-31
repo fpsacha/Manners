@@ -80,7 +80,7 @@ _m(LEDGER, "\tstamp = stamp + 1\n", "", "a new gift is not seen", "ten thousand 
 LIES = "the list and the switches share their rows, and the fold ends the right half, or the page in a low window"
 _m(HOME, "\t\tlocal spans = n > 0 and k.says and n or math.max(1, beside)\n", "\t\tlocal spans = 1\n", "the list is one row beside the switches", LIES)
 _m(PAGE, "\t\tif sec.def.beside and short then after", "\t\tif false then after", "in a low window the fold comes before the candles", LIES)
-_m(FLOW, "\t\tAlone(sec, p)\n\t\tsec.under = p.sec\n", "\t\tsec.under = p.sec\n", "the fold opens on nothing", LIES)
+_m(FLOW, "\t\tAlone(sec, Panel(sec.under, x0, wide))\n", "", "the fold opens on nothing", LIES)
 _m(FLOW, "\tlocal first = math.floor((wide - between) * split)\n", "\tlocal first = half\n", "Home's halves are equal", LIES)
 _m(FLOW, "\tif cell.spans then return cell.spans end\n", "", "a list of rows is as high as one", LIES)
 GIVES = "the cloth gives way to the search and to the changed settings alone, and comes back"

@@ -21,6 +21,9 @@ ns.WindowUI = UI
 -- stands, never less than the usual one (UI.MIN_W, UI.MIN_H).
 UI.WIDTH, UI.HEIGHT = 1100, 720
 UI.MIN_W, UI.MIN_H = UI.WIDTH, UI.HEIGHT
+-- The size it opens at until it is dragged to another, where the screen has the room (UI.UsualSize):
+-- most pages stand in it whole.
+UI.USUAL = { 1240, 980, 0.86 }
 -- The rail's width, and how tall the head (with its links, where the page has them) and the foot
 -- (with the strip) stand now: set by each paint from the measures of the window's size
 -- (WindowHall.lua, UI.Measures).
@@ -560,12 +563,23 @@ local function Clamp(v, low, high)
 	return math.max(low, math.min(high, math.floor(v + 0.5)))
 end
 
+-- The usual size: never more of the screen than its share.
+function UI.UsualSize()
+	local w = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 0
+	local h = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 0
+	local function Of(most, least, screen)
+		return math.max(least, math.min(most, math.floor((tonumber(screen) or 0) / UI.scale * UI.USUAL[3])))
+	end
+	return Of(UI.USUAL[1], UI.MIN_W, w), Of(UI.USUAL[2], UI.MIN_H, h)
+end
+
 -- The size it was left at; a saved size no screen has is forgotten.
 function UI.SavedSize()
 	local s = UI.State()
 	local maxW, maxH = MaxSize()
 	if (s.w ~= nil and not Offset(s.w)) or (s.h ~= nil and not Offset(s.h)) then s.w, s.h = nil, nil end
-	return Clamp(s.w, UI.MIN_W, maxW), Clamp(s.h, UI.MIN_H, maxH)
+	local w, h = UI.UsualSize()
+	return Clamp(s.w or w, UI.MIN_W, maxW), Clamp(s.h or h, UI.MIN_H, maxH)
 end
 
 -- The window's size as it now stands: the panes tiled to it, the page's
@@ -603,7 +617,8 @@ function UI.SetWindowSize(w, h)
 	w, h = Clamp(w, UI.MIN_W, maxW), Clamp(h, UI.MIN_H, maxH)
 	f:SetSize(w, h)
 	local s = UI.State()
-	if w == UI.MIN_W and h == UI.MIN_H then s.w, s.h = nil, nil else s.w, s.h = w, h end
+	local usualW, usualH = UI.UsualSize()
+	if w == usualW and h == usualH then s.w, s.h = nil, nil else s.w, s.h = w, h end
 	UI.Resized(true)
 end
 
@@ -672,7 +687,7 @@ local function BuildGrip(f)
 	grip:SetScript("OnMouseUp", UI.Guarded(function(_, button)
 		if button == "LeftButton" then LetGrip() end
 	end))
-	grip:SetScript("OnClick", UI.Guarded(function() UI.SetWindowSize(UI.MIN_W, UI.MIN_H) end))
+	grip:SetScript("OnClick", UI.Guarded(function() UI.SetWindowSize(UI.UsualSize()) end))
 	grip:SetScript("OnEnter", function(self)
 		face:SetAlpha(1)
 		GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
@@ -867,6 +882,8 @@ function UI.ShowPage(id)
 	UI.page = id
 	UI.State().page = id
 	if was ~= id then UI.view.scrollY, UI.leadSought, UI.changedOnly = 0, nil, nil end
+	-- Whether it stands in the window whole is asked anew (UI.PaintPage).
+	if was ~= id or not UI.Shown() then UI.Model(id).fitFor = nil end
 	UI.askedPast = nil
 	if was and was ~= id then UI.HidePage(was) end
 	-- ...and ends when its page is left.
@@ -893,10 +910,15 @@ local RIGHT_NOW_PAGES = { general = true, who = true, people = true, when = true
 
 -- Which parts of the page have something to show is known once it is laid: its tabs come or go
 -- with that, and the head with them. No row is read again.
-local function Rehead()
-	if not UI.TabsStale() then return end
+function UI.FitHead()
+	if not UI.TabsStale() then return false end
 	UI.PaintHeader()
 	PlaceBody()
+	return true
+end
+
+local function Rehead()
+	if not UI.FitHead() then return end
 	-- The page's rows fill the room it now has.
 	UI.PaintPage("reflow")
 end

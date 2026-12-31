@@ -318,7 +318,7 @@ end
 
 -- ------------------------------------------------------------ both pages whole
 do
-	local scenario = P .. "both pages fit the author's window, their cards one height and their pictures' words never small"
+	local scenario = P .. "both pages fit the author's window, the cards of a row one height and their pictures' words never small"
 	local function Look(ns, UI, id)
 		for _, size in ipairs({ { 1291, 1161 }, { 1100, 720 }, { 1700, 1000 } }) do
 			H.tabs(ns)
@@ -326,14 +326,15 @@ do
 			ns.OpenOptions(id)
 			ns.RefreshOptionsDisplay()
 			if size[1] == 1291 and (UI.view.range or 0) > 0 then fail(scenario, id .. " scrolls in the author's window, by " .. UI.view.range) end
-			local high, top
+			local high = {}
 			for _, sec in ipairs(UI.Model(id).sections) do
 				for _, e in ipairs(sec.entries) do
 					if (e.kind == "cards" or e.kind == "voice") and e.row and e.row.frame:IsShown() then
 						for _, card in ipairs(e.row.shown or e.row.cards) do
-							high, top = high or card:GetHeight(), top or e.y
-							if math.abs(card:GetHeight() - high) > 0.6 or math.abs(e.y - top) > 0.6 then
-								fail(scenario, ("%s, %d wide: a card is %s high at %s, the first %s at %s"):format(id, size[1], card:GetHeight(), e.y, high, top))
+							local at = math.floor(e.y + 0.5)
+							high[at] = high[at] or card:GetHeight()
+							if math.abs(card:GetHeight() - high[at]) > 0.6 then
+								fail(scenario, ("%s, %d wide: a card is %s high at %s, the first there %s"):format(id, size[1], card:GetHeight(), e.y, high[at]))
 							end
 							for _, fs in ipairs(card.art.kit.pool.words) do
 								local _, px = fs:GetFont()
@@ -343,7 +344,7 @@ do
 					end
 				end
 			end
-			if not high then fail(scenario, "SKIPPED -- no cards on " .. id) end
+			if not next(high) then fail(scenario, "SKIPPED -- no cards on " .. id) end
 		end
 	end
 	with(scenario, {}, function(ns, UI) Look(ns, UI, "people") end)

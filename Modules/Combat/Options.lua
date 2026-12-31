@@ -781,7 +781,7 @@ do
 		-- The module's own switch, with its state and its reload: while it is off, or changed.
 		ns.WindowLayout.ModuleLead("combat"),
 		-- The small screen and the panel beside it, whose heading its row draws.
-		{ key = "combat.row", title = function() return ns.Moments.Page.Title() end, drawn = true,
+		{ key = "combat.row", title = function() return ns.Moments.Page.Title() end, tab = L["Cards"], drawn = true,
 			items = { { composite = "fightstage", ids = STAGE } } },
 		-- The switch of all the cards, in the heading, and how many are on.
 		{ key = "combat.tiles", with = true, title = L["Pick your cards"],

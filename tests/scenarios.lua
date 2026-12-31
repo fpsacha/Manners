@@ -155,6 +155,12 @@ local function load(scenario, coreOnly)
 	for _, page in pairs(ns.WindowLayout and ns.WindowLayout.pages or {}) do
 		page.shipsWhole, page.whole = page.whole or false, true
 	end
+	-- And the window at its least size until a scenario drags it, whatever the screen has room for:
+	-- H.usual gives back the size it ships with.
+	if ns.WindowUI then
+		SHIPPED.usual = ns.WindowUI.USUAL
+		ns.WindowUI.USUAL = { ns.WindowUI.MIN_W, ns.WindowUI.MIN_H, 1 }
+	end
 	-- The login apart (Mock.loggingIn).
 	for _, name in ipairs({ "OnInitialize", "OnEnable" }) do
 		local inner = ns.addon and ns.addon[name]
@@ -17999,6 +18005,9 @@ function run.tabs(ns)
 	for _, page in pairs(ns.WindowLayout.pages) do page.whole = page.shipsWhole or nil end
 end
 
+-- The window at the size it ships with (`load` opens it at its least).
+function run.usual(ns) ns.WindowUI.USUAL = SHIPPED.usual end
+
 -- Every look there is, as the addon registers them: the three Prompt/Panel.lua
 -- draws, then the rest by name. The files that hold every look to something ask
 -- here; a list written out in each of them was nineteen long when there were
@@ -18031,7 +18040,7 @@ end
 
 local H = {
 	looks = run.looks, full = run.full,
-	fail = fail, load = load, drive = drive, sameArt = sameArt, extrasOn = extrasOn, tabs = run.tabs,
+	fail = fail, load = load, drive = drive, sameArt = sameArt, extrasOn = extrasOn, tabs = run.tabs, usual = run.usual,
 	optionKeys = optionKeys, walkOptions = walkOptions,
 	inQueue = inQueue, settle = settle, withEmptyPrompt = withEmptyPrompt,
 	firstLogin = firstLogin, strangers = strangers, clearClicks = clearClicks,

@@ -13,8 +13,8 @@ S = "runscenarios.py"
 # The old page hidden while it is still the page in view: the box it held
 # commits as it goes, and that commit's repaint draws the old page back.
 mutate("Options/Window/Window.lua",
-       '\tUI.page = id\n\tUI.State().page = id\n\tif was ~= id then UI.view.scrollY, UI.leadSought, UI.changedOnly = 0, nil, nil end\n\tUI.askedPast = nil\n\tif was and was ~= id then UI.HidePage(was) end\n',
-       '\tif was and was ~= id then UI.HidePage(was) end\n\tUI.page = id\n\tUI.State().page = id\n\tif was ~= id then UI.view.scrollY, UI.leadSought, UI.changedOnly = 0, nil, nil end\n',
+       '\tUI.page = id\n\tUI.State().page = id\n\tif was ~= id then UI.view.scrollY, UI.leadSought, UI.changedOnly = 0, nil, nil end\n\t-- Whether it stands in the window whole is asked anew (UI.PaintPage).\n\tif was ~= id or not UI.Shown() then UI.Model(id).fitFor = nil end\n\tUI.askedPast = nil\n\tif was and was ~= id then UI.HidePage(was) end\n',
+       '\tif was and was ~= id then UI.HidePage(was) end\n\tUI.page = id\n\tUI.State().page = id\n\tif was ~= id then UI.view.scrollY, UI.leadSought, UI.changedOnly = 0, nil, nil end\n\t-- Whether it stands in the window whole is asked anew (UI.PaintPage).\n\tif was ~= id or not UI.Shown() then UI.Model(id).fitFor = nil end\n',
        "hunt19-options: the old page hidden before the new one is in view",
        expect="of Look's rows are still drawn over Who to buff after leaving Scale's box", script=S)
 

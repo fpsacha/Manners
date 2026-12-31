@@ -4874,6 +4874,7 @@ L["The one on top takes the click"] = "위에 있는 것이 클릭을 받습니�
 L["Clicks here will not reach your bar"] = "여기서는 클릭이 행동 단축바에 닿지 않습니다"
 L["Largest that fits"] = "최대 크기"
 L["All cards"] = "모든 카드"
+L["Cards"] = "카드"
 L["Snap"] = "맞춤"
 L["Try it"] = "시험해 보기"
 L["Stop"] = "중지"

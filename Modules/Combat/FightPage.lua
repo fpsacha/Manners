@@ -497,10 +497,10 @@ KIND.fightstage = {
 		row.hint = W.Text(row.frame, T.fonts.small, T.hint)
 		row.hint:SetText(L["Drag your cards. Scroll to resize."])
 		row.hint:SetJustifyH("CENTER")
-		-- The panel: its heading with a count, its rows, its buttons.
+		-- The panel, as a section's is: its name and a count in the bar, its rows, its buttons.
+		row.panel = ns.WindowUI.Flow.Box(row.frame)
 		row.head = W.Text(row.frame, T.fonts.large, T.heading)
-		row.headRule = W.HeadRule(row.frame)
-		row.count = W.Text(row.frame, T.fonts.small, T.inkSoft)
+		row.count = W.Text(row.frame, T.fonts.small, T.onClothSoft)
 		row.count:SetWordWrap(false)
 		row.inner, row.rows = {}, {}
 		for i, one in ipairs(ROWS) do
@@ -579,32 +579,37 @@ KIND.fightstage = {
 		local m = Measures()
 		local s = m.stage
 		local wide = math.floor(width * s.share)
-		local x = wide + s.gap
-		local room = width - x
-		-- The heading, as a section's is.
+		-- What the page gives it over its least.
+		local spare = math.max(0, math.min(s.more, (row.fill or 0) - s.high))
+		local pad = ns.WindowUI.PANEL_PAD
+		local x = wide + s.gap + pad
+		local room = width - x - pad
+		local middle = -m.headLine / 2
 		local tw = math.ceil(W.Measure(row.head))
 		local cw = (row.count:GetText() or "") ~= "" and math.ceil(W.Measure(row.count)) + 14 or 0
 		row.head:ClearAllPoints()
-		row.head:SetPoint("LEFT", row.frame, "TOPLEFT", x, -s.headY)
+		row.head:SetPoint("LEFT", row.frame, "TOPLEFT", x, middle)
 		row.count:ClearAllPoints()
-		row.count:SetPoint("RIGHT", row.frame, "TOPRIGHT", 0, -(s.headY + 1))
+		row.count:SetPoint("RIGHT", row.frame, "TOPRIGHT", -pad, middle)
 		row.count:SetShown(tw + cw + 8 <= room)
-		if not row.count:IsShown() then cw = 0 end
-		row.headRule:ClearAllPoints()
-		row.headRule:SetPoint("LEFT", row.frame, "TOPLEFT", x + tw + 14, -(s.headY + 3))
-		row.headRule:SetPoint("RIGHT", row.frame, "TOPRIGHT", -cw, -(s.headY + 3))
-		row.headRule:SetShown(tw + 38 + cw < room)
-		local y = s.rowsY
+		local y = m.headLine + 3
 		for _, r in ipairs(row.rows) do
-			r.fill = s.row
+			-- (A little of what the row has over its least goes to them, the rest to the picture.)
+			r.fill = s.row + math.min(14, math.floor(spare / #row.rows))
 			local h = r:Layout(room)
 			r.frame:ClearAllPoints()
 			r.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -y)
 			r.down = y
 			y = y + h
 		end
-		y = LayButtons(row, x, y + s.air, room)
-		local high = math.max(s.high, y)
+		-- The buttons stand at the panel's foot.
+		local foot = LayButtons(row, x, y + s.air, room) + pad - 2
+		local high = math.max(s.high + spare, foot)
+		if high > foot then LayButtons(row, x, y + s.air + high - foot, room) end
+		row.panel:ClearAllPoints()
+		row.panel:SetPoint("TOPLEFT", row.frame, "TOPLEFT", wide + s.gap, 0)
+		row.panel:SetSize(width - wide - s.gap, high)
+		row.panel.Bar(m.headLine)
 		row.stage.high = s.word
 		row.stage.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 		row.hint:SetWidth(wide)
@@ -640,6 +645,7 @@ KIND.fightstage = {
 		row.more.label:SetPoint("CENTER", row.more, "CENTER", row.more.labelX, 0)
 		return high
 	end,
+	Most = function() local s = Measures().stage return s.high + s.more end,
 	Part = function(row, path)
 		local name = path:match("combatAction(%a+)$")
 		if row.inner[path] then
@@ -887,7 +893,7 @@ end
 -- is high with all its words.
 local function Grid(row, width)
 	local m = Measures()
-	local icon, gap = m.stage.tile, m.stage.gap
+	local icon, gap = m.stage.tile, m.stage.col
 	local cols = width >= THREE and 3 or 2
 	local w
 	while true do

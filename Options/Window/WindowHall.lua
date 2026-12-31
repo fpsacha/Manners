@@ -29,13 +29,13 @@ local SHORT = {
 	-- The rows of Kindness, lately: how many, how high each, the face, the icons, the words.
 	kind = { count = 4, row = 42, face = 30, icon = 28, words = 184, arrow = 32, says = false },
 	-- The Fight page: the small screen's share of the width and how high it is, the panel beside
-	-- it (its heading, its rows, the air over its buttons and the main one's height where it
+	-- it (its rows, how much higher both may grow, the air over its buttons and the main one's height where it
 	-- stands by itself), the letters of a card's word; and the icon of a card to pick.
-	stage = { share = 0.596, gap = 28, high = 266, headY = 17, rowsY = 34, row = 35, air = 8, word = 15, tile = 28 },
+	stage = { share = 0.575, gap = 16, col = 28, high = 270, more = 60, row = 35, air = 8, word = 15, tile = 28 },
 }
 local TALL = {
 	rail = 214, head = 112, tabs = 26, foot = 45, x = 30, right = 32, top = 26,
-	row = 38, rowMost = 40, fold = 44, foldMost = 50, foldIcon = 26, listIcon = 30, headLine = 34,
+	row = 38, rowMost = 48, fold = 44, foldMost = 58, foldIcon = 26, listIcon = 30, headLine = 34,
 	title = 41, titleY = 21, line = 14, columns = 20,
 	banner = 168, mark = 77, markY = 14, name = 31, nameY = 102, search = 182, searchH = 32, nav = 226,
 	icon = 30, kid = 24, footRow = 36, footIcon = 24, view = 36,
@@ -43,7 +43,7 @@ local TALL = {
 		figure = { 361, 27, 45 } },
 	studio = { head = 336, y = 98, band = 160, buttons = 272, zoom = 2 },
 	kind = { count = 7, row = 46, face = 34, icon = 30, words = 227, arrow = 36, says = true },
-	stage = { share = 0.667, gap = 32, high = 394, headY = 12, rowsY = 27, row = 47, air = 21, main = 39, word = 16, tile = 30 },
+	stage = { share = 0.645, gap = 20, col = 32, high = 400, more = 120, row = 46, air = 18, main = 39, word = 16, tile = 30 },
 }
 -- The page's widest: past it the cloth and the hem go on, and the page does not.
 UI.PAGE_MOST = 1160

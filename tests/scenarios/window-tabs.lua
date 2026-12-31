@@ -1,7 +1,8 @@
 -- The options window read at a glance: a page of several parts has a tab for each and shows one at
 -- a time (WindowPage.lua, FindTabs; WindowChrome.lua), every setting is reached through them, and a
 -- section is a panel with its name in a bar, what belongs to a setting hung on a line under it
--- (WindowFlow.lua). The pages are drawn here as they ship (H.tabs); the other files draw them whole.
+-- (WindowFlow.lua). One that stands in the window whole has none. The pages are drawn here as they
+-- ship (H.tabs); the other files draw them whole.
 --
 -- Every scenario name starts with "window-tabs:" so the mutations in
 -- tests/mutations/window-tabs.py can name the one that has to catch them.
@@ -19,7 +20,7 @@ local function with(scenario, opts, body)
 	FT.install()
 	local ok, err = pcall(function()
 		Mock.class, Mock.locale = opts.class or "PRIEST", opts.locale
-		Mock.screenWidth = 2100
+		Mock.screenWidth, Mock.screenHeight = 2100, 1400
 		local ns = load(scenario)
 		if not ns then return end
 		H.tabs(ns)
@@ -111,6 +112,135 @@ do
 		UI.Refresh()
 		if UI.header.tabs:IsShown() or UI.HEADER ~= UI.header.base then fail(scenario, "the one part left has a tab") end
 		if tabbed < 6 or plain < 3 then fail(scenario, "SKIPPED -- " .. tabbed .. " pages with tabs, " .. plain .. " without") end
+	end)
+end
+
+do
+	local scenario = P .. "a page that stands in the window whole has no tabs, and none come under the hand until the window is another size"
+	with(scenario, { class = "MAGE", page = "self" }, function(ns, UI)
+		local m = UI.Model("self")
+		if not (m.tabs and UI.header.tabs:IsShown()) then fail(scenario, "SKIPPED -- in the least window Myself has no tabs") return end
+		UI.SetWindowSize(1291, 1161)
+		if m.tabs or UI.header.tabs:IsShown() or UI.HEADER ~= UI.header.base then fail(scenario, "with room for all of it, it has tabs") end
+		for _, sec in ipairs(m.sections) do if sec.visible and (sec.away or not (sec.box and sec.box:IsShown())) and sec.def.title then fail(scenario, sec.key .. " is not on it") end end
+		if (UI.view.range or 0) > 0 then fail(scenario, "it scrolls by " .. UI.view.range) end
+		-- A switch that has more under it: the page grows, and stays one page.
+		local real = UI.Flow.Least
+		UI.Flow.Least = function(top) return real(top) + 900 end
+		UI.Refresh()
+		if m.tabs then fail(scenario, "the page turned into tabs under the pointer") end
+		-- Opened again it is measured again.
+		ns.OpenOptions("general")
+		ns.OpenOptions("self")
+		if not (m.tabs and UI.header.tabs:IsShown() and UI.HEADER > UI.header.base) then fail(scenario, "too long for the window it has no tabs") end
+		UI.Flow.Least = real
+		UI.SetWindowSize(1291, 1160)
+		if m.tabs then fail(scenario, "with another size its tabs stay") end
+		UI.SetWindowSize(1100, 720)
+		if not m.tabs then fail(scenario, "made small again it has none") end
+	end)
+end
+
+do
+	local scenario = P .. "two panels side by side end on one line, and a page that fits never scrolls"
+	with(scenario, { class = "MAGE" }, function(ns, UI)
+		local pairs_, whole = 0, 0
+		for _, high in ipairs({ 1161, 1010, 880 }) do
+			UI.SetWindowSize(1291, high)
+			pages(ns, UI, function(id)
+				local m = UI.Model(id)
+				if m.fits then
+					whole = whole + 1
+					local open = false
+					for _, sec in ipairs(m.sections) do open = open or sec.fold and UI.State().open[sec.key] == true end
+					if not open and (UI.view.range or 0) > 0 then fail(scenario, id .. " scrolls by " .. UI.view.range) end
+				end
+				-- Of the panels that begin on one line, the feet; the last of each half is what has to agree.
+				local rows = {}
+				for _, sec in ipairs(m.sections) do
+					local box = sec.box
+					if box and box:IsShown() and not sec.def.half then
+						local a, b = FT.span(box, "y")
+						local top, foot = math.max(a, b), math.min(a, b)
+						local other = rows[math.floor(top + 0.5)]
+						if other and other[2] ~= sec then
+							pairs_ = pairs_ + 1
+							if math.abs(other[1] - foot) > 0.6 and id ~= "profiles" then fail(scenario, ("%s: %s ends %.1f from %s"):format(id, sec.key, other[1] - foot, other[2].key)) end
+						end
+						rows[math.floor(top + 0.5)] = { foot, sec }
+					end
+				end
+			end)
+		end
+		if whole < 5 or pairs_ < 3 then fail(scenario, "SKIPPED -- " .. whole .. " pages whole, " .. pairs_ .. " pairs") end
+	end)
+end
+
+do
+	local scenario = P .. "a new player's window opens at a size most pages stand in, and at less on a small screen"
+	with(scenario, {}, function(ns, UI)
+		H.usual(ns)
+		Mock.screenWidth, Mock.screenHeight = 2100, 1200
+		ns.CloseOptions()
+		UI.State().w, UI.State().h = nil, nil
+		ns.OpenOptions("who")
+		local w, h = UI.frame:GetWidth(), UI.frame:GetHeight()
+		if w ~= 1240 or h ~= 980 then fail(scenario, ("it opens %s x %s"):format(w, h)) end
+		UI.SetWindowSize(1300, 900)
+		if UI.State().w ~= 1300 or UI.State().h ~= 900 then fail(scenario, "another size is not kept") end
+		UI.grip:Click("RightButton")
+		if UI.frame:GetWidth() ~= 1240 or UI.State().w ~= nil then fail(scenario, "a right click on the grip does not bring it back") end
+		-- The least size is a size like any other.
+		UI.SetWindowSize(1100, 720)
+		if UI.State().w ~= 1100 then fail(scenario, "the least size is forgotten") end
+		UI.State().w, UI.State().h = nil, nil
+		Mock.screenWidth, Mock.screenHeight = 1365, 900
+		local sw, sh = UI.UsualSize()
+		if sw > 1365 * 0.86 + 1 or sh > 900 * 0.86 + 1 then fail(scenario, ("on a small screen it is %s x %s"):format(sw, sh)) end
+		Mock.screenHeight = 768
+		if select(2, UI.UsualSize()) ~= 720 then fail(scenario, "it goes under its least") end
+	end)
+end
+
+do
+	local scenario = P .. "what the cards on Fight are set to is a panel with its name in the bar, as high as the picture beside it"
+	with(scenario, { class = "MAGE", page = "combat" }, function(ns, UI)
+		for _, size in ipairs({ { 1100, 720 }, { 1291, 1161 } }) do
+			UI.SetWindowSize(size[1], size[2])
+			local row = UI.RowFor("appearance.combatActionPlace")
+			local box = row.panel
+			if not (box and box:IsShown() and box.bar:IsShown()) then fail(scenario, "it has no panel") return end
+			local left, right = FT.span(box, "x")
+			if left <= select(2, FT.span(row.stage.frame, "x")) then fail(scenario, "it runs over the picture") end
+			local low, high = FT.span(box, "y")
+			if low > high then low, high = high, low end
+			for _, part in ipairs({ row.move, row.try, row.more, row.Size.frame, row.Sound.frame, row.head }) do
+				local l, r = FT.span(part, "x")
+				local a, b = FT.span(part, "y")
+				if l < left + 8 or r > right - 8 or math.min(a, b) < low + 6 or math.max(a, b) > high then fail(scenario, size[1] .. ": a part of it stands out of it") end
+			end
+			local hl, hh = FT.span(row.head, "y")
+			local bl, bh = FT.span(box.head, "y")
+			if math.abs((hl + hh) - (bl + bh)) > 3 then fail(scenario, "its name is not in the bar") end
+			-- In the large window the picture has some of what the page has over.
+			if size[1] == 1291 and row.frame:GetHeight() <= UI.Measures().stage.high then fail(scenario, "the picture has nothing of the room") end
+		end
+	end)
+end
+
+do
+	local scenario = P .. "Chat and minimap is opened on Home where there is room, and painted again"
+	with(scenario, { class = "MAGE", page = "general" }, function(ns, UI)
+		UI.SetWindowSize(1291, 1161)
+		if not UI.RowShown("general.silentChat") then fail(scenario, "with room it is shut") return end
+		UI.Refresh()
+		UI.Refresh()
+		local sec = UI.Where("general.silentChat").sec
+		if not (sec.under and sec.under.box and sec.under.box:IsShown()) then fail(scenario, "its settings have no panel") end
+		sec.button:Click()
+		if UI.RowShown("general.silentChat") or sec.under.box:IsShown() then fail(scenario, "shut by hand it stays") end
+		UI.Refresh()
+		if UI.RowShown("general.silentChat") then fail(scenario, "shut by hand it opens again") end
 	end)
 end
 

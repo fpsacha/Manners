@@ -30,13 +30,13 @@ mutate("Options/Window/Window.lua",
        expect="the window's own size reads", script=S)
 
 mutate("Options/Window/Window.lua",
-       "\tif w == UI.MIN_W and h == UI.MIN_H then s.w, s.h = nil, nil else s.w, s.h = w, h end\n",
+       "\tif w == usualW and h == usualH then s.w, s.h = nil, nil else s.w, s.h = w, h end\n",
        "",
        "window-resize: the size not kept",
        expect="the size is not kept in the window's state", script=S)
 
 mutate("Options/Window/Window.lua",
-       "\tif w == UI.MIN_W and h == UI.MIN_H then s.w, s.h = nil, nil else s.w, s.h = w, h end\n",
+       "\tif w == usualW and h == usualH then s.w, s.h = nil, nil else s.w, s.h = w, h end\n",
        "\ts.w, s.h = w, h\n",
        "window-resize: the usual size kept as a size of its own",
        expect="the usual size is still kept", script=S)
@@ -60,7 +60,7 @@ mutate("Options/Window/Window.lua",
        expect="a damaged saved size was kept", script=S)
 
 mutate("Options/Window/Window.lua",
-       "\tgrip:SetScript(\"OnClick\", UI.Guarded(function() UI.SetWindowSize(UI.MIN_W, UI.MIN_H) end))\n",
+       "\tgrip:SetScript(\"OnClick\", UI.Guarded(function() UI.SetWindowSize(UI.UsualSize()) end))\n",
        "",
        "window-resize: no right click back to the usual size",
        expect="the grip has no click", script=S)

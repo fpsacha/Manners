@@ -112,6 +112,8 @@ do
 	with(scenario, { page = "services" }, function(ns, UI)
 		local sec = section(UI, "services.food")
 		local b, head = sec.button, sec.head.row
+		-- (Opened by the page itself where it has the room.)
+		if UI.SectionOpen(sec) then b:Click() end
 		if not (b:IsShown() and head.frame:IsShown()) then fail(scenario, "SKIPPED -- no fold with a switch") return end
 		local left, right = FT.span(head.box, "x")
 		if right > (FT.span(b.chevron, "x")) then fail(scenario, "the switch runs over the caret") end
@@ -303,7 +305,7 @@ do
 		H.tabs(ns)
 		UI.Refresh()
 		local tabs = UI.header.tabs
-		if not (tabs:IsShown() and tabs.list[1].label:GetText() == ns.L["Your cards"]) then fail(scenario, "the first tab is " .. tostring(tabs.list[1] and tabs.list[1].label:GetText())) return end
+		if not (tabs:IsShown() and tabs.list[1].label:GetText() == ns.L["Cards"]) then fail(scenario, "the first tab is " .. tostring(tabs.list[1] and tabs.list[1].label:GetText())) return end
 		tabs.list[2]:Click()
 		if UI.RowFor("appearance.combatActionStatus").frame:IsShown() then fail(scenario, "the cards stay with another tab chosen") end
 		tabs.list[1]:Click()

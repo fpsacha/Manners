@@ -937,8 +937,11 @@ end
 
 
 -- Whether a section's rows are on screen as far as the page goes: a fold is while it is open.
+-- (`shut`: they are all shut, for the measuring of a page, UI.PaintPage.)
+local shut = false
 function UI.SectionOpen(sec)
 	if flat or not sec.fold then return true end
+	if shut then return false end
 	local open = UI.State().open[sec.key]
 	return open == true or open == nil and sec.roomed == true
 end
@@ -999,7 +1002,9 @@ end
 -- the tabs of a page
 ---------------------------------------------------------------------------
 
--- A page of several parts has a tab for each, in the page's order, and shows one at a time. A part
+-- A page whose parts all stand in the window shows them whole, as panels under each other
+-- (`m.fits`, UI.PaintPage). One that has more
+-- of several parts has a tab for each, in the page's order, and shows one at a time. A part
 -- is a section with a name and those that stand with it: a nameless one, a fold that is a row of
 -- it, one that says so (the layout's `with`). The folds of a page are one part, the last. A page
 -- with one part has no tabs, nor one the layout wants `whole`; the changed settings alone have
@@ -1030,7 +1035,7 @@ local function FindTabs(m, alone)
 	for _, sec in ipairs(early) do sec.tab = list[1] end
 	local want = m.want
 	m.want, m.tabs, m.tab = nil, nil, nil
-	if m.page.whole or m.page.hero or alone or #list < 2 then return end
+	if m.page.whole or m.page.hero or alone or m.fits or #list < 2 then return end
 	local chosen = UI.session.tabs
 	if want == m.finer then chosen[m.id] = m.finer.key elseif want and want.tab then chosen[m.id] = want.tab.key end
 	m.tabs, m.tab = list, list[1]
@@ -1038,8 +1043,11 @@ local function FindTabs(m, alone)
 	for _, sec in ipairs(m.sections) do sec.away = sec.tab ~= nil and sec.tab ~= m.tab or nil end
 end
 
--- What a tab says: the name of its first section.
-function UI.TabText(tab) return UI.Plain(UI.SectionText(tab.title)) end
+-- What a tab says: its first section's own word for it (the layout's `tab`), or its name.
+function UI.TabText(tab)
+	local def = tab.title.def
+	return UI.Plain(def and def.tab or UI.SectionText(tab.title))
+end
 
 -- The tab with this key, from the top of it.
 function UI.ShowTab(key)
@@ -1178,15 +1186,41 @@ end
 -- stand on it without scrolling, the first ones first. Asked as the page is opened and as the window
 -- is another size, never in between, or a fold would shut while something else is set; and not of a
 -- fold the player shut.
+-- Whether all of the page stands in the window without its tabs, its folds shut: laid once so, and
+-- found out as the page is opened, as the window is another size and as the view changes. Not in
+-- between: the page does not turn into tabs under the pointer because a switch has more under it.
+-- Answers what it has to spare where that paint is the one to keep.
+local function Measured(m)
+	local size = UI.WIDTH .. "x" .. UI.HEIGHT .. (ns.MenuView and ns.MenuView() or "")
+	if m.fitFor == size or m.page.whole or m.page.hero or UI.changedOnly == m.id then return nil end
+	m.fitFor, m.roomFor = size, nil
+	local want, had = m.want, m.fits
+	m.want, m.fits, shut = nil, true, true
+	local ok, _, spare = pcall(Paint, nil)
+	shut = false
+	if not ok then
+		m.fits = had
+		error(_, 0)
+	end
+	m.want = want
+	m.fits = spare + UI.HEADER - UI.header.base >= 0
+	FindTabs(m, false)
+	-- The head with its tabs or without, so that what follows has the room there is.
+	UI.FitHead()
+	for _, sec in ipairs(m.sections) do if sec.fold and UI.State().open[sec.key] == true then return nil end end
+	return m.fits or nil
+end
+
 function UI.PaintPage(mode)
-	local m, spare = Paint(mode)
+	local kept = mode == nil and Measured(UI.Model(UI.page)) or nil
+	local m, spare = Paint(kept and "layout" or mode)
 	if mode ~= nil or flat then return end
 	local size = UI.view.height .. "x" .. UI.PageWidth() .. (m.tab and m.tab.key or "")
 	if m.roomFor == size then return end
 	m.roomFor = size
 	local folds = {}
 	for _, sec in ipairs(m.sections) do
-		if (sec.def.roomy or m.tabs) and sec.fold and not sec.def.asRow and not sec.away then
+		if (sec.def.roomy or m.tabs or m.fits) and sec.fold and not sec.def.asRow and not sec.away then
 			local was = sec.roomed
 			sec.roomed = nil
 			if sec.visible and UI.AsFold(sec) and UI.State().open[sec.key] == nil then folds[#folds + 1] = sec end

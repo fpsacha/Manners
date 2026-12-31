@@ -356,6 +356,8 @@ do
 			local on, right = section(UI, "on"), {}
 			for _, one in ipairs(on.entries) do if one.visible then right[#right + 1] = one end end
 			local fold = section(UI, "minimap")
+			-- (Open by itself where there is room: shut, for where it stands.)
+			if UI.SectionOpen(fold) then fold.button:Click() end
 			if #right ~= 4 then fail(scenario, size .. ": " .. #right .. " switches") return end
 			if tall then
 				if row.count ~= 7 then fail(scenario, "a tall window shows " .. row.count .. " kindnesses") end

@@ -105,6 +105,13 @@ local function Band(...)
 			end
 		end
 	end
+	-- Two panels side by side end on one line: the last of the shorter half goes down to the other's foot.
+	if #columns == 2 then
+		for _, column in ipairs(columns) do
+			local last = column[#column]
+			if last and last.panel then last.panel.foot = #rows end
+		end
+	end
 end
 
 -- The rows in the order they get what the window has over.
@@ -280,6 +287,13 @@ local function BuildBox(child)
 	box.line = W.Slice(box, "BORDER", 1, "Line", 7, nil, nil, nil, child)
 	box.line:Tint(EDGE)
 	box.parts = { box.ground, box.bar, box.line }
+	return box
+end
+
+-- The same for a row that draws a panel of its own (the Fight page's).
+function Flow.Box(parent)
+	local box = BuildBox(parent)
+	function box.Bar(high) box.head:SetHeight(math.max(1, high - 1)) end
 	return box
 end
 
@@ -609,7 +623,8 @@ local function OffCell(sec, width)
 		f.says:SetWidth(math.min(W.NOTE_W, width))
 		h = math.max(h, OFF_H + math.ceil(W.TextHeight(f.says)) + 14 + (press and T.button or 0))
 	end
-	return { h = h, kind = "loose", w = width, place = function(x, y, w, high)
+	return { h = h + 2 * AIR, kind = "loose", w = width, place = function(x, y, w, high)
+		y = y + AIR
 		f:SetSize(w, h)
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", x, -y)
@@ -942,9 +957,8 @@ local function Uneven(run)
 	Band(columns[1], columns[2])
 	for _, sec in ipairs(opened) do
 		Gap(HEAD_GAP)
-		local p = Panel({ box = sec.under }, x0, wide)
-		Alone(sec, p)
-		sec.under = p.sec
+		sec.under = sec.under or {}
+		Alone(sec, Panel(sec.under, x0, wide))
 	end
 end
 
@@ -1045,13 +1059,13 @@ end
 
 -- How far down the page goes with everything at its least, from `top`.
 function Flow.Least(top)
-	return top + (rows.least or 0)
+	return top + (rows.least or 0) + PANEL_FOOT
 end
 
 -- Everything put in its place, from `top` down, in a window with `room` for it. Answers the y
 -- under the last of it.
 function Flow.Finish(top, room)
-	Fill(room - top)
+	Fill(room - top - PANEL_FOOT)
 	local at = { top }
 	for i, row in ipairs(rows) do at[i + 1] = at[i] + row.h end
 	local seen, panels = {}, {}
@@ -1069,7 +1083,10 @@ function Flow.Finish(top, room)
 		end
 		cell.place(cell.x, y, cell.w, at[cell.to + 1] - y)
 	end
-	for _, p in ipairs(panels) do LayBox(p) end
+	for _, p in ipairs(panels) do
+		if p.foot then p.bottom = math.max(p.bottom, at[p.foot + 1]) end
+		LayBox(p)
+	end
 	return at[#at] + (#panels > 0 and PANEL_FOOT or 0)
 end
 
