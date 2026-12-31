@@ -326,12 +326,14 @@ do
 			ns.OpenOptions(id)
 			ns.RefreshOptionsDisplay()
 			if size[1] == 1291 and (UI.view.range or 0) > 0 then fail(scenario, id .. " scrolls in the author's window, by " .. UI.view.range) end
-			local high = {}
+			if size[1] == 1291 and not UI.Model(id).fits then fail(scenario, id .. " does not stand in the author's window whole") end
+			local high, tops = {}, {}
 			for _, sec in ipairs(UI.Model(id).sections) do
 				for _, e in ipairs(sec.entries) do
 					if (e.kind == "cards" or e.kind == "voice") and e.row and e.row.frame:IsShown() then
 						for _, card in ipairs(e.row.shown or e.row.cards) do
 							local at = math.floor(e.y + 0.5)
+							if not high[at] then tops[#tops + 1] = at end
 							high[at] = high[at] or card:GetHeight()
 							if math.abs(card:GetHeight() - high[at]) > 0.6 then
 								fail(scenario, ("%s, %d wide: a card is %s high at %s, the first there %s"):format(id, size[1], card:GetHeight(), e.y, high[at]))
@@ -344,6 +346,8 @@ do
 					end
 				end
 			end
+			-- On Words the cards of the two halves stand on one line, and asking has its own under them.
+			if UI.Model(id).fits and #tops ~= (id == "click" and 2 or 1) then fail(scenario, ("%s, %d wide: its cards stand on %d lines"):format(id, size[1], #tops)) end
 			if not next(high) then fail(scenario, "SKIPPED -- no cards on " .. id) end
 		end
 	end

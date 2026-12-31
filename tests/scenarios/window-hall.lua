@@ -97,7 +97,7 @@ do
 				local line = FT.span(UI.header.line, "x")
 				if not near(line, edge, 1.6) then fail(scenario, ("%s: its line starts %s from its name"):format(id, tostring(line - edge))) end
 				for _, sec in ipairs(UI.Model(id).sections) do
-					if sec.visible and sec.column == 1 then
+					if sec.visible and sec.column == 1 and not sec.def.beside then
 						local head = sec.button and sec.button:IsShown() and sec.button or sec.title and sec.title:IsShown() and sec.title
 						if head and not near((FT.span(head, "x")), head == sec.title and edge + UI.PANEL_PAD or edge) then
 							fail(scenario, ("%s: %s starts %s from the name"):format(id, sec.key, tostring(FT.span(head, "x") - edge)))

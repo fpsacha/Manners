@@ -65,6 +65,6 @@ _m(CARDS, "\t\t\twhile size > 11 and W.Measure(self.name) > room do\n", "\t\t\tw
 _m(PICTURES, "\tif fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(wraps == true) end\n", "", "a line of Chinese runs out of its bubble", BROKEN)
 
 FITS = "both pages fit the author's window, the cards of a row one height and their pictures' words never small"
-_m(FLOW, " or cell.kind == \"title\" or cell.kind == \"card\" or", " or cell.kind == \"title\" or", "the cards of the two halves have rows of their own", FITS)
+_m(FLOW, "\t\t\trow.fill = high - air - under\n", "\t\t\trow.fill = e.path == \"click.thankEmote\" and 190 or high - air - under\n", "the cards of the two halves are not one height", FITS)
 _m(PICTURES, "NAMES[who], x - 14, y, s + 28, 16,", "NAMES[who], x - 14, y, s + 28, 12,", "names under faces are small", FITS)
-_m(CARDS, "{ friend = 132, party = 132,", "{ friend = 132, party = 232,", "the cards push the page past the window", FITS)
+_m(CARDS, "{ friend = 132, party = 132,", "{ friend = 132, party = 532,", "the cards push the page past the window", FITS)

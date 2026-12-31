@@ -26,7 +26,7 @@ SHOWN = P + "the card of Achievements shows goals by their icons"
 PLACES = P + "the places to hold back are cards"
 BEHIND = P + "the character on Fight stands with its back to you"
 PICK = P + "a fight card that is on is a pick"
-LINK = P + "the heading beside the small screen is one of the links"
+LINK = P + "the heading beside the small screen is a tab of the page"
 
 for _file, _old, _new, _what, _expect in (
     # ------------------------------------------------ Extras

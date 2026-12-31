@@ -99,8 +99,8 @@ mutate('Options/Window/WindowFlow.lua',
        expect=FOLD, script=S)
 
 mutate('Options/Window/WindowFlow.lua',
-       '\tb.label = W.Text(b, T.fonts.label, T.ink)\n',
-       '\tb.label = W.Text(b, T.fonts.label, T.gold)\n',
+       '\t\tW.TextColour(b.label, mine and T.heading or T.ink)\n',
+       '\t\tW.TextColour(b.label, mine and T.heading or T.gold)\n',
        "window-style: a fold's title in gold",
        expect=FOLD, script=S)
 
