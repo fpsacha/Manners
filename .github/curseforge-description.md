@@ -14,7 +14,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 - **Your own buffs too.** Your armor, aura, aspect or shield comes up as "You" when it lapses, and poisons, oils, food, flasks and scrolls once you switch them on.
 - **In a fight, only what you pick.** A combat prompt that stays dark until an interrupt, a defensive, a dispel or a heal you picked is needed. One click casts it.
 - **Good manners, kept.** A favour ledger of who buffed you, what you gave back and who you buffed first. If your character should speak: over three thousand In character lines for your race and class, about a hundred of them the Forsaken's own.
-- **Yours to arrange.** Thirty-one looks, a blessing for each class for paladins, profiles that switch by themselves in a dungeon, a raid or a battleground, a profile manager with *Undo*, and options that start short, each page under a painted icon.
+- **Yours to arrange.** Thirty-one looks, a blessing for each class for paladins, profiles that switch by themselves in a dungeon, a raid or a battleground, a profile manager with *Undo*, and options that start short, with pictures that say what each setting does.
 
 ### What you see
 
@@ -24,7 +24,11 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 
 ![The Paladin look as a buff lands: the sun of the Light flares round the spell](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-look-lightbringer.gif)
 
+![Four fight cards lit for a mage, each with its reason: casting, no control, low health and low mana; under them a card in eight of the painted frames](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-fight.png)
+
 ![The favour ledger: today's count and all-time totals, then rows of favours still owed, returned and let go, and buffs given to the group and to strangers](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-ledger.png)
+
+![The options window on who gets your buff, with three picture cards: people who buff me, my party and raid, and passers-by](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-options.png)
 
 ### Set up in one minute
 

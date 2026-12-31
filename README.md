@@ -35,8 +35,8 @@ of Pandaria Classic** and **retail**, in nine languages.
   offered first.
 - **Profiles that switch by themselves** for the world, dungeons, raids and
   battlegrounds, with a profile manager and *Undo*.
-- **Thirty-one looks**, and options that start short: a Simple view and a
-  painted icon for each page.
+- **Thirty-one looks**, and options that start short: a Simple view, and
+  pictures that say what each setting does.
 - **In character, if you like.** A line when you buff somebody, fitted to your
   race and class: the Forsaken alone have about a hundred.
 
@@ -89,7 +89,7 @@ The optional modules come in the same zip and are switched on at the left of the
 
 Stay in the *Simple view* until you want more: the search box finds any setting.
 
-<img src=".github/media/manners-options.png" alt="The guided first setup asking who you want to buff, with three picture cards: people who buff me, my group too, and everyone near me" width="640">
+<img src=".github/media/manners-setup.png" alt="The guided first setup asking who you want to buff, with three picture cards: people who buff me, my group too, and everyone near me" width="640">
 
 ## How it works
 
@@ -165,11 +165,13 @@ own animation, picked from a gallery of cards.
 
 ## The options window
 
+<img src=".github/media/manners-options.png" alt="The options window on who gets your buff, with three picture cards: people who buff me, my party and raid, and passers-by" width="640">
+
 At the left: *Home*; *Buffing* (People, Buffs I give, When I hold back); *Myself* (My own
 buffs, and a hunter's Pets); *The prompt* (Prompt look); *Words* (Words and emotes); *Fight* (In a
 fight); *Extras* (Services, My companion, Achievements); and at the foot *Profiles*, *Help*
 (Diagnostics) and *Simple view*. Under each name stands how it is set, and the pages of the one you are in are listed below
-it. An optional module has its switch behind the page's name. A long page has links to its parts at the top. A small
+it. An optional module has its switch behind the page's name. A page too long for the window has a tab for each of its parts. A small
 red ribbon marks each setting you changed: point at it to see what it was and to *Reset* it, or press *Show the
 changed* at the foot. The search box is on every page. Search also knows the old page names.
 
@@ -314,6 +316,8 @@ Every page of the options is there from level one. Actions your class can still 
 The rest comes with **Manners: Combat**, and each card and button is off until you turn it on.
 
 The page opens with a small screen: your character from behind, and your cards where they stand on the real one.
+
+<img src=".github/media/manners-fight.png" alt="Four fight cards lit for a mage, each with its reason: casting, no control, low health and low mana; under them a card in eight of the painted frames" width="640">
 
 **The fight cards**, a row each under *Pick your cards*: a card lights up only when an action you picked is
 needed, one click casts it, and its tooltip says why it lit up.

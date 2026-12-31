@@ -37,11 +37,18 @@ which tests/validate.py holds this file, the backdrops and the icons to.
     manners-yourself.png           three prompts for the player's own buffs
     manners-ledger.png             the favour ledger with a day of ordinary play in it
     manners-list.png               the list under the prompt, a name lit, and what each click does
-    manners-options.png            the guided first setup, on its first question
+    manners-fight.png              the fight cards: four lit, each with its word, and eight frames for them
+    manners-options.png            the options window on Buffing, People: who gets your buff
+    manners-setup.png              the guided first setup, on its first question
     manners-actionbar.png          the Manners macro on an action bar, the prompt on a key and on a controller
     manners-languages.png          the prompt in each of the eight translations
     manners-looks-simple.png       the quiet looks
     manners-palette.png            the standard and the colour-blind reason colours
+
+The faces and the icons of the options window and of the setup are the game's own,
+read off the game on this PC: MANNERS_GAME_ART names the folder tools/game_art.py
+filled, which stays outside the repository. Without it they are stand-ins, white
+where a face would be: CI draws so, and drawn.json is not written then.
 
 Every player name is invented. Real names from a live session once reached a
 draft of these images; they belong to real people and were scrubbed. Keep it
@@ -89,6 +96,7 @@ PromptTree = rp.Tree
 import render_ledger as rl  # noqa: E402 - the ledger's drawing code
 LedgerTree = rl.Tree
 import render_options as ro  # noqa: E402 - the options window's drawing code
+import render_cards as rc  # noqa: E402 - the fight cards' states and their letters
 
 ROOT = rp.ROOT
 OUT = os.path.join(ROOT, ".github", "media")
@@ -764,6 +772,11 @@ R.BEFORE.keybound = function()
 	Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
 end
 
+-- Nor in the foot's link to what is new.
+R.AFTER.nonews = function(ns)
+	ns.WindowUI.footer.news:Hide()
+end
+
 -- A turn of the wheel down Home, so the box that sets the key is in sight too.
 R.AFTER.down = function(ns)
 	ns.WindowUI.ScrollTo(56)
@@ -890,7 +903,7 @@ def prompt_states(addon_dir, locale="", spell_name=""):
     # and Leather set their names in a display serif much wider than the
     # regular face, and a width taken in the wrong one fits a name the picture
     # then draws cut.
-    lua.globals().FrameTree.measure = lambda text, size: (
+    lua.globals().FrameTree.measure = lambda text, size, _path=None: (
         rp.get_font(float(size) * 4, face=lua.globals().FrameTree.fontPath).getlength(rp.plain_text(text)) / 4)
     lua.compile(PROMPT_STATES)(R, spell_name)
     return lua, R
@@ -1451,6 +1464,11 @@ ICON_FILES = {
     135955: "spell_holy_resurrection",        # Resurrection
     136067: "spell_nature_nullifypoison",     # Cure Poison
     132794: "inv_drink_07",                   # Conjure Water
+    # The fight cards', by the numbers tools/render_cards.lua has them under.
+    135856: "icon_135856",                    # Counterspell
+    135736: "icon_135736",                    # Blink
+    136075: "icon_136075",                    # Evocation
+    135841: "icon_135841",                    # Ice Block
 }
 # The prompt cuts an icon's baked border off (SetTexCoord 0.08 to 0.92).
 ICON_CROP = 0.08
@@ -1772,13 +1790,25 @@ SELF_SHOTS = [
      "Arcane Intellect"),
 ]
 
-# The options picture: what a new player sets, each by its label on Home, and
-# the words under the window.
-OPTION_WORDS = [
+# The setup's picture: what it asks, and the words under the window.
+SETUP_WORDS = [
     ("Pick who you buff.", "Everyone near you, or only some."),
     ("A key and a look.", "Six looks to start with, of thirty-one."),
     ("Say thanks, or stay silent.", "Then try the button once, for practice."),
 ]
+
+# The options window's: three things to know of it, and the words it has to show.
+OPTION_WORDS = [
+    ("Pictures say what it does.", "Click a card to switch it on or off."),
+    ("Find any setting.", "Type a word, or press Ctrl F."),
+    ("Short until you want more.", "Simple view keeps the essentials."),
+]
+OPTION_SHOWN = ["Buffing: People", "People who buff me", "My party and raid", "Passers-by", "Simple view"]
+
+# The fight picture: the cards lit and the word under each, in order; and the frames
+# beside the plain gold edge, by key and by the name the addon gives each.
+FIGHT_CARDS = ["Casting", "No control", "Low health", "Low mana"]
+FIGHT_FRAMES = ["gilded", "dragon", "frostbite", "thornwood", "runestone", "clockwork", "felfire", "lightning"]
 
 # The keys picture: the prompt on a key, the Manners macro on a bar, and on a
 # controller button. The bar's slots: the icon file (a real one from
@@ -1926,10 +1956,75 @@ def build_keys(addon_dir, snaps):
         snaps[key] = snap
 
 
+def window_texts(scene):
+    return [ro.plain(r["text"]).strip() for r in scene.regions.values()
+            if r["kind"] == "FontString" and r.get("text") and scene.visible(r) and scene.alpha(r) > 0.01]
+
+
 def build_options(addon_dir, snaps):
+    """The options window at its least size, on who gets your buff, as a mage with a key."""
+    key = "options"
+    ro.use_faces(None)
+    _, R = options_states(addon_dir, "MAGE")
+    try:
+        snap = rp.to_py(R["page"]("people", "icons\nkeybound\nnonews"))
+    except Exception as e:  # noqa: BLE001 - a Lua error is a window that cannot be built
+        problem("%s: the options window could not be drawn: %s" % (key, e))
+        return
+    if snap.get("failed") or snap.get("errors") or snap.get("page") != "people":
+        problem("%s: %s" % (key, snap.get("failed") or snap.get("firstError")
+                            or "the window shows %s" % snap.get("page")))
+        return
+    scene = ro.Scene(snap)
+    texts = window_texts(scene)
+    expect_names(key, texts, OPTION_SHOWN)
+    if any("What is new" in t for t in texts):
+        problem("%s: the foot names a version, which the picture outlives" % key)
+    check_glyphs(key, texts)
+    if IN_PUBLISHED_FACE:
+        for found in ro.check(scene):
+            problem("%s: %s" % (key, found["message"]))
+    snaps[key] = {"scene": scene}
+
+
+def build_fight(addon_dir, snaps):
+    """Four of a mage's fight cards lit, and one in each of some frames, by the addon's own code."""
+    use_faces("enUS")
+    # The game's letters are wider than the captions' (render_cards.py, AS_WIDE).
+    rp.FONT_CANDIDATES[:0] = rc.AS_WIDE
+    rp._font_cache.clear()
+    _, R = prompt_states(addon_dir)
+    driver = fwd(os.path.join(ROOT, "tools", "render_cards.lua"))
+    names = frame_names(addon_dir)
+    for key, frame, more, words in [("shot-cards", "plain", "cards=4", FIGHT_CARDS)] + [
+            ("shot-frame-" + f, f, "cards=1;words=false", []) for f in FIGHT_FRAMES]:
+        try:
+            snap = rp.to_py(R["drive"](driver, frame, "lit=all;icons=own;" + more, 0.4))
+        except Exception as e:  # noqa: BLE001 - a Lua error is a card that cannot be built
+            problem("%s: the cards could not be lit: %s" % (key, e))
+            continue
+        if snap.get("errors"):
+            problem("%s: %d guarded error(s), first %s" % (key, snap["errors"], snap.get("firstError")))
+        if frame != "plain" and frame not in names:
+            problem("%s: the addon has no name for that frame" % key)
+        snap["lift"] = 0
+        texts = shown_texts(snap, PromptTree)
+        expect_names(key, [t.replace("\n", " ") for t in texts], words)
+        check_glyphs(key, [t.replace("\n", " ") for t in texts])
+        snaps[key] = snap
+    snaps["frame-names"] = names
+
+
+def frame_names(addon_dir):
+    """The frames' names, read off the tree drawn (Looks/Looks.lua)."""
+    with open(os.path.join(addon_dir, "Looks", "Looks.lua"), encoding="utf-8") as f:
+        return dict(re.findall(r'\b(\w+) = L\["([^"]+)"\]', f.read()))
+
+
+def build_setup(addon_dir, snaps):
     """The guided first setup on its first question, as a mage who has just
     installed Manners meets it."""
-    key = "options"
+    key = "setup"
     ro.use_faces(None)
     _, R = options_states(addon_dir, "MAGE")
     snap = None
@@ -1943,8 +2038,7 @@ def build_options(addon_dir, snaps):
         problem("%s: the first setup could not be drawn: %s" % (key, e))
         return
     scene = ro.Scene(snap)
-    texts = [ro.plain(r["text"]).strip() for r in scene.regions.values()
-             if r["kind"] == "FontString" and r.get("text") and scene.visible(r) and scene.alpha(r) > 0.01]
+    texts = window_texts(scene)
     expect_names(key, texts, ["Who do you want to buff?", "People who buff me", "My group too", "Everyone near me"])
     check_glyphs(key, texts)
     snaps[key] = {"scene": scene}
@@ -2146,7 +2240,7 @@ BUILDERS = {
     "reasons": build_reasons, "moments": build_moments, "more": build_more, "films": build_films,
     "palette": build_palette, "looks": build_looks, "languages": build_languages,
     "click": build_click, "yourself": build_yourself, "keys": build_keys,
-    "options": build_options, "ledger": build_ledger, "colours": build_colours,
+    "options": build_options, "setup": build_setup, "fight": build_fight, "ledger": build_ledger, "colours": build_colours,
 }
 
 
@@ -2500,23 +2594,60 @@ def picture_click(snaps):
     return board
 
 
-def picture_options(snaps):
-    """The guided first setup on its first question, and a line under for each
-    of the things it asks."""
-    scene = snaps["options"]["scene"]
-    layer = options_layer("options", scene, 1.0)
-    w, h = layer.size
-    top = 126
-    board = Board(top + h + 122, "inn", mean=0.15, words=False)
-    heading(board, "Set up one question at a time", "It opens at your first login, and any time under Help.")
-    board.place(layer, (WIDTH - w) / 2, top)
-    base = top + h + 26
-    for i, (word, line) in enumerate(OPTION_WORDS):
-        x0 = 66 + i * 408
-        width = 408 - 46
-        board.text((x0, base + 16), str(i + 1), 28, bold=True, fill=GOLD, anchor="mm")
-        board.text((x0 + 24, base + 16), word, fit_caption([word], 25, width, bold=True), bold=True, anchor="lm")
-        board.text((x0 + 24, base + 50), line, fit_caption([line], 20, width), fill=QUIET, anchor="lm")
+def window_board(name, title, sub, words):
+    """A window, a heading over it and three things to know under it."""
+    def picture(snaps):
+        layer = options_layer(name, snaps[name]["scene"], 1.0)
+        w, h = layer.size
+        top = 126
+        board = Board(top + h + 122, "inn", mean=0.15, words=False)
+        heading(board, title, sub)
+        board.place(layer, (WIDTH - w) / 2, top)
+        base = top + h + 26
+        for i, (word, line) in enumerate(words):
+            x0 = 66 + i * 408
+            width = 408 - 46
+            board.text((x0, base + 16), str(i + 1), 28, bold=True, fill=GOLD, anchor="mm")
+            board.text((x0 + 24, base + 16), word, fit_caption([word], 25, width, bold=True), bold=True, anchor="lm")
+            board.text((x0 + 24, base + 50), line, fit_caption([line], 20, width), fill=QUIET, anchor="lm")
+        return board
+    return picture
+
+
+picture_options = window_board("options", "Every setting, in plain words", "Open it from the minimap button, or type /manners.",
+                               OPTION_WORDS)
+picture_setup = window_board("setup", "Set up one question at a time",
+                             "It opens at your first login, and any time under Help.", SETUP_WORDS)
+
+
+def card_layer(key, snap, zoom):
+    """Cards as a layer, their words on two lines where the addon writes them so."""
+    size, draw = rp.Tree.text_size, rp.draw_text
+    use_faces("enUS")
+    rp.FONT_CANDIDATES[:0] = rc.AS_WIDE
+    rp._font_cache.clear()
+    rp.Tree = PromptTree
+    rc.two_lines()
+    try:
+        return prompt_layer(key, snap, zoom)
+    finally:
+        PromptTree.text_size, rp.draw_text = size, draw
+        use_faces("enUS")
+
+
+def picture_fight(snaps):
+    """Four fight cards lit, large, and under them one card in eight of the painted frames."""
+    board = Board(720, "camp", words=False)
+    heading(board, "In a fight, only what you need", "A card lights up, one click casts it. Each is off until you pick it.")
+    cards = card_layer("shot-cards", snaps["shot-cards"], 3.0)
+    board.centre(cards.scaled(0.86), WIDTH / 2, 290)
+    board.text((WIDTH / 2, 478), "Eighteen painted frames, if you like", 25, bold=True, anchor="mm")
+    step = (WIDTH - 80) / len(FIGHT_FRAMES)
+    for i, frame in enumerate(FIGHT_FRAMES):
+        key = "shot-frame-" + frame
+        cx = 40 + step * (i + 0.5)
+        board.centre(card_layer(key, snaps[key], 2.0).scaled(0.88), cx, 578)
+        board.text((cx, 668), snaps["frame-names"][frame], 20, fill=QUIET, anchor="mm")
     return board
 
 
@@ -2584,7 +2715,7 @@ def picture_keys(snaps):
 
 # The gallery, in the order it tells the story: the moment the addon is for,
 # who it offers, the looks still and moving, what else it does, the ledger, the
-# list, the options window, the keys, then languages, the plain looks and the
+# list, the fight cards, the options window and its setup, the keys, then languages, the plain looks and the
 # colour-blind palette. Most visitors see the first three or four. Each picture's file, its title and description (pasted
 # beside it in the CurseForge and Wago galleries) and the alt text every page
 # that shows it gives it (README.md, the two descriptions). This is the one
@@ -2643,7 +2774,18 @@ GALLERY = [
      "shift-right-click never offers them again.",
      "Click any name in the list: left-click buffs that person, right-click skips them, "
      "shift-right-click never offers them again"),
-    ("manners-options.png", "Set up one question at a time",
+    ("manners-fight.png", "In a fight, only what you need",
+     "Pick your interrupt, a defensive, a dispel or a heal, and its card lights up when it is needed, with one "
+     "word that says why. One click casts it. Eighteen painted frames, or a plain gold edge. Each card is off "
+     "until you pick it.",
+     "Four fight cards lit for a mage, each with its reason: casting, no control, low health and low mana; under "
+     "them a card in eight of the painted frames"),
+    ("manners-options.png", "Every setting, in plain words",
+     "One window, a few pages, and pictures that say what each setting does. Click a card to switch it on or "
+     "off, type a word to find a setting, and stay in the Simple view until you want more.",
+     "The options window on who gets your buff, with three picture cards: people who buff me, my party and "
+     "raid, and passers-by"),
+    ("manners-setup.png", "Set up one question at a time",
      "A guided setup opens at your first login: who to buff, which key, a look, what your character says and "
      "where the button stands, then a press to practise. It opens again under Help, and changes only what you pick.",
      "The guided first setup asking who you want to buff, with three picture cards: people who buff me, my "
@@ -2680,7 +2822,9 @@ DRAWN = {
     "manners-yourself.png": (picture_yourself, ("yourself",)),
     "manners-ledger.png": (picture_ledger, ("ledger",)),
     "manners-list.png": (picture_click, ("click",)),
+    "manners-fight.png": (picture_fight, ("fight",)),
     "manners-options.png": (picture_options, ("options",)),
+    "manners-setup.png": (picture_setup, ("setup",)),
     "manners-actionbar.png": (picture_keys, ("keys",)),
     "manners-languages.png": (picture_languages, ("languages",)),
     "manners-palette.png": (picture_palette, ("palette", "colours")),
@@ -2754,7 +2898,9 @@ def main():
         im = board.image()
         im.save(path, optimize=True)
         print("  %-28s %dx%d" % (name, im.width, im.height))
-    if not args.only and not problems and os.path.samefile(args.out, OUT):
+    if not ro.GAME_ART:
+        print("  MANNERS_GAME_ART is not set: stand-ins for the window's icons and faces, not pictures to keep")
+    elif not args.only and not problems and os.path.samefile(args.out, OUT):
         drawn_record.write(ROOT, [name for name, _ in boards])
     if problems:
         print("%d problem(s); the pictures above may not show what they claim" % len(problems),

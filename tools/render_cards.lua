@@ -5,6 +5,11 @@
 -- other settings as "name=value,name=value", `after` the seconds since the cards lit.
 local R, frame, set, after = ...
 
+-- The game's own icon of each spell (SpellMisc.SpellIconFileDataID, WoW Forever).
+local ICONS = { [2139] = 135856, [1953] = 135736, [12472] = 135865, [12051] = 136075, [130] = 135992, [543] = 135806,
+		[6143] = 135850, [11426] = 135988, [7302] = 135843, [11958] = 135841, [1463] = 136153, [6117] = 135991 }
+local MANA_GEM = 134116
+
 -- The move screen (Prompt/Move.lua), the hand in it moved by the addon's own code. `layout`:
 -- `owner` the cards in groups round the screen, `row` one row of `cards`, `over` two groups on
 -- each other; `act`: `first` as it opens, `rest` pointing at a card, `only` at its tag, `pull`
@@ -17,9 +22,6 @@ local R, frame, set, after = ...
 -- chose, `all` *Tidy up* (or `to=oneRow`) pointed at, `grip` the tag and `grab` a corner, `hint` the tag after a first drag.
 function R.moveScreen(ns, opts, keys)
 	local Groups, Mover, m = ns.Moments.Groups, ns.Mover, ns.db.profile.moments
-	-- The game's own icon of each spell (SpellMisc.SpellIconFileDataID, WoW Forever).
-	local ICONS = { [2139] = 135856, [1953] = 135736, [12472] = 135865, [12051] = 136075, [130] = 135992, [543] = 135806,
-		[6143] = 135850, [11426] = 135988, [7302] = 135843, [11958] = 135841, [1463] = 136153, [6117] = 135991 }
 	local function row(spell)
 		for _, entry in ipairs(ns.caps.moments.list) do
 			for _, id in ipairs(entry.row.ranks or entry.row.makes or {}) do
@@ -74,7 +76,7 @@ function R.moveScreen(ns, opts, keys)
 	local function dress()
 		for i, entry in ipairs(ns.Moments.Rows()) do
 			local slot = ns.Moments:Slot(entry.row.slot)
-			local file = entry.row.items and 134116
+			local file = entry.row.items and MANA_GEM
 			for _, id in ipairs(entry.row.ranks or {}) do file = file or ICONS[id] end
 			if slot and slot.armed then ns.MomentCard.SetIcon(slot, file or 1000 + (i - 1) % 6 + 1) end
 		end
@@ -299,10 +301,16 @@ if scene == "try" then
 end
 if scene == "move" then return R.moveScreen(ns, opts, keys) end
 local function has(list, i) return ("," .. list .. ","):find("," .. i .. ",", 1, true) ~= nil end
+-- `icons=own`: each card its own spell's icon, by the number the game has it under.
+local function iconOf(i, row)
+	local file = opts.icons == "own" and row.items and MANA_GEM or nil
+	for _, id in ipairs(opts.icons == "own" and row.ranks or {}) do file = file or ICONS[id] end
+	return file or 1000 + (i - 1) % 6 + 1
+end
 for i, key in ipairs(keys) do
 	local slot = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)
 	if slot and slot.armed then
-		ns.MomentCard.SetIcon(slot, 1000 + (i - 1) % 6 + 1)
+		ns.MomentCard.SetIcon(slot, iconOf(i, ns.caps.moments.byKey[key].row))
 		local lit = scene ~= "move" and (has(opts.lit, i) or opts.lit == "all" or slot.tiled)
 		if scene ~= "move" then slot.button:SetShown(lit) end
 		slot.face:SetAlpha(1)

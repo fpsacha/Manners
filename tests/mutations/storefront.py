@@ -130,7 +130,7 @@ mutate(".github/curseforge-summary.txt",
 # ---- the small facts: alt text, the addon's own words, the counts
 
 mutate("README.md",
-       'manners-options.png" alt="The guided first setup asking who you want to buff',
+       'manners-options.png" alt="The options window on who gets your buff',
        'manners-options.png" alt="The options window on Who to buff',
        "storefront: the README describes the options picture as another page",
        expect="README.md describes manners-options.png", script=V)
@@ -152,6 +152,12 @@ mutate(".github/wago-description.md",
        "over two thousand lines picked",
        "storefront: the Wago page counts the In character lines as before the Forsaken's",
        expect="wago-description.md says over two thousand In character lines", script=V)
+
+mutate(".github/wago-description.md",
+       ", with pictures that say what each setting does",
+       "",
+       "storefront: the Wago page leaves out what the options window is like",
+       expect="wago-description.md does not mention options whose pictures say", script=V)
 
 # ---- the pictures in the folder are the ones today's tool draws
 

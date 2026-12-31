@@ -11,14 +11,15 @@ shipped (`.pkgmeta` ignores `.github`).
 The order tells the story a browsing player needs, first picture first: the
 moment the addon is for (somebody buffed you, one press, your buff lands); who
 is offered; the looks, still and moving; what else it does; the favour ledger;
-the list; the options window; a key, a bar or a controller; then languages, the
+the list; the fight cards; the options window and its first setup; a key, a bar or a controller; then languages, the
 plain looks and the colour-blind palette.
 
 Redraw them first if anything in the addon's look changed since the last
 commit of this folder:
 
 ```
-python tools/make-screenshots.py --strict
+python tools/game_art.py D:/somewhere/art        # the client's own faces and icons, outside the repository
+MANNERS_GAME_ART=D:/somewhere/art python tools/make-screenshots.py --strict
 git status .github/media      # clean: the files here are what the addon draws
 ```
 
@@ -53,11 +54,13 @@ one in the README.
 | 9 | `manners-yourself.png` | Your own buffs too | When your own armor or buff is missing, you come up on the prompt as "You": a mage's armor, your own Arcane Intellect, and a rogue's poison for the main hand once you switch it on. |
 | 10 | `manners-ledger.png` | The favour ledger | Who buffed you, whether you returned it, and who you buffed without being asked. Open it from Home, or Shift-click the minimap button. |
 | 11 | `manners-list.png` | Click any name | Switch on List the next few below (Prompt look, Waiting list) and every name under the prompt is a button, with the icon of the buff they would get. Left-click buffs that person, right-click skips them for now, shift-right-click never offers them again. |
-| 12 | `manners-options.png` | Set up one question at a time | A guided setup opens at your first login: who to buff, which key, a look, what your character says and where the button stands, then a press to practise. It opens again under Help, and changes only what you pick. |
-| 13 | `manners-actionbar.png` | On a key, a bar or a controller | Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot shows the spell a press would cast, with its cooldown. A controller button bound the same way works too, and the prompt shows the button's picture. |
-| 14 | `manners-languages.png` | In your language | English and eight translations, chosen by your game client: German, Spanish, French, Italian, Korean, Brazilian Portuguese, Simplified and Traditional Chinese. |
-| 15 | `manners-looks-simple.png` | Or keep it plain | The quieter looks: Framed, Player frame, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline and Luxe. |
-| 16 | `manners-palette.png` | A palette for colour blindness | The five reason colours redrawn for red-green colour blindness, one setting away under Prompt look > Colour. |
+| 12 | `manners-fight.png` | In a fight, only what you need | Pick your interrupt, a defensive, a dispel or a heal, and its card lights up when it is needed, with one word that says why. One click casts it. Eighteen painted frames, or a plain gold edge. Each card is off until you pick it. |
+| 13 | `manners-options.png` | Every setting, in plain words | One window, a few pages, and pictures that say what each setting does. Click a card to switch it on or off, type a word to find a setting, and stay in the Simple view until you want more. |
+| 14 | `manners-setup.png` | Set up one question at a time | A guided setup opens at your first login: who to buff, which key, a look, what your character says and where the button stands, then a press to practise. It opens again under Help, and changes only what you pick. |
+| 15 | `manners-actionbar.png` | On a key, a bar or a controller | Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot shows the spell a press would cast, with its cooldown. A controller button bound the same way works too, and the prompt shows the button's picture. |
+| 16 | `manners-languages.png` | In your language | English and eight translations, chosen by your game client: German, Spanish, French, Italian, Korean, Brazilian Portuguese, Simplified and Traditional Chinese. |
+| 17 | `manners-looks-simple.png` | Or keep it plain | The quieter looks: Framed, Player frame, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline and Luxe. |
+| 18 | `manners-palette.png` | A palette for colour blindness | The five reason colours redrawn for red-green colour blindness, one setting away under Prompt look > Colour. |
 
 ## After
 

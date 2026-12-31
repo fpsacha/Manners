@@ -1118,7 +1118,7 @@ _HEADLINES = [
     ("a blessing for each class", r"blessing for each class"),
     ("profiles that switch by themselves", r"profiles? that switch(es)? by themselves"),
     ("the profile manager's Undo", r"\*Undo\*"),
-    ("pages in parts with painted icons", r"painted (page )?icons?"),
+    ("options whose pictures say what a setting does", r"pictures\s+that\s+say\s+what"),
     ("the Forsaken's In character lines", r"Forsaken"),
 ]
 _hl_bad = 0

@@ -737,7 +737,9 @@ them at a release). The stills are 1280 wide, the animated ones 800:
 | `manners-yourself.png` | three prompts for "You": a mage's armor, a rogue's poison for the main hand, a mage's own Arcane Intellect |
 | `manners-ledger.png` | the favour ledger with a day of ordinary play in it |
 | `manners-list.png` | the prompt with the next four under it, the cursor on the second name and its wash lit, and what each click does |
-| `manners-options.png` | the options window on Home in the Simple view, for a mage with a key bound, the three things a new player sets ringed; the modules as they ship, no version in the footer |
+| `manners-fight.png` | the fight cards (Manners: Combat): four of a mage's lit, each with its own spell's icon and its word, and one card in eight of the painted frames |
+| `manners-options.png` | the options window at its least size on Buffing, People, for a mage with a key bound; the modules as they ship, no version in the foot |
+| `manners-setup.png` | the guided first setup on its first question |
 | `manners-actionbar.png` | a row of the game's action bar slots with the Manners macro on one -- the spell the prompt would cast, part way through a cooldown -- and the prompt (Arcane) with a key on its chip and with a controller button's glyph |
 | `manners-languages.png` | the prompt in each of the eight translations, under the language's own name |
 | `manners-looks-simple.png` | the ten quiet looks |
@@ -761,6 +763,11 @@ result over a painted scene (`tools/backdrops`, painted with `gemini.py`; the
 looks, languages, palette and GIFs stand on a plain dark tone). When the addon's look changes, re-run this and commit
 the images.
 
+The window's and the setup's faces and icons are the client's own, read by
+`game_art.py` into a folder outside the repository: name it in
+`MANNERS_GAME_ART`. Without it (CI) they are stand-ins, a face a white disc, so
+such a run does not write `drawn.json` and its pictures are not to be kept.
+
 Its own are the captions and the spell icons: the game's own from `tools/icons`
 rather than the renderers' initials (Arcane Intellect's read as "AI"). Four are
 not kept there yet, and a painting under the game's file name stands in for each
@@ -783,10 +790,11 @@ it claims:
 - a resurrection, a cure, a courtesy or an ask that is not that kind of entry
   (`ShotKind`: a resurrection and a cure are both "group" to the queue, so the
   reason alone would pass a plain buff under either caption);
+- a fight card without its word, or in a frame the addon has no name for;
 - an options window that fails `render_options.py --check` (text cut, rows
   overlapping, a control off the window, contrast under 4.5:1, a glyph the face
-  lacks), that is not on the page its picture names, lacks the Simple view
-  switch or a setting the picture rings, or whose header reads Stop preview;
+  lacks), that is not on the page its picture names, lacks a card or the
+  Simple view switch, or names a version in its foot;
 - an icon in sight that `tools/icons` has neither of the game nor painted;
 - a look of `Looks/` on none of the three pictures of them;
 - an animated picture whose frames are mostly alike, drawn in another look

@@ -148,7 +148,7 @@ jobs:
           python - <<'EOF'
           from PIL import Image
           for name in ("prompt", "reasons", "looks", "looks-class", "more", "yourself", "ledger",
-                       "list", "options", "actionbar", "languages", "looks-simple", "palette"):
+                       "list", "fight", "options", "setup", "actionbar", "languages", "looks-simple", "palette"):
               im = Image.open(".github/media/manners-%s.png" % name)
               assert im.width == 1280 and im.height >= 300, (name, im.size)
               print("ok", name, im.size)
