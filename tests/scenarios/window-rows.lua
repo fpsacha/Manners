@@ -204,6 +204,7 @@ do
 		if mana.column == busy.column and mana.y - last < 40 then fail(scenario, "a heading has " .. (mana.y - last) .. " over it") end
 		-- A page longer than the window keeps the least of everything.
 		UI.State().open = {}
+		UI.SetWindowSize(1291, 870)
 		UI.ShowPage("people")
 		least = look()
 		if least ~= m.row then fail(scenario, "on a page that scrolls the least row is " .. tostring(least)) end

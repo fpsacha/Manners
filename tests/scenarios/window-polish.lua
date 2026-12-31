@@ -283,6 +283,7 @@ do
 		-- The box is there while a line is said on a click.
 		ns.db.profile.speech.enabled = true
 		ns.OpenOptions("click")
+		UI.Reveal("click.phrases")
 		local row = UI.RowFor("click.phrases")
 		if not (row and row.scroll and UI.RowShown("click.phrases")) then
 			fail(scenario, "SKIPPED -- What I say shows no lines box")
@@ -387,6 +388,7 @@ do
 	with(scenario, {}, function(ns, UI)
 		ns.db.profile.speech.enabled = true
 		ns.OpenOptions("click")
+		UI.Reveal("click.phrases")
 		local row = UI.RowFor("click.phrases")
 		if not (row and row.scroll and UI.RowShown("click.phrases")) then
 			fail(scenario, "SKIPPED -- What I say shows no lines box")

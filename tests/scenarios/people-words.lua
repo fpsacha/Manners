@@ -274,6 +274,8 @@ do
 		if not UI.RowShown("click.phrases") or math.abs(e.row.frame:GetWidth() - UI.PageWidth()) > 1 or e.y < sec.y + b:GetHeight() then
 			fail(scenario, "opened, its box is " .. tostring(e.row.frame:GetWidth()) .. " wide")
 		end
+		press(b)
+		if e.row.frame:IsShown() then fail(scenario, "shut again, its box stays on the page") end
 	end)
 end
 

@@ -63,4 +63,4 @@ _m("Options/Window/Widgets.lua", "\t\tlocal at = math.ceil(W.Measure(label)) + 1
 FITS = "both pages fit the author's window, their cards one height and their pictures' words never small"
 _m(FLOW, " or cell.kind == \"title\" or cell.kind == \"card\" or", " or cell.kind == \"title\" or", "the cards of the two halves have rows of their own", FITS)
 _m(PICTURES, "NAMES[who], x - 14, y, s + 28, 16,", "NAMES[who], x - 14, y, s + 28, 12,", "names under faces are small", FITS)
-_m(CARDS, "\tMost = function(row) return (row.item.layout or {}).most or MOST end,\n", "\tMost = function(row) return 900 end,\n", "the cards push the page past the window", FITS)
+_m(CARDS, "{ friend = 132, party = 132,", "{ friend = 132, party = 232,", "the cards push the page past the window", FITS)

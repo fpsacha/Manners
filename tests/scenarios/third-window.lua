@@ -525,9 +525,9 @@ do
 	local scenario = "third-window: a switch's name is whole after the window is made wider"
 	with(scenario, { page = "people" }, function(ns, UI)
 		local W = ns.WindowWidgets
-		local path = "when.verifiedOnly"
-		-- (In the fold Players to skip.)
-		UI.State().open["people.skip"] = true
+		local path = "advanced.repayCovered"
+		-- (In the fold Returning favours.)
+		UI.State().open["people.favours"] = true
 		UI.Refresh()
 		local row = UI.RowFor(path)
 		if not UI.RowShown(path) then fail(scenario, "SKIPPED -- the switch is not drawn") return end
