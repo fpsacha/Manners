@@ -76,8 +76,8 @@ end
 -- ------------------------------------------------------------------ the data
 
 -- Plain fields of a buff or a spell, dropping what the lookups hang on (class,
--- family, auraIds), which point back up the tree.
-local SKIP = { class = true, family = true, auraIds = true, alikeIds = true, blockerIds = true, readIds = true, order = true, own = true }
+-- family, its mates, auraIds), which point back up the tree.
+local SKIP = { class = true, family = true, mates = true, auraIds = true, alikeIds = true, blockerIds = true, readIds = true, order = true, own = true }
 
 local function plainCopy(t)
 	local out = {}
