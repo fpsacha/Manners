@@ -15,7 +15,7 @@ _t(G, "math.max(0, math.min(math.max(GAP_MAX, list[i].gap or 0), Round(gap)))", 
    "a larger gap brought along jumps to 40", _SHAPE)
 _t(G, "		if g.place and p and (upright == true) ~= p.upright then g.x, g.y, g.place = p.x, p.y, nil end\n", "",
    "a row at your left cannot be laid down", _SHAPE)
-_t(G, "	local mid, reach = (first + low) / 2, longest / 2\n", "	local mid, reach = 0, longest / 2\n", "lines hang from their first, not round their middle", _SHAPE)
+_t(G, "	local mid = (first + low) / 2\n", "	local mid = 0\n", "lines hang from their first, not round their middle", _SHAPE)
 _MIXED = "cards of different sizes stand on their middles, the gap is between their edges, none on another"
 _t(G, "along = along + cell + gap\n", "along = along + Card.Cell(sizes[1]) + gap\n", "a big card covers its neighbour", _MIXED)
 _t(G, "		list[i].size, list[i].sizes = nil, nil\n", "		list[i].size = nil\n", "the usual size leaves a card its own", _MIXED)

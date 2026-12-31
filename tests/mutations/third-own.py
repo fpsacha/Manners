@@ -49,8 +49,8 @@ mutate("Prompt/Refresh.lua",
 # ------------------------------------------------ the words beside the buttons
 WORDS = "third-own: a fight card's word grows with it, and a party member's name keeps to its own button"
 mutate("Modules/Combat/Layout.lua",
-       "\t\tCard.FitWord(look.word, size, room, words)\n",
-       "",
+       "\tif side then ns.CardWords.Dress(look.word, look.owner, side, text) end\n",
+       "\tif side then Card.HangWord(look.word, look.owner, side) end\n",
        "third-own: a fight button at twice its size keeps its small words",
        expect=WORDS, script=S)
 mutate("Modules/Combat/CureFight.lua",

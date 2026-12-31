@@ -412,7 +412,10 @@ function Moments.FaceOf(key)
 		return plain(icon) or FALLBACK_ICON, plain(name) or word, word
 	end
 	for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
-		if row.key == key then return plain(Moments.IconOf(key)) or FALLBACK_ICON, Moments.NameOf(key), Card.WordOf(row), row end
+		if row.key == key then
+			local name = Moments.NameOf(key)
+			return plain(Moments.IconOf(key)) or FALLBACK_ICON, name, ns.OwnTile.Would(row) and plain(name) or Card.WordOf(row), row
+		end
 	end
 	return FALLBACK_ICON, nil, ""
 end

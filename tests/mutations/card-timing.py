@@ -68,7 +68,7 @@ _t(SENSE, '	if verdict ~= "blind" or not slot.boxed then return verdict, why end
 _t(BOX, "for kind in pairs(slot.row.kinds or {}) do pass.includeDispelTypes[kind] = true end", "pass.includeDispelTypes.Magic = true",
    "every card asks for magic", _ASKED)
 _t(BOX, "	local pass = { isStealable = true }\n", "	local pass = {}\n", "Spellsteal lights for any buff", _ASKED)
-_t(BOX, "		word:SetText(Card.Word(slot))\n", "", "the game's card has no word", _ASKED)
+_t(BOX, "		word:SetText(slot.text.said[Card.Word(slot)] or Card.Word(slot))\n", "", "the game's card has no word", _ASKED)
 _t(BOX, "		art.icon:SetTexture(slot.iconFile)\n", "", "the game's card has no icon", _ASKED)
 _t(SENSE, "		inner:SetAlpha(0)\n", "		inner:SetAlpha(1)\n", "Lua's own card stands lit for what it does not know", _ASKED)
 _ONLY = "need-box: the game's card is up only while everything Lua can read is met"

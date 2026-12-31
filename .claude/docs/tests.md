@@ -73,3 +73,7 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   put on `ns` that only `tests/scenarios/*.lua` read ("WRITE-ONLY"): a
   scenario sees a module's memory by what the addon then does (the queue, the
   macro, a line of `/manners debug`), not through a table exposed for it.
+
+A line of text that has to fit is tried in a wider font too: `Mock.WIDE_FONT` is a quarter wider
+than the rest (`Mock.wideFonts`, by path; every mock's measure goes by it). Register it with the
+media library and set `prompt.font` (`tests/scenarios/card-words.lua`).

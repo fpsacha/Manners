@@ -524,7 +524,7 @@ local function SetVisible(slot, on, ready)
 	if slot.cover then slot.cover:SetShown(fightOn and not on and slot.mouseOn == true and not Open(slot, GetTime())) end
 	slot.look.key:SetText(on and (slot.keyLabel or RoutedKey(slot)) or "")
 	if not on then
-		slot.look.word:SetText("")
+		Layout.Say(slot.look, "")
 		slot.says = nil
 		if type(slot.cooldown.Clear) == "function" then slot.cooldown:Clear() end
 	end
@@ -869,7 +869,8 @@ local function PaintSlot(slot, fighting, now)
 		local who = WhoText(unit, rec)
 		local told = unit == "player" or unit == "target" or plain(UnitIsUnit(unit, "player")) == true
 			or plain(UnitIsUnit(unit, "target")) == true or slot.peopleOn and unit:find("^party%d$") ~= nil
-		slot.look.word:SetText(told and (rec.kind and ns.CureWord(rec.kind) or L["Debuff"]) or who)
+		local ailment = rec.kind and ns.CureWord(rec.kind) or L["Debuff"]
+		Layout.Say(slot.look, told and ailment or who, ailment)
 		local reason = L["a debuff you can remove"]
 		if rec.kind then
 			reasonOf.cure = rec.kind
@@ -1799,7 +1800,7 @@ function CureFight:Look(index)
 		alpha = slot.fadeTo, fader = slot.fader }
 end
 
--- Every word a cure's card may say, but for a name: the widest decides their size.
+-- Every word a cure's card may say, but for a name.
 local WORDS = { ns.CureWord("Curse"), ns.CureWord("Poison"), ns.CureWord("Disease"), ns.CureWord("Magic"), L["Debuff"] }
 -- Two of the fight cards: the second cure stands beside the first until it is moved.
 for index = 1, 2 do
@@ -1813,9 +1814,10 @@ for index = 1, 2 do
 		face = function()
 			return CureFight.Face(index)
 		end,
-		dress = function(frame, size, side, room)
-			Layout.Dress(slot.look, frame, size, side, room, WORDS)
-			if CureNeed then CureNeed.Dress(index, frame, size, side, room) end
+		words = function() return WORDS end,
+		dress = function(frame, size, side, text)
+			Layout.Dress(slot.look, frame, size, side, text)
+			if CureNeed then CureNeed.Dress(index, frame, size, side, text) end
 		end,
 		level = function(n)
 			slot.button:SetFrameLevel(n)

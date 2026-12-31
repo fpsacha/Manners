@@ -27,7 +27,7 @@ local function fontSize(self)
 end
 
 local function textWidth(self)
-	return #plainText(self._text) * fontSize(self) * 0.5
+	return #plainText(self._text) * fontSize(self) * 0.5 * (self._font and Mock.wideFonts and Mock.wideFonts[self._font.path] or 1)
 end
 
 local function lineCount(self)

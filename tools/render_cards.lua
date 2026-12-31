@@ -117,7 +117,9 @@ Mock.knownSpells = setmetatable({}, { __index = function() return true end })
 if tostring(set):find("others=true", 1, true) then Mock.playerRace = "Scourge" end
 Mock.screenWidth, Mock.screenHeight = 1600, scene and 900 or 1000
 R.helpers.boot(ns, {})
-if own then
+-- The owner's own screen has the game's tiles too: where they are, the words are other ones.
+local tiled = own ~= nil or tostring(set):find("layout=owner", 1, true) ~= nil
+if tiled then
 	-- The game's aura display, as far as a picture needs it: one frame for its one slot.
 	local create = CreateFrame
 	function CreateFrame(kind, ...)
@@ -135,14 +137,16 @@ if own then
 end
 -- A name of its own for every spell, or the mock's one name makes one card of them all.
 local named = ns.SpellNameFor
-ns.SpellNameFor = function(id) return "Spell " .. tostring(id) end
+local NAMES = { [10220] = "Ice Armor", [168] = "Frost Armor" }
+ns.SpellNameFor = function(id) return NAMES[id] or "Spell " .. tostring(id) end
 ns.Guard("probe", ns.ProbeCapabilities)
 ns.SpellNameFor = named
 local opts = { cards = "6", lit = "1,3,6", pressed = "", place = "under", words = "true", size = "", effects = "" }
 for name, value in tostring(set or ""):gmatch("([%w]+)=([^;]+)") do opts[name] = value end
 if opts.effects ~= "" then ns.db.profile.prompt.effects = opts.effects end
+if opts.font then ns.db.profile.prompt.font = opts.font end
 local m = ns.db.profile.moments
-if own then
+if tiled then
 	-- The game withholds the aura there, as it does in a fight.
 	ns.Sense.OwnLevels = function(ids) return ids, false end
 end

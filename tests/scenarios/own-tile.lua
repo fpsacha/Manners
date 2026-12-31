@@ -73,6 +73,10 @@ local function with(scenario, env, body)
 			Mock.frameEvent("PLAYER_REGEN_DISABLED")
 			Mock.advance(0.05)
 		end
+		function w.release()
+			Mock.inCombat = false
+			ns.Moments:Release()
+		end
 		-- What the player sees at the card's place.
 		function w.seen(key)
 			local s = w.slot(key)
@@ -131,7 +135,7 @@ do
 end
 
 do
-	local scenario = "own-tile: the tile is as big as all the card draws, its word and its frame with it"
+	local scenario = "own-tile: the tile is as big as the card and wears its frame, and the word by it is true either way"
 	for _, frame in ipairs({ "plain", "neon", "dragon" }) do
 		with(scenario, { frame = frame }, function(ns, w)
 			local s = w.slot(KEYS[1])
@@ -144,9 +148,17 @@ do
 			if not solid and (not art.black:IsShown() or art.black:GetWidth() < math.max(s.button:GetWidth(), s.card.shot:IsShown() and s.card.shot:GetWidth() or 0)) then
 				fail(scenario, frame .. ": the black is " .. tostring(art.black:GetWidth()) .. " wide")
 			end
+			-- Where every card has its word: no tile covers it, and nothing of it is on the icon.
 			local at = s.word.points[1]
-			if at[1] ~= "BOTTOM" or at[2] ~= s.inner or at[3] ~= "BOTTOM" or at[5] < 0 then fail(scenario, frame .. ": its word is not on the card") end
-			if s.word:GetWidth() > s.button:GetWidth() then fail(scenario, frame .. ": its word is wider than the card") end
+			if at[1] ~= "TOP" or at[2] ~= s.inner or at[3] ~= "BOTTOM" or at[5] >= 0 then fail(scenario, frame .. ": its word is not under the card") end
+			w.pull()
+			for _, worn in ipairs({ { FIRE }, {} }) do
+				w.wear(worn)
+				if not s.word:IsShown() or s.word:GetText():gsub("\n", " ") ~= s.name then
+					fail(scenario, frame .. ": with the tile " .. (worn[1] and "up" or "gone") .. " it says " .. tostring(s.word:GetText()))
+				end
+			end
+			w.release()
 			-- Another frame picked: the tile goes with it.
 			w.m.row.frame = "steel"
 			ns.Moments.Place()

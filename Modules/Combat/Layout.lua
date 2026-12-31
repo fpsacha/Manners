@@ -11,7 +11,9 @@
 --              ward); without it, the end of the first group
 --   applies()  whether this character has it and its switch is on
 --   button()   its secure button, nil until it is made
---   dress(frame, size, side, room)  its regions drawn anew; out of a fight only
+--   words()    every word it may come to say, but for a person's name
+--   dress(frame, size, side, text)  its regions drawn anew, its word as CardWords.lua says it
+--              (nil: no word); out of a fight only
 --   level(n)   the button's level in the client's stack, with every frame of its own
 --   face()     its icon, its name and its word, for the move and the options page
 --   placed(at) after every card stands: what hangs round it (the cure's row of names)
@@ -48,7 +50,6 @@ function Layout.Face(button)
 	local look = { owner = button, art = ns.MomentCard.Art(button) }
 	look.icon = look.art.icon
 	look.word = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	look.word:SetWordWrap(false)
 	look.word:SetText("")
 	look.key = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	look.key:SetPoint("TOPRIGHT", look.icon, "TOPRIGHT", -2, -2)
@@ -56,19 +57,27 @@ function Layout.Face(button)
 	return look
 end
 
--- Its picture, and its word beside it, in the size of the widest of `words`. Out of a
--- fight only, and only when something of it changed.
-function Layout.Dress(look, frame, size, side, room, words)
+-- Its word, as the cards have measured it; anything else, a person's name, whole or not at
+-- all: `other` stands in for one with no room (its tooltip has the name). Regions alone, so
+-- a fight allows it.
+function Layout.Say(look, what, other)
+	local text = look.text
+	look.says, look.other = what, other
+	look.word:SetText(text and text.said[what] or what)
+	if not (text and other) or text.said[what] or text.room == math.huge then return end
+	local wide = ns.CardWords.Now(look.word)
+	if not wide or wide > text.room then look.word:SetText(text.said[other] or other) end
+end
+
+-- Its picture, and its word by it. Out of a fight only, and only when something of it changed.
+function Layout.Dress(look, frame, size, side, text)
 	local Card = ns.MomentCard
-	local sig = table.concat({ frame, size, tostring(side), room, Card.Font(), table.concat(words, "|") }, ":")
+	local sig = table.concat({ frame, size, tostring(side), text and text.key or "", text and text.dx or 0, Card.Font() }, ":")
 	if look.dressed == sig then return end
 	look.dressed = sig
 	Card.Picture(look.art, frame, size)
-	local text = look.word:GetText()
+	look.text = text
 	look.word:SetShown(side ~= nil)
-	if side then
-		Card.HangWord(look.word, look.owner, side)
-		Card.FitWord(look.word, size, room, words)
-	end
-	look.word:SetText(text or "")
+	if side then ns.CardWords.Dress(look.word, look.owner, side, text) end
+	Layout.Say(look, look.says or "", look.other)
 end

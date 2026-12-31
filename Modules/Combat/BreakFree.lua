@@ -408,7 +408,7 @@ local function Paint()
 	SetTo(to)
 	Cover()
 	if info then look.icon:SetTexture(info.icon) end
-	look.word:SetText(bright and word or "")
+	Layout.Say(look, bright and word or "")
 	look.key:SetText(to > 0 and keyLabel or "")
 	if to == 0 then
 		-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
@@ -894,7 +894,8 @@ Layout.AddCard({ key = KEY, rank = -1,
 		local info = Known()
 		return info and info.icon or FALLBACK_ICON, info and info.name or nil, L["Feared"]
 	end,
-	dress = function(frame, size, side, room) Layout.Dress(look, frame, size, side, room, { L["Feared"], L["No control"] }) end,
+	words = function() return { L["Feared"], L["No control"] } end,
+	dress = function(frame, size, side, text) Layout.Dress(look, frame, size, side, text) end,
 	level = function(n)
 		button:SetFrameLevel(n)
 		cover:SetFrameLevel(n + 10)

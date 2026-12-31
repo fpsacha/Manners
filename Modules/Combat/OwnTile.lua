@@ -7,7 +7,9 @@
 --
 -- WHAT IS DONE. The card is lit for the whole fight, and the game lays a calm tile over it
 -- while the buff is up: the buff's icon and the card's frame, dim and grey, as big as the
--- whole card (whose word is written on it, not under it, to be covered too). The buff goes, the game takes the tile away, and the lit card under it is bare.
+-- whole card. The buff goes, the game takes the tile away, and the lit card under it is
+-- bare. The word stands by the card where every card has its own, and no tile covers it: it
+-- is the buff's name, true with the buff up and with it gone (MomentsCard.lua, Named).
 -- Lua never knows which of the two is on the screen, so the ring, the sound and the
 -- cover are for a card its own record says is gone or is not (Sense.owngone still keeps it).
 --
@@ -107,27 +109,20 @@ function OwnTile.Would(row)
 end
 
 -- The tile in the card's own frame and size, over all of what the card draws: a solid
--- frame by the same painting, with black behind it where the word (`wide`, `high`) would
--- show through a gap in it; one of light by black as wide as it reaches (`room`). Out of
+-- frame by the same painting; one of light by black as wide as it reaches (`room`). Out of
 -- a fight only, and only as the card itself is dressed anew. False where the client would
 -- not have it now (auras may be secret a while after a fight): to be asked again.
-function OwnTile.Fit(slot, key, size, room, wide, high)
+function OwnTile.Fit(slot, key, size, room)
 	local tile = slot.tile
 	if not (tile and slot.tiled) or InCombatLockdown() then return true end
 	return (pcall(function()
 		local art, square = tile.art, ns.MomentCard.SQUARE[key]
 		ns.MomentCard.Picture(art, key, size, room)
 		art.black:ClearAllPoints()
-		if square and not square.light then
-			art.black:SetPoint("BOTTOM", art.owner, "BOTTOM", 0, (ns.MomentCard.Rim(size)))
-			art.black:SetSize(wide, high)
-			art.black:SetShown(wide > 0)
-		else
-			local whole = square and room or ns.MomentCard.Cell(size)
-			art.black:SetPoint("CENTER", art.owner, "CENTER", 0, 0)
-			art.black:SetSize(whole, whole)
-			art.black:Show()
-		end
+		local whole = square and room or ns.MomentCard.Cell(size)
+		art.black:SetPoint("CENTER", art.owner, "CENTER", 0, 0)
+		art.black:SetSize(whole, whole)
+		art.black:SetShown(not (square and not square.light))
 	end))
 end
 

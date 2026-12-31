@@ -129,7 +129,8 @@ do
 		w.G.SetShape(1, false, 3)
 		-- Three and two: the second line under the words of the first, in its middle.
 		if not (near(w.x(a), -step) and near(w.x(d), -step / 2) and w.y(a) == w.y(c) and w.y(d) == w.y(e)) then fail(scenario, "three a line do not stand 3 and 2") end
-		if not near((w.y(a) + w.y(e)) / 2, 100) or not near(w.y(a) - w.y(e), cell + ns.MomentCard.WORD_GAP + ns.MomentCard.WordHeight(50) + 8) then
+		local tall = math.max(w.G.at[a].text.tall, w.G.at[b].text.tall, w.G.at[c].text.tall)
+		if not near((w.y(a) + w.y(e)) / 2, 100) or not near(w.y(a) - w.y(e), cell + ns.MomentCard.WORD_GAP + tall + 8) then
 			fail(scenario, ("the lines are at %s and %s"):format(w.y(a), w.y(e)))
 		end
 		w.G.SetShape(1, false)

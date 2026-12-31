@@ -408,5 +408,5 @@ for _who in ("Gwen in the party", "somebody in the raid"):
     mutate(CF, ' or unit == "target" or plain(UnitIsUnit(unit, "player")) == true\n\t\t\tor plain(UnitIsUnit(unit, "target")) == true or', " or",
            "curefight: your own target is named in place of the ailment (%s)" % _who,
            expect="says the ailment (%s)" % _who, script=S)
-mutate(CF, "slot.look.word:SetText(told and", "slot.look.word:SetText(true and",
+mutate(CF, "Layout.Say(slot.look, told and ailment or who, ailment)", "Layout.Say(slot.look, ailment, ailment)",
        "curefight: nothing says whom to target first", expect="says the ailment (somebody in the raid)", script=S)

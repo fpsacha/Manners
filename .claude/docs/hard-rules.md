@@ -224,8 +224,8 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     of no loss, the card is lit all fight and THE GAME covers it while the buff is up:
     `OwnTile.lua`, the aura container of `CureNeed.lua` on `player`, filter `HELPFUL`,
     `includeSpellIDs` every rank, made out of a fight on the card's face above all of it.
-    It is as big as everything the card draws (its word is written on the card, not under
-    it), never fades (half faded it would let the lit card through), is down in a preview,
+    It is as big as the card; the word stands by it, uncovered, so it is the buff's name (or
+    "Buff"), true with the buff up and gone, never "Buff gone" (`Named`, `MomentsCard.lua`). It never fades (half faded it would let the lit card through), is down in a preview,
     and is never asked anything. It is the one thing seen in a fight without a need. Never
     `C_UnitAuras.GetUnitAuraInstanceIDs` for this: refused to addons there in a fight.
     A defence that may still be on you when it is ready again (`row.tile`, written by

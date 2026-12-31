@@ -58,19 +58,19 @@ local function Group(i)
 	for k, key in ipairs(p.keys) do cells[k] = Cell(key) end
 	local across, down = Grid(p, g)
 	return { id = "g:" .. p.keys[1], by = HANDS, group = i, placed = p, n = p.n, x = p.x, y = p.y, w = p.w, h = p.h, box = p.box, cells = cells,
-		gap = g.gap or Groups.GAP, upright = p.upright, across = across, down = down, single = p.n == 1, first = p.keys[1],
+		gap = p.gap, upright = p.upright, across = across, down = down, single = p.n == 1, first = p.keys[1],
 		-- The one row somebody has, not where a new player has it. With more, One row does it.
 		away = g.place == nil and Groups.Count() == 1 or nil,
 		-- The right side of a column, the foot of a row, both of a block.
 		sides = p.n > 1 and { right = down > 1, bottom = across > 1 } or nil }
 end
 
--- What the word of a card may write, beside it.
-local function Words(at, side)
-	if not Groups.Look().words then return { at.x - at.cell / 2, at.x + at.cell / 2, at.y - at.cell / 2, at.y + at.cell / 2 } end
-	local half, room, high = at.cell / 2, Card.WORD_GAP + Card.WordRoom(at.size), Card.WORD_GAP + Card.WordHeight(at.size)
-	return { at.x - half - (side == "left" and room or 0), at.x + half + (side == "right" and room or 0),
-		at.y - half - (side == nil and high or 0), at.y + half }
+-- A card and its word.
+local function Whole(at)
+	local half, word = at.cell / 2, at.word
+	local b = { at.x - half, at.x + half, at.y - half, at.y + half }
+	if not word then return b end
+	return { math.min(b[1], word[1]), math.max(b[2], word[2]), math.min(b[3], word[3]), math.max(b[4], word[4]) }
 end
 
 local function One(key)
@@ -79,7 +79,7 @@ local function One(key)
 	if not p then return nil end
 	if p.n == 1 then return Group(at.group) end
 	return { id = "c:" .. key, by = HANDS, group = at.group, placed = p, key = key, n = p.n, x = at.x, y = at.y, w = at.cell, h = at.cell,
-		box = Words(at, p.side), cells = { Cell(key) }, single = true, first = key }
+		box = Whole(at), cells = { Cell(key) }, single = true, first = key }
 end
 
 local C = {}
@@ -97,12 +97,12 @@ function C.Find(key, alone)
 	local at = Groups.at[key]
 	return at and Group(at.group) or nil
 end
--- What the tag needs of a card: where it is and what room its word has.
+-- What the tag needs of a card: where it is, where its word is and how wide.
 function C.Card(key)
 	local at = Groups.at[key]
 	local p = at and Groups.placed[at.group]
 	if not p then return nil end
-	return { x = at.x, y = at.y, cell = at.cell, side = p.side, gap = Card.WORD_GAP, room = Card.WordRoom(at.size) }
+	return { x = at.x, y = at.y, cell = at.cell, side = p.words or p.side, gap = Card.WORD_GAP, room = at.text and at.text.wide or 0 }
 end
 
 function C.Steady(change) return Groups.ByHand(nil, change) end
@@ -134,8 +134,8 @@ local function Faces(shown)
 			f:SetPoint("CENTER", Groups.Frame(at.group), "CENTER", at.x - p.x, at.y - p.y)
 			f:SetSize(at.cell, at.cell)
 			f.look.icon:SetTexture(file)
-			f.look.word:SetText(word or "")
-			Layout.Dress(f.look, look.frame, at.size, look.words and (p.side or "under") or nil, Card.WordRoom(at.size), { word or "" })
+			Layout.Dress(f.look, look.frame, at.size, p.words, at.text)
+			Layout.Say(f.look, word or "")
 		end
 		if f then f:SetShown(at ~= nil and at ~= false) end
 	end
@@ -455,12 +455,11 @@ local state = {}
 local function Paint()
 	local held = {}
 	for _, c in ipairs(state.held and state.held.cells or {}) do held[c.key] = true end
-	local words = Groups.Look().words == true
 	for key, at in pairs(Groups.at) do
 		local slot, f = Groups.Slot(key), Frame(key)
 		local only = state.only and Groups.at[state.only]
 		local faint = only and only.group == at.group and key ~= state.only
-		local worded = words and key ~= state.tag and not (held[key] and state.held.single)
+		local worded = at.text ~= nil and key ~= state.tag and not (held[key] and state.held.single)
 		if slot then
 			slot.face:SetAlpha(faint and FAINT or 1)
 			slot.word:SetShown(worded)
@@ -490,7 +489,7 @@ local function Lit()
 	end
 	Moments.Pose(all, true)
 	-- Each with the word it would light with.
-	for slot in pairs(all) do Card.Write(slot, Card.WordOf(slot.row)) end
+	for slot in pairs(all) do Card.Write(slot, Card.WordShown(slot)) end
 	Faces(true)
 	Paint()
 end

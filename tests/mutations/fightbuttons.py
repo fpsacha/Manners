@@ -82,8 +82,8 @@ mutate(MP,
        expect=FB + "mend pet is out of sight", script=S)
 
 mutate(MP,
-       "\tlook.word:SetText(lit and L[\"Pet low\"] or \"\")\n",
-       "\tlook.word:SetText((lit or not known) and L[\"Pet low\"] or \"\")\n",
+       "\tLayout.Say(look, lit and L[\"Pet low\"] or \"\")\n",
+       "\tLayout.Say(look, (lit or not known) and L[\"Pet low\"] or \"\")\n",
        "fightbuttons: mend pet says the pet is low where its health is secret",
        expect="secret", script=S)
 

@@ -213,8 +213,8 @@ mutate(DRAWN,
        P + "the row is drawn at one size",
        expect=FOLLOW, script=S)
 mutate(DRAWN,
-       "local by = math.min(unit, row.leftW / math.max(1, s.l + s.r), ",
-       "local by = math.min(unit, ",
+       "by = math.min(unit, row.leftW / math.max(1, s.l + s.r), ",
+       "by = math.min(unit, ",
        P + "a row too big for the panel runs out of it",
        expect=FOLLOW, script=S)
 mutate(ROW,

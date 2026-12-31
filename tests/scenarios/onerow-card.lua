@@ -59,7 +59,7 @@ local function world(scenario, n, before)
 		local s = w.slots[i]
 		local c = s.card.gold._colour
 		return ("edge %s %s %s, wash %s, word %s"):format(tostring(c[1]), tostring(c[2]), tostring(c[3]), tostring(s.wash:IsShown()),
-			s.word:IsShown() and tostring(s.word:GetText()) or "none")
+			s.word:IsShown() and tostring(s.word:GetText()):gsub("\n", " ") or "none")
 	end
 	return w
 end
@@ -284,7 +284,7 @@ do
 	Mock.reset()
 end
 
-case("onerow-card: the word follows what the fight says, and is drawn smaller rather than on the next card", function(scenario, w)
+case("onerow-card: the word follows what the fight says, and is gone with Word under card off", function(scenario, w)
 	local Card = w.ns.MomentCard
 	local s = w.slots[1]
 	s.row = { key = "x", needs = { "stuck" } }
@@ -300,16 +300,9 @@ case("onerow-card: the word follows what the fight says, and is drawn smaller ra
 		if Card.Word(s) ~= word then fail(scenario, kind .. " says " .. Card.Word(s)) end
 	end
 	rawset(_G, "UnitPowerType", power)
-	s.word.GetUnboundedStringWidth = function(self) return select(2, self:GetFont()) * 4 end
 	s.dressed = nil
 	Card.Dress(s, "plain", 56, "under")
-	local usual = select(2, s.word:GetFont())
-	-- A word wider than a card.
-	s.word.GetUnboundedStringWidth = function(self) return select(2, self:GetFont()) * 6 end
-	s.dressed = nil
-	Card.Dress(s, "plain", 56, "under")
-	local small = select(2, s.word:GetFont())
-	if usual ~= 15 or small ~= 12 then fail(scenario, ("letters of %s, and of %s where the word is too wide"):format(tostring(usual), tostring(small))) end
+	if select(2, s.word:GetFont()) ~= 15 then fail(scenario, "letters of " .. tostring((select(2, s.word:GetFont())))) end
 	Card.Dress(s, "plain", 56, nil)
 	if s.word:IsShown() then fail(scenario, "Word under card off leaves the word") end
 	Card.Rest(s)

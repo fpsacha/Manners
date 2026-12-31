@@ -20,7 +20,7 @@ _m(M, "math.abs(x - pressed.x) >= START or math.abs(y - pressed.y) >= START", "t
 _T = "the tag takes one card out of its group, and the longer side stands still"
 _m(M, "	if box and Inside(box, x, y) then return { part = \"tag\", id = \"c:\" .. tag, key = tag } end\n", "", "the tag takes the group", _T)
 _m(P, "			slot.face:SetAlpha(faint and FAINT or 1)\n", "", "the rest of the group does not fade", _T)
-_m(P, "		local worded = words and key ~= state.tag and", "		local worded = words and", "the tag stands on the word", _T)
+_m(P, "		local worded = at.text ~= nil and key ~= state.tag and", "		local worded = at.text ~= nil and", "the tag stands on the word", _T)
 _m(M, "	if at and at.part == \"piece\" and at.key and Shift() then\n", "	if false then\n", "Shift takes the whole group", "Shift takes the card under the pointer as its tag does")
 _C = "a click chooses, a click on nothing lets go, and a second click has the piece beneath"
 _m(M, "	if again and again.id == chosen and under and #under > 1 then id = under[2].p.id end\n", "", "a second click has the same piece", _C)
@@ -89,8 +89,8 @@ _m(M, "	if x then Point(x, y) end\n	if Mover.over then", "	if Mover.over or chos
 _m(A, "	note = { id = id, size = size, limited = limited, left = NOTE }\n", "	note = { id = id, size = size, limited = limited, left = 60 }\n", "the number stays", _W)
 _Z = "snapping lines up to the nearest of the middle, the others, their usual gap and the edge"
 _m(M, "if d <= SNAP and (not bestD or d < bestD) then", "if d <= SNAP and not bestD then", "the first in reach wins over a nearer one", _Z)
-_m(M, "		Try(-half, c + h + GAP)\n", "", "no usual gap beside another", _Z)
-_m(M, "		Try(-half, lo + EDGE)\n", "", "no snap to the near edge", _Z)
+_m(M, "		Try(-low, (box and box[2 * i] or c + h) + GAP)\n", "", "no usual gap beside another", _Z)
+_m(M, "		Try(-low, lo + EDGE)\n", "", "no snap to the near edge", _Z)
 _m(M, "		Try(0, (lo + hi) / 2)\n", "", "no snap to the middle of the screen", _Z)
 _D = "a drag lines up with a guide line, and with Alt or Snap off it stays to the point"
 _m(M, "	d.whole = Mover.SnapOn() and not free\n", "	d.whole = Mover.SnapOn()\n", "Alt lines up all the same", _D)

@@ -347,6 +347,11 @@ function Mock.reset()
 	Mock.yards = nil
 	-- Font files the client refuses to load, by path: SetFont on one fails.
 	Mock.badFonts = nil
+	-- Fonts wider than the rest by this much, by path. WIDE_FONT is always one: a player's
+	-- own font a quarter wider than the game's. A line that fits only in the usual letters
+	-- is cut in it; LSM:Register("font", "Wide", Mock.WIDE_FONT) offers it.
+	Mock.WIDE_FONT = "Fonts\\Wide.ttf"
+	Mock.wideFonts = { [Mock.WIDE_FONT] = 1.25 }
 	-- Whether CheckInteractDistance answers about a stranger. Guarded because
 	-- Mock.setInteract is declared further down this file, beside the function
 	-- it switches, and reset runs once while the file is still loading.

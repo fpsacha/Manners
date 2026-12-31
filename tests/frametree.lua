@@ -208,7 +208,8 @@ end
 -- picture shows fitting. Without it, half the font's size a character --
 -- Friz Quadrata's average, near enough -- counted in characters rather than
 -- bytes, or every Cyrillic or accented line measured twice its width.
-local function measure(text, size)
+-- A font the mock says is wider than the rest (Mock.wideFonts) is, by `path`.
+local function measure(text, size, path)
 	text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 	-- An inline atlas (a gamepad button's glyph, |A:name:height:width|a) is as
 	-- wide as it says and takes no characters: the client draws the picture in
@@ -220,7 +221,7 @@ local function measure(text, size)
 	end)
 	if FT.measure then return FT.measure(text, size) + inline end
 	local chars = text:gsub("[\128-\191]", "")
-	return #chars * size * 0.5 + inline
+	return #chars * size * 0.5 * (path and Mock.wideFonts and Mock.wideFonts[path] or 1) + inline
 end
 
 -- ------------------------------------------------------------------ widgets
@@ -836,7 +837,11 @@ instrument = function(f, kind, parent, layer, sublevel)
 		-- The face the line is set in, for a renderer that draws it in one
 		-- (tools/render_prompt.py reads FT.fontPath from its measure).
 		FT.fontPath = self._font and self._font.path or nil
-		return measure(self._text, self._font and self._font.size or 12)
+		local widest = 0
+		for line in (tostring(self._text or "") .. "\n"):gmatch("([^\n]*)\n") do
+			widest = math.max(widest, measure(line, self._font and self._font.size or 12, FT.fontPath))
+		end
+		return widest
 	end
 	-- The client's other measure, the one that ignores the width the anchors
 	-- put on the string. Nothing here wraps or cuts, so the two are the same.

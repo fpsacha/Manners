@@ -108,8 +108,11 @@ end
 -- One axis. v is the piece's middle, half its half size; a box is { x, y, half width, half
 -- height } (i = 1 for x, 2 for y); lo and hi the screen's edges. The nearest within SNAP of:
 -- lined up with a box's middle or edge, the usual gap beside it, the screen's middle, or
--- EDGE in from its edges. Answers where the middle goes and the line to draw (nil for none).
-local function Axis(v, half, boxes, i, lo, hi)
+-- EDGE in from its edges. A card lines up with a card, but beside another and at the screen's
+-- edge its word counts too: `low` and `high`, how far the piece reaches each way with it, and
+-- a box's own { left, right, bottom, top } in b.box. Answers where the middle goes and the
+-- line to draw (nil for none).
+local function Axis(v, half, boxes, i, lo, hi, low, high)
 	local best, bestD, line
 	local function Try(o, t, at)
 		local d = math.abs(v + o - t)
@@ -117,26 +120,29 @@ local function Axis(v, half, boxes, i, lo, hi)
 	end
 	if lo then
 		Try(0, (lo + hi) / 2)
-		Try(-half, lo + EDGE)
-		Try(half, hi - EDGE)
+		Try(-low, lo + EDGE)
+		Try(high, hi - EDGE)
 	end
 	for _, b in ipairs(boxes) do
 		local c, h = b[i], b[i + 2]
 		Try(0, c)
 		Try(-half, c - h)
 		Try(half, c + h)
-		Try(-half, c + h + GAP)
-		Try(half, c - h - GAP)
+		local box = b.box
+		Try(-low, (box and box[2 * i] or c + h) + GAP)
+		Try(high, (box and box[2 * i - 1] or c - h) - GAP)
 	end
 	return best or v, line
 end
 
 -- Where a W x H piece dragged to x, y lands among `boxes`, and the guide lines (nil, nil
--- for none). screen: { left, right, bottom, top }, nil where the client cannot say.
-function Mover.Snap(x, y, W, H, boxes, screen)
+-- for none). screen: { left, right, bottom, top }, nil where the client cannot say. `reach`:
+-- how far the piece goes from its middle, { left, right, bottom, top }; W and H by default.
+function Mover.Snap(x, y, W, H, boxes, screen, reach)
 	local gx, gy
-	x, gx = Axis(x, W / 2, boxes, 1, screen and screen[1], screen and screen[2])
-	y, gy = Axis(y, H / 2, boxes, 2, screen and screen[3], screen and screen[4])
+	reach = reach or { W / 2, W / 2, H / 2, H / 2 }
+	x, gx = Axis(x, W / 2, boxes, 1, screen and screen[1], screen and screen[2], reach[1], reach[2])
+	y, gy = Axis(y, H / 2, boxes, 2, screen and screen[3], screen and screen[4], reach[3], reach[4])
 	return x, y, gx, gy
 end
 
@@ -466,11 +472,11 @@ end
 -- the hand
 ---------------------------------------------------------------------------
 
--- What a held piece lines up with: the others, without their words.
+-- What a held piece lines up with: the others, and how far each reaches with its words.
 local function Boxes(but)
 	local out = {}
 	for _, p in ipairs(Mover.Pieces()) do
-		if p.id ~= but.id and not (but.group and p.group == but.group) then out[#out + 1] = { p.x, p.y, p.w / 2, p.h / 2 } end
+		if p.id ~= but.id and not (but.group and p.group == but.group) then out[#out + 1] = { p.x, p.y, p.w / 2, p.h / 2, box = p.box } end
 	end
 	return out
 end
@@ -489,6 +495,7 @@ local function Grab(at)
 	chosen, shown, pointed, tag = p.id, nil, nil, nil
 	if held.part == "piece" then
 		held.boxes, held.edges = Boxes(p), Edges()
+		held.beyond = { p.x - p.box[1], p.box[2] - p.x, p.y - p.box[3], p.box[4] - p.y }
 		if p.key then
 			-- Taken by its tag it slides under the hand.
 			local reach = p.w * 0.3
@@ -535,7 +542,7 @@ local function Carry(x, y)
 		d.into = into
 		c.Open(d.piece, into)
 	end
-	if not into and d.whole then d.x, d.y, d.gx, d.gy = Mover.Snap(d.x, d.y, d.piece.w, d.piece.h, d.boxes, d.edges) end
+	if not into and d.whole then d.x, d.y, d.gx, d.gy = Mover.Snap(d.x, d.y, d.piece.w, d.piece.h, d.boxes, d.edges, d.beyond) end
 	local sw, sh = Screen()
 	if d.piece.thing and sw then
 		-- The client keeps these frames whole on the screen (a card may stand partly off it).

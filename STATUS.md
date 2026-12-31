@@ -54,7 +54,8 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **After 1.17.1:** the combat module's dead code is out (the out-of-fight drink, the cast-school table, the first of two
   clicks on a card), 600 lines; `card-places` and `look-switch` sweep where the cards go and how every look follows every other.
 - **One row (30 December, his choice), being built on branch `onerow`:** the fight cards began as one row, now groups
-  (below), in a plain gold edge or one of the 18 frames with one short word (`MomentsCard.lua`).
+  (below), in a plain gold edge or one of the 18 frames with one short word (`MomentsCard.lua`). The words are never cut
+  and all of one size (`CardWords.lua`, after his picture of "Low he..."): beside the cards or on two lines under them.
   Looks, glows, pulses and the old layouts are out.
   The Fight page is rebuilt round it (`FightPage.lua`, `TryIt.lua`): one part over the whole width, a tile an action, the
   limits on the tiles, the order dragged; the prompt in a fight and the fight buttons are two parts behind a button.

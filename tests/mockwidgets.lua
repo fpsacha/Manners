@@ -40,13 +40,18 @@ local function fontSize(f)
 	return 12
 end
 
+-- How wide a character is in the string's font, as a share of its size (Mock.wideFonts).
+local function charWide(f)
+	return 0.5 * (f._font and Mock.wideFonts and Mock.wideFonts[f._font.path] or 1)
+end
+
 local function eachLine(text)
 	return (plainText(text) .. "\n"):gmatch("(.-)\n")
 end
 
 local function widest(f)
 	local w = 0
-	for line in eachLine(f._text) do w = math.max(w, chars(line) * fontSize(f) * 0.5) end
+	for line in eachLine(f._text) do w = math.max(w, chars(line) * fontSize(f) * charWide(f)) end
 	return w
 end
 
@@ -56,7 +61,7 @@ local function numLines(f)
 	if f._text == nil or f._text == "" then return 0 end
 	local width, n = f._width, 0
 	for line in eachLine(f._text) do
-		local w = chars(line) * fontSize(f) * 0.5
+		local w = chars(line) * fontSize(f) * charWide(f)
 		if width and width > 0 and f._wordWrap ~= false then
 			n = n + math.max(1, math.ceil(w / width))
 		else

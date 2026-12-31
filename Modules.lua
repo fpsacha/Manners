@@ -166,7 +166,7 @@ local COMBAT_KEYS = {
 	CureSuspend = true,
 	BreakFree = true, MendPet = true, CureFight = true, CureNeed = true, OwnTile = true, NeedBox = true,
 	CombatLayout = true, ReactiveWards = true,
-	CombatActions = true, Moments = true, Sense = true, MomentCard = true,
+	CombatActions = true, Moments = true, Sense = true, MomentCard = true, CardWords = true,
 	Looks = true, LOCALE = true, ReagentCount = true, ReagentName = true, defaults = true,
 	-- Lets the other clients' rows of a list go (Flavour.lua).
 	KeepOwnClient = true,
@@ -198,7 +198,7 @@ local COMBAT_WRITES = {
 	BreakFree = true, MendPet = true, CureFight = true, CureNeed = true, OwnTile = true, NeedBox = true,
 	FightKey = true, FightKeyLines = true,
 	CombatLayout = true, ReactiveWards = true,
-	CombatActions = true, Moments = true, Sense = true, MomentCard = true,
+	CombatActions = true, Moments = true, Sense = true, MomentCard = true, CardWords = true,
 	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true, MOMENT_STARTERS = true,
 	MOMENT_MOVED = true,
 	MomentLines = true,

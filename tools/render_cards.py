@@ -10,7 +10,7 @@
     python tools/render_cards.py OUT.png --scene fight                              # the four moments
 
 --set takes, parted by semicolons: cards, lit and pressed (which, counted from the first;
-lit=all), place, size, words, ring, effects=calm|full, own=up|gone. A scene is the whole screen:
+lit=all), place, size, words, font, ring, effects=calm|full, own=up|gone. A scene is the whole screen:
 the pull, one needed, three needed, one pressed; `--world PICTURE` puts one behind it. `--icons DIR`
 reads real spell icons, named as in TILES, from a folder of your own. The move screen takes `layout`
 (owner, row, over), `act` (rest, only, chosen, pull, drag, corner, side, ask), `cards`, `others`, `size`. Drawn by tools/render_prompt.py's
@@ -29,8 +29,35 @@ TILES = {1001: ("Counterspell", (0.05, 0.02, 0.2), (0.6, 0.5, 1.0)), 1002: ("Bli
          1003: ("Ice Barrier", (0.02, 0.2, 0.2), (0.5, 1.0, 0.95)), 1004: ("Cold Snap", (0.02, 0.05, 0.3), (0.4, 0.7, 1.0)),
          1005: ("Evocation", (0.2, 0.08, 0.35), (0.9, 0.7, 1.0)), 1006: ("Mana gem", (0.4, 0.15, 0.03), (1.0, 0.8, 0.5))}
 
+# The game's letters are about a seventh wider than those render_prompt.py stands in for them
+# with (measured on a player's own picture, 30 December 2026: "Cursed" at 13 points is 46 wide,
+# Candara's is 38), and so its pictures showed words whole that the game cut. Verdana's are as
+# wide as the game's to a few hundredths. Another of the fonts a player may pick, to see it:
+# --set "font=Cinzel".
+AS_WIDE = [r"C:\Windows\Fonts\verdana.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
+
 MOMENTS = [("At the pull", "lit=none"), ("One needed", "lit=1"), ("Three needed", "lit=1,3,6"),
            ("Just pressed", "lit=1,3,6;pressed=1")]
+
+
+def two_lines():
+    """A word written on two lines is measured and drawn so: render_prompt.py knows one."""
+    size, draw = rp.Tree.text_size, rp.draw_text
+
+    def lines(r):
+        return [dict(r, text=line) for line in str(r.get("text") or "").split("\n")]
+
+    def text_size(self, r):
+        each = [size(self, one) for one in lines(r)]
+        return max(w for w, _ in each), sum(h for _, h in each)
+
+    def draw_text(canvas, tree, r, box, *more, **named):
+        each = lines(r)
+        x0, y0, x1, y1 = box
+        high = (y1 - y0) / len(each)
+        for i, one in enumerate(each):
+            draw(canvas, tree, one, (x0, y0 + i * high, x1, y0 + (i + 1) * high), *more, **named)
+    rp.Tree.text_size, rp.draw_text = text_size, draw_text
 
 
 def game_icons():
@@ -109,6 +136,8 @@ def main():
     ap.add_argument("--locale")
     args = ap.parse_args()
     rp.SPELL_ICONS.update(TILES)
+    rp.FONT_CANDIDATES[:0] = AS_WIDE
+    two_lines()
     rp.TILE_W, rp.TILE_H = (int(v) for v in args.size.split("x"))
     R = rp.load_states(os.path.abspath(args.addon), args.locale)
     game_icons()

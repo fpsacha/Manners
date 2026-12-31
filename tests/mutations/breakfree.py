@@ -14,8 +14,8 @@ mutate(BF,
        expect=ARMED, script=S)
 
 mutate(BF,
-       "\tlook.word:SetText(bright and word or \"\")\n",
-       "\tif bright then button:Show() end\n\tlook.word:SetText(bright and word or \"\")\n",
+       "\tLayout.Say(look, bright and word or \"\")\n",
+       "\tif bright then button:Show() end\n\tLayout.Say(look, bright and word or \"\")\n",
        "breakfree: the paint shows the button in a fight",
        expect=ARMED, script=S)
 

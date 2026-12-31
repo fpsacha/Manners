@@ -245,6 +245,21 @@ local function Unit()
 	return (UIParent:GetEffectiveScale() or 1) / (window > 0 and window or 1)
 end
 
+-- The words under the cards of the row, measured as those on the screen are (CardWords.lua) in
+-- the window's own letters, for cards `by` as big: one size for all of them, none cut. nil
+-- for no words.
+local WORD_HIGH, WORD_LEAST = 13, 9
+local function PageWords(row, sizes, g, gap, by)
+	local cards, apart, some = {}, Groups.Apart(sizes, gap, g.perLine), false
+	for i, key in ipairs(row.keys) do
+		local says = row.later[key] and L["When learned"] or row.worded and select(3, Face(key)) or ""
+		cards[i], some = { says = { says }, short = says ~= "" and row.byKey[key].named and L["Buff"] or nil }, some or says ~= ""
+	end
+	for i, far in pairs(apart) do apart[i] = far * by end
+	return some and ns.CardWords.Solve({ { cards = cards, apart = apart, high = WORD_HIGH, least = WORD_LEAST,
+		font = row.empty:GetFont() } })[1] or nil
+end
+
 -- Where each card of the row goes in the room at the left, from its top left, as they stand
 -- on the screen and at their real size; where they have no room, all of it smaller. The
 -- row that stands is drawn lying.
@@ -252,13 +267,25 @@ local function Spread(row)
 	local g, sizes, usual = Groups.List()[row.group or Groups.First()] or {}, {}, nil
 	usual = g.size or Groups.UsualFor(#row.keys)
 	for i, key in ipairs(row.keys) do sizes[i] = Groups.at[key] and Groups.at[key].size or usual end
-	local s = Groups.Shape(sizes, { gap = g.gap, perLine = g.perLine, words = row.worded })
 	local high, unit = row.high - HEADING - FOOT, Unit()
-	local by = math.min(unit, row.leftW / math.max(1, s.l + s.r), high / math.max(1, s.t + s.b))
+	local by, s, words = unit, nil, nil
+	local there = Groups.placed[row.group or Groups.First()]
+	local gap = g.gap or there and there.gap or nil
+	-- Twice: words on two lines leave the cards less room, and smaller cards the words.
+	for _ = 1, 2 do
+		local text
+		for i, size in ipairs(row.worded and sizes or {}) do
+			text = text or {}
+			text[i] = { wide = 0, tall = math.max(Card.WordHeight(size), words and words[i].tall / by or 0) }
+		end
+		s = Groups.Shape(sizes, { gap = gap, perLine = g.perLine, text = text })
+		by = math.min(unit, row.leftW / math.max(1, s.l + s.r), high / math.max(1, s.t + s.b))
+		words = PageWords(row, sizes, g, gap, by)
+	end
 	local x, y = row.leftW / 2, HEADING + high / 2 + (s.t - s.b) * by / 2
 	row.spots, row.by, row.smaller = {}, by, by < unit * 0.98
 	for i, spot in ipairs(s.spots) do
-		row.spots[i] = { x + spot[1] * by, y - spot[2] * by, icon = math.max(8, math.floor(spot.size * by)), room = spot.room * by + 2 }
+		row.spots[i] = { x + spot[1] * by, y - spot[2] * by, icon = math.max(8, math.floor(spot.size * by)), text = words and words[i] }
 	end
 end
 
@@ -268,6 +295,7 @@ local function DressCard(b, spot, lit)
 	local waits = row.later[b.key] == true
 	local side = Card.Cell(spot.icon)
 	local icon, _, word = Face(b.key)
+	word = waits and L["When learned"] or word
 	lit = lit and not waits
 	b:SetSize(side, side)
 	b:SetAlpha(waits and 0.5 or 1)
@@ -280,9 +308,9 @@ local function DressCard(b, spot, lit)
 	end
 	for _, edge in ipairs(b.edges) do edge:SetShown(not lit) end
 	W.BorderColour(b.edges, row.picked == b.key and T.gold or T.fieldEdge)
-	b.word:SetShown(row.worded or waits)
-	Fit(b.word, waits and L["When learned"] or word, spot.room - 2, 13, 12, 11, 10, 9)
-	b.word:SetWidth(spot.room)
+	b.word:SetShown((row.worded or waits) and spot.text ~= nil)
+	if spot.text then b.word:SetFont(row.empty:GetFont(), spot.text.high, "") end
+	b.word:SetText(spot.text and spot.text.said[word] or word)
 	W.TextColour(b.word, lit and T.ink or T.hint)
 end
 
@@ -375,9 +403,9 @@ local function CardButton(row, key)
 		b.edges[i] = t
 	end
 	b.word = W.Text(b, T.fonts.small, T.hint)
-	b.word:SetWordWrap(false)
 	b.word:SetJustifyH("CENTER")
 	b.word:SetPoint("TOP", b, "BOTTOM", 0, -2)
+	b.named = ns.OwnTile.Would((select(4, Face(key))) or {})
 	b:SetScript("OnClick", function(self) ns.Guard("options card order", PickCard, self) end)
 	b:SetScript("OnDragStart", function(self) ns.Guard("options card order", LiftCard, self) end)
 	b:SetScript("OnDragStop", function(self) ns.Guard("options card order", DropCard, self) end)

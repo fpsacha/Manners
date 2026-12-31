@@ -36,6 +36,7 @@
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local Moments = assert(ns.Moments, "Moments.lua loads first")
 local Card = assert(ns.MomentCard, "MomentsCard.lua loads first")
+local Words = assert(ns.CardWords, "CardWords.lua loads first")
 local Layout = assert(ns.CombatLayout, "Layout.lua loads first")
 local PromptMove = assert(ns.PromptMove, "the core's move tools load first")
 local L = ns.L
@@ -76,11 +77,14 @@ local function Round(v) return math.floor(v + 0.5) end
 local function Tenth(v) return math.floor(v * 10 + 0.5) / 10 end
 local function Number(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 local function Clamp(size) return math.max(SIZE_MIN, math.min(SIZE_MAX, Round(size))) end
+-- The gap its words had asked for at a usual place goes with a group that leaves it.
+local function KeepGap(g, p) if not g.gap and p.gap ~= GAP then g.gap = p.gap end end
 -- A group at a usual place made the player's own, where it stands (`p`).
 local function Own(g, p)
 	if not (g and g.place and p) then return end
 	g.place, g.x, g.y, g.upright, g.own = nil, p.x, p.y, p.upright or nil, nil
 	if p.size ~= Groups.UsualFor(p.n) then g.size = p.size end
+	KeepGap(g, p)
 end
 -- A card's own size is drawn in whole points and kept finer: a group made bigger and smaller
 -- again step by step leaves its share as it was.
@@ -244,57 +248,77 @@ end
 -- An icon's size in a group of n cards where the player chose none.
 function Groups.UsualFor(n) return n > ONE_LINE and MANY or USUAL end
 
--- The cards of these sizes, `opt`: gap, perLine, words, side ("left" or "right" for one
--- that stands, where its words are written). Answers a table: spots, one a card, { x, y,
--- size, cell, room } from the middle of all the cards; w and h, how far the cards reach;
--- and l, r, t, b, how far what is drawn reaches from that middle, the words with it.
+-- From the middle of each card to that of the next on its line, nil for the last of one.
+function Groups.Apart(sizes, gap, perLine)
+	local out, at = {}, 0
+	for _, count in ipairs(Groups.Lines(#sizes, perLine)) do
+		for k = at + 1, at + count - 1 do out[k] = (Card.Cell(sizes[k]) + Card.Cell(sizes[k + 1])) / 2 + (gap or GAP) end
+		at = at + count
+	end
+	return out
+end
+
+-- How far what is drawn reaches from the middle, each card's word with it: left, right, top,
+-- bottom, of these cards (all of them by default).
+local function Reach(out, spots)
+	local l, r, t, b = -math.huge, -math.huge, -math.huge, -math.huge
+	local function Take(x1, x2, y1, y2) l, r, b, t = math.max(l, -x1), math.max(r, x2), math.max(b, -y1), math.max(t, y2) end
+	for _, spot in ipairs(spots or out.spots) do
+		local half, text = spot.cell / 2, spot.text
+		Take(spot[1] - half, spot[1] + half, spot[2] - half, spot[2] + half)
+		if text then Take(unpack(Words.Box(spot[1], spot[2], spot.cell, out.side, text.wide, text.tall, text.dx))) end
+	end
+	out.l, out.r, out.t, out.b = l, r, t, b
+	return out
+end
+
+-- The cards of these sizes, `opt`: gap, perLine, `text` (their words as CardWords.lua says
+-- them, one a card; none: no words), side (where those are: "left" or "right" of cards that
+-- stand, "under" or "over" ones that lie). Answers a table: spots, one a card, { x, y, size,
+-- cell, text } from the middle of all the cards; w and h, how far the cards reach; side; and
+-- l, r, t, b, how far what is drawn reaches from that middle, the words with it.
 function Groups.Shape(sizes, opt)
-	local gap, words, side = opt.gap or GAP, opt.words, opt.side
+	local gap, text, side = opt.gap or GAP, opt.text, opt.side or "under"
+	local stands = side == "left" or side == "right"
 	local lines = Groups.Lines(#sizes, opt.perLine)
 	-- Along a line, and from one to the next.
 	local spots, at, next_, longest = {}, 0, 0, 0
-	local low, high, first, outer = 0, 0, 0, 0
+	local low, first = 0, 0
 	for i, count in ipairs(lines) do
 		local length, wide, reach = -gap, 0, 0
-		for k = 1, count do
-			local cell = Card.Cell(sizes[at + k])
+		for k = at + 1, at + count do
+			local cell = Card.Cell(sizes[k])
 			length, wide = length + cell + gap, math.max(wide, cell)
-			local word = words and (side and Card.WORD_GAP + Card.WordRoom(sizes[at + k]) or Card.WORD_GAP + Card.WordHeight(sizes[at + k])) or 0
-			reach = math.max(reach, cell / 2 + word)
+			reach = math.max(reach, cell / 2 + (text and Card.WORD_GAP + (stands and text[k].wide or text[k].tall) or 0))
 		end
-		-- The words are on the far side of a line, but at your left on the near one.
+		-- The words are on the far side of a line, but at your left, and over it, on the near one.
 		local before, after = wide / 2, reach
-		if side == "left" then before, after = reach, wide / 2 end
+		if side == "left" or side == "over" then before, after = reach, wide / 2 end
 		local middle = i == 1 and 0 or next_ + gap + before
 		next_ = middle + after
-		if i == 1 then first, outer = -wide / 2, -before end
-		low, high = middle + wide / 2, next_
+		if i == 1 then first = -wide / 2 end
+		low = middle + wide / 2
 		longest = math.max(longest, length)
 		local along = -length / 2
-		for k = 1, count do
-			local size = sizes[at + k]
-			local cell = Card.Cell(size)
-			spots[at + k] = { along + cell / 2, middle, size = size, cell = cell,
-				room = side and Card.WordRoom(size) or math.min(cell + gap - 2, 2 * cell) }
+		for k = at + 1, at + count do
+			local cell = Card.Cell(sizes[k])
+			spots[k] = { along + cell / 2, middle, size = sizes[k], cell = cell, text = text and text[k] or nil }
 			along = along + cell + gap
 		end
 		at = at + count
 	end
-	local mid, reach = (first + low) / 2, longest / 2
+	local mid = (first + low) / 2
 	for _, spot in ipairs(spots) do
-		if side then
+		if stands then
 			spot[1], spot[2] = spot[2] - mid, -spot[1]
 		else
 			spot[2] = mid - spot[2]
 		end
 	end
-	local out = { spots = spots, lines = #lines }
-	if side then
-		out.w, out.h, out.l, out.r, out.t, out.b = low - first, longest, mid - outer, high - mid, reach, reach
-	else
-		out.w, out.h, out.l, out.r, out.t, out.b = longest, low - first, reach, reach, mid - outer, high - mid
-	end
-	return out
+	local out = { spots = spots, lines = #lines, side = side, worded = text ~= nil, gap = gap }
+	out.w, out.h = longest, low - first
+	if stands then out.w, out.h = out.h, out.w end
+	return Reach(out)
 end
 
 -- The cards of a group that are on, in its order.
@@ -319,24 +343,81 @@ end
 -- An icon's size in the group: the player's, else the usual one.
 local function SizeOf(g, n) return g.size or Groups.UsualFor(n or #Shown(g)) end
 
--- The side a group that stands has its words on (the outer one), nil for one that lies.
-local function Side(g)
-	if g.place == "left" or g.place == "right" then return g.place end
-	if g.upright then return (g.x or 0) < 0 and "left" or "right" end
-	return nil
+local function Stands(g)
+	return g.place == "left" or g.place == "right" or not g.place and g.upright == true
 end
 
--- The shape of the group's cards that are on, for icons of `size` (its own by default):
--- a card with a size of its own keeps its share of it.
-local function ShapeOf(g, keys, size)
-	local own = SizeOf(g, #keys)
-	size = size or own
-	local sizes = {}
+-- The side a group has its words on: the outer one of cards that stand, under those that
+-- lie. The other one for a group in `turned`, whose words the screen's edge or another
+-- group's card would cover there (Arrange).
+local OPPOSITE = { left = "right", right = "left", under = "over", over = "under" }
+local turned = setmetatable({}, { __mode = "k" })
+local function Side(g)
+	local side = "under"
+	if g.place == "left" or g.place == "right" then side = g.place
+	elseif Stands(g) then side = (g.x or 0) < 0 and "left" or "right" end
+	return turned[g] and OPPOSITE[side] or side
+end
+
+-- Groups at a usual place drawn smaller than the size they have, for want of room (Arrange).
+local drawn = setmetatable({}, { __mode = "k" })
+
+-- Each card's size, for icons of `size` in the group (its own by default): one with a size of
+-- its own keeps its share of it. `only`: { [key] = size }, one tried at another size.
+local function SizesOf(g, keys, size, only)
+	local own, out = SizeOf(g, #keys), {}
+	size = size or drawn[g] or own
 	for i, key in ipairs(keys) do
 		local mine = g.sizes and g.sizes[key]
-		sizes[i] = mine and math.max(math.min(size, SIZE_MIN), math.min(SIZE_MAX, Round(mine * size / own))) or size
+		out[i] = only and only[key] or mine and math.max(math.min(size, SIZE_MIN), math.min(SIZE_MAX, Round(mine * size / own))) or size
 	end
-	return Groups.Shape(sizes, { gap = g.gap, perLine = g.perLine, side = Side(g), words = Groups.Look().words })
+	return out
+end
+
+-- What a card may say, and what in place of a name.
+local function Says(key)
+	local item, card = on[key], Layout.Card(key)
+	if item and item.slot then return Card.Says(item.slot) end
+	if card then return card.words() end
+	return { (select(3, Moments.FaceOf(key))) }
+end
+local function Entry(g, keys, sizes)
+	local cards = {}
+	for i, key in ipairs(keys) do
+		local says, short = Says(key)
+		cards[i] = { says = says, short = short, size = sizes[i] }
+	end
+	-- At a usual place, with no gap of the player's, the cards may make room for their words.
+	return { cards = cards, apart = not Stands(g) and Groups.Apart(sizes, g.gap, g.perLine) or nil,
+		spread = g.place and not g.gap and GAP_MAX - GAP or nil }
+end
+
+-- The groups that are looked at together, where those are not the ones kept: a change tried.
+local looked
+local function Looking(list, fn)
+	looked = list
+	local a, b = fn()
+	looked = nil
+	return a, b
+end
+
+-- The words of a group's cards at these sizes, beside every other group as it is; nil for
+-- none.
+local function TextOf(g, keys, sizes)
+	if not Groups.Look().words or #keys == 0 then return nil end
+	local entries = { Entry(g, keys, sizes) }
+	for _, other in ipairs(looked or Groups.List()) do
+		local there = other ~= g and Shown(other) or {}
+		if #there > 0 then entries[#entries + 1] = Entry(other, there, SizesOf(other, there)) end
+	end
+	return Words.Solve(entries)[1] or nil
+end
+
+-- The shape of the group's cards that are on, for icons of `size` (its own by default).
+local function ShapeOf(g, keys, size, only)
+	local sizes = SizesOf(g, keys, size, only)
+	local text = TextOf(g, keys, sizes)
+	return Groups.Shape(sizes, { gap = (g.gap or GAP) + (text and text.extra or 0), perLine = g.perLine, side = Side(g), text = text })
 end
 
 ---------------------------------------------------------------------------
@@ -448,9 +529,9 @@ function Groups.ByReason(slots)
 	return slots
 end
 
--- Where a card of a moved group stands: from its place kept and its shape. `which` answers
+-- Where a card of a moved group is: from its place kept and its shape. `which` answers
 -- the group's cards that count (Shown).
-local function Stands(g, key, which)
+local function SpotOf(g, key, which)
 	local keys = (which or Shown)(g)
 	for i, each in ipairs(keys) do
 		if each == key then
@@ -465,10 +546,10 @@ end
 -- place centres itself again.
 local function Holding(g, key, change, which)
 	if g.place or not key then return change() end
-	local x, y = Stands(g, key, which)
+	local x, y = SpotOf(g, key, which)
 	change()
 	if not x then return end
-	local nx, ny = Stands(g, key, which)
+	local nx, ny = SpotOf(g, key, which)
 	if nx then g.x, g.y = Tenth(g.x + x - nx), Tenth(g.y + y - ny) end
 end
 
@@ -555,8 +636,49 @@ end
 -- place keeps clear of (ByHand).
 local dropped
 
+-- The words of a group that lies, slid along under their cards as far as the screen's side
+-- asks and their neighbours leave: `p` as Groups.placed says it.
+local function Slide(p)
+	local edge = Groups.Screen() / 2 - 1
+	for way = -1, 1, 2 do
+		local limit = {}
+		for k = way > 0 and #p.spots or 1, way > 0 and 1 or #p.spots, -way do
+			local spot = p.spots[k]
+			local text, line = spot.text, spot[2]
+			-- How far past what is left to it the word reaches, that way.
+			local over = (p.x + spot[1] + (text.dx or 0)) * way + text.wide / 2 - (limit[line] or edge)
+			if over > 0.01 then
+				local own = {}
+				for name, value in pairs(text) do own[name] = value end
+				own.dx = (text.dx or 0) - over * way
+				spot.text, text = own, own
+			end
+			limit[line] = (p.x + spot[1] + (text.dx or 0)) * way - text.wide / 2 - Words.APART
+		end
+	end
+end
+
+-- How many of a group's words would not be read whole where they are: past the screen's
+-- edge, or on a card of another group.
+local function Hidden(p, i, placed)
+	local n, sw, sh = 0, Groups.Screen()
+	for _, spot in ipairs(p.spots) do
+		local text = spot.text
+		local b = Words.Box(p.x + spot[1], p.y + spot[2], spot.cell, p.words, text.wide, text.tall, text.dx)
+		local bad = b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2
+		for j, q in pairs(placed) do
+			for _, s in ipairs(j ~= i and q.spots or {}) do
+				local x, y, half = q.x + s[1], q.y + s[2], s.cell / 2
+				if b[1] < x + half and b[2] > x - half and b[3] < y + half and b[4] > y - half then bad = true end
+			end
+		end
+		if bad then n = n + 1 end
+	end
+	return n
+end
+
 -- Where every group of `list` stands, by its number, as Groups.placed says it.
-local function Arrange(list)
+local function ArrangeOnce(list)
 	local placed = {}
 	local prompt, around = PromptMove.Box(), {}
 	if prompt then around[1] = { prompt[1], prompt[2], prompt[3], prompt[4], L["the buff prompt"] } end
@@ -567,6 +689,8 @@ local function Arrange(list)
 		local x, y, onto, clear = g.x, g.y, nil, true
 		if g.place then
 			while true do
+				-- The cards of a row are the middle, however far the words at its ends reach.
+				if not Stands(g) then shape.l, shape.r = math.max(shape.l, shape.r), math.max(shape.l, shape.r) end
 				local w, h = shape.l + shape.r, shape.t + shape.b
 				local hx, hy = Home(g.place, w, h)
 				x, y, onto, clear = Groups.Settle(hx, hy, w, h, around)
@@ -584,7 +708,7 @@ local function Arrange(list)
 			around[#around + 1] = { (b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[2] - b[1]) / 2, (b[4] - b[3]) / 2, L["the other cards"] }
 		end
 		placed[i] = { x = x, y = y, w = shape.w, h = shape.h, box = b, n = #keys, size = size, lines = shape.lines,
-			side = Side(g), upright = Side(g) ~= nil, place = g.place, onto = onto, clear = clear, keys = keys, spots = shape.spots,
+			side = Stands(g) and shape.side or nil, words = shape.worded and shape.side or nil, upright = Stands(g), gap = shape.gap, place = g.place, onto = onto, clear = clear, keys = keys, spots = shape.spots,
 			group = g }
 	end
 	-- What the player put somewhere first: the usual places keep clear of it.
@@ -597,6 +721,40 @@ local function Arrange(list)
 		end
 	end
 	return placed
+end
+
+local function Arrange(list)
+	return Looking(list ~= Groups.List() and list or nil, function()
+		for _, g in ipairs(list) do turned[g], drawn[g] = nil, nil end
+		local placed = ArrangeOnce(list)
+		-- Icons a usual place had no room for are smaller, and so are the words of icons as big.
+		local again = false
+		for _, p in pairs(placed) do
+			if p.size ~= SizeOf(p.group, p.n) then drawn[p.group], again = p.size, true end
+		end
+		if again then placed = ArrangeOnce(list) end
+		for i, p in pairs(placed) do
+			local g = p.group
+			local bad = p.words and not g.place and Hidden(p, i, placed) or 0
+			if p.words and not p.side then Slide(p) end
+			if bad > 0 and p.words and not p.side then bad = Hidden(p, i, placed) end
+			if bad > 0 then
+				-- On their other side, where more of them are read there.
+				turned[g] = true
+				local shape = ShapeOf(g, p.keys, p.size)
+				local other = { x = p.x, y = p.y, spots = shape.spots, words = shape.worded and shape.side or nil }
+				if other.words and not p.side then Slide(other) end
+				if other.words and Hidden(other, i, placed) < bad then
+					p.spots, p.words, p.w, p.h = other.spots, other.words, shape.w, shape.h
+					p.side = p.side and other.words
+				else
+					turned[g] = nil
+				end
+			end
+			if p.words then p.box = Box(p.x, p.y, Reach({ spots = p.spots, side = p.words })) end
+		end
+		return placed
+	end)
 end
 
 -- Every card that is on at its spot, dressed: `slots`, the armed actions, and the cards
@@ -629,16 +787,19 @@ function Groups.Place(slots, early)
 		f:SetSize(p.w, p.h)
 		for k, key in ipairs(p.keys) do
 			local spot, item = p.spots[k], on[key]
-			local button, side = item.button, look.words and (p.side or "under") or nil
+			local button = item.button
 			button:ClearAllPoints()
 			button:SetPoint("CENTER", f, "CENTER", spot[1], spot[2])
 			button:SetSize(spot.cell, spot.cell)
-			Groups.at[key] = { x = p.x + spot[1], y = p.y + spot[2], size = spot.size, cell = spot.cell, group = i }
+			local x, y, text = p.x + spot[1], p.y + spot[2], p.words and spot.text or nil
+			-- `text` and `word`: its word as CardWords.lua says it, and what that covers; nil for none.
+			Groups.at[key] = { x = x, y = y, size = spot.size, cell = spot.cell, group = i, text = text,
+				word = text and Words.Box(x, y, spot.cell, p.words, text.wide, text.tall, text.dx) or nil }
 			if item.slot then
 				item.slot.placedAt, item.slot.placedSize = { p.x + spot[1], p.y + spot[2] }, { spot.cell, spot.cell }
-				Card.Dress(item.slot, look.frame, spot.size, side, spot.room)
+				Card.Dress(item.slot, look.frame, spot.size, p.words, text)
 			else
-				item.card.dress(look.frame, spot.size, side, spot.room)
+				item.card.dress(look.frame, spot.size, p.words, text)
 			end
 		end
 		-- Said once each time it is put aside, for the check-up.
@@ -793,13 +954,19 @@ end
 function Groups.Reach(i, key, size)
 	local g = Groups.List()[i]
 	if not g then return nil end
-	local s
-	if key and #Shown(g) > 1 then
-		s = Groups.Shape({ size }, { side = Side(g), words = Groups.Look().words })
-	else
-		s = ShapeOf(g, Shown(g), size)
+	local keys = Shown(g)
+	if not (key and #keys > 1) then
+		local s = ShapeOf(g, keys, size)
+		return -s.l, s.r, -s.b, s.t
 	end
-	return -s.l, s.r, -s.b, s.t
+	local s = ShapeOf(g, keys, nil, { [key] = size })
+	for k, each in ipairs(keys) do
+		if each == key then
+			local x, y = s.spots[k][1], s.spots[k][2]
+			Reach(s, { s.spots[k] })
+			return -s.l - x, s.r - x, -s.b - y, s.t - y
+		end
+	end
 end
 
 -- The first group with a card on, which the options page and the short move are about.
@@ -825,7 +992,10 @@ function Groups.Move(i, x, y)
 		local g, p = list[i], Groups.placed[i]
 		if not g then return false end
 		-- One that stood at your side goes on standing.
-		if g.place and p then g.upright = p.upright or nil end
+		if g.place and p then
+			g.upright = p.upright or nil
+			KeepGap(g, p)
+		end
 		g.place, g.x, g.y, g.own = nil, Tenth(x), Tenth(y), nil
 	end)
 end
@@ -850,10 +1020,12 @@ end
 -- they are kept clear of there; with no card on, where three would.
 function Groups.Where(i, place)
 	local g = Groups.List()[i]
-	local side = (place == "left" or place == "right") and place or nil
 	local sizes, p = {}, Groups.placed[i]
 	for k, spot in ipairs(p and p.spots or { false, false, false }) do sizes[k] = spot and spot.size or USUAL end
-	local s = Groups.Shape(sizes, { gap = g and g.gap, perLine = g and g.perLine, side = side, words = Groups.Look().words })
+	local there = { place = place, gap = g and g.gap, perLine = g and g.perLine }
+	local text = p and TextOf(there, p.keys, sizes)
+	local s = Groups.Shape(sizes, { gap = (there.gap or GAP) + (text and text.extra or 0), perLine = there.perLine, side = Side(there), text = text })
+	if not Stands(there) then s.l, s.r = math.max(s.l, s.r), math.max(s.l, s.r) end
 	local x, y = Home(place, s.l + s.r, s.t + s.b)
 	return { x = x + (s.l - s.r) / 2, y = y + (s.b - s.t) / 2, w = s.w, h = s.h, spots = s.spots }
 end
@@ -977,7 +1149,7 @@ local function KeepWhole(g, i, was)
 	local b, keys = was.box, Shown(g)
 	if b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2 then return end
 	local s = ShapeOf(g, keys)
-	local function Long() return Side(g) and s.h > sh - 2 * MARGIN or not Side(g) and s.w > sw - 2 * MARGIN end
+	local function Long() return Stands(g) and s.h > sh - 2 * MARGIN or not Stands(g) and s.w > sw - 2 * MARGIN end
 	while Long() and Groups.Lines(#keys, g.perLine)[1] > 1 do
 		g.perLine = Groups.Lines(#keys, g.perLine)[1] - 1
 		s = ShapeOf(g, keys)
@@ -1121,7 +1293,7 @@ end
 -- Groups.placed says it, or nil.
 function Groups.Would(what, to, at, upright)
 	local list = Groups.Copy()
-	local target = JoinOn(list, what, to, at, upright)
+	local target = Looking(list, function() return JoinOn(list, what, to, at, upright) end)
 	for _, p in pairs(target and Arrange(list) or {}) do
 		if p.group == target then return p end
 	end
@@ -1231,8 +1403,8 @@ local function Tidied()
 			local p = at[g]
 			if p and not g.place then
 				g.gap, g.sizes, g.size = nil, nil, size
-				local s = ShapeOf(g, Shown(g))
-				at[g] = { x = g.x, y = g.y, w = s.w, h = s.h, n = p.n, lines = s.lines, upright = Side(g) ~= nil }
+				local s = Looking(list, function() return ShapeOf(g, Shown(g)) end)
+				at[g] = { x = g.x, y = g.y, w = s.w, h = s.h, n = p.n, lines = s.lines, upright = Stands(g) }
 			end
 		end
 	end

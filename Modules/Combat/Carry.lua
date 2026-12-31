@@ -264,7 +264,7 @@ local function FromRow(m, row, prompt, p)
 	if row.place == "free" and Number(row.x) and Number(row.y) then
 		-- Its middle counted the words.
 		local size, x, y = g.size or Groups.UsualFor(n), row.x, row.y
-		if row.words ~= false and g.upright then x = x - (x < 0 and -1 or 1) * (Card.WORD_GAP + Card.WordRoom(size)) / 2
+		if row.words ~= false and g.upright then x = x - (x < 0 and -1 or 1) * (Card.WORD_GAP + size + 18) / 2
 		elseif row.words ~= false then y = y + (Card.WORD_GAP + Card.WordHeight(size)) / 2 end
 		g.x, g.y = Tenth(x), Tenth(y)
 	end

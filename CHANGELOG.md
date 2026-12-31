@@ -34,7 +34,7 @@
 
 ### Every fix: fight cards
 - Each tile says when its card lights, and its tooltip how often it did since you logged in, or why not.
-- A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still and flashes white when you press it.
+- A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Stunned*. The words are whole and of one size in any font and language. It stands still and flashes white when you press it.
 - Drag the cards of your row into your order. Until you do, the most urgent stands first.
 - The box on a tile can give its limit to every card that waits for the same thing.
 - Cards your client can never light stand last, in grey, and are not counted.

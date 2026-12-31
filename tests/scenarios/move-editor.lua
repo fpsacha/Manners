@@ -352,7 +352,8 @@ run("a corner sizes a piece round its middle, which does not move, 32 to 112", {
 		if w.G.placed[1].size == 40 then held = held + 1 end
 	end
 	w.up()
-	if held < 6 then bad("it does not hold at the size of the other group: " .. held) end
+	-- Its word grows with it, so the corner runs a little ahead of the icons.
+	if held < 5 then bad("it does not hold at the size of the other group: " .. held) end
 end)
 
 run("a corner stops at the largest that fits the screen, and says so", { groups = function(k)

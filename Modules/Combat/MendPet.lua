@@ -221,7 +221,7 @@ local function Paint()
 	Cover()
 	-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
 	if fadeTo == 0 then Layout.HideTip(button) end
-	look.word:SetText(lit and L["Pet low"] or "")
+	Layout.Say(look, lit and L["Pet low"] or "")
 	look.key:SetText(fadeTo > 0 and keyLabel or "")
 	return lit
 end
@@ -539,7 +539,8 @@ Layout.AddCard({ key = "@mendpet", rank = 4.5,
 	applies = function() return MendPet.Applies() end,
 	button = function() return button end,
 	face = function() return MendPet.MendIcon() or FALLBACK_ICON, MendPet.MendName(), L["Pet low"] end,
-	dress = function(frame, size, side, room) Layout.Dress(look, frame, size, side, room, { L["Pet low"] }) end,
+	words = function() return { L["Pet low"] } end,
+	dress = function(frame, size, side, text) Layout.Dress(look, frame, size, side, text) end,
 	level = function(n)
 		button:SetFrameLevel(n)
 		cover:SetFrameLevel(n + 10)

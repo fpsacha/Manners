@@ -98,8 +98,9 @@ case("onerow: one to six cards are one centred line, seven and more two or more,
 			if near(slot.placedAt[2], slots[1].placedAt[2]) then top = top + 1 else second = second + 1 end
 		end
 		if top ~= 4 or second ~= 3 then fail(scenario, ("seven cards stand %d and %d"):format(top, second)) end
-		if not near(slots[1].placedAt[2] - slots[7].placedAt[2], 83) then
-			fail(scenario, "the second line is " .. (slots[1].placedAt[2] - slots[7].placedAt[2]) .. " below the first, not 83")
+		-- A card of 58, its word on two lines of 14, 3 from it, and the gap of 8.
+		if not near(slots[1].placedAt[2] - slots[7].placedAt[2], 97) then
+			fail(scenario, "the second line is " .. (slots[1].placedAt[2] - slots[7].placedAt[2]) .. " below the first, not 97")
 		end
 		if not near(slots[5].placedAt[1] + slots[7].placedAt[1], 0) then fail(scenario, "the second line is not centred") end
 		Groups.Resize(1, 70)

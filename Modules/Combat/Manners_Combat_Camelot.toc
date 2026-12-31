@@ -28,6 +28,7 @@ MomentsSense.lua
 OwnTile.lua
 NeedBox.lua
 MomentsCard.lua
+CardWords.lua
 Moments.lua
 Groups.lua
 CarryOld.lua

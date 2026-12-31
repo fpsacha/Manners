@@ -71,7 +71,6 @@ local function Make(slot, ask)
 		-- The spell's icon, not the aura's: the game is given no texture to fill.
 		made.art = ns.MomentCard.Art(frame)
 		made.word = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		made.word:SetWordWrap(false)
 	end)
 	return made
 end
@@ -120,10 +119,8 @@ function NeedBox.Fit(slot, key, size, side)
 		art.icon:SetTexture(slot.iconFile)
 		word:SetShown(side ~= nil)
 		if not side then return end
-		Card.HangWord(word, art.owner, side)
-		word:SetFont(slot.word:GetFont())
-		word:SetWidth(slot.wordRoom or Card.WordRoom(size))
-		word:SetText(Card.Word(slot))
+		ns.CardWords.Dress(word, art.owner, side, slot.text)
+		word:SetText(slot.text.said[Card.Word(slot)] or Card.Word(slot))
 	end))
 end
 

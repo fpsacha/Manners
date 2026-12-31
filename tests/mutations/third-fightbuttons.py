@@ -139,11 +139,11 @@ _m(CF, ".. L[\"%s -- %s\"]:format(reason, what)\n", ".. what\n",
    "the cure says nothing of the debuff", SAYS)
 _m(CF, "(count > 1 and (\" |cff999999+%d|r\"):format(count - 1) or \"\")", "\"\"",
    "the cure says nothing of the others in need", SAYS)
-_m(CF, "slot.look.word:SetText(told and (rec.kind and ns.CureWord(rec.kind) or L[\"Debuff\"]) or who)", "slot.look.word:SetText(who)",
+_m(CF, "Layout.Say(slot.look, told and ailment or who, ailment)", "Layout.Say(slot.look, who)",
    "the cure's card does not say what they have", SAYS)
 STILL = " lit has a card's gold edge and its word, and nothing on it moves"
-_m(BF, "\tlook.word:SetText(bright and word or \"\")\n", "", "Will of the Forsaken's card has no word", "Will of the Forsaken" + STILL)
-_m(MP, "\tlook.word:SetText(lit and L[\"Pet low\"] or \"\")\n", "", "Mend Pet's card has no word", "Mend Pet" + STILL)
+_m(BF, "\tLayout.Say(look, bright and word or \"\")\n", "", "Will of the Forsaken's card has no word", "Will of the Forsaken" + STILL)
+_m(MP, "\tLayout.Say(look, lit and L[\"Pet low\"] or \"\")\n", "", "Mend Pet's card has no word", "Mend Pet" + STILL)
 _m(LAY, "\tCard.Picture(look.art, frame, size)\n", "", "a fight button's icon is not a card's", "the cure" + STILL)
 BANNER = "calm animations: the achievement banner fades and neither slides nor shines"
 _m("Modules/Achievements/Banner.lua", "\tlocal off = calm and 0 or 1 - into\n", "\tlocal off = 1 - into\n",

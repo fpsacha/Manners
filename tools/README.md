@@ -1360,6 +1360,7 @@ The row of fight cards drawn from the addon's own code, a sheet of frames:
 `--scene move --set "layout=owner;others=true;act=pull"` draws the move screen with the hand in it (`act`: rest, only, chosen,
 pull, drag, corner, side, ask; `--locale deDE`; `MANNERS_GAME_ART` a folder of the game's icons by file id).
 `--at 0.05,0.4` is a film strip, `--addon` draws another tree's. `render_cards.lua` lights them.
+Letters are drawn as wide as the game's (`AS_WIDE`), so a word the game would cut is cut here; `--set "font=Cinzel"` is a wider one of a player's fonts.
 `own=up` or `own=gone` adds a card of your own buff with the game's tile over it or away.
 `--scene fight` draws the whole screen in the four moments of a fight, `--scene move --set "by=150,-120"`
 Move on screen with the row dragged, `--scene try --at 1,2,4,5.85` Try it; `--world PICTURE` goes behind, `--icons DIR` gives real spell icons.

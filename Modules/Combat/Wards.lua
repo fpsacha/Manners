@@ -158,7 +158,7 @@ local function Show(row, on)
 	if not slot or not slot.button then return end
 	slot.visible = on == true
 	slot.button:SetAlpha(slot.visible and 1 or 0)
-	slot.look.word:SetText(slot.visible and row.word or "")
+	Layout.Say(slot.look, slot.visible and row.word or "")
 	slot.cover:SetShown(fightOn and not slot.visible)
 	if not slot.visible then Layout.HideTip(slot.button) end
 end
@@ -453,7 +453,8 @@ for _, row in ipairs(ORDER) do
 		applies = function() return Wards.Applies() and Wards.Known(row) end,
 		button = function() return Wards:Button(row.key) end,
 		face = function() return row.icon, row.name, row.word end,
-		dress = function(frame, size, side, room) Layout.Dress(slots[row.key].look, frame, size, side, room, { row.word }) end,
+		words = function() return { row.word } end,
+		dress = function(frame, size, side, text) Layout.Dress(slots[row.key].look, frame, size, side, text) end,
 		level = function(n)
 			slots[row.key].button:SetFrameLevel(n)
 			slots[row.key].cover:SetFrameLevel(n + 10)

@@ -24,10 +24,9 @@ _ALONE = "own-tile: a card only the game knows of has no ring, no sound and no f
 _t(MOMENTS, "	if slot.tiled then return Still(slot, 1) end\n", "", "the card fades in through its tile", _ALONE)
 _t(MOMENTS, '~= "dark" and not (slot.tiled or slot.boxed) then left', '~= "dark" then left', "the card fades out through its tile", _ALONE)
 _t(MOMENTS, "slot.tile.holder:SetFrameLevel(level + 5)", "slot.tile.holder:SetFrameLevel(level + 2)", "the tile lies under the card", _ALONE)
-_BIG = "own-tile: the tile is as big as all the card draws, its word and its frame with it"
+_BIG = "own-tile: the tile is as big as the card and wears its frame, and the word by it is true either way"
 _t(TILE, "local whole = square and room or ns.MomentCard.Cell(size)", "local whole = ns.MomentCard.Cell(size)", "a frame of light shows round the tile", _BIG)
-_t(CARD, '		word:SetPoint("BOTTOM", slot.inner, "BOTTOM", 0, (Card.Rim(size)))\n',
-   '		word:SetPoint("TOP", slot.inner, "BOTTOM", 0, 0)\n', "the word is under the card, past the tile", _BIG)
+_t(CARD, "function Card.Word(slot) return Named(slot) or Short(", "function Card.Word(slot) return Short(", "by a card under its tile stands that the buff is gone", _BIG)
 _t(TILE, "		ns.MomentCard.Picture(art, key, size, room)\n", '		ns.MomentCard.Picture(art, "plain", size, room)\n',
    "the tile wears no frame", _BIG)
 _t(MOMENTS, "		ns.OwnTile.Show(slot, false)\n", "", "the tile covers a card shown out of a fight",

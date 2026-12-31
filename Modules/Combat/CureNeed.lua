@@ -97,8 +97,9 @@ local function Fit(card, look)
 	ns.MomentCard.Picture(card.art, look.frame, look.size)
 	card.word:SetShown(look.side ~= nil)
 	if not look.side then return end
-	ns.MomentCard.HangWord(card.word, card.art.owner, look.side)
-	ns.MomentCard.FitWord(card.word, look.size, look.room, { L["Debuff"] })
+	local text = look.text or ns.CardWords.Alone({ L["Debuff"] }, look.size)
+	ns.CardWords.Dress(card.word, card.art.owner, look.side, text)
+	card.word:SetText(text.said[L["Debuff"]])
 end
 
 -- The slot's frame, dressed as it is made (the game calls this before it locks
@@ -110,13 +111,11 @@ local function Dress(frame, box, need)
 	frame:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
 	if type(frame.EnableMouse) == "function" then pcall(frame.EnableMouse, frame, false) end
 	local card = { art = ns.MomentCard.Art(frame), word = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight") }
-	card.word:SetWordWrap(false)
 	-- The key it is bound to, in the corner: Lua's own card, which has it, is out of sight here.
 	card.key = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	card.key:SetPoint("TOPRIGHT", card.art.icon, "TOPRIGHT", -2, -2)
 	card.key:SetText("")
 	Fit(card, need.look)
-	card.word:SetText(L["Debuff"])
 	need.cards[#need.cards + 1] = card
 	frame:SetIcon(card.art.icon)
 	local styles = _G.Enum and _G.Enum.CustomAuraButtonDispelTypeTextureStyle
@@ -144,7 +143,7 @@ local function MakeBox(parent, unit, filter, candidates, dress)
 end
 CureNeed.MakeBox = MakeBox
 
-local USUAL = { frame = "plain", size = 56, side = "under", room = 74 }
+local USUAL = { frame = "plain", size = 56, side = "under" }
 local function NeedBox(parent, unit, need)
 	return MakeBox(parent, unit, FILTER, { includeDispelTypes = {} }, function(frame, box) Dress(frame, box, need) end)
 end
@@ -222,12 +221,12 @@ end
 -- The button's card drawn anew: every card of the game's under it likewise. Out of a fight
 -- only; where the client would not have it now (auras may be secret a while after a fight)
 -- it is asked again at the next.
-function CureNeed.Dress(index, frame, size, side, room)
+function CureNeed.Dress(index, frame, size, side, text)
 	local need = needs[index]
 	if not need or probed ~= true then return end
-	local sig = table.concat({ frame, size, tostring(side), room, ns.MomentCard.Font() }, ":")
+	local sig = table.concat({ frame, size, tostring(side), text and text.key or "", text and text.dx or 0, ns.MomentCard.Font() }, ":")
 	if need.dressed == sig then return end
-	need.look = { frame = frame, size = size, side = side, room = room }
+	need.look = { frame = frame, size = size, side = side, text = text }
 	if pcall(function()
 		for _, card in ipairs(need.cards) do Fit(card, need.look) end
 	end) then need.dressed = sig end

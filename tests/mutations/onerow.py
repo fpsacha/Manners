@@ -6,6 +6,7 @@
 ROW = "Modules/Combat/Groups.lua"
 CARRY = "Modules/Combat/Carry.lua"
 CARD = "Modules/Combat/MomentsCard.lua"
+WORDS = "Modules/Combat/CardWords.lua"
 MOMENTS = "Modules/Combat/Moments.lua"
 SENSE = "Modules/Combat/MomentsSense.lua"
 
@@ -23,7 +24,7 @@ _t(ROW, "return n > ONE_LINE and MANY or USUAL end", "return USUAL end", "many c
 _t(ROW, "local UNDER, OVER, ASIDE = 284,", "local UNDER, OVER, ASIDE = 340,", "the row up on the buff prompt's place", _LINES)
 _t(ROW, "		local along = -length / 2\n", "		local along = -longest / 2\n", "a short line is not centred", _LINES)
 _SIDES = ": at your left and right the row stands upright, over and under you it lies"
-_t(ROW, '	if g.place == "left" or g.place == "right" then return g.place end\n', "", "at your left it lies down", _SIDES)
+_t(ROW, 'g.place == "right" then side = g.place\n', 'g.place == "right" then side = "under"\n', "at your left it lies down", _SIDES)
 _t(CARD, '	elseif side == "left" then\n		word:SetPoint("RIGHT", owner, "LEFT"', '	elseif side == "right" then\n		word:SetPoint("RIGHT", owner, "LEFT"',
    "the words of an upright row on the inner side", _SIDES)
 
@@ -39,7 +40,7 @@ _t(MOMENTS, "	-- Once more clear of whatever moved since, and whole on the scree
 _ORDER = ": the order is the player's, a new card joins at the right end, one switched off keeps its position"
 _t(ROW, "k and k + 1 or #g.keys + 1, key)", "k and k + 1 or 1, key)", "a new card pushes in at the left", _ORDER)
 _SAVE = ": moved, the row stays to the point and as one, and Reset puts it back"
-_t(ROW, "		if g.place and p then g.upright = p.upright or nil end\n", "", "an upright row lies down as it is dragged", _SAVE)
+_t(ROW, "			g.upright = p.upright or nil\n			KeepGap(g, p)\n", "			KeepGap(g, p)\n", "an upright row lies down as it is dragged", _SAVE)
 _t(ROW, '	if InCombatLockdown() or not moments or type(moments.groups) ~= "table" then return false end\n', '	if not moments or type(moments.groups) ~= "table" then return false end\n',
    "the row is changed in a fight", _SAVE)
 _t(ROW, "			x, y = InReach(x, y, shape)\n", "			x, y, onto, clear = Groups.Settle(x, y, shape.w, shape.h, around)\n", "a row dropped on the prompt is pushed off it", _SAVE)
@@ -103,8 +104,9 @@ _t(CARD, "	return math.min(size, math.floor((Card.Cell(size) + 8) * sq.icon / sq
 _t(CARD, "	art.gold:SetShown(sq == nil)\n", "	art.gold:Show()\n", "a frame over the gold edge", _FRAMES)
 _WORDS = _C + "every action of every class has one or two words, and never only that it is needed"
 _t(CARD, 'self_buff = L["Buff gone"]', 'self_buff = L["Needed"]', "a buff gone says only that it is needed", _WORDS)
-_FIT = _C + "the word follows what the fight says, and is drawn smaller rather than on the next card"
-_t(CARD, "		high = high - 1\n", "		break\n", "a long word runs into the next card's", _FIT)
+_FIT = _C + "the word follows what the fight says, and is gone with Word under card off"
+mutate(WORDS, "			if Touch(i) then return nil end\n", "", "onerow: a long word runs into the next card's",
+       expect="card-words: a row's words give way in turn: two lines, then smaller letters, then all of them or none", script="runscenarios.py")
 _t(CARD, '	if STUNS[kind] then return L["Stunned"] end\n', "", "a stun is called something else", _FIT)
 _t(CARD, "	slot.word:SetShown(slot.worded == true)\n", "	slot.word:Show()\n", "Word under card off is forgotten by a press", _FIT)
 _HOVER = _C + "a bar that hovers at its limit does not make its card flicker, and each action may have its own limit"

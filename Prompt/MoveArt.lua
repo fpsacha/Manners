@@ -230,6 +230,7 @@ function Mover.TagBox(key)
 	local half, gap = card.cell / 2, card.gap
 	if card.side == "left" then return { card.x - half - gap - w, card.x - half - gap, card.y - TAG_HIGH / 2, card.y + TAG_HIGH / 2 } end
 	if card.side == "right" then return { card.x + half + gap, card.x + half + gap + w, card.y - TAG_HIGH / 2, card.y + TAG_HIGH / 2 } end
+	if card.side == "over" then return { card.x - w / 2, card.x + w / 2, card.y + half + gap, card.y + half + gap + TAG_HIGH } end
 	return { card.x - w / 2, card.x + w / 2, card.y - half - gap - TAG_HIGH, card.y - half - gap }
 end
 

@@ -1,6 +1,6 @@
 -- Manners -- the card a fight action is drawn as (Modules/Combat/Moments.lua makes the
 -- buttons and says when each is needed, Groups.lua where they stand): the spell's icon in a
--- plain gold edge, or in one of the painted icon frames, and one short white word under it
+-- plain gold edge, or in one of the painted icon frames, and one short white word by it
 -- that says why. The icon is the name. While it is lit it stands still.
 --
 -- THE FRAMES (built by Moments.lua's Create, the regions here), over the secure
@@ -22,7 +22,6 @@
 -- plain facts only; where only the game knows, they are the need's own ("Low health").
 
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
-local LSM = LibStub("LibSharedMedia-3.0")
 local L = ns.L
 local Looks = ns.Looks
 local plain = ns.plain
@@ -42,11 +41,9 @@ function Card.Cell(size) return size + 2 * Card.Rim(size) end
 local GOLD, WHITE = { 1, 0.824, 0.243 }, { 1, 1, 1 }
 -- How a spell's icon is cropped: its built-in border goes.
 local CROP = 0.07
--- The word: this far under the card, this high for an icon of this size, and as wide as
--- one card may write before the next one's begins.
+-- The word: this far from the card, and this high for an icon of this size.
 Card.WORD_GAP = 3
 function Card.WordHeight(size) return math.floor(8 + size / 8 + 0.5) end
-function Card.WordRoom(size) return size + 18 end
 
 -- THE ICON FRAMES: painted, square or round, their pictures and measures those of
 -- Looks/IconFrames.lua (Looks.ICON_FRAMES, made by tools/make_icon_frames.py; Neon's and
@@ -174,13 +171,20 @@ local SAYS = { cleanse = L["Debuff"], slowed = L["Slowed"], stunned = L["Stunned
 local SHORT = { interrupt = L["Casting"], enemy_dispel = L["Enemy buff"], strip = L["Enemy buff"], target_heal = L["Friend low"],
 	party_heal = L["Friend low"], target_freedom = L["Friend stuck"], self_heal = L["Low health"],
 	self_defense = L["Low health"], enemy_self_heal = L["Low health"], self_buff = L["Buff gone"], self_warning = L["Pack is on"] }
+-- Your own buff's card that the game covers while the buff is up (OwnTile.lua): the tile is as
+-- big as the card and the word is beside it, so it is read whether the buff is up or gone.
+-- "Buff gone" would be a lie half the time; the spell's name never is, nor, where a name has
+-- no room, that this is a buff.
+local function Named(slot)
+	return slot.tiled == true and slot.row.own ~= nil and (plain(slot.name) or L["Buff"]) or nil
+end
 local function Short(row, needs, kind)
 	if SAYS[row.says] then return SAYS[row.says] end
 	if row.key == "counterspell" then return SHORT.interrupt end
 	if SHORT[row.category] then return SHORT[row.category] end
 	return ShortByNeed(needs, row, kind)
 end
-function Card.Word(slot) return Short(slot.row, slot.needs or {}, slot.lossKind) end
+function Card.Word(slot) return Named(slot) or Short(slot.row, slot.needs or {}, slot.lossKind) end
 
 -- The word an action would light with, for the options page and for the order of a row.
 function Card.WordOf(row)
@@ -188,6 +192,8 @@ function Card.WordOf(row)
 	for _, need in ipairs(row.needs or {}) do needs[need] = true end
 	return Short(row, needs, "STUN")
 end
+-- The same for a card as it is made: in the move screen.
+function Card.WordShown(slot) return Named(slot) or Card.WordOf(slot.row) end
 
 -- What an action waits for, as a tile of the options page says it. One that waits for a
 -- share of something ends in the number, which the tile writes after it.
@@ -214,9 +220,11 @@ function Card.WhenOf(row)
 	return L["Needed"]
 end
 
--- Every word a card may come to say in a fight: the widest decides the size of them all.
-local function Variants(slot)
+-- Every word a card may come to say in a fight, and the one in place of a name that has no
+-- room (CardWords.lua).
+function Card.Says(slot)
 	local needs = slot.needs or {}
+	if Named(slot) then return { Named(slot) }, L["Buff"] end
 	if slot.row.says or SHORT[slot.row.category] then return { Card.Word(slot) } end
 	if needs.stuck then return { Held("STUN"), Held("ROOT"), Held(nil) } end
 	if needs.lowpower and not needs.lowmana then return { Card.Word(slot), POWERS[0], POWERS[1], POWERS[3] } end
@@ -229,7 +237,7 @@ function Card.Write(slot, text)
 	text = text or Card.Word(slot)
 	if text ~= slot.wordText then
 		slot.wordText = text
-		slot.word:SetText(text)
+		slot.word:SetText(slot.text and slot.text.said[text] or text)
 	end
 end
 
@@ -324,7 +332,6 @@ function Card.Build(slot)
 	local inner, mark = slot.inner, slot.mark
 	slot.card = Card.Art(inner)
 	slot.word = inner:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	slot.word:SetWordWrap(false)
 	-- A press: the edge white and the icon washed, for a moment.
 	slot.wash = inner:CreateTexture(nil, "OVERLAY", nil, 2)
 	slot.wash:SetColorTexture(1, 1, 1, 0.3)
@@ -369,30 +376,19 @@ function Card.SetIcon(slot, file)
 	slot.peek:SetTexture(file)
 end
 
-local function Measure(text)
-	local measure = text.GetUnboundedStringWidth or text.GetStringWidth
-	local w = measure and plain(measure(text))
-	if type(w) == "number" and w == w then return w end
-	return #tostring(text:GetText() or "") * 6
-end
-
-local function SetFace(text, path, size)
-	if not text:SetFont(path, size, "OUTLINE") or not text:GetFont() then
-		text:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE")
-	end
-end
-
--- A word on its side of a card's picture (`owner`).
-function Card.HangWord(word, owner, side)
+-- A word on its side of a card's picture (`owner`), `dx` along from its middle.
+function Card.HangWord(word, owner, side, dx)
 	word:ClearAllPoints()
 	if side == "under" then
-		word:SetPoint("TOP", owner, "BOTTOM", 0, -Card.WORD_GAP)
+		word:SetPoint("TOP", owner, "BOTTOM", dx or 0, -Card.WORD_GAP)
+	elseif side == "over" then
+		word:SetPoint("BOTTOM", owner, "TOP", dx or 0, Card.WORD_GAP)
 	elseif side == "left" then
 		word:SetPoint("RIGHT", owner, "LEFT", -Card.WORD_GAP, 0)
 	else
 		word:SetPoint("LEFT", owner, "RIGHT", Card.WORD_GAP, 0)
 	end
-	word:SetJustifyH(side == "under" and "CENTER" or side == "left" and "RIGHT" or "LEFT")
+	word:SetJustifyH(side == "left" and "RIGHT" or side == "right" and "LEFT" or "CENTER")
 	word:SetTextColor(1, 1, 1)
 end
 
@@ -402,54 +398,23 @@ function Card.Font()
 	return tostring(p and p.font)
 end
 
--- A word in the player's own font, for an icon of `size`, in `room` points: a little
--- smaller where the widest it may say (`texts`) would run into the next card's; what is
--- still too long the client cuts. Answers how wide that is.
-function Card.FitWord(word, size, room, texts)
-	local p = ns.db and ns.db.profile and ns.db.profile.prompt
-	local path, high = p and LSM:Fetch("font", p.font) or STANDARD_TEXT_FONT, Card.WordHeight(size)
-	local least, wide = math.max(8, high - 3), 0
-	while true do
-		SetFace(word, path, high)
-		local widest = 0
-		for _, text in ipairs(texts) do
-			word:SetText(text)
-			widest = math.max(widest, Measure(word))
-		end
-		wide = math.min(widest, room)
-		if widest <= room or high <= least then break end
-		high = high - 1
-	end
-	word:SetWidth(room)
-	return wide
-end
-
--- A card's word on its side of it.
-local function PlaceWord(slot, size, side, room)
-	local word = slot.word
-	slot.worded, slot.wordWide = side ~= nil, 0
-	word:SetShown(side ~= nil)
+-- A card's word on its side of it (CardWords.lua has measured it), or none.
+local function PlaceWord(slot, side, text)
+	slot.worded, slot.text = side ~= nil, text
+	slot.word:SetShown(side ~= nil)
 	if not side then return end
-	Card.HangWord(word, slot.inner, slot.tiled and "under" or side)
-	if slot.tiled then
-		-- On the card, where the game's tile covers it with the rest.
-		room = size + 4
-		word:ClearAllPoints()
-		word:SetPoint("BOTTOM", slot.inner, "BOTTOM", 0, (Card.Rim(size)))
-	end
-	slot.wordRoom = room
-	slot.wordWide = Card.FitWord(word, size, room, Variants(slot))
+	ns.CardWords.Dress(slot.word, slot.inner, side, text)
 	slot.wordText = nil
 	Card.Write(slot)
 end
 
--- The card for icons of `size` in this frame, its word on `side` ("under", "left",
--- "right", nil for none) in `room` points. Out of a fight only, and only when something of
--- it changed.
-function Card.Dress(slot, key, size, side, room)
+-- The card for icons of `size` in this frame, its word on `side` ("under", "over", "left",
+-- "right", nil for none) as `text` says (CardWords.lua; none: as it is alone). Out of a
+-- fight only, and only when something of it changed.
+function Card.Dress(slot, key, size, side, text)
 	if InCombatLockdown() then return end
-	room = room or Card.WordRoom(size)
-	local sig = table.concat({ key, size, tostring(side), room, Card.Font(), slot.row.key, tostring(slot.tiled), tostring(slot.boxed) }, ":")
+	text = side and (text or ns.CardWords.Alone(Card.Says(slot), size)) or nil
+	local sig = table.concat({ key, size, tostring(side), text and text.key or "", text and text.dx or 0, Card.Font(), slot.row.key, tostring(slot.tiled), tostring(slot.boxed) }, ":")
 	if sig == slot.dressed then return end
 	slot.dressed = sig
 	-- As far as a card reaches before the next one, which is what a calm tile may cover.
@@ -457,8 +422,8 @@ function Card.Dress(slot, key, size, side, room)
 	Card.Picture(slot.card, key, size, slot.tiled and whole or nil)
 	local icon = Card.IconSide(key, size)
 	slot.peek:SetSize(icon, icon)
-	PlaceWord(slot, size, side, room)
-	if not ns.OwnTile.Fit(slot, key, size, whole, slot.wordWide, Card.WordHeight(size)) then slot.dressed = nil end
+	PlaceWord(slot, side, text)
+	if not ns.OwnTile.Fit(slot, key, size, whole) then slot.dressed = nil end
 	if not ns.NeedBox.Fit(slot, key, size, side) then slot.dressed = nil end
 	Card.Rest(slot)
 end
@@ -467,7 +432,7 @@ end
 -- what Lua may show in a fight
 ---------------------------------------------------------------------------
 
--- As a lit card stands: gold, its word under it, no flash.
+-- As a lit card stands: gold, its word by it, no flash.
 function Card.Rest(slot)
 	Card.Edge(slot.card, GOLD)
 	slot.wash:Hide()
