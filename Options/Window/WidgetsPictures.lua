@@ -144,16 +144,29 @@ end
 -- A spell's or an item's icon in the game's own cut. `state`: "lit" in gold, "off" without
 -- colour, "none" the same and still to be seen, "gone" a place that wants it. `over`: laid over a portrait.
 function Kit:Icon(file, x, y, s, state, over)
-	local lit = state == "lit" or state == "gone"
-	local layer, sub = over and "ARTWORK" or "BORDER", over and 3 or 0
-	self:Fill(x - 2.5, y - 2.5, s + 5, s + 5, lit and GOLD or EDGE, layer, sub)
-	self:Fill(x - 1.2, y - 1.2, s + 2.4, s + 2.4, DARK, layer, sub + 1)
 	if state == "lit" then
 		local glow = self:File("Interface\\Buttons\\UI-ActionButton-Border", x - s * 0.42, y - s * 0.42, s * 1.84, s * 1.84, "OVERLAY", 0)
 		glow:SetBlendMode("ADD")
 		glow:SetVertexColor(1, 0.82, 0.35, 0.75)
 	end
-	local t = self:File(file, x, y, s, s, "ARTWORK", over and 5 or 0, 0.07)
+	local n = self.used.icons + 1
+	self.used.icons = n
+	local t = self.pool.icons[n]
+	if not t then
+		t = self.frame:CreateTexture(nil, "ARTWORK")
+		self.pool.plate[n] = W.Framed(t)
+		self.pool.icons[n] = t
+	end
+	t:SetDrawLayer("ARTWORK", over and 5 or 1)
+	t.plate:SetDrawLayer("ARTWORK", over and 4 or 0)
+	t.plate:SetTexture(W.ART .. ((state == "lit" or state == "gone") and "IconLit" or "IconPlate"))
+	t:SetDesaturated(false)
+	t:SetVertexColor(1, 1, 1, 1)
+	t.plate:SetDesaturated(false)
+	t.plate:SetAlpha(1)
+	t:SetTexture(file)
+	self:Put(t, x, y, s, s)
+	t:Show()
 	if state == "none" then
 		t:SetDesaturated(true)
 		t:SetVertexColor(0.6, 0.6, 0.6, 0.9)
@@ -166,34 +179,45 @@ function Kit:Icon(file, x, y, s, state, over)
 	return t
 end
 
--- Somebody's portrait in a dark ring: this character's own face for "me".
+-- Somebody's portrait in a thin gold ring, as W.Face has it: this character's own face for "me".
+-- (`round` pieces are the faces' own: each keeps its mask.)
+local RING, GROUND = { 0.784, 0.620, 0.439, 0.85 }, { 0.153, 0.071, 0.094, 1 }
 function Kit:Face(who, x, y, s)
 	W.SetDisc(self:Put(self:Texture("BORDER", 0), x - 3, y - 3, s + 6, s + 6), (s + 6) * self.k)
-	self:Tint(EDGE)
-	W.SetDisc(self:Put(self:Texture("BORDER", 1), x - 1.6, y - 1.6, s + 3.2, s + 3.2), (s + 3.2) * self.k)
-	self:Tint(DARK)
-	local t = self:Put(self:Texture("ARTWORK", 0), x, y, s, s)
+	self:Tint(RING)
+	W.SetDisc(self:Put(self:Texture("BORDER", 1), x - 1.5, y - 1.5, s + 3, s + 3), (s + 3) * self.k)
+	self:Tint(GROUND)
+	local n = self.used.round + 1
+	self.used.round = n
+	local t = self.pool.round[n]
+	if not t then
+		t = self.frame:CreateTexture(nil, "ARTWORK")
+		local mask = self.frame.CreateMaskTexture and self.frame:CreateMaskTexture()
+		if mask then
+			mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+			mask:SetAllPoints(t)
+			t:AddMaskTexture(mask)
+		end
+		self.pool.round[n] = t
+	end
+	self:Put(t, x, y, s, s)
+	t:SetDesaturated(false)
+	t:SetTexCoord(0, 1, 0, 1)
+	t:SetVertexColor(1, 1, 1, 1)
+	t:Show()
 	if who == "me" and type(SetPortraitTexture) == "function" then
 		SetPortraitTexture(t, "player")
 	elseif who == "beast" then
 		t:SetTexture(ICONS .. "Ability_Hunter_Pet_Cat")
 		t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-		self:Round(t)
 	elseif who == "pet" and type(SetPortraitTexture) == "function" and ns.plain(UnitExists("pet")) then
 		SetPortraitTexture(t, "pet")
 	else
+		-- The edge of the game's own file is a dark blur.
 		t:SetTexture(who == "pet" and FACES .. "Pet" or FACES .. (Side()[who] or Side().brannoc)[1])
+		t:SetTexCoord(0.05, 0.95, 0.05, 0.95)
 	end
 	return t
-end
-
--- A square icon cut round.
-function Kit:Round(t)
-	if t.round or not self.frame.CreateMaskTexture then return end
-	t.round = self.frame:CreateMaskTexture()
-	t.round:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
-	t.round:SetAllPoints(t)
-	t:AddMaskTexture(t.round)
 end
 
 -- One candle (W.Candle), by the middle of its foot.
@@ -250,18 +274,19 @@ function Kit:Bar(x, y, w, kind)
 	self:File("Interface\\TargetingFrame\\UI-StatusBar", x, y, w, 5, "ARTWORK", 2):SetVertexColor(c[1], c[2], c[3], 1)
 end
 
--- From x1 to x2, whichever way.
+-- From x1 to x2, whichever way: the window's own arrow, with a longer tail where there is room.
 function Kit:Arrow(x1, x2, y)
-	local right = x2 > x1
-	self:Fill(math.min(x1, x2) + (right and 0 or 7), y - 1, math.abs(x2 - x1) - 7, 2, GOLD, "BACKGROUND", 4)
-	local head = self:File("Interface\\ChatFrame\\ChatFrameExpandArrow", right and x2 - 11 or x2 - 1, y - 6, 12, 12, "BACKGROUND", 5)
-	if not right then head:SetTexCoord(1, 0, 0, 1) end
+	local right, s = x2 > x1, 24
+	local head = self:Sign("arrow", right and x2 - s or x2, y - s / 2, s)
+	if not right then head:SetTexCoord(3 / 8, 2 / 8, 0, 1) end
+	local from, to = right and x1 or x2 + s - 4, right and x2 - s + 4 or x1
+	if to - from > 4 then self:Fill(from, y - 0.8, to - from, 1.6, GOLD, "BACKGROUND", 4) end
 end
 
 -- What somebody says in a bubble as wide as the words need, in the middle of `w`: on the
 -- window's own plate, smaller where the words are long.
--- `full`: as wide as it may be. `left`: at the left of its room, with a tail toward who says it.
-function Kit:Bubble(text, x, y, w, h, colour, size, full, left)
+-- `full`: as wide as it may be. `left`: at the left of its room. `tail`: toward who says it, at its left.
+function Kit:Bubble(text, x, y, w, h, colour, size, full, left, tail)
 	local side = full and 8 or 14
 	local fs = self:Words(text, x + side, y, w - 2 * side, size, colour or WHITE, "CENTER", true)
 	while size > 15.5 and W.TextHeight(fs) > (h - 8) * self.k do
@@ -296,6 +321,18 @@ function Kit:Bubble(text, x, y, w, h, colour, size, full, left)
 	end
 	self:Put(p, x + (w - wide) / 2, y, wide, h)
 	p:Show()
+	if tail then
+		local m = self.used.tails + 1
+		self.used.tails = m
+		local t = self.pool.tails[m]
+		if not t then
+			t = W.Picture(p, "BORDER", 3, "Tail")
+			self.pool.tails[m] = t
+		end
+		t:SetParent(p)
+		self:Put(t, x + (w - wide) / 2 - 7, y + h / 2 - 8, 8, 16)
+		t:Show()
+	end
 	fs:SetHeight(h * self.k)
 	if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
 	return wide
@@ -465,7 +502,7 @@ function FLEX.services(kit, w, h, card)
 	local said = math.min(180, room - s - icon)
 	local x, y = (w - s - said - icon - 58) / 2, h / 2
 	kit:Face("aldric", x, y - s / 2, s)
-	kit:Bubble(ASKS[ns.caps.class] or ASKS.MAGE, x + s + 11, y - 30, said, 60, T.ink, 17, true)
+	kit:Bubble(ASKS[ns.caps.class] or ASKS.MAGE, x + s + 11, y - 30, said, 60, T.ink, 17, true, false, true)
 	kit:Sign("arrow", x + s + said + 19, y - 12, 24)
 	kit:Icon(ICONS .. goods[1][2], x + s + said + 55, y - icon / 2, icon)
 end
@@ -572,7 +609,7 @@ function OFF.asking(kit)
 	local line = Ask.LINES[ns.db.profile.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]]
 	line = ns.Swap(ns.Swap(line, "{name}", NAMES.anna), "{class}", ClassName(Side().anna[2]))
 	kit:Face("me", 3, 12, 76)
-	kit:Bubble(ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or ""), 96, 25, 372, 51, WHISPER, 19, false, true)
+	kit:Bubble(ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or ""), 96, 25, 372, 51, WHISPER, 19, false, true, true)
 end
 
 -- A place, and the profile it brings, twice.
@@ -886,10 +923,11 @@ function Picture:Draw(name, width, height, card)
 		end
 	end
 	local used = kit.used
-	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates, used.candles = 0, 0, 0, 0, 0, 0, 0
+	for piece in pairs(kit.pool) do used[piece] = 0 end
 	kit.k, kit.left = width / w, w
 	local there
 	if flex then there = flex(kit, w, h, card) ~= false else there = (CARD[name] or OFF[name] or HEAD[name])(kit) ~= false end
+	used.plate = used.icons
 	for layer, pool in pairs(kit.pool) do
 		for i = used[layer] + 1, #pool do pool[i]:Hide() end
 	end
@@ -912,7 +950,8 @@ end
 function Pictures.New(parent)
 	local f = CreateFrame("Frame", nil, parent)
 	f.kit = setmetatable({ frame = f, k = 1, left = 0, used = {},
-		pool = { BACKGROUND = {}, BORDER = {}, ARTWORK = {}, OVERLAY = {}, words = {}, plates = {}, candles = {} } }, Kit)
+		pool = { BACKGROUND = {}, BORDER = {}, ARTWORK = {}, OVERLAY = {}, words = {}, plates = {}, candles = {}, icons = {}, plate = {}, round = {},
+			tails = {} } }, Kit)
 	f.Draw, f.Fit = Picture.Draw, Picture.Fit
 	return f
 end
@@ -928,7 +967,7 @@ function Pictures.Grey(pic, off)
 	local flex = FLEX[pic.name] ~= nil
 	pic:SetAlpha(off and not flex and 0.45 or 1)
 	if flex then
-		for _, layer in ipairs({ "BORDER", "ARTWORK" }) do
+		for _, layer in ipairs({ "BORDER", "ARTWORK", "icons", "round" }) do
 			for _, t in ipairs(pic.kit.pool[layer]) do t:SetAlpha(off and 0.5 or 1) end
 		end
 	end
@@ -936,7 +975,7 @@ function Pictures.Grey(pic, off)
 	if flex then
 		for _, fs in ipairs(pic.kit.pool.words) do W.TextColour(fs, DULL) end
 	end
-	for _, layer in ipairs({ "BORDER", "ARTWORK", "OVERLAY" }) do
+	for _, layer in ipairs({ "BORDER", "ARTWORK", "OVERLAY", "icons", "plate", "round" }) do
 		for _, t in ipairs(pic.kit.pool[layer]) do t:SetDesaturated(true) end
 	end
 end

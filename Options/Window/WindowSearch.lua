@@ -475,7 +475,7 @@ local function ResultButton(panel, i)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetSize(36, 36)
 	b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
-	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	W.Framed(b.icon)
 	b.icon:Hide()
 	-- A changed one has the ribbon it has on its page.
 	b.ribbon = W.Picture(b, "ARTWORK", 1, "Ribbon")

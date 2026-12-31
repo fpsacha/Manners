@@ -90,15 +90,11 @@ end
 function Art.Shield(parent, size, plain)
 	local s = CreateFrame("Frame", nil, parent)
 	s.plain = plain
-	if plain then
-		s.line = W.Solid(s, "BORDER", 0, T.black)
-		s.line:SetPoint("TOPLEFT", s, "TOPLEFT", -1, 1)
-		s.line:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", 1, -1)
-	end
 	s.face = s:CreateTexture(nil, "ARTWORK", nil, 0)
 	s.face:SetAllPoints(s)
 	s.icon = s:CreateTexture(nil, "ARTWORK", nil, 1)
 	s.icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+	if plain then W.Framed(s.icon) end
 	if not plain and s.CreateMaskTexture and s.icon.AddMaskTexture then
 		s.mask = s:CreateMaskTexture()
 		s.mask:SetTexture(PATH .. "ShieldMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")

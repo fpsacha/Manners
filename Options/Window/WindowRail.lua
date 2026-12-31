@@ -179,12 +179,9 @@ local function Button(sec)
 	b.hover:SetPoint("TOPLEFT", b, "TOPLEFT", 4, -4)
 	b.hover:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 4)
 	b.hover:Hide()
-	-- A dark line round the icon, which has an edge of its own in the game's file.
-	b.under = W.Solid(b, "ARTWORK", 0, W.Theme.black)
 	b.icon = b:CreateTexture(nil, "ARTWORK", nil, 1)
 	b.icon:SetTexture(sec.icon)
-	b.under:SetPoint("TOPLEFT", b.icon, "TOPLEFT", -1, 1)
-	b.under:SetPoint("BOTTOMRIGHT", b.icon, "BOTTOMRIGHT", 1, -1)
+	b.under = W.Framed(b.icon)
 	b.name = UI.Text(b, GameFontHighlight, C.nav)
 	b.name:SetWordWrap(false)
 	b.sub = UI.Text(b, GameFontHighlightSmall, C.hint)
@@ -351,10 +348,10 @@ local function PaintSection(b, sec, m, at, open)
 		b.sub:SetWidth(room)
 		b.sub:SetShown(UI.TextWidth(b.sub) <= room)
 		b.sub:ClearAllPoints()
-		b.sub:SetPoint("TOPLEFT", b, "LEFT", left, -1)
+		b.sub:SetPoint("TOPLEFT", b, "LEFT", left, -2)
 	end
 	if b.sub:IsShown() then
-		b.name:SetPoint("BOTTOMLEFT", b, "LEFT", left, 0)
+		b.name:SetPoint("BOTTOMLEFT", b, "LEFT", left, 1)
 	else
 		b.name:SetPoint("LEFT", b, "LEFT", left, 0)
 	end

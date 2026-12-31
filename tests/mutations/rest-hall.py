@@ -17,6 +17,7 @@ DIAG = "Options/Window/WidgetsDiag.lua"
 STAGE = "Options/Window/WidgetsStage.lua"
 PAD = "Options/Window/WindowPad.lua"
 AUTO = "AutoProfile.lua"
+HALL = "Options/Window/WindowHall.lua"
 
 CARDS = P + "every profile is a card"
 PLACES = P + "switching by place is off until its switch is on"
@@ -27,6 +28,8 @@ FIRST = P + "the first setup stands in the hall"
 MOVES = P + "a new page comes from clear"
 RETURNED = P + "a favour returned while Home is open has its icon take its colour"
 LENT = P + "the pad's buttons are lent while the window is open"
+MASKS = P + "the first setup opens from its first step to its last"
+SWITCHED = P + "a gamepad switched on while the window is open"
 WALK = P + "every control of every page can be walked to with the pad"
 STANDS = P + "the pad stands on a control with an ivory line"
 LIST = P + "an open list has the pad to itself"
@@ -69,7 +72,14 @@ for _file, _old, _new, _what, _expect in (
     (WIDGETS, "box.track:IsVisible() and not W.Calm() then", "box.track:IsVisible() then", "a switch slides with calm animations", MOVES),
     (HOME, "\tif back and mine then W.FadeIn(r.icons[2], 0.3, 0.35) end\n", "", "a favour returned has its colour at once", RETURNED),
     (HOME, "local back = r.owed == true and not owed and", "local back = not owed and", "every repaint of Home fades a returned favour again", RETURNED),
+    (HALL, "\t\t\tif i == 1 then Trim(t, \"TL\", \"BL\") else Trim(t, \"TR\", \"BR\") end\n", "\t\t\tTrim(t, \"TL\", \"TR\", \"BL\", \"BR\")\n",
+     "a texture of the first setup has four masks", MASKS),
+    (SETUP, "\tlocal window = CreateFrame(\"Frame\", \"MannersFirstSetup\", UIParent)\n", "\twindow = CreateFrame(\"Frame\", \"MannersFirstSetup\", UIParent)\n\twindow:Show()\n",
+     "a first setup whose build failed counts as open", MASKS),
     # ------------------------------------------------ the gamepad
+    (PAD, "\"GAME_PAD_ACTIVE_CHANGED\", \"GAME_PAD_CONNECTED\", ", "", "a pad switched on under the open window gets nothing", SWITCHED),
+    (PAD, "\t\tif event ~= \"PLAYER_REGEN_DISABLED\" and ns.GamepadActive() then\n", "\t\tif event ~= \"PLAYER_REGEN_DISABLED\" then\n",
+     "a pad switched off keeps its buttons", SWITCHED),
     (PAD, "if InCombatLockdown() or not (f:IsVisible() and ns.GamepadActive()) then return end", "if InCombatLockdown() or not f:IsVisible() then return end",
      "the pad's buttons are taken with no gamepad on", LENT),
     (PAD, "\tfights:RegisterEvent(\"PLAYER_REGEN_DISABLED\")\n", "", "the pad's buttons are kept into a fight", LENT),

@@ -172,29 +172,40 @@ function UI.LayCloth(c, wide, head, lamp)
 end
 
 -- A small window's ground, the foot's with it, and the line round it, all cut at its corners.
--- Answers the ground's two textures and the cut, which its own cloth and foot take.
+-- The client takes three masks on a texture and throws at a fourth, so the ground is two halves,
+-- each cut by its own two corners. Answers `Lay(w, h)`, which lays the grain at a size, and the
+-- cut, which its own cloth ("TL", "TR") and foot ("BL", "BR") take.
 function UI.WindowGround(f)
 	local masks = UI.CornerMasks(f)
-	local function Trim(t)
-		for _, mask in pairs(masks) do if t.AddMaskTexture then t:AddMaskTexture(mask) end end
+	local function Trim(t, ...)
+		for _, corner in ipairs({ ... }) do
+			if masks[corner] and t.AddMaskTexture then t:AddMaskTexture(masks[corner]) end
+		end
 	end
-	local ground, grain = Falls(f, -8, PAGE[1], PAGE[3]), W.Tiling(f, "BACKGROUND", -7, "Grain", 128, 128, T.white, 0.5)
-	for _, t in ipairs({ ground, grain }) do
-		t:SetAllPoints(f)
-		Trim(t)
+	local grains = {}
+	for i = 1, 2 do
+		local ground = Falls(f, -8, PAGE[1], PAGE[3])
+		grains[i] = W.Tiling(f, "BACKGROUND", -7, "Grain", 128, 128, T.white, 0.5)
+		for _, t in ipairs({ ground, grains[i] }) do
+			t:SetPoint("TOPLEFT", f, i == 1 and "TOPLEFT" or "TOP", 0, 0)
+			t:SetPoint("BOTTOMRIGHT", f, i == 1 and "BOTTOM" or "BOTTOMRIGHT", 0, 0)
+			if i == 1 then Trim(t, "TL", "BL") else Trim(t, "TR", "BR") end
+		end
 	end
 	local edge = CreateFrame("Frame", nil, f)
 	edge:SetAllPoints(f)
 	edge:SetFrameLevel(f:GetFrameLevel() + 38)
 	edge:EnableMouse(false)
 	edge.line = W.Slice(edge, "OVERLAY", 1, "Edge", 16)
-	return grain, Trim
+	return function(w, h)
+		for i, t in ipairs(grains) do W.Tile(t, w / 2, h, (i - 1) * w / 256) end
+	end, Trim
 end
 
 function UI.WindowFoot(foot, trim)
 	local t = Falls(foot, -2, FOOT[1], FOOT[2])
 	t:SetAllPoints(foot)
-	trim(t)
+	trim(t, "BL", "BR")
 	local dark, light = W.Solid(foot, "BORDER", 1, T.black), W.Solid(foot, "BORDER", 1, With(T.rule, 0.13))
 	for i, line in ipairs({ dark, light }) do
 		line:SetHeight(1)

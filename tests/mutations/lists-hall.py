@@ -41,7 +41,7 @@ for _file, _old, _new, _what, _expect in (
     (WIDGETS, "\t\t\tif leads then return leads() end\n", "", "the sign of a service leads nowhere", SAME),
     (WIDGETS, "\tlocal on = value ~= false and value ~= \"off\" and not row.off\n", "\tlocal on = true\n",
      "a row that is off keeps the colour of its icon", SAME),
-    (WIDGETS, "\trow.icon:SetShown(image ~= nil)\n\tif not row.iconEdge", "\trow.icon:SetShown(false)\n\tif not row.iconEdge",
+    (WIDGETS, "\trow.icon:SetShown(image ~= nil)\n\tif not image", "\trow.icon:SetShown(false)\n\tif not image",
      "a list with icons has none", SAME),
     # ------------------------------------------------ folds with a switch
     (FLOW, "\t\t\tPut(head, x, y, w - CARET, head.row:Layout(w - CARET))\n", "\t\t\tPut(head, x, y, w, head.row:Layout(w))\n",

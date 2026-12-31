@@ -114,6 +114,41 @@ function W.FocusLine(f)
 end
 
 ---------------------------------------------------------------------------
+-- icons
+---------------------------------------------------------------------------
+
+-- An icon of the game's (DESIGN.md): its own border cut off, its corners round, on a dark plate
+-- with a thin line three units out all round, which comes and goes with it. For a texture
+-- wherever it is hung; answers the plate. (One mask a texture: the client takes three.)
+local OUT = 3
+function W.Framed(icon)
+	local parent = icon:GetParent()
+	local plate = W.Picture(parent, "ARTWORK", -1, "IconPlate")
+	plate:SetPoint("TOPLEFT", icon, "TOPLEFT", -OUT, OUT)
+	plate:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", OUT, -OUT)
+	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	local mask = parent.CreateMaskTexture and parent:CreateMaskTexture()
+	if mask and icon.AddMaskTexture then
+		mask:SetTexture(ART .. "IconMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		mask:SetAllPoints(icon)
+		icon:AddMaskTexture(mask)
+	end
+	icon.plate = plate
+	local setShown = icon.SetShown
+	function icon:SetShown(on)
+		setShown(self, on)
+		plate:SetShown(on)
+	end
+	function icon:Show() self:SetShown(true) end
+	function icon:Hide() self:SetShown(false) end
+	plate:SetShown(icon:IsShown())
+	return plate
+end
+
+-- Between a name and the line under it, wherever two stand together.
+W.UNDER = 3
+
+---------------------------------------------------------------------------
 -- small signs, stitches
 ---------------------------------------------------------------------------
 
@@ -228,16 +263,19 @@ end
 -- little lighter under the pointer. `W.CardGround(card)` hangs both on it, `Dress` says which,
 -- and `Stretch` lays the cloth at a size, `x` along the row and `inset` for the stitches.
 local Ground = {}
+local ROUNDS = { TL = "TOPLEFT", TR = "TOPRIGHT", BL = "BOTTOMLEFT", BR = "BOTTOMRIGHT" }
 
 function Ground:Dress(on)
 	self.on = on == true
-	for _, part in ipairs({ self.cloth, self.sheen, self.stitches, self.shadow }) do part:SetShown(self.on) end
+	for _, part in ipairs({ self.cloth, self.clothRight, self.sheen, self.sheenRight, self.stitches, self.shadow }) do part:SetShown(self.on) end
 	self.plate:SetShown(not self.on)
 end
 
 function Ground:Stretch(x, w, h)
 	-- Its own stretch of the cloth, as deep as the head's.
-	self.cloth:SetTexCoord(0.09 + x / 1024, 0.09 + (x + w) / 1024, 0, h / 375)
+	local from, half = 0.09 + x / 1024, w / 2048
+	self.cloth:SetTexCoord(from, from + half, 0, h / 375)
+	self.clothRight:SetTexCoord(from + half, from + 2 * half, 0, h / 375)
 	self.stitches:Lay(w, h)
 end
 
@@ -245,11 +283,34 @@ function W.CardGround(card, inset)
 	for name, method in pairs(Ground) do card[name] = method end
 	card.shadow = W.Slice(card, "BACKGROUND", -7, "Shadow", 14, 9, 5)
 	card.shadow:Tint(T.black, 0.55)
-	card.cloth = W.Tiling(card, "BACKGROUND", 1, "Cloth", 1024, nil)
-	card.cloth:SetAllPoints(card)
-	card.sheen = card:CreateTexture(nil, "BACKGROUND", nil, 2)
-	card.sheen:SetAllPoints(card)
-	W.Gradient(card.sheen, "VERTICAL", { 0, 0, 0, 0.24 }, { 1, 0.843, 0.667, 0.09 })
+	-- Its corners are as round as the plate's of a card that is off: a mask for each, and the
+	-- cloth in two halves, since the client takes three masks on a texture.
+	local masks = {}
+	for corner, point in pairs(ROUNDS) do
+		local mask = card.CreateMaskTexture and card:CreateMaskTexture()
+		if mask then
+			mask:SetTexture(ART .. "Round" .. corner, "CLAMPTOWHITE", "CLAMPTOWHITE")
+			mask:SetSize(8, 8)
+			mask:SetPoint(point, card, point, 0, 0)
+			masks[corner] = mask
+		end
+	end
+	local function Half(t, right)
+		t:SetPoint("TOPLEFT", card, right and "TOP" or "TOPLEFT", 0, 0)
+		t:SetPoint("BOTTOMRIGHT", card, right and "BOTTOMRIGHT" or "BOTTOM", 0, 0)
+		for _, corner in ipairs(right and { "TR", "BR" } or { "TL", "BL" }) do
+			if masks[corner] and t.AddMaskTexture then t:AddMaskTexture(masks[corner]) end
+		end
+		return t
+	end
+	local function Sheen(right)
+		local t = Half(card:CreateTexture(nil, "BACKGROUND", nil, 2), right)
+		W.Gradient(t, "VERTICAL", { 0, 0, 0, 0.24 }, { 1, 0.843, 0.667, 0.09 })
+		return t
+	end
+	card.cloth = Half(W.Tiling(card, "BACKGROUND", 1, "Cloth", 1024, nil), false)
+	card.clothRight = Half(W.Tiling(card, "BACKGROUND", 1, "Cloth", 1024, nil), true)
+	card.sheen, card.sheenRight = Sheen(false), Sheen(true)
 	card.stitches = W.StitchRound(card, inset or 5)
 	card.plate = W.Plate(card, "Panel")
 	W.HoverPlate(card)

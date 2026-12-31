@@ -22,8 +22,6 @@ local Groups = Moments.Groups
 local function Bind() return ns.WindowBind end
 local function Measures() return ns.WindowUI.Measures() end
 
-local CROP = 0.07
-
 ---------------------------------------------------------------------------
 -- pieces
 ---------------------------------------------------------------------------
@@ -358,7 +356,7 @@ local function Offer(row)
 		local one = box[i]
 		if not one then
 			one = { icon = box:CreateTexture(nil, "ARTWORK"), name = W.Text(box, T.fonts.small, T.ink) }
-			one.icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+			W.Framed(one.icon)
 			one.icon:SetSize(OFFER_ICON, OFFER_ICON)
 			one.name:SetJustifyH("CENTER")
 			one.name:SetWidth(OFFER_W - 6)
@@ -719,11 +717,8 @@ local function Tile(row, entry)
 	b.rule:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
 	b.rule:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
 	b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
-	b.edge = W.Solid(b, "BORDER", 1, T.black)
-	b.edge:SetPoint("TOPLEFT", b.icon, "TOPLEFT", -1, 1)
-	b.edge:SetPoint("BOTTOMRIGHT", b.icon, "BOTTOMRIGHT", 1, -1)
+	W.Framed(b.icon)
 	b.name = W.Wrapping(W.Text(b, T.fonts.label, T.ink))
 	b.word = W.Wrapping(W.Text(b, T.fonts.small, T.hint))
 	b.switch = W.Switch(b)
@@ -812,11 +807,11 @@ local function LayTile(b, w, h, icon)
 	local room = WordRoom(b, w, icon)
 	b.name:SetWidth(room)
 	b.word:SetWidth(room)
-	local words = math.ceil(W.TextHeight(b.name)) + math.ceil(W.TextHeight(b.word))
+	local words = math.ceil(W.TextHeight(b.name)) + W.UNDER + math.ceil(W.TextHeight(b.word))
 	b.name:ClearAllPoints()
 	b.name:SetPoint("TOPLEFT", b, "TOPLEFT", icon + 13, -math.floor((h - words) / 2))
 	b.word:ClearAllPoints()
-	b.word:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, 0)
+	b.word:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -W.UNDER)
 	return words
 end
 

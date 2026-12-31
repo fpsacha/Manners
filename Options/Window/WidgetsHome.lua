@@ -78,12 +78,8 @@ local function KindLine(f)
 	r.line = W.Wrapping(W.Text(r, T.fonts.small, T.hint))
 	r.icons = {}
 	for i = 1, 2 do
-		local edge, icon = W.Solid(r, "BORDER", 1, T.black), r:CreateTexture(nil, "ARTWORK")
-		edge:SetPoint("TOPLEFT", icon, "TOPLEFT", -1, 1)
-		edge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
-		icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-		icon.edge = edge
-		r.icons[i] = icon
+		r.icons[i] = r:CreateTexture(nil, "ARTWORK")
+		W.Framed(r.icons[i])
 	end
 	r.arrow = W.Glyph(r, "arrow", 24)
 	r.state = W.Wrapping(W.Text(r, T.fonts.small, T.inkSoft))
@@ -93,7 +89,6 @@ end
 
 local function IconAt(icon, file, dim)
 	icon:SetShown(file ~= nil)
-	icon.edge:SetShown(file ~= nil)
 	if not file then return end
 	icon:SetTexture(file)
 	icon:SetDesaturated(dim == true)
@@ -137,11 +132,11 @@ local function LayKind(r, k, width, high, says)
 	-- How long ago, where there is room for it beside what it was.
 	r.line:SetText(says and r.what .. ", " .. r.ago or r.what)
 	if says and W.Measure(r.line) > k.words then r.line:SetText(r.what) end
-	local words = math.ceil(W.TextHeight(r.name)) + math.ceil(W.TextHeight(r.line))
+	local words = math.ceil(W.TextHeight(r.name)) + W.UNDER + math.ceil(W.TextHeight(r.line))
 	r.name:ClearAllPoints()
 	r.name:SetPoint("TOPLEFT", r, "TOPLEFT", x, -math.floor((high - words) / 2))
 	r.line:ClearAllPoints()
-	r.line:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, 0)
+	r.line:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -W.UNDER)
 	x = x + k.words
 	for i, icon in ipairs(r.icons) do
 		icon:SetSize(k.icon, k.icon)
@@ -287,13 +282,10 @@ KIND.ison = {
 		hit:RegisterForClicks("LeftButtonUp")
 		hit:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 		row.hit, row.one = hit, one
-		row.edge = W.Solid(hit, "BORDER", 1, T.black)
 		row.icon = hit:CreateTexture(nil, "ARTWORK")
 		row.icon:SetTexture(one.icon or UI().Layout().pages[one.page].icon)
-		row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 		row.icon:SetPoint("LEFT", hit, "LEFT", 0, 0)
-		row.edge:SetPoint("TOPLEFT", row.icon, "TOPLEFT", -1, 1)
-		row.edge:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT", 1, -1)
+		W.Framed(row.icon)
 		row.label = W.Wrapping(W.Text(hit, T.fonts.label, T.ink))
 		row.label:SetText(one.name)
 		row.sub = W.Wrapping(W.Text(hit, T.fonts.small, T.hint))
@@ -335,13 +327,13 @@ KIND.ison = {
 		row.label:SetWidth(room)
 		row.sub:SetWidth(room)
 		row.sub:SetText(row.says)
-		local words = math.ceil(W.TextHeight(row.label)) + math.ceil(W.TextHeight(row.sub))
+		local words = math.ceil(W.TextHeight(row.label)) + W.UNDER + math.ceil(W.TextHeight(row.sub))
 		local h = math.max(row.fill or m.fold, words + 8)
 		local top = math.floor((h - words) / 2)
 		row.label:ClearAllPoints()
 		row.label:SetPoint("TOPLEFT", row.hit, "TOPLEFT", x, -top)
 		row.sub:ClearAllPoints()
-		row.sub:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, 0)
+		row.sub:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -W.UNDER)
 		row.hit:SetSize(width, h)
 		row.lined, row.markY, row.controlW, row.controlY = true, h / 2, W.SWITCH_W, h / 2
 		return h
@@ -450,12 +442,9 @@ function W.GoalLine(parent, press)
 	local g = CreateFrame("Button", nil, parent)
 	g:RegisterForClicks("LeftButtonUp")
 	W.Solid(g, "HIGHLIGHT", nil, T.rowHover):SetAllPoints(g)
-	g.edge = W.Solid(g, "BORDER", 1, T.black)
 	g.icon = g:CreateTexture(nil, "ARTWORK")
-	g.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	g.icon:SetPoint("LEFT", g, "LEFT", 0, 0)
-	g.edge:SetPoint("TOPLEFT", g.icon, "TOPLEFT", -1, 1)
-	g.edge:SetPoint("BOTTOMRIGHT", g.icon, "BOTTOMRIGHT", 1, -1)
+	W.Framed(g.icon)
 	g.name = W.Text(g, T.fonts.label, T.ink)
 	g.line = W.Text(g, T.fonts.small, T.hint)
 	for _, fs in ipairs({ g.name, g.line }) do W.Wrapping(fs) end
@@ -499,14 +488,14 @@ function W.LayGoal(g, x, y, width, h, icon, right)
 	local room = width - size - 13 - number - 14 - (bar > 0 and bar + 14 or 0)
 	g.name:SetWidth(room)
 	g.line:SetWidth(room)
-	local words = math.ceil(W.TextHeight(g.name)) + math.ceil(W.TextHeight(g.line))
+	local words = math.ceil(W.TextHeight(g.name)) + W.UNDER + math.ceil(W.TextHeight(g.line))
 	-- What it asks for goes where the two would not fit one over the other.
 	g.line:SetShown(words <= h - 6)
 	if words > h - 6 then words = math.ceil(W.TextHeight(g.name)) end
 	g.name:ClearAllPoints()
 	g.name:SetPoint("TOPLEFT", g, "TOPLEFT", size + 13, -math.floor((h - words) / 2))
 	g.line:ClearAllPoints()
-	g.line:SetPoint("TOPLEFT", g.name, "BOTTOMLEFT", 0, 0)
+	g.line:SetPoint("TOPLEFT", g.name, "BOTTOMLEFT", 0, -W.UNDER)
 end
 
 local CANDLES = 12

@@ -364,11 +364,9 @@ function Flow.FoldButton(sec, child)
 	b.rule:SetHeight(1)
 	b.chevron = W.Glyph(b, "caret", 18)
 	b.chevron:SetPoint("RIGHT", b, "RIGHT", 0, 0)
-	b.edge = W.Solid(b, "BORDER", nil, T.black)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
-	b.edge:SetPoint("TOPLEFT", b.icon, "TOPLEFT", -1, 1)
-	b.edge:SetPoint("BOTTOMRIGHT", b.icon, "BOTTOMRIGHT", 1, -1)
+	W.Framed(b.icon)
 	b.label = W.Text(b, T.fonts.label, T.ink)
 	b.label:SetWordWrap(false)
 	b.summary = W.Text(b, T.fonts.small, T.hint)
@@ -411,7 +409,6 @@ local function FoldWords(sec, width)
 	-- name, and how it stands before the caret.
 	if sec.def.asRow then
 		b.icon:Hide()
-		b.edge:Hide()
 		b.summary:SetText(sec.saysShort or sec.says or "")
 		b.summary:SetWidth(math.ceil(W.Measure(b.summary)) + 2)
 		b.label:SetText(UI.SectionText(sec))
@@ -420,7 +417,6 @@ local function FoldWords(sec, width)
 	end
 	local x = sec.iconTex and size + ICON_GAP or 0
 	b.icon:SetShown(sec.iconTex ~= nil)
-	b.edge:SetShown(sec.iconTex ~= nil)
 	b.icon:SetSize(size, size)
 	if sec.iconTex then PaintIcon(b.icon, sec) end
 	local room = width - x - CARET - (sec.head and Usable(sec.head) and W.SWITCH_W + 14 or 0)
@@ -431,7 +427,7 @@ local function FoldWords(sec, width)
 	b.summary:SetText(says)
 	if short and W.Measure(b.summary) > room then b.summary:SetText(short) end
 	b.textX = x
-	return math.ceil(W.TextHeight(b.label)) + 1 + math.ceil(W.TextHeight(b.summary))
+	return math.ceil(W.TextHeight(b.label)) + W.UNDER + math.ceil(W.TextHeight(b.summary))
 end
 
 local function FoldCell(sec, width)
@@ -452,7 +448,7 @@ local function FoldCell(sec, width)
 		if row then
 			b.summary:SetPoint("RIGHT", b, "RIGHT", -CARET, 0)
 		else
-			b.summary:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -1)
+			b.summary:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -W.UNDER)
 		end
 		-- Pointing down when shut, up when open.
 		local open = UI.SectionOpen(sec)

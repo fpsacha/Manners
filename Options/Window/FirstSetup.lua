@@ -811,8 +811,9 @@ function FS.Drag()
 	end
 end
 
+-- (The file's own `window` only once all of it is there: one that failed is no open window.)
 local function Build()
-	window = CreateFrame("Frame", "MannersFirstSetup", UIParent)
+	local window = CreateFrame("Frame", "MannersFirstSetup", UIParent)
 	window:SetSize(WIDE, HIGH)
 	window:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
 	window:SetFrameStrata("HIGH")
@@ -825,19 +826,18 @@ local function Build()
 	window:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() self:SetUserPlaced(false) end)
 	window:Hide()
 	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "MannersFirstSetup") end
-	local grain, trim = ns.WindowUI.WindowGround(window)
-	window.grain = grain
+	local lay, trim = ns.WindowUI.WindowGround(window)
+	window.LayGrain = lay
 	-- The cloth the question stands on, as deep as the step asks (Dress).
 	window.cloth = CreateFrame("Frame", nil, window)
 	window.cloth:SetPoint("TOPLEFT", window, "TOPLEFT", 0, 0)
 	window.cloth:EnableMouse(false)
 	ns.WindowUI.BuildCloth(window.cloth)
-	for _, t in ipairs({ window.cloth.ground, window.cloth.damask }) do trim(t) end
+	for _, t in ipairs({ window.cloth.ground, window.cloth.damask }) do trim(t, "TL", "TR") end
 	window.fall = W.Picture(window, "BACKGROUND", -3, "Fall", T.black, 0.62)
 	window.fall:SetPoint("TOPLEFT", window.cloth, "BOTTOMLEFT", 0, 0)
 	window.fall:SetPoint("TOPRIGHT", window.cloth, "BOTTOMRIGHT", -4, 0)
 	window.fall:SetHeight(27)
-	FS.window = window
 
 	local foot = CreateFrame("Frame", nil, window)
 	foot:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 0, 0)
@@ -909,6 +909,7 @@ local function Build()
 		ns.RefreshOptionsDisplay()
 	end)
 	ns.WindowUI.Pad.Follow(window)
+	return window
 end
 
 -- The button put up on the screen for the place step, taken down with it.
@@ -930,7 +931,7 @@ local function Size(step)
 	-- (And a line deeper where the language needs one.)
 	if not step.head and page.title then head = math.max(head, 20 + math.ceil(W.TextHeight(page.title)) + math.ceil(W.TextHeight(page.line)) + 20) end
 	ns.WindowUI.LayCloth(window.cloth, w, head, step.head and { w - 240, head * 0.48, 270, head * 0.6 } or nil)
-	W.Tile(window.grain, w, h)
+	window.LayGrain(w, h)
 	local small = step.small ~= nil
 	if window.small == small then return end
 	window.small = small
@@ -982,7 +983,10 @@ end
 function FS.Open(fromStart)
 	if not (ns.db and Quick()) then return false end
 	Flow()
-	if not window then Build() end
+	if not window then
+		window = Build()
+		FS.window = window
+	end
 	if fromStart then at = 1 elseif Quick().Pending() then at = tonumber(Store().setupStep) or 1 end
 	practised, first, held = nil, nil, nil
 	at = math.max(1, math.min(#steps, at))

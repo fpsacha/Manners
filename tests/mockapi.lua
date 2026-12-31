@@ -618,7 +618,7 @@ local frameMethods = {
 	"SetOffset", "SetLooping", "Play", "Stop", "SetBackdrop",
 	"SetBackdropBorderColor", "UnregisterEvent", "SetFrameStrata",
 	"SetHighlightTexture", "EnableMouse", "SetHitRectInsets", "StartMoving", "StopMovingOrSizing",
-	"SetGradient", "AddMaskTexture", "SetAtlas", "SetUserPlaced",
+	"SetGradient", "SetAtlas", "SetUserPlaced",
 	"RegisterForClicks", "SetGradientAlpha", "EnableMouseWheel",
 	-- A look from Looks/ reshapes the shared icon and moves the reason line
 	-- into its tag: every one a method the client has on these regions.
@@ -710,6 +710,9 @@ for _, e in ipairs({
 	-- A companion's moments (Companion.lua): a level, a quest handed in, an inn
 	-- reached; in the event lists of all five clients (Ketho, every branch).
 	"PLAYER_LEVEL_UP", "QUEST_TURNED_IN", "PLAYER_UPDATE_RESTING",
+	-- A gamepad switched on or off, plugged in or taken away (WindowPad.lua): in
+	-- GamePadDocumentation.lua and the event lists of every branch.
+	"GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONNECTED", "GAME_PAD_DISCONNECTED",
 }) do KNOWN_EVENTS[e] = true end
 Mock.KNOWN_EVENTS = KNOWN_EVENTS
 
@@ -1007,6 +1010,18 @@ local function newFrame()
 	f.CreateAnimationGroup = function() return newFrame() end
 	f.CreateAnimation = function() return newFrame() end
 	f.CreateMaskTexture = function() return newFrame() end
+	-- The client takes three masks on a texture and throws at a fourth.
+	f.AddMaskTexture = function(self, mask)
+		self._masks = self._masks or {}
+		for _, m in ipairs(self._masks) do if m == mask then return end end
+		if #self._masks >= 3 then
+			error("Texture:AddMaskTexture(): Texture already has the maximum number of mask textures (3)", 2)
+		end
+		self._masks[#self._masks + 1] = mask
+	end
+	f.RemoveMaskTexture = function(self, mask)
+		for i, m in ipairs(self._masks or {}) do if m == mask then table.remove(self._masks, i) return end end
+	end
 	f.RegisterEvent = function(self, event)
 		-- As the client under test refuses an event it does not know (Mock.sendsEvent, its own list).
 		if Mock.sendsEvent and not Mock.sendsEvent(event) then error("Attempt to register unknown event \"" .. tostring(event) .. "\"", 2) end

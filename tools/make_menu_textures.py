@@ -151,6 +151,24 @@ def plates():
     d = box(x, y, 32, 32, 31, 31, 12)
     yield "Line", picture(cover(abs(d + 1.4) - 1.2))
     yield "Focus", picture(cover(abs(d + 2.4) - 2.2))
+    # What the round corners of a plate leave of the cloth of a card: masks, 8 units each.
+    round_ = cover(d)[:16, :16]
+    yield "RoundTL", picture(round_)
+    yield "RoundTR", picture(round_[:, ::-1])
+    yield "RoundBL", picture(round_[::-1])
+    yield "RoundBR", picture(round_[::-1, ::-1])
+    # An icon's corners, over the whole of it: a mask; and the dark plate with a thin warm line it
+    # lies on, 3 units out all round. The same lit, its line gold.
+    yield "IconMask", picture(cover(box(x, y, 32, 32, 32, 32, 6)))
+    d = box(x, y, 32, 32, 31.5, 31.5, 8)
+    for name, line in (("IconPlate", (96, 76, 66.)), ("IconLit", (236, 189, 120.))):
+        body = cover(d + (1.5 if name == "IconPlate" else 2.6))[..., None]
+        yield name, picture(cover(d), np.array(line) * (1 - body) + np.array((9, 5, 7.)) * body)
+    # A bubble's tail, pointing left, 8 by 16 units: its ground and its line, to lie over the edge
+    # of a Field plate.
+    x, y = grid(16, 32)
+    out = abs(y - 16) - (x - 1) * .82
+    yield "Tail", picture(cover(out), np.where((out > -2.4)[..., None], np.array((130, 118, 112.)), np.array((19, 12, 14.))))
 
 
 def stitches():

@@ -376,6 +376,8 @@ end
 function W.Wrapping(fs)
 	fs:SetWordWrap(true)
 	if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(true) end
+	-- Two units more between its lines than the font has.
+	if fs.SetSpacing then fs:SetSpacing(2) end
 	return fs
 end
 
@@ -447,9 +449,11 @@ function W.PlaceLine(row, width, fw, control, never)
 	local label, x = row.label, row.textX or 0
 	local room = width - x - fw - WORDS_GAP
 	local words, one = Words(label, room)
-	local under = not never and one > 0 and (room < WORDS_LEAST and W.Measure(label) > room or words > one * 2 + 2)
+	local under = not never and one > 0 and (room < WORDS_LEAST and W.Measure(label) > room or words > one * 2 + 4)
+	-- (Under them it stands under the words, never under the icon, and as wide as they may be.)
 	if under then
 		room = width - x
+		fw = room
 		words = Words(label, room)
 	end
 	if not row.rule then
@@ -479,7 +483,7 @@ function W.PlaceLine(row, width, fw, control, never)
 	-- Why it cannot be used, under the words.
 	local why = W.PlaceWhy(row, x, room)
 	row.how = how
-	local tall = words + (why > 0 and why + 1 or 0)
+	local tall = words + (why > 0 and why + W.UNDER or 0)
 	local body = under and tall + 4 + W.FIELD_H or math.max(tall, control and control:GetHeight() or 0)
 	local least = row.compact and 28 or row.parentRow and W.FIELD_H + 4 or row.big and ns.WindowUI.Measures().fold or W.LINE
 	if row.big then body = math.max(body, ns.WindowUI.Measures().foldIcon - 2) end
@@ -490,7 +494,7 @@ function W.PlaceLine(row, width, fw, control, never)
 	label:SetHeight(math.max(words, 1))
 	if why > 0 then
 		row.offNote:ClearAllPoints()
-		row.offNote:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -(top + words + 1))
+		row.offNote:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -(top + words + W.UNDER))
 	end
 	local cy = under and top + tall + 4 + W.FIELD_H / 2 or h / 2
 	if control then
@@ -1664,7 +1668,7 @@ function W.RowIcon(parent)
 	local icon = parent:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(ICON_SIZE, ICON_SIZE)
 	icon:SetPoint("LEFT", parent, "LEFT", 0, 0)
-	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	W.Framed(icon)
 	icon:Hide()
 	return icon
 end
@@ -1681,12 +1685,6 @@ local function BigIcon(row, layout)
 	row.big, row.how = true, says
 	local size = ns.WindowUI.Measures().foldIcon
 	row.icon:SetShown(image ~= nil)
-	if not row.iconEdge then
-		row.iconEdge = W.Solid(row.icon:GetParent(), "BORDER", 1, T.black)
-		row.iconEdge:SetPoint("TOPLEFT", row.icon, "TOPLEFT", -1, 1)
-		row.iconEdge:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT", 1, -1)
-	end
-	row.iconEdge:SetShown(image ~= nil)
 	if not image then return 0 end
 	local value = Bind().Value(row.item)
 	local on = value ~= false and value ~= "off" and not row.off

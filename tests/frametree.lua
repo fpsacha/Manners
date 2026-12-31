@@ -812,6 +812,10 @@ instrument = function(f, kind, parent, layer, sublevel)
 		for _, m in ipairs(self._ft.masks) do
 			if m == mask then return self end
 		end
+		-- The client takes three, and throws at a fourth (reported on 1.60.1).
+		if #self._ft.masks >= 3 then
+			error("Texture:AddMaskTexture(): Texture already has the maximum number of mask textures (3)", 2)
+		end
 		self._ft.masks[#self._ft.masks + 1] = mask
 		return self
 	end

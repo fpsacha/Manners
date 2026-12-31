@@ -321,6 +321,35 @@ do
 	end)
 end
 
+do
+	local scenario = P .. "the first setup opens from its first step to its last with no more masks on a texture than the client takes, and one that failed is no open window"
+	with(scenario, { page = "general", new = true }, function(ns, UI)
+		local FS = ns.FirstSetup
+		-- The client's refusal is the mock's too.
+		local probe = CreateFrame("Frame"):CreateTexture()
+		for i = 1, 4 do
+			local ok = pcall(probe.AddMaskTexture, probe, CreateFrame("Frame"):CreateMaskTexture())
+			if ok ~= (i < 4) then fail(scenario, "the mock takes " .. i .. " masks on a texture") end
+		end
+		-- Built halfway, it is not there: the next try builds it again.
+		local real = UI.WindowFoot
+		UI.WindowFoot = function() error("as the client would") end
+		pcall(FS.Open, true)
+		if FS.IsOpen() then fail(scenario, "a window whose build failed counts as open") end
+		UI.WindowFoot = real
+		if not FS.Open(true) or not FS.IsOpen() then fail(scenario, "it does not open") return end
+		local steps = {}
+		for _ = 1, 12 do
+			local key = FS.At()
+			if key == nil or steps[key] then break end
+			steps[key], steps.n = true, (steps.n or 0) + 1
+			if key == "ready" then break end
+			click(FS.window.next)
+		end
+		if not steps.ready then fail(scenario, "the last step is not reached: " .. tostring(FS.At())) end
+	end)
+end
+
 -- ------------------------------------------------------------------ a gamepad
 local BUTTONS = { "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT", "PAD1", "PAD2", "PAD4", "PADLSHOULDER", "PADRSHOULDER" }
 local function lent()
@@ -351,6 +380,22 @@ do
 		if lent() ~= #BUTTONS then fail(scenario, "after the fight " .. lent() .. " are lent") end
 		UI.Close()
 		if lent() ~= 0 then fail(scenario, "the window is shut and " .. lent() .. " buttons are kept") end
+	end)
+end
+
+do
+	local scenario = P .. "a gamepad switched on while the window is open gets its way through it, and one switched off gives its buttons back"
+	with(scenario, { page = "people" }, function()
+		local on = true
+		rawset(_G, "C_GamePad", { IsEnabled = function() return on end })
+		Mock.frameEvent("GAME_PAD_ACTIVE_CHANGED", true)
+		if lent() ~= #BUTTONS then fail(scenario, "switched on, " .. lent() .. " buttons are lent") end
+		-- The mouse moved: the pad is still on.
+		Mock.frameEvent("GAME_PAD_ACTIVE_CHANGED", false)
+		if lent() ~= #BUTTONS then fail(scenario, "the pad put down for a moment lost its buttons") end
+		on = false
+		Mock.frameEvent("GAME_PAD_DISCONNECTED")
+		if lent() ~= 0 then fail(scenario, "switched off, " .. lent() .. " buttons are kept") end
 	end)
 end
 

@@ -71,7 +71,7 @@ function PictureCard:Words(w)
 	self.name:SetWidth(room)
 	self.split = side ~= nil and W.Measure(self.line) > room
 	self.line:SetWidth(self.split and w - 2 * PAD or room)
-	return math.ceil(W.TextHeight(self.name)) + 2 + math.ceil(W.TextHeight(self.line))
+	return math.ceil(W.TextHeight(self.name)) + W.UNDER + math.ceil(W.TextHeight(self.line))
 end
 
 -- One that has the page's width to itself (`across`): the picture in its left half, the words and
@@ -115,7 +115,7 @@ function PictureCard:Lay(x, w, h)
 	self.line:ClearAllPoints()
 	self.line:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", PAD, FOOT)
 	self.name:ClearAllPoints()
-	self.name:SetPoint("BOTTOMLEFT", self.line, "TOPLEFT", 0, 2)
+	self.name:SetPoint("BOTTOMLEFT", self.line, "TOPLEFT", 0, W.UNDER)
 	self.nameY = FOOT + words - 12
 	local side = self.side or self.box
 	if side then

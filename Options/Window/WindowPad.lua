@@ -274,8 +274,14 @@ function Pad.Follow(f)
 	local fights = CreateFrame("Frame", nil, f)
 	fights:RegisterEvent("PLAYER_REGEN_DISABLED")
 	fights:RegisterEvent("PLAYER_REGEN_ENABLED")
+	-- One switched on or plugged in while the window is open, or taken away (GamePadDocumentation.lua,
+	-- forever and classic_era branches).
+	for _, event in ipairs({ "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONNECTED", "GAME_PAD_DISCONNECTED" }) do
+		ns.safecall(fights.RegisterEvent, fights, event)
+	end
 	fights:SetScript("OnEvent", function(_, event)
-		if event == "PLAYER_REGEN_ENABLED" then ns.Guard("options gamepad", Lend, f)
+		if event ~= "PLAYER_REGEN_DISABLED" and ns.GamepadActive() then
+			if window ~= f then ns.Guard("options gamepad", Lend, f) end
 		elseif window == f then ns.Guard("options gamepad", GiveBack) end
 	end)
 end
