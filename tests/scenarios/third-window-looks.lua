@@ -334,11 +334,11 @@ do
 		if #lined < 3 then fail(scenario, "SKIPPED -- no rows") end
 	end)
 	-- A note under a row keeps clear of it: why the round icon is greyed is one, and Earlier art's line.
-	with(scenario, { page = "appearance" }, function(_, UI)
+	local checked = 0
+	for _, page in ipairs({ "appearance", "people", "who", "quiet", "self", "services", "profiles" }) do with(scenario, { page = page }, function(_, UI)
 		local before
-		local checked = 0
 		rows(UI, function(e)
-			if before and e.kind == "description" and before.row.lined and e.y > before.y then
+			if before and e.sec == before.sec and e.x == before.x and e.kind == "description" and before.row.lined and e.y > before.y then
 				checked = checked + 1
 				if e.y - before.y - before.h < 5.5 then
 					fail(scenario, ("the note %s is %s under %s"):format(e.path, tostring(e.y - before.y - before.h), before.path))
@@ -346,8 +346,8 @@ do
 			end
 			before = e
 		end)
-		if checked == 0 then fail(scenario, "SKIPPED -- no note under a row on The prompt") end
-	end)
+	end) end
+	if checked == 0 then fail(scenario, "SKIPPED -- no note under a row on any page") end
 end
 
 -- ------------------------------------------------------------------ heads

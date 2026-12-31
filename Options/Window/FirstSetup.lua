@@ -325,7 +325,7 @@ end
 Step("key", {
 	Build = function(page)
 		Scene(page, "press", 350, 34, 170)
-		Heading(page, L["How do you want to press it?"], L["A click with the mouse always works. A key is quicker."], 420)
+		Heading(page, L["How do you want to press it?"], L["A click with the mouse always works. A key is quicker."], 800)
 		page.box = CreateFrame("Frame", nil, page)
 		page.box:SetSize(420, 214)
 		page.box:SetPoint("TOPLEFT", page, "TOPLEFT", IN, -176)
@@ -926,7 +926,9 @@ function FS.Placing() return FS.IsOpen() and steps[at].key == "place" end
 -- and the cloth as deep as the step has it, a light behind what stands at its right.
 local function Size(step)
 	local w, h = step.small and step.wide or WIDE, step.small or HIGH
-	local head = step.head or HEAD
+	local head, page = step.head or HEAD, step.page
+	-- (And a line deeper where the language needs one.)
+	if not step.head and page.title then head = math.max(head, 20 + math.ceil(W.TextHeight(page.title)) + math.ceil(W.TextHeight(page.line)) + 20) end
 	ns.WindowUI.LayCloth(window.cloth, w, head, step.head and { w - 240, head * 0.48, 270, head * 0.6 } or nil)
 	W.Tile(window.grain, w, h)
 	local small = step.small ~= nil
@@ -942,7 +944,6 @@ function FS.Paint()
 	Flow()
 	at = math.min(at, #steps)
 	local step = steps[at]
-	Size(step)
 	if step.key ~= "place" then FS.EndPreview() end
 	if not step.page then
 		step.page = CreateFrame("Frame", nil, window)
@@ -951,6 +952,7 @@ function FS.Paint()
 		step.page:SetFrameLevel(window:GetFrameLevel() + 4)
 		step.Build(step.page)
 	end
+	Size(step)
 	for _, other in ipairs(every) do
 		if other.page then other.page:SetShown(other == step) end
 	end

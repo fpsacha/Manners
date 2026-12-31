@@ -33,6 +33,7 @@ local function with(scenario, opts, body)
 	local ok, err = pcall(function()
 		Mock.class = opts.class or "MAGE"
 		Mock.screenWidth, Mock.screenHeight = 2100, 1400
+		if opts.locale then Mock.locale = opts.locale end
 		if opts.pad then rawset(_G, "C_GamePad", { IsEnabled = function() return true end }) end
 		local ns = load(scenario)
 		if not ns then return end
@@ -205,9 +206,16 @@ end
 -- ------------------------------------------------------------------ the first setup
 do
 	local scenario = P .. "the first setup stands in the hall: its question on cloth, the picked card on cloth, and nothing of a step cut off"
-	with(scenario, { new = true }, function(ns, UI, W)
+	for _, locale in ipairs({ "enUS", "frFR", "deDE" }) do with(scenario, { new = true, locale = locale }, function(ns, UI, W)
 		local FS = ns.FirstSetup
 		FS.Open(true)
+		-- (As long a line as a translation may have.)
+		if locale == "frFR" then
+			click(FS.window.next)
+			local _, page = FS.At()
+			page.line:SetText(string.rep("Choisissez-en autant que vous voulez. ", 7))
+			FS.Paint()
+		end
 		local w = FS.window
 		if not (w.cloth and w.cloth:IsShown() and w.cloth.ground:GetTexture() == W.ART .. "Cloth") then fail(scenario, "no cloth") return end
 		local seen, deep = {}, {}
@@ -222,6 +230,9 @@ do
 				local c = page.title._textColor or {}
 				if not (near(c[1], W.Theme.onCloth[1], 0.01) and near(c[3], W.Theme.onCloth[3], 0.01)) then fail(scenario, key .. ": the question is not written for the cloth") end
 			end
+			local lowest = FT.span(page.line, "y")
+			local hem = FT.span(w.cloth, "y")
+			if lowest and hem and lowest < hem + 11 then fail(scenario, key .. ": its question runs over the hem") end
 			for _, card in ipairs(page.cards or {}) do
 				if card:IsShown() then
 					if card.on ~= (card.picked == true) or card.cloth:IsShown() ~= (card.picked == true) then fail(scenario, key .. ": a card's cloth does not say whether it is picked") end
@@ -245,9 +256,10 @@ do
 			click(w.next)
 			if not w:IsShown() then break end
 		end
+		if locale == "frFR" then return end
 		if not (seen.welcome and seen.who and seen.place and seen.ready) then fail(scenario, "SKIPPED -- not every step was met") return end
 		if not (deep.welcome > deep.who and deep.ready > deep.who) then fail(scenario, "the first and the last step have no deeper cloth") end
-	end)
+	end) end
 end
 
 -- ------------------------------------------------------------------ motion

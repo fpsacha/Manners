@@ -58,8 +58,10 @@ for _file, _old, _new, _what, _expect in (
     (STAGE, "\ts.move.primary = true\n", "", "Move is not the gold button of The prompt", GOLD),
     # ------------------------------------------------ the first setup
     (SETUP, "\tcard:Dress(on)\n", "\tcard:Dress(true)\n", "every card of the first setup is cloth", FIRST),
+    (SETUP, "\tif not step.head and page.title then head = math.max(", "\tif false then head = math.max(",
+     "a question of two lines runs over the hem", FIRST),
     (SETUP, "\tsmall = 322,\n", "\tsmall = 220,\n", "a button of the place step is under the foot", FIRST),
-    (SETUP, "local head = step.head or HEAD\n", "local head = HEAD\n", "the first step's cloth is no deeper than the others'", FIRST),
+    (SETUP, "local head, page = step.head or HEAD, step.page\n", "local head, page = HEAD, step.page\n", "the first step's cloth is no deeper than the others'", FIRST),
     # ------------------------------------------------ motion
     (WINDOW, "\t\tns.WindowWidgets.FadeIn(UI.view.child, 0.12)\n", "", "a new page is there at once", MOVES),
     (PLATES, "\ton = on == true and not W.Calm()\n", "\ton = on == true\n", "a candle breathes with calm animations", MOVES),

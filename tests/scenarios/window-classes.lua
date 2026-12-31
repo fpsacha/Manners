@@ -171,7 +171,7 @@ local TABLE = {
 			ns.OpenOptions(id)
 			if shown(UI.footer.reset) then fail(scenario, "a rogue has a reset button on " .. id) end
 		end
-		ns.OpenOptions("diagnostics")
+		UI.ShowPart("diagnostics", "diagnostics.see")
 		if not UI.RowShown("diagnostics.noDiag") then fail(scenario, "a rogue's Diagnostics does not show noDiag") end
 		-- The thanks while grouped and in a battleground are the /thank's, so a
 		-- rogue has them with it, and asking, which every class can do.
