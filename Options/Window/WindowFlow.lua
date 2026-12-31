@@ -161,6 +161,8 @@ local function RowCell(e, width)
 	local most = row.Most and row:Most() or nil
 	local headed = e.kind ~= "cards" and e.kind ~= "voice" or e.sec.title == nil
 	local air, under = most and (headed and 0 or CARD_DOWN) or AIR, most and CARD_AIR or AIR
+	-- (One that is a part of the page by itself, with its own air: the Fight page's screen.)
+	if row.flush then air, under = 0, 0 end
 	return { h = h + air + under, most = most and most + air + under, kind = most and "card" or "loose", w = width, place = function(x, y, w, high)
 		if most then
 			row.fill = high - air - under
@@ -241,7 +243,10 @@ local function TitleCell(sec, width)
 	local room = head and width - math.max(W.SWITCH_W, head.row.link and head.row:NaturalWidth() or 0) - 16 or width
 	-- Or words of its own at that end: a count, or a link (the layout's `aside`).
 	local says, press
-	if sec.def.aside then says, press = sec.def.aside() end
+	local less
+	if sec.def.aside then says, press, less = sec.def.aside() end
+	-- (Beside the switch, where there is one; short words where the long ones have no room.)
+	local far = head and W.SWITCH_W + 14 or 0
 	if says then
 		if not sec.beside then
 			sec.beside = UI.Words(UI.view.child, "", T.inkSoft, function(b) if b.press then b.press() end end)
@@ -249,7 +254,8 @@ local function TitleCell(sec, width)
 		sec.beside.press = press
 		sec.beside:EnableMouse(press ~= nil)
 		sec.beside:Say(says, press and T.gold or T.inkSoft)
-		room = width - sec.beside:GetWidth() - 16
+		if less and width - far - sec.beside:GetWidth() - 60 < UI.TextWidth(title, 23) then sec.beside:Say(less, T.inkSoft) end
+		room = width - far - sec.beside:GetWidth() - 16
 	elseif sec.beside then
 		sec.beside:Hide()
 	end
@@ -276,7 +282,7 @@ local function TitleCell(sec, width)
 		rule:SetShown(tw + RULE_GAP + 24 < room)
 		if says then
 			sec.beside:ClearAllPoints()
-			sec.beside:SetPoint("RIGHT", child, "TOPLEFT", x + w + 2, middle - 1)
+			sec.beside:SetPoint("RIGHT", child, "TOPLEFT", x + w - far + 2, middle - 1)
 			sec.beside:Show()
 		end
 		sec.wash:ClearAllPoints()
@@ -628,6 +634,10 @@ local function PutAway(sec)
 	if sec.offPart then sec.offPart:Hide() end
 end
 
+-- Whether a section has a heading here.
+-- (One whose row draws the heading itself, beside a picture, has its name for the links alone.)
+local function Titled(sec) return sec.title ~= nil and not sec.def.drawn and not UI.AsFold(sec) end
+
 -- All of a section in one column; a fold that stands there as a row is that row.
 local function Column(sec, width)
 	local out = {}
@@ -635,7 +645,7 @@ local function Column(sec, width)
 		if not UI.SectionOpen(sec) then PutAway(sec) end
 		return Of(sec, { FoldCell(sec, width) })
 	end
-	if sec.title and not UI.AsFold(sec) then out[1] = TitleCell(sec, width) end
+	if Titled(sec) then out[1] = TitleCell(sec, width) end
 	for _, unit in ipairs(Units(sec)) do
 		for _, cell in ipairs(CellsOf(sec, unit, width)) do out[#out + 1] = cell end
 	end
@@ -740,8 +750,6 @@ function Flow.Begin(m)
 	m.columns = UI.ColumnsFor(wide)
 	half = m.columns == 2 and math.floor((wide - between) / 2) or wide
 end
-
-local function Titled(sec) return sec.title ~= nil and not UI.AsFold(sec) end
 
 local function Before(sec) if Titled(sec) then Gap(HEAD_GAP, HEAD_GAP_MOST) else Gap(sec.def.close and 0 or PART_GAP) end end
 

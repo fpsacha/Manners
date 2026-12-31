@@ -1016,25 +1016,14 @@ ns.WindowLayout = {
 			icon = ICONS.combat,
 			sections = {
 				ModuleLead("combat"),
-				{ key = "combat.rota", title = L["The buff prompt in a fight"], items = {
-					"appearance.hideInFight",
-					"appearance.fightRota",
-					-- What the prompt's key casts in a fight (Combat module).
-					"appearance.fightKeySpell",
-					{ "appearance.fightKeyWho", indent = true },
-					{ "appearance.fightKeyShift", indent = true },
-					{ "appearance.fightKeyShiftWho", indent = true },
-					{ "appearance.fightKeyCtrl", indent = true },
-					{ "appearance.fightKeyCtrlWho", indent = true },
-				} },
 				{ key = "combat.buttons", title = L["Fight buttons"], items = {
 					-- A Forsaken's Will of the Forsaken (Modules/Combat/BreakFree.lua).
-					"appearance.breakFree",
+					{ "appearance.breakFree", short = L["Will of the Forsaken when I am feared"] },
 					{ "appearance.breakFreeKey", indent = true },
 					"appearance.mendInFight",
 					{ "appearance.mendInFightKey", indent = true },
 					"appearance.fightButtons",
-					"appearance.cureFight",
+					{ "appearance.cureFight", short = L["My cure, while somebody needs it"] },
 					{ "appearance.cureFightKey", indent = true },
 					{ "appearance.cureFightPromptKey", indent = true },
 					{ "appearance.cureFightEach", indent = true },
@@ -1044,6 +1033,17 @@ ns.WindowLayout = {
 					{ "appearance.cureFightShift", indent = true },
 					{ "appearance.cureFightCtrl", indent = true },
 					"appearance.reactiveWards",
+				} },
+				{ key = "combat.rota", title = L["The buff prompt in a fight"], items = {
+					{ "appearance.fightRota", short = L["Each press buffs the next in line"] },
+					"appearance.hideInFight",
+					-- What the prompt's key casts in a fight (Combat module).
+					"appearance.fightKeySpell",
+					{ "appearance.fightKeyWho", indent = true },
+					{ "appearance.fightKeyShift", indent = true },
+					{ "appearance.fightKeyShiftWho", indent = true },
+					{ "appearance.fightKeyCtrl", indent = true },
+					{ "appearance.fightKeyCtrlWho", indent = true },
 				} },
 			},
 		},

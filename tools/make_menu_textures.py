@@ -237,6 +237,30 @@ def signs():
     yield "Glyphs", picture(np.hstack(cells))
 
 
+def figure():
+    """Somebody standing with their back to you, 48 by 96 units: dark, with a warm line of the light
+    before them. Where the client has not drawn the player's own character yet, or never does."""
+    x, y = grid(96, 192)
+
+    def limb(ax, ay, bx, by, ra, rb):
+        dx, dy = bx - ax, by - ay
+        t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+        return np.hypot(x - ax - t * dx, y - ay - t * dy) - (ra + (rb - ra) * t)
+
+    # A hood, shoulders and a long cloak: how wide it is at each height; the hem hangs in folds,
+    # and two boots stand under it.
+    high = (8, 11, 15, 22, 29, 34, 38, 43, 48, 55, 66, 90, 125, 156, 170)
+    wide = (0, 5, 8.5, 10.5, 10, 8.5, 9.5, 15, 21.5, 26, 27.5, 26.5, 30, 35, 36)
+    half = np.interp(y, high, wide)
+    half = (half + np.interp(y - 2, high, wide) + np.interp(y + 2, high, wide)) / 3
+    hem = 155 + 2.5 * np.sin(x * .42 + 1)
+    cloak = np.maximum(np.maximum(abs(x - 48) - half, 8 - y), y - hem)
+    far = np.minimum(cloak, np.minimum(limb(37, 150, 35, 178, 8, 6), limb(59, 150, 62, 178, 8, 6)))
+    far = np.minimum(far, np.minimum(limb(35, 181, 31, 184, 6, 4.5), limb(62, 181, 66, 184, 6, 4.5)))
+    rim = smooth(1 + far / 4.5)[..., None] * (1 - .55 * y[..., None] / 192)
+    yield "Figure", picture(cover(far), np.array((26., 14, 18)) * (1 - rim) + np.array((150., 82, 58)) * rim)
+
+
 def mark():
     """The logo in a round, its blue ground made wine: a pixel as blue as the ground takes the
     ground's own light in wine, and the flame, the wax and the hands keep their colours."""
@@ -256,7 +280,7 @@ def main():
     parser.add_argument("--out", default=OUT)
     out = parser.parse_args().out
     os.makedirs(out, exist_ok=True)
-    for family in (grounds, lights, edge, plates, stitches, signs, mark):
+    for family in (grounds, lights, edge, plates, stitches, signs, figure, mark):
         for name, made in family():
             tga.save(made, os.path.join(out, name + ".tga"))
             print("%s.tga %dx%d" % (name, made.shape[1], made.shape[0]))

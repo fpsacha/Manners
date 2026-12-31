@@ -622,6 +622,9 @@ function BEFORE.fight(ns, _, which)
 	elseif which == "one" then
 		IsSpellKnown = function(id) return id == 2139 or id == 6552 end
 		IsPlayerSpell = IsSpellKnown
+	elseif which == "drawn" or which == "chosen" or which == "full" then
+		IsSpellKnown = function(id) return which == "full" or id ~= 11958 and id ~= 27619 and id ~= 45438 end
+		IsPlayerSpell = IsSpellKnown
 	else return end
 	ns.ProbeCapabilities()
 end
@@ -647,6 +650,25 @@ function AFTER.fight(ns, _, which, notes)
 			if n and keys[i * 2 + 7] then ns.Moments.Groups.Join(keys[i * 2 + 7], n, 2, i % 2 == 0) end
 		end
 		if which == "group" then ns.Moments.Groups.Choose(1) end
+	elseif which == "drawn" or which == "chosen" or which == "full" then
+		-- As the approved drawing has a mage: ten cards on, in five groups.
+		ns.Moments.Groups.Migrate(m)
+		local rows = {}
+		for _, row in ipairs(ns.MOMENTS[ns.caps.class]) do rows[#rows + 1] = row.key end
+		local function Key(tail)
+			for _, key in ipairs(rows) do if key:gsub("%-", ""):find(tail .. "$") then return key end end
+			return tail
+		end
+		for _, key in ipairs(rows) do m[key] = not (key:find("mana%-shield") or key:find("racial")) end
+		m.groups = {
+			{ x = 199, y = 78, keys = { "counterspell" } },
+			{ x = -585, y = 168, upright = true, keys = { "coldsnap", "blink" } },
+			{ x = 437, y = 81, upright = true, size = 37, keys = { "fireward", Key("icebarrier"), "frostward", Key("armor") } },
+			{ x = -347, y = -140, upright = true, keys = { "evocation", "managem" } },
+			{ x = 243, y = -220, keys = { "slowfall" } },
+		}
+		ns.Moments:Refresh()
+		if which ~= "full" then ns.Moments.Groups.Choose(3) end
 	elseif which == "off" then
 		for i, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do m[entry.row.key] = i <= 5 end
 		m.cardsOff = true
@@ -657,15 +679,15 @@ function AFTER.fight(ns, _, which, notes)
 	UI.Refresh()
 	if which == "limit" then
 		for _, tile in ipairs(UI.RowFor("appearance.combatActionStatus").shown) do
-			if tile.box:IsShown() then return Page.OpenLimits(tile.box) end
+			if tile.box:IsShown() and not tile.later then return Page.OpenLimits(tile.box) end
 		end
 	elseif which == "more" or which == "group" then
 		Page.OpenMore(UI.RowFor("appearance.combatActionPlace"))
 	elseif which == "frames" then
-		Page.OpenFrames(UI.RowFor("appearance.combatActionFrame").field)
+		Page.OpenFrames(UI.RowFor("appearance.combatActionFrame").Frame.field)
 	elseif which == "picked" then
-		local row = UI.RowFor("appearance.combatActionPlace")
-		Page.Pick(row.byKey[row.keys[2]])
+		local st = UI.RowFor("appearance.combatActionPlace").stage
+		st.cards[ns.Moments.Groups.Keys()[2]]:Click()
 	end
 end
 

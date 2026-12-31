@@ -706,6 +706,8 @@ end
 -- and its button go by it, and so does What I changed.
 function UI.CountsChanged(path, item)
 	if not item or not item.def then return false end
+	-- A fight card that is on is a pick, as a module that is on is: every one of them starts off.
+	if path:find("^appearance%.moment") and item.def.type == "toggle" then return false end
 	if not (MARKED[item.def.type] or DIFFERS[path] or FIELDS[path]) then return false end
 	return UI.IsChanged(path, item) or UI.Differs(path, item)
 end

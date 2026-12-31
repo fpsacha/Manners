@@ -775,10 +775,17 @@ def all_masks(tree, r, ix0, iy0, w, h, to_px, place):
 rp.mask_cover = all_masks
 
 
-def figure_art(w, h):
+def figure_art(w, h, behind=False):
     """In the 3D character's place, which only the client draws: a dark figure from the hips up,
-    as tall as its frame; or figure.png of the art folder, from its top down, as wide as its frame."""
-    own = GAME_ART and os.path.join(GAME_ART, "figure.png")
+    as tall as its frame; or figure.png of the art folder, from its top down, as wide as its frame.
+    `behind`: with its back to us, whole: figure-behind.png, or the addon's own Figure."""
+    own = GAME_ART and os.path.join(GAME_ART, "figure-behind.png" if behind else "figure.png")
+    if behind:
+        out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        img = Image.open(own if own and os.path.exists(own) else os.path.join(ROOT, "Textures/Menu/Figure.tga")).convert("RGBA")
+        img = img.resize((max(1, int(img.width * h / img.height)), h), Image.LANCZOS)
+        out.paste(img, ((w - img.width) // 2, 0))
+        return np.asarray(out).astype(np.float32) / 255
     if own and os.path.exists(own):
         img = Image.open(own).convert("RGBA")
         img = img.resize((w, max(1, int(img.height * w / img.width))), Image.LANCZOS)
@@ -1081,7 +1088,7 @@ def draw_scene(scene, px, backdrop=None, frame=None, sample=None):
         if kind == "Figure":
             ix0, iy0, cov = rp.coverage(x0, y0, x1, y1)
             if cov is not None:
-                art = figure_art(cov.shape[1], cov.shape[0])
+                art = figure_art(cov.shape[1], cov.shape[0], (r.get("turned") or 0) > 2)
                 canvas.composite(ix0, iy0, art[..., :3], art[..., 3] * cov * a, None)
         elif kind == "CloseArt":
             ix0, iy0, cov = rp.coverage(x0, y0, x1, y1)

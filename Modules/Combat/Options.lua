@@ -4,7 +4,6 @@ local api = assert(MannersAPI, "Manners is required")
 local ns = assert(api:ModuleContext("combat"), "Manners module API is missing")
 local L = ns.L
 local Page = assert(ns.OptionsPage, "Manners options API is missing")
-local W = assert(ns.WindowWidgets, "Manners options window is missing")
 
 local function Profile()
 	return api:GetProfile()
@@ -308,13 +307,18 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		type = "description", order = 32.4995, width = "full", fontSize = "medium",
 		hidden = Off,
 		name = function()
-			local on, learned = CountOn()
-			local waiting = Waiting()
-			local ahead = waiting > 0 and "  " .. L["On, and ready the day you learn them: %d."]:format(waiting) or ""
-			if learned == 0 then return waiting > 0 and W.Trim(ahead) or L["Turn on what you want ahead: each card is ready the day you learn it."] end
-			return L["%d of %d on"]:format(on, learned) .. ahead
+			return Page.CardCount() or L["Turn on what you want ahead: each card is ready the day you learn it."]
 		end,
 	}
+	-- How many cards are on, for the heading over them; and in fewer words.
+	function Page.CardCount()
+		local on, learned = CountOn()
+		local waiting = Waiting()
+		if learned == 0 and waiting == 0 then return nil end
+		local short = L["%d of %d on"]:format(on, learned)
+		if learned == 0 then return L["On, and ready the day you learn them: %d."]:format(waiting) end
+		return waiting > 0 and L["%d of %d on, %d when learned"]:format(on, learned, waiting) or short, short
+	end
 	args.combatActionMove = {
 		type = "execute", order = 32.4996,
 		name = function()
@@ -428,30 +432,6 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	end
 	OrderStep("Left", 32.5042, L["Move the card a step towards the first"], -1)
 	OrderStep("Right", 32.5043, L["Move the card a step towards the last"], 1)
-	-- To what a fight does beside the cards, on a part of the page of its own.
-	args.combatActionPrompt = {
-		type = "execute", order = 32.5044, name = L["The buff prompt in a fight"],
-		desc = L["What the buff prompt and its key do once a fight starts, and the fight buttons: your cure, breaking free, Mend Pet."],
-		hidden = function() return Off() or ns.OptionsFallback() end,
-		func = function() ns.WindowUI.ShowPart("combat", "combat.rota") end,
-	}
-	-- And to the buttons a fight brings up beside the cards, where this character has any.
-	local BUTTONS = { breakFree = L["Break free"], cureFight = L["Cures"], mendInFight = ns.SpellNameFor(136),
-		reactiveWards = L["Wards"] }
-	local function Buttons()
-		local out = {}
-		for _, name in ipairs({ "breakFree", "cureFight", "mendInFight", "reactiveWards" }) do
-			local item = ns.WindowUI and ns.WindowUI.Item("appearance." .. name)
-			if item and BUTTONS[name] and not ns.WindowBind.Hidden(item) then out[#out + 1] = BUTTONS[name] end
-		end
-		return out
-	end
-	args.combatActionButtons = {
-		type = "execute", order = 32.5045, name = L["Fight buttons"],
-		desc = function() return L["You have: %s."]:format(table.concat(Buttons(), ", ")) end,
-		hidden = function() return Off() or ns.OptionsFallback() or #Buttons() == 0 end,
-		func = function() ns.WindowUI.ShowPart("combat", "combat.buttons") end,
-	}
 	-- Why Move is greyed, on its tip and beside it (Window/Layout.lua).
 	function Page.NoCardToMove()
 		if Waiting() > 0 and (CountOn()) == 0 then return L["A card can be moved once you have learned its spell."] end
@@ -676,7 +656,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 
 	wipe(ACTIONS)
 	for i = #TILE_PATHS, 1, -1 do TILE_PATHS[i] = nil end
-	for i, name in ipairs({ "Status", "Prompt", "Buttons" }) do TILE_PATHS[i] = "appearance.combatAction" .. name end
+	TILE_PATHS[1] = "appearance.combatActionStatus"
 	local rows = ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}
 	local layout = ns.WindowLayout or {}
 	local keywords = type(layout.keywords) == "table" and layout.keywords or {}
@@ -773,46 +753,41 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	if Page.ForgetPageMap then Page.ForgetPageMap() end
 end)
 
--- The Fight page. Its first part is drawn by FightPage.lua, four
--- composites of the options above; under it stand
--- what the buff prompt does in a fight and the buttons beside it. Every control keeps its "appearance." path, so its saved
--- setting and a search for it are unchanged.
+-- The Fight page. Its first two parts are drawn by FightPage.lua, two composites of the options
+-- above; under them stand the buttons a fight brings up and what the buff prompt does in one.
+-- Every control keeps its "appearance." path, so its saved setting and a search for it are
+-- unchanged.
 do
 	local function Paths(...)
 		local out = {}
 		for i, name in ipairs({ ... }) do out[i] = "appearance.combatAction" .. name end
 		return out
 	end
-	local HEAD = Paths("On", "News")
-	local ROW = Paths("OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Size", "Gap", "PerLine", "OneRow", "Tidy", "Back", "Move", "Try")
-	local LINE = Paths("Frame", "Words", "ClickCasts", "Sound")
+	local STAGE = Paths("News", "OrderPick", "OrderLeft", "OrderRight", "Start", "Group", "Place", "Size", "Gap", "PerLine", "OneRow", "Tidy", "Back",
+		"Frame", "Words", "ClickCasts", "Sound", "Move", "Try")
 	local sections = {
-		{ key = "combat.head", close = true, items = { { composite = "fighthead", ids = HEAD } } },
 		-- The module's own switch, with its state and its reload: while it is off, or changed.
 		ns.WindowLayout.ModuleLead("combat"),
-		{ key = "combat.row", close = true, items = { { composite = "fightrow", ids = ROW } } },
-		{ key = "combat.tiles", close = true, items = { { composite = "fighttiles", ids = TILE_PATHS, actions = ACTIONS } } },
-		{ key = "combat.line", items = { { composite = "fightline", ids = LINE } } },
+		-- The small screen and the panel beside it, whose heading its row draws.
+		{ key = "combat.row", title = function() return ns.Moments.Page.Title() end, drawn = true,
+			items = { { composite = "fightstage", ids = STAGE } } },
+		-- The switch of all the cards, in the heading, and how many are on.
+		{ key = "combat.tiles", title = L["Pick your cards"],
+			aside = function()
+				if ns.db.profile.moments.cardsOff == true then return L["Off. Your picks are kept."] end
+				local long, short = Page.CardCount()
+				return long, nil, short
+			end, items = {
+				{ "appearance.combatActionOn", head = true },
+				{ composite = "fighttiles", ids = TILE_PATHS, actions = ACTIONS },
+			} },
 	}
-	-- Everything In a fight held comes here, so every choice about a fight is on
-	-- one page (and In a fight, left with nothing, leaves the sidebar): what the
-	-- prompt does once a fight starts, first, and the buttons a fight brings up
-	-- beside it (Will of the Forsaken, the cure in a fight, Mend Pet, the ward).
+	-- What In a fight held comes here, so every choice about a fight is on one page: the buttons
+	-- a fight brings up, and beside them what the prompt does once it starts.
 	do
 		local fight = ns.WindowLayout and ns.WindowLayout.pages and ns.WindowLayout.pages.combat
-		local moved = {}
 		for _, section in ipairs(fight and fight.sections or {}) do
-			if section.key == "combat.rota" or section.key == "combat.buttons" then
-				moved[section.key] = section
-			end
-		end
-		if moved["combat.rota"] then
-			sections[#sections + 1] = { key = "combat.rota", title = L["The buff prompt in a fight"],
-				icon = moved["combat.rota"].icon, items = moved["combat.rota"].items }
-		end
-		if moved["combat.buttons"] then
-			sections[#sections + 1] = { key = "combat.buttons", title = L["Fight buttons"],
-				icon = moved["combat.buttons"].icon, items = moved["combat.buttons"].items }
+			if section.key == "combat.rota" or section.key == "combat.buttons" then sections[#sections + 1] = section end
 		end
 	end
 	api:RegisterOptionsPage("combat", function()
@@ -825,6 +800,8 @@ do
 	}, "modules")
 	local layout = ns.WindowLayout
 	if layout then
+		-- Its switch is on Home, and here while it is off: the one in the heading rests the cards.
+		if layout.modules and layout.modules.combat then layout.modules.combat.part = true end
 		-- The card placement tools live on the move bar (Reset all, Grid, Snap):
 		-- the page keeps only the Move button.
 		if type(layout.unplaced) == "table" then
@@ -835,10 +812,8 @@ do
 		-- The cards' part is short as it is: the simple view keeps all of it.
 		-- (A row that draws several is there while one of them is on the short list.)
 		if layout.simple and type(layout.simple.items) == "table" then
-			for _, list in ipairs({ HEAD, ROW, LINE }) do
-				for _, path in ipairs(list) do layout.simple.items[path] = true end
-			end
-			for _, name in ipairs({ "Status", "Prompt", "Buttons" }) do layout.simple.items["appearance.combatAction" .. name] = true end
+			for _, path in ipairs(STAGE) do layout.simple.items[path] = true end
+			for _, name in ipairs({ "On", "Status" }) do layout.simple.items["appearance.combatAction" .. name] = true end
 		end
 		if type(layout.spans) == "table" then
 			for _, section in ipairs(sections) do

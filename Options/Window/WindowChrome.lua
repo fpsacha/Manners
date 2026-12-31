@@ -204,6 +204,8 @@ end
 local function PaintModuleSwitch()
 	local sw = header.module
 	local module = (UI.Layout().modules or {})[UI.page]
+	-- One that is only a part of its page (`part`) has it there.
+	if module and module.part then module = nil end
 	local item = module and UI.Item(module.switch)
 	sw:SetShown(item ~= nil and not UI.Searching())
 	if not sw:IsShown() then return 0 end

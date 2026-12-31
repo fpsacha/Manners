@@ -458,8 +458,9 @@ function W.PlaceLine(row, width, fw, control, never)
 		row.rule:SetPoint("BOTTOMLEFT", row.frame, "BOTTOMLEFT", 0, 0)
 		row.rule:SetPoint("BOTTOMRIGHT", row.frame, "BOTTOMRIGHT", 0, 0)
 	end
-	-- A part of a row of several, and one among other things, has no line of its own.
-	row.rule:SetShown(not row.parentRow and not row.compact and row.divides ~= false)
+	-- A part of a row of several, and one among other things, has no line of its own; one that
+	-- stands there as a row like any other (`ruled`) has it, its ribbon and its Reset.
+	row.rule:SetShown((not row.parentRow or row.ruled == true) and not row.compact and row.divides ~= false)
 	-- How it stands (the layout's `state`), after the words where there is room, else under them.
 	local how = row.how
 	if row.howText then row.howText:Hide() end
@@ -1179,7 +1180,7 @@ end
 -- The pointer on a row, on its words or its control: a changed one offers its Reset. Asked
 -- again as the pointer leaves a part of it for another.
 function W.RowHover(row, on)
-	while row.parentRow do row = row.parentRow end
+	while row.parentRow and not row.ruled do row = row.parentRow end
 	-- A part of a row of several has its ribbon alone, which puts it back at a click.
 	if row.single then return end
 	local own = row.reset
@@ -1233,7 +1234,7 @@ end
 -- foot of the window counts by (UI.CountsChanged).
 function W.PaintChanged(row, path)
 	local show = false
-	if not row.parentRow and not W.Off(row) then
+	if (not row.parentRow or row.ruled) and not W.Off(row) then
 		show = ns.WindowUI.CountsChanged(path, row.item)
 	end
 	if show then
@@ -1248,6 +1249,13 @@ end
 -- part where the row says which it is, down its own edge where it does not.
 function W.PaintParts(row, items)
 	row.marks = row.marks or {}
+	-- One that is a row itself (`inner`, by path) has its own.
+	if row.inner then
+		local rest = {}
+		for _, item in ipairs(items) do if not row.inner[item.path] then rest[#rest + 1] = item end end
+		for path, own in pairs(row.inner) do W.PaintChanged(own, path) end
+		items = rest
+	end
 	for i, item in ipairs(items) do
 		local part = row.marks[i]
 		if not part then
@@ -1260,7 +1268,10 @@ function W.PaintParts(row, items)
 		mark:SetFrameLevel(row.frame:GetFrameLevel() + 5)
 		local own = row:PartOf(item.path)
 		mark:ClearAllPoints()
-		mark:SetPoint("TOPLEFT", own or row.frame, "TOPLEFT", -13, own and -4 or -(4 + (i - 1) * 22))
+		-- (Two of one part, one under the other.)
+		local over = 0
+		for k = 1, i - 1 do if own and row:PartOf(items[k].path) == own then over = over + 1 end end
+		mark:SetPoint("TOPLEFT", own or row.frame, "TOPLEFT", -13, own and -4 - over * 16 or -(4 + (i - 1) * 22))
 		mark:Show()
 	end
 	for i = #items + 1, #row.marks do row.marks[i].mark:Hide() end

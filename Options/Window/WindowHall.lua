@@ -26,6 +26,10 @@ local SHORT = {
 	-- The rows of Kindness, lately: how many, how high each, the face, the icons, the words.
 	kind = { count = 3, row = 72, face = 48, icon = 38, words = 184, arrow = 48, says = false },
 	candles = 82, goal = 64,
+	-- The Fight page: the small screen's share of the width and how high it is, the panel beside
+	-- it (its heading, its rows, the air over its buttons and the main one's height where it
+	-- stands by itself), the letters of a card's word; and the icon of a card to pick.
+	stage = { share = 0.596, gap = 28, high = 266, headY = 17, rowsY = 34, row = 35, air = 8, word = 15, tile = 38 },
 }
 local TALL = {
 	rail = 214, head = 114, jumps = 43, foot = 45, x = 30, right = 32, top = 26,
@@ -37,6 +41,7 @@ local TALL = {
 		figure = { 361, 27, 45 } },
 	kind = { count = 5, row = 62, face = 54, icon = 41, words = 227, arrow = 43, says = true },
 	candles = 138, goal = 71,
+	stage = { share = 0.667, gap = 32, high = 394, headY = 12, rowsY = 27, row = 47, air = 21, main = 39, word = 16, tile = 48 },
 }
 -- The page's widest: past it the cloth and the hem go on, and the page does not.
 UI.PAGE_MOST = 1160

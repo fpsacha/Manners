@@ -82,6 +82,8 @@ end
 -- How near the camera stands, and how far the character is turned, by race and sex as UnitRace
 -- and UnitSex give them ("Orc3" an orc woman); the first for all others.
 local CAMERA = { usual = { zoom = 0.35, turn = 0.25 } }
+-- And with its back to us, whole, on the small screen of the Fight page.
+local BEHIND = { zoom = 0, turn = math.pi }
 -- Numbers of the game's AnimationData: standing, and the bow (Emotes ONESHOT_BOW, AnimID 66, in
 -- wago.tools' tables of Forever 1.60.1.71619, Classic Era 1.15.9.71313, Burning Crusade
 -- 2.5.6.71321, Mists 5.5.4.71317 and retail 12.1.7.71586, read 31 December 2026).
@@ -105,7 +107,8 @@ end
 
 local function Loaded(f, on)
 	f.loaded = on
-	f.portrait:SetShown(not on and f.gaveUp == true)
+	f.portrait:SetShown(not on and f.gaveUp == true and not f.shade)
+	if f.shade then f.shade:SetShown(not on) end
 	if f.model then f.model:SetAlpha(on and 1 or 0) end
 end
 
@@ -164,16 +167,23 @@ function Figure:Lay(w, h)
 	self:SetSize(w, h)
 	local size = math.min(PORTRAIT_SIZE, h - 24, w - 24)
 	self.portrait:Lay(size)
+	-- Half as wide as it is high, on its feet.
+	if self.shade then self.shade:SetSize(h / 2, h) end
 end
 
--- `W.Figure(parent)`: a frame to size with Lay, that stands from Stand to Rest.
-function W.Figure(parent)
+-- `W.Figure(parent)`: a frame to size with Lay, that stands from Stand to Rest. `behind`: seen
+-- from behind, whole; a dark figure stands in its place until the client has drawn it.
+function W.Figure(parent, behind)
 	local f = CreateFrame("Frame", nil, parent)
 	for name, method in pairs(Figure) do f[name] = method end
 	f:EnableMouse(false)
 	f.portrait = W.Face(f)
 	f.portrait:SetPoint("CENTER", f, "CENTER", 0, 0)
 	f.portrait:Hide()
+	if behind then
+		f.shade = W.Picture(f, "ARTWORK", 0, "Figure")
+		f.shade:SetPoint("BOTTOM", f, "BOTTOM", 0, 0)
+	end
 	local ok, model = pcall(CreateFrame, "PlayerModel", nil, f)
 	if ok and model and type(model.SetUnit) == "function" then
 		f.model = model
@@ -183,7 +193,7 @@ function W.Figure(parent)
 		pcall(model.SetScript, model, "OnModelLoaded", function()
 			if not f.standing then return end
 			-- The camera is the loaded model's.
-			local at = Camera()
+			local at = behind and BEHIND or Camera()
 			Tell(model, "SetPortraitZoom", at.zoom)
 			Tell(model, "SetRotation", at.turn)
 			Loaded(f, true)

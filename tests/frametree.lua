@@ -1078,6 +1078,10 @@ end
 function FT.widgetFields(r, ref, entry)
 	local w = r._ft or {}
 	entry.template = r._template
+	-- Which way a 3D character is turned, for the picture that stands in for it.
+	for _, call in ipairs(type(r.told) == "table" and r.told or {}) do
+		if call[1] == "SetRotation" then entry.turned = call[2] end
+	end
 	entry.maxLines = r._maxLines
 	entry.fontObject, entry.objColor = w.fontObject, w.objColor
 	-- Whether the font object's colour came after SetTextColor's.

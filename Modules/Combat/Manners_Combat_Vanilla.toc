@@ -36,5 +36,6 @@ Carry.lua
 Placement.lua
 TryIt.lua
 Options.lua
+FightStage.lua
 FightPage.lua
 Init.lua
