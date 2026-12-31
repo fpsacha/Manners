@@ -702,15 +702,10 @@ function UI.Differs(path, item)
 	return false
 end
 
--- A choice that sets others in one go says nothing of its own: what it set is counted where it
--- stands.
-local SETS_OTHERS = { ["general.quickWho"] = true, ["general.quickVoice"] = true, ["general.firstWho"] = true,
-	["general.firstVoice"] = true }
-
 -- Whether a control counts as one changed setting: it has its ribbon by this, the foot's count
 -- and its button go by it, and so does What I changed.
 function UI.CountsChanged(path, item)
-	if not item or not item.def or SETS_OTHERS[path] then return false end
+	if not item or not item.def then return false end
 	if not (MARKED[item.def.type] or DIFFERS[path] or FIELDS[path]) then return false end
 	return UI.IsChanged(path, item) or UI.Differs(path, item)
 end

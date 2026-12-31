@@ -202,6 +202,8 @@ function Kit:Words(text, x, y, w, size, colour, justify, wraps)
 	fs:SetShadowColor(0, 0, 0, 1)
 	fs:SetShadowOffset(1, -1)
 	fs:SetWordWrap(wraps == true)
+	-- (Chinese has no spaces to break at.)
+	if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(wraps == true) end
 	fs:SetJustifyH(justify or "CENTER")
 	W.TextColour(fs, colour or T.ink)
 	fs:ClearAllPoints()

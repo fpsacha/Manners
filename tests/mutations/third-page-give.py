@@ -175,8 +175,8 @@ mutate(WHO,
        "third-page-give: the line says not learned with every Prayer known",
        expect=LEARNED, script=S)
 mutate(WHO,
-       "\t\t\t\t\t\tor ReagentText() == \"\"\n",
-       "",
+       "\t\treturn text ~= \"\" and text:gsub(",
+       "\t\treturn text:gsub(",
        "third-page-give: an empty row where no reagent is counted",
        expect=LEARNED, script=S)
 

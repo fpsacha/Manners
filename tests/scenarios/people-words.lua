@@ -294,6 +294,26 @@ do
 	end)
 end
 
+do
+	local scenario = P .. "no word of a card's name is broken in two, and a bubble without spaces is broken where it must"
+	with(scenario, { page = "click", before = function(ns) ns.db.profile.speech.enabled = true end }, function(ns, UI, W)
+		UI.SetWindowSize(1100, 720)
+		local card = UI.RowFor("click.channel").cards[1]
+		card:Say("Chuchotementissime", "")
+		card:Words(190)
+		local _, size = card.name:GetFont()
+		if card.name:GetText() ~= "Chuchotementissime" then fail(scenario, "the name reads " .. tostring(card.name:GetText())) end
+		if size >= 20 or size < 16 then fail(scenario, "a long word is written " .. tostring(size) .. " high") end
+		card:Say("Out loud", "")
+		card:Words(190)
+		_, size = card.name:GetFont()
+		if size ~= 20 then fail(scenario, "a short name stays small, " .. tostring(size)) end
+		for _, fs in ipairs(card.art.kit.pool.words) do
+			if fs:IsShown() and not (fs._ft or {}).nonSpaceWrap then fail(scenario, "a line of Chinese is cut in its bubble") end
+		end
+	end)
+end
+
 -- ------------------------------------------------------------ both pages whole
 do
 	local scenario = P .. "both pages fit the author's window, their cards one height and their pictures' words never small"

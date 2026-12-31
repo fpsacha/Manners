@@ -56,6 +56,21 @@ local PAD = 20
 function PictureCard:Words(w)
 	local side = self.side and self.side:GetWidth() - 12 or self.box and W.SWITCH_W
 	local room = w - 2 * PAD - (side and side + 12 or 0)
+	-- A name with a word longer than its room is written smaller, never broken in two.
+	local text, size = self.name:GetText() or "", T.cardSize
+	if self.named ~= text .. room then
+		self.named = text .. room
+		self.name:SetFont(T.display, size, "")
+		self.name:SetWidth(0)
+		for word in text:gmatch("[^ ]+") do
+			self.name:SetText(word)
+			while size > 16 and W.Measure(self.name) > room do
+				size = size - 1
+				self.name:SetFont(T.display, size, "")
+			end
+		end
+		self.name:SetText(text)
+	end
 	self.name:SetWidth(room)
 	self.split = side ~= nil and W.Measure(self.line) > room
 	self.line:SetWidth(self.split and w - 2 * PAD or room)

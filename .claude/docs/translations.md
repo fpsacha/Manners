@@ -53,7 +53,10 @@ section's `off` (`picture`, `says`, `press`) is what stands there while it is of
 ticks on its row; on Home, `hero` (the page's head is a scene), `split` (uneven halves), a section's `cloth` (its rows stand
 on the head, each at its `slot`), `half`, `beside` (a fold that ends its half in a tall window), `shows` (a rule for when it is there, of a section or an item)
 and `aside` (words, or a link, at a heading's end); an item's `again` draws a switch that has its place on another page; a note marked `warn` has the game's warning sign and the next item, `mends`, at its end. One marked `simpleOpen = true` is drawn open under its title
-in the simple view (Services: one switch each there). A page is one long page: its titled
+in the simple view (Services: one switch each there); one marked `asRow = true` is the last row of the part
+before it (*My own words*), opened under both halves. `state` on a switch is a function for a few words after its
+label, and `waits` names the switch that cards which stay on the page while their part is off (`off` with no
+`picture`) are waiting for. A page is one long page: its titled
 sections are the links in its head while it scrolls, and `UI.ShowPart` leads to one by its key. They live
 in the layout, not the AceConfig definition, which rejects unknown keys.
 

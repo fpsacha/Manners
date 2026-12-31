@@ -60,6 +60,10 @@ _m(STANDING, "\t\tif row:find(\"%S\") then n = n + 1 end\n", "\t\tn = n + 1\n\t\
 HOW = "how a switch stands is said after its words"
 _m("Options/Window/Widgets.lua", "\t\tlocal at = math.ceil(W.Measure(label)) + 12\n", "\t\tlocal at = 12\n", "how it stands lies on the words", HOW)
 
+BROKEN = "no word of a card's name is broken in two, and a bubble without spaces is broken where it must"
+_m(CARDS, "\t\t\twhile size > 16 and W.Measure(self.name) > room do\n", "\t\t\twhile false do\n", "a long word is broken", BROKEN)
+_m(PICTURES, "\tif fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(wraps == true) end\n", "", "a line of Chinese runs out of its bubble", BROKEN)
+
 FITS = "both pages fit the author's window, their cards one height and their pictures' words never small"
 _m(FLOW, " or cell.kind == \"title\" or cell.kind == \"card\" or", " or cell.kind == \"title\" or", "the cards of the two halves have rows of their own", FITS)
 _m(PICTURES, "NAMES[who], x - 14, y, s + 28, 16,", "NAMES[who], x - 14, y, s + 28, 12,", "names under faces are small", FITS)

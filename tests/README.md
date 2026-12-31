@@ -410,7 +410,7 @@ gilt `window-dress.lua` is gone), `menu-tooltips.lua` (the delayed tooltip and
 the sub-menus), `look-studio.lua` (the Prompt look's eight tabs and its sample)
 and `move-editor.lua` with `move-motion.lua` and `move-free.lua` (the move screen's hand and look; how it moves, sounds
 and ends; several groups at once, typed numbers, shapes that keep clear). Home
-is held by `home-hall.lua`, `home.lua` and `third-page-home.lua` (`Mock.modelLoads`, `Mock.modelMoves`: a character that
+is held by `home-hall.lua`, `home.lua`, People and Words by `people-words.lua` (one control a question, what each bubble says, how a fold stands), and `third-page-home.lua` (`Mock.modelLoads`, `Mock.modelMoves`: a character that
 never loads, or cannot bow),
 Diagnostics and Achievements by `menu-overhaul.lua`, `options-diagnostics.lua`
 and `achievements*.lua`.

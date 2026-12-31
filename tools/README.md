@@ -998,6 +998,7 @@ and can be given more than once:
 | `next-results` | click Next after a search with more than eight matches. Repeat to advance again |
 | `sub KEY` | the page at the part with that key (`who.beyond`), as a link in its head leads there |
 | `owner`, `hall` | the window at 1291 x 1161 and at 1700 x 1000 |
+| `words WHAT` | Words with a line and an emote in use: an emote's name, a channel, `whisper` or `off` |
 | `changed` | a few switches turned, and the page with its changed settings alone |
 
 Before the picture is taken, every shown frame of the window gets a second of

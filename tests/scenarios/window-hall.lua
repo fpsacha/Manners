@@ -338,17 +338,15 @@ do
 	local scenario = P .. "What I changed lists what every page counts, and a new profile's own answers are not in it"
 	with(scenario, { page = "people" }, function(ns, UI)
 		if #UI.AllChanged() > 0 then fail(scenario, "a profile nobody changed has " .. #UI.AllChanged()) end
-		local voice = UI.Item("general.quickVoice")
-		local now = ns.WindowBind.Value(voice)
-		for _, choice in ipairs(ns.WindowBind.Values(voice)) do
-			if choice[1] ~= now and choice[1] ~= "" then ns.WindowBind.Commit(voice, choice[1]) break end
-		end
+		-- A quick choice counts as what it set, each where it stands.
+		ns.QuickSetup.Apply(ns.QuickSetup.VOICE, "polite")
+		local set = {}
 		for _, hit in ipairs(UI.AllChanged()) do
-			if (hit.ref.via or hit.ref.path) == "general.quickVoice" then fail(scenario, "the choice that sets others is counted beside what it set") end
+			local path = hit.ref.via or hit.ref.path
+			set[path] = true
+			if path:find("^general%.") then fail(scenario, path .. " is counted beside what it set") end
 		end
-		if not UI.Differs("general.quickVoice", voice) and not UI.IsChanged("general.quickVoice", voice) then
-			fail(scenario, "SKIPPED -- another choice changes nothing")
-		end
+		if not (set["click.enabled"] and set["click.preset"]) then fail(scenario, "what a quick choice set is not counted") end
 		ns.db.profile.filters.skipPvP = not ns.defaults.profile.filters.skipPvP
 		ns.db.profile.filters.quietInTowns = not ns.defaults.profile.filters.quietInTowns
 		UI.Refresh()

@@ -399,6 +399,8 @@ end
 local ICON_GAP, CARET = 12, 28
 local function FoldWords(sec, width)
 	local b, size = sec.button, M.foldIcon
+	b.count = sec.changes or 0
+	b.dot:SetShown(b.count > 0 and not UI.SectionOpen(sec))
 	-- One that stands among the settings of the part before it (`asRow`) is a row like them: its
 	-- name, and how it stands before the caret.
 	if sec.def.asRow then
@@ -408,8 +410,6 @@ local function FoldWords(sec, width)
 		b.summary:SetWidth(math.ceil(W.Measure(b.summary)) + 2)
 		b.label:SetText(UI.SectionText(sec))
 		b.label:SetWidth(width - CARET - math.ceil(W.Measure(b.summary)) - 16)
-		b.count = sec.changes or 0
-		b.dot:SetShown(b.count > 0 and not UI.SectionOpen(sec))
 		return math.ceil(W.TextHeight(b.label))
 	end
 	local x = sec.iconTex and size + ICON_GAP or 0
@@ -424,8 +424,6 @@ local function FoldWords(sec, width)
 	b.summary:SetWidth(room)
 	b.summary:SetText(says)
 	if short and W.Measure(b.summary) > room then b.summary:SetText(short) end
-	b.count = sec.changes or 0
-	b.dot:SetShown(b.count > 0 and not UI.SectionOpen(sec))
 	b.textX = x
 	return math.ceil(W.TextHeight(b.label)) + 1 + math.ceil(W.TextHeight(b.summary))
 end

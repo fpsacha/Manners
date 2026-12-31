@@ -220,13 +220,15 @@ again is in *Timing and retries*. A class with nothing for others has these on *
   in it. A member of your group who asks for it by name gets it too.
 
 ### People
-Who gets your buffs: favours, your group, passers-by, yourself, who comes first,
-the people left alone, the never-offer list, and how long a right-click skips.
+Three cards say who gets your buff: *People who buff me*, *My party and raid* and *Passers-by*. Click
+one to switch it. Under them: who asks in chat, how long a right-click skips, your group and the
+passers-by. *The finer points* are four rows that say how they stand and open at a click.
 
-- **Group buffs:** *Warn when this many reagents are left* sets the heads-up, and *Also remind me in a
+- **Use group buffs** says after its name what is in your bags. *Warn when this many reagents are left* sets the heads-up, and *Also remind me in a
   city or an inn* repeats it when you arrive.
 - **Returning favours:** what counts as one and how long it is kept.
-- **Players to skip:** *Never buff these people* takes names; the rest skips by kind.
+- **Never buff these people** takes names, **Players to skip** goes by kind.
+- **Who comes first:** your target, friends and guildmates, a ready check, the just revived, yourself.
 - *Skip passers-by above my level* (off) follows your level as you gain it. It leaves your group,
   favours, requests, target and focus alone.
 - *My group's pets too* (off) adds the pets of your party and raid.
@@ -252,23 +254,25 @@ Where and when nothing is offered. Snooze is at the top of the window.
   reaches for ten minutes.
 
 ### Words and emotes
-A quick choice that sets the rest, then three parts.
+What you say at two moments, side by side, and asking for a buff under them. The cards show the words
+themselves: the emote you use, the line of the set you chose.
 
-**Thank-yous**
-- */thank people who buff me*. On WoW Forever it uses the giver's full name while Manners can
+**When somebody buffs you**
+- *An emote* (*/thank people who buff me*), with *Emote to use* and others picked at random. On WoW Forever it uses the giver's full name while Manners can
   still see who it belongs to. A pending thank is skipped if you ignore the giver.
-- *Whisper a thank-you to people I can't buff back*, with *My own thank-you lines*, one per line,
-  with `{name}`, `{class}` and `{buff}`. Choosing *Only /thank people who buff me* turns whispers off.
+- *A whisper* (*Whisper a thank-you to people I can't buff back*), with *My own thank-you lines*, one per
+  line, with `{name}`, `{class}` and `{buff}`. Both cards may be on.
 - *Look puzzled at a buff that does nothing for me* (off) answers Blessing of Might on a caster, or
   Arcane Intellect on a warrior or rogue, with a puzzled emote instead.
 - *Thank people while grouped* keeps the thanks out of a raid, or out of a party too. *Thank people in
   battlegrounds and arenas* (on) decides there.
 - *Only class buffs count as favours*, on *People*, applies to both the emote and the whisper.
 
-**A line when I buff**
-- *Say a line when I buff someone* (off), from a line set, the In character lines or your own. Your
+**When you buff somebody**
+- *Say a line when I buff someone* (off) is the switch in the heading. *Out loud* (say, emote, party, raid
+  or yell) or *Whispered*, from a line set, the In character lines or your own. Your
   lines can include `{name}`, `{buff}` and `{class}`. By default a line that needs an unknown class is skipped.
-- *Use buff tags in my lines* (off) under *Words → Line sets and my own words* lets you reserve
+- *Use buff tags in my lines* (off) under *Words → My own words* lets you reserve
   a line for a spell. Try `[Might] Strength to your arm, {class}.` or
   `[Might/Kings] The Light goes with you, {name}.` Use part of the spell's name in your game's
   language. Matching ignores case and looks at the spell you cast, including a Greater Blessing.

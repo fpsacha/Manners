@@ -81,8 +81,6 @@ _m(WIDGETS, "said = want == true and ns.L[\"on\"] or ns.L[\"off\"]", "said = wan
    "the tooltip says what it is, not what it was", RESET)
 
 ALL = "What I changed lists what every page counts, and a new profile's own answers are not in it"
-_m(PAGE, "or SETS_OTHERS[path] then return false end", "then return false end",
-   "a choice that sets others is counted with them", ALL)
 _m(SEARCH, "\tsearch.changed = { list = UI.AllChanged() }\n", "\tsearch.changed = { list = {} }\n",
    "What I changed is empty", ALL)
 
