@@ -254,8 +254,8 @@ mutate("Prompt/Move.lua",
        "third-press: a fight ends the move without a word",
        expect="move-mode: a fight in the middle of a drag keeps what the hand has, closes, and it comes back with its undo", script=S)
 mutate("Prompt/Move.lua",
-       "\t\tStopAll()\n\t\treturn\n\tend\n\tMover.EndTry()\n",
-       "\t\tStopAll()\n\tend\n\tMover.EndTry()\n",
+       "\t\tMover.ShowArt(false)\n\t\treturn\n\tend\n\tMover.EndTry()\n",
+       "\t\tMover.ShowArt(false)\n\tend\n\tMover.EndTry()\n",
        "third-press: every pull says that the moving stopped",
        expect="move-mode: a fight does not bring it back where the player went another way, nor speaks of it unasked", script=S)
 

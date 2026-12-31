@@ -269,7 +269,7 @@ run("the toolbar comes after the choice, glides where it belongs, and stops unde
 	w.settle()
 	local under = w.M.ToolsBox()
 	-- The group goes up by the arrows, and the toolbar after it.
-	for _ = 1, 20 do w.key("UP") end
+	for _ = 1, 60 do w.key("UP") end
 	w.tick(FRAME)
 	w.tick(0.05)
 	local y = tools.points[1][5]
@@ -279,6 +279,7 @@ run("the toolbar comes after the choice, glides where it belongs, and stops unde
 	-- The pointer comes onto it on its way.
 	w.to((under[1] + under[2]) / 2, y, FRAME)
 	local there = tools.points[1][5]
+	if not near(there, y, 6) then bad("it jumps from under the hand, from " .. y .. " to " .. there) end
 	for _ = 1, 10 do w.tick(FRAME) end
 	if not near(tools.points[1][5], there, 0.01) then bad("it slips from under the hand") end
 	w.to(700, 400, 0.31)
@@ -351,6 +352,12 @@ run("a new player is told once that it can be dragged, until the first drag", TH
 	w.click(w.card(w.k[4]))
 	w.settle()
 	if w.M.CanUndo() or w.M.Drawn().pill ~= "Drag it anywhere" then bad("a click ends it, or is a step") end
+	w.click(w.card(w.k[1]))
+	local cx, cy = w.corner("g:" .. w.k[1], 1, 1)
+	w.hold(cx, cy, cx + 8, cy + 3)
+	if w.M.Drawn().pill then bad("it is there while a corner is held") end
+	w.key("ESCAPE")
+	w.up()
 	w.down(0, 100)
 	w.to(80, 100)
 	if w.M.Drawn().pill then bad("it is there while something is held") end
@@ -362,6 +369,18 @@ run("a new player is told once that it can be dragged, until the first drag", TH
 	w.to(700, -400)
 	w.settle()
 	if w.M.Drawn().pill then bad("the next visit says it again") end
+end)
+
+run("the line to a new player covers no piece, whatever stands over the group", with({ groups = function(k)
+	return { { x = 0, y = 100, size = 50, keys = { k[1], k[2], k[3] } }, { x = 0, y = 190, size = 40, keys = { k[4], k[5] } }, { x = 300, y = -200, size = 40, keys = { k[6] } } }
+end }), function(w, bad)
+	w.settle()
+	local n = w.M.Drawn().pillAt
+	local b = { n.points[1][4] - n:GetWidth() / 2, n.points[1][4] + n:GetWidth() / 2, n.points[1][5] - n:GetHeight() / 2, n.points[1][5] + n:GetHeight() / 2 }
+	if not n:IsShown() then return bad("SKIPPED -- nothing is said") end
+	for _, p in ipairs(w.M.Pieces()) do
+		if p.box[1] < b[2] and p.box[2] > b[1] and p.box[3] < b[4] and p.box[4] > b[3] then bad("it lies on " .. p.id) end
+	end
 end)
 
 run("the first line goes for good when the screen was ended twice without a drag", THREE, function(w, bad)
@@ -556,6 +575,9 @@ run("each thing done is heard once, pointing never, and a client without the sou
 	w.ns.PromptMove.Begin()
 	sounds()
 	w.ns.PromptMove.FightStarted()
+	Mock.inCombat = true
+	w.M.Sound("drop")
+	Mock.inCombat = false
 	is("", "a fight")
 	w.ns.PromptMove.FightEnded()
 end)
@@ -738,3 +760,18 @@ for _, n in ipairs({ 1, 16 }) do
 		end)
 	end
 end
+
+-- Undo and Cancel left of the bar, One row and Tidy up right of it, in words far longer.
+run("in the longest words every plate of the bar is whole on a small screen", { n = 5, sw = 1024, sh = 768, groups = function(k)
+	return { { x = 0, y = 0, size = 50, keys = { k[1], k[2], k[3] } }, { x = 100, y = 200, gap = 13, keys = { k[4], k[5] } } }
+end, before = function(ns)
+	local wide = ns.Mover.Wide
+	ns.Mover.Wide = function(fs) return math.floor(wide(fs) * 1.5) end
+end }, function(w, bad)
+	w.press("allMore")
+	w.settle()
+	if not (w.M.BarPart("tidy") and w.M.BarPart("oneRow") and w.M.BarPart("cancel")) then bad("SKIPPED -- a plate is not there") end
+	local bar = w.M.BarBox()
+	if bar[1] < -512 or bar[2] > 512 then bad(("it goes from %d to %d"):format(bar[1], bar[2])) end
+	if w.M.BarPart("snap").label:IsShown() then bad("SKIPPED -- the words are not long") end
+end)

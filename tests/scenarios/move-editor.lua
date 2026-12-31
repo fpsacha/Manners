@@ -189,6 +189,7 @@ run("a held piece near a group's end joins it there, and Alt or Snap off leaves 
 	local x, y = w.G.at[c].x + cell + 8 + 20, w.G.at[c].y - 18
 	local ex, ey = w.card(e)
 	local function carry()
+		w.settle()
 		w.hold(ex + 25, ey - 25, x + 25, y - 25)
 		local open = w.M.Drawn().landings
 		w.up()

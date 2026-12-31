@@ -598,7 +598,8 @@ local function PaintShadows(held, flying)
 			end
 			if p.n > 1 and not mine then
 				out, down = S.shadowGroup[1], S.shadowGroup[2]
-				wide[#wide + 1] = { p.x - p.w / 2 - out, p.x + p.w / 2 + out, p.y - p.h / 2 - out - down, p.y + p.h / 2 + out - down, S.shadowGroup[3] }
+				local b = Mover.Seen("under " .. p.id, p.id, { p.x - p.w / 2 - out, p.x + p.w / 2 + out, p.y - p.h / 2 - out - down, p.y + p.h / 2 + out - down }, LINE)
+				wide[#wide + 1] = { b[1], b[2], b[3], b[4], S.shadowGroup[3] }
 			end
 		end
 	end
@@ -809,10 +810,18 @@ local function PaintPill(showing, held, box)
 	local p = showing and not held and not Mover.Asking() and first and Mover.Find(first)
 	if p then
 		Say_(L["Drag it anywhere"])
-		local o, _, sh = Mover.Outline(p), Mover.Screen()
-		local x, y = (o[1] + o[2]) / 2, o[4] + 16 + h / 2
-		if sh and y + h / 2 > sh / 2 - 8 then y = o[3] - 16 - h / 2 end
-		b = { x - w / 2, x + w / 2, y - h / 2, y + h / 2 }
+		-- Over it, or where it covers nothing else: under it, right or left.
+		local o, sw, sh = Mover.Outline(p), Mover.Screen()
+		local x, y = (o[1] + o[2]) / 2, (o[3] + o[4]) / 2
+		for _, at in ipairs({ { x, o[4] + 16 + h / 2 }, { x, o[3] - 16 - h / 2 }, { o[2] + 16 + w / 2, y }, { o[1] - 16 - w / 2, y } }) do
+			local try = { at[1] - w / 2, at[1] + w / 2, at[2] - h / 2, at[2] + h / 2 }
+			local bar = Mover.BarBox()
+			local free = sw == nil or try[1] >= 8 - sw / 2 and try[2] <= sw / 2 - 8 and try[3] >= 8 - sh / 2 and try[4] <= sh / 2 - 8
+			free = free and not (bar and Shared(bar, try))
+			for _, q in ipairs(Mover.Pieces()) do free = free and not Shared(q.box, try) end
+			if free or not b then b = try end
+			if free then break end
+		end
 	elseif one and box and showing and not held then
 		Say_(L["Drag this for one card"])
 		h = S.tagHigh
@@ -1007,6 +1016,11 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 	-- The tag, white once it is what the outline is about.
 	if not tagged and chosen and chosen.key then tagged = chosen.key end
 	local box = not held and showing and tagged and Mover.TagBox(tagged)
+	if box and cards then
+		-- Not beside a card that is still on its way there.
+		local at, x, y = cards.Card(tagged), cards.Now(tagged)
+		if tagged == flying or math.abs(at.x - x) + math.abs(at.y - y) > 8 then box = nil end
+	end
 	tag:SetShown(box ~= nil and box ~= false)
 	if box then
 		Lay(tag, box)
@@ -1048,7 +1062,7 @@ end
 function Mover.Drawn()
 	local out = { outlines = Mover.outlined or {}, holes = 0, landings = 0, patches = 0, shines = 0, thick = thick, tag = tag and tag:IsShown() and tag or nil,
 		number = number and number:IsShown() and number.text:GetText() or nil, line = line and line:IsShown() and line.text:GetText() or nil, drawn = outlines,
-		numberAt = number, light = light and light.seen, pill = pill and pill:IsShown() and pill.text:GetText() or nil, dark = light, landing = landings[1], dimmed = dimTo }
+		numberAt = number, light = light and light.seen, pillAt = pill, pill = pill and pill:IsShown() and pill.text:GetText() or nil, dark = light, landing = landings[1], dimmed = dimTo }
 	for _, s in ipairs(glints) do if s:IsShown() then out.shines = out.shines + 1 end end
 	for _, s in ipairs(holes) do if s:IsShown() then out.holes = out.holes + 1 end end
 	for _, s in ipairs(landings) do if s:IsShown() then out.landings = out.landings + 1 end end

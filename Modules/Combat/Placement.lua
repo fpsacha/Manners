@@ -779,13 +779,8 @@ PromptMove.RegisterProvider({
 -- The move over (Done, Escape, a fight's start before the lockdown).
 function Move.Close()
 	Move.trying, open, wouldFor, state, flight = false, nil, nil, {}, nil
-	-- Nothing of the move is left on a card, and none of them is left on its way.
-	for key in pairs(offset) do Rest(key) end
+	-- Nothing of the move is left on a card (the refresh that follows puts each at its place).
 	wipe(coming)
-	for key in pairs(Groups.at) do
-		local slot = Groups.Slot(key)
-		if slot then slot.face:SetAlpha(1) elseif faces[key] then faces[key]:SetAlpha(1) end
-	end
 	for key, s in pairs(shades) do
 		s:Hide()
 		local slot = Groups.Slot(key)

@@ -266,7 +266,9 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   hides, moves or resizes such a frame, so no plain frame can carry a verdict to
   secure code in a fight. 1.16.1's shared combat-prompt key showed and hid one
   on every repaint, and the client refused each with ADDON_ACTION_BLOCKED; it was
-  removed. `tests/mockapi.lua`'s `Mock.isProtected` follows the rule, and
+  removed. The move screen glides real buttons by their points, never by a scale, and
+  out of a fight only: a pull ends every motion in the same call, before the lockdown
+  (`Mover.ForgetMotion`, `tests/scenarios/move-motion.lua`). `tests/mockapi.lua`'s `Mock.isProtected` follows the rule, and
   `Mock.protectSecure` counts every secure template as marked
   (`combat-actions.lua`). Building the prompt at login is before the
   lockdown even in combat, by the wiki's order of events: the lockdown begins

@@ -81,12 +81,16 @@ stands now. Keep it short: what ships goes to the history file or away.
   the fight, undo included. The banner has a size of its own there (`banner.share`), the pinned goals none. The prompt, the banner, the
   goals and the consumables button are kept whole on the screen by the client; only cards may stand partly off it.
   **Not seen in the game:** the key that closes it (Escape, Enter) staying from the game, and the feel of the hand.
-  **Its look, second pass (30 December, EDITOR2.md: "this need to be AAA"):** the look is built, the motion is not. One light in a
+  **Its look, second pass (30 December, EDITOR2.md: "this need to be AAA"):** look and motion are built. One light in a
   dark game, shadows, plates like the cards' own edge, all from one table (`Mover.STYLE`, `MoveStyle.lua`) and 14 white textures
   (`make_move_textures.py`); the top bar the same from opening to end, Undo and Cancel on its left, One row and Tidy up on its right;
   the chosen thing's own toolbar beside it (`MoveTools.lua`), which never runs from the hand; a card in the hand is a larger copy,
-  guides say how far. **Still to build:** the glides, the light resting 0.08 s before it follows, sounds, cursor, *Less motion*, the
-  first visit's pill, a click on an icon of the chosen group choosing that card, All cards in proportion, a card keeping its own size.
+  guides say how far. **How it moves** (`MoveMotion.lua`): every picture is drawn from what is true and how far each motion is, so
+  what the hand holds is never behind it and nothing runs once all is at rest; a fight ends all of it in one call. Calm effects
+  (*Look*) leave only short fades: there is no switch of its own. The client's own sounds and drag cursor; a new player is told twice,
+  once each, what to drag (`db.global.moveSeen`, `moveOne`). *All cards* goes by one share; a card sized by hand keeps its size.
+  **Left as it is:** the buff prompt, the banner and the consumables button jump on Undo, Escape and *Usual place*; only cards glide.
+  **Only the game can say:** how the sounds go together, whether the drag cursor holds, the feel of the speeds.
   **The Fight page, finished** (titles 20 to 25): one row as before, the cure and the others in it, at its real size; more groups drawn
   as icons on a small screen, one clicked set by itself (`Groups.Choose`); gap, cards per line, usual places, One row and Tidy up
   behind *More*. Tiles say when they light (`Card.WhenOf`), what this client hides stands last (`Moments.CanLight`), a tip tells

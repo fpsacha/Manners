@@ -166,8 +166,8 @@ local function Wide(key)
 	local part = parts[key]
 	return key == "allIs" and NUMBER or key == "rule" and 1 or part.inks and part:GetWidth() or Mover.Wide(part)
 end
-local function Long(keys)
-	local w = IN + END
+local function Long(keys, ends)
+	local w = ends or IN + END
 	for i, key in ipairs(keys) do w = w + Wide(key) + (i < #keys and (AFTER[key] or APART) or 0) end
 	return w
 end
@@ -176,7 +176,9 @@ end
 -- or the screen has no room, Snap and then Try it with their pictures alone.
 local function Measure(sw)
 	if measured then return measured end
-	local most = math.min(S.barMost, sw - 72)
+	-- The plates at its sides are whole on the screen as well, both words on each.
+	local beside = math.max(Long({ "undo", "cancel" }, END + 12), Long({ "oneRow", "tidy" }, 24))
+	local most = math.min(S.barMost, sw - 72, math.max(sw - 2 * (beside + BESIDE + 8), Mover.Wide(parts.all) + 340))
 	parts.snap:Short(false)
 	parts.try:Short(false)
 	if Long(USUAL) > most then parts.snap:Short(true) end

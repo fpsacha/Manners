@@ -10,7 +10,10 @@ local R, frame, set, after = ...
 -- each other; `act`: `first` as it opens, `rest` pointing at a card, `only` at its tag, `pull`
 -- one card held over another group, `drag` a group on its way, `line` lined up with another,
 -- `corner` held, `onecorner` that of one card of a group, `side` held, `chosen` a group, `one`
--- a card of it, `over` one on another, `ask` and `try`.
+-- a card of it, `over` one on another, `ask` and `try`; and to see how it moves, with `t` the
+-- seconds since (0.6, all at rest): `open` from its first frame (`known=true`: not a first
+-- visit), `land` a card let go of in another group, `back` by Escape, `column` a group turned,
+-- `shape` its picture pointed at, `hint` the tag after a first drag.
 function R.moveScreen(ns, opts, keys)
 	local Groups, Mover, m = ns.Moments.Groups, ns.Mover, ns.db.profile.moments
 	-- The game's own icon of each spell (SpellMisc.SpellIconFileDataID, WoW Forever).
@@ -62,6 +65,9 @@ function R.moveScreen(ns, opts, keys)
 	rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
 	-- Every frame says where it is, by its anchors.
 	Mock.geometry = { width = Mock.screenWidth, height = Mock.screenHeight }
+	-- What a new player is told once, only where it is to be seen.
+	local known, act = ns.db.global, opts.act or "rest"
+	known.moveSeen, known.moveOne = act ~= "open" and act ~= "first" or opts.known == "true" or nil, act ~= "hint" or nil
 	ns.PromptMove.Begin()
 	for i, entry in ipairs(ns.Moments.Rows()) do
 		local slot = ns.Moments:Slot(entry.row.slot)
@@ -84,7 +90,6 @@ function R.moveScreen(ns, opts, keys)
 	local card = Groups.at[on]
 	local p = Groups.placed[card.group]
 	local tag = p.side and { card.x + (p.side == "left" and -1 or 1) * (card.cell / 2 + 20), card.y } or { card.x, card.y - card.cell / 2 - 14 }
-	local act = opts.act or "rest"
 	local function click(x, y)
 		to(x, y)
 		Mover.Down("LeftButton")
@@ -100,8 +105,24 @@ function R.moveScreen(ns, opts, keys)
 	if opts.undo then
 		ns.Mover.Checkpoint()
 	end
-	if act == "first" then
-		to(128, -32)
+	if act == "first" or act == "open" then
+		cursor[1], cursor[2] = halfW + 128, halfH - 32
+		ns.PromptMove.Finish()
+		ns.PromptMove.Begin()
+	elseif act == "land" or act == "back" then
+		local cast, there = Groups.at[row(2139)] or card, Groups.at[row(6143)] or Groups.at[keys[4]]
+		hold(cast.x, cast.y, there.x + 40 - cast.x, there.y - 20 - cast.y)
+		if act == "land" then Mover.Up("LeftButton") else Mover.KeyDown(Mover.Keys(), "ESCAPE") end
+	elseif act == "column" or act == "shape" then
+		click(card.x, card.y)
+		for _ = 1, 6 do to(card.x, card.y) end
+		local b = Mover.BarPart(opts.to or "row")
+		b:GetScript(act == "shape" and "OnEnter" or "OnClick")(b)
+	elseif act == "hint" then
+		hold(card.x, card.y, 40, 20)
+		Mover.Up("LeftButton")
+		card = Groups.at[on]
+		to(card.x, card.y)
 	elseif act == "try" then
 		Mover.Try()
 	elseif act == "one" then
@@ -155,11 +176,14 @@ function R.moveScreen(ns, opts, keys)
 		Mover.Choose(nil)
 		Mover.Ask(true)
 	end
-	Mover.Tick(0.1)
-	Mover.Tick(0.1)
-	Mock.advance(0.4)
+	local dim = Mover.Dim()
+	for _ = 1, math.floor((tonumber(opts.t) or 0.6) * 60 + 0.5) do
+		Mock.advance(1 / 60)
+		Mover.Tick(1 / 60)
+		if dim:GetScript("OnUpdate") then dim:GetScript("OnUpdate")(dim, 1 / 60) end
+	end
 	FrameTree.settle()
-	ns.Mover.Dim():SetAlpha(1)
+	if act ~= "open" and act ~= "try" then dim:SetAlpha(1) end
 	local snap = R.snap(ns, { title = "", backdrop = "dusk" })
 	snap.button, snap.scene = nil, "move"
 	snap.screen.width = Mock.screenWidth

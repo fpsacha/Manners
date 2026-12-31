@@ -9,8 +9,7 @@
 
 ### Fight cards
 - **One page for all of it.** Under *Fight*, click a tile to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.
-- **A new move screen.** The white outline is what will move: drag a card for its group, or its *Only this* tag for that card alone. Corners size, the side shapes a group. *One row* brings them all back.
-- **A move screen that shows what you move.** The game goes dark but for one light on it, and its size, gap and shape stand right beside it. *Undo* and *Cancel* are always in sight, and lines say how far apart things are.
+- **A new move screen.** The game goes dark but for a light on what will move. Drag a card for its group, or its *Only this* tag for that card alone; corners size, the side shapes. The others make room as you bring one near. Size, gap and shape stand right beside it, *Undo* and *Cancel* are always in sight, and *One row* brings all back.
 - **Seen where they stand.** The page draws your groups as they stand on your screen: click one to set it by itself. *More* has the gap, *Cards per line* and *Tidy up*.
 - **Better timing.** No interrupt card for a cast nobody can stop, no card for a spell you cannot cast while stunned or silenced, and no blinking at your limit.
 - **More that light** on WoW Forever and retail: your own buffs as they drop, and Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform.
@@ -49,6 +48,9 @@
 - Heals skip friends out of reach, and Earth Shield those who have it.
 - The move screen's bar has *Same size for all*, *Snap*, *Undo* and *Cancel* when they apply. If a fight starts, what you placed is kept and the screen comes back after it.
 - In the move screen the arrow keys move a group, or take one chosen card a place along. *Usual place* brings a moved row back. **Enter** or a second **Escape** keeps your changes.
+- In the move screen a second click on a card of a group chooses that card alone. The mouse wheel over a number changes it, and pointing at a shape shows the outline it would give.
+- *All cards* in the move screen makes every card bigger or smaller by the same share. A card you sized yourself keeps its size in any group.
+- In the move screen lines say how far apart things are. *Calm (less movement)* under *Look* keeps its cards from gliding.
 - *One row* and *Tidy up* on the *Fight* page can be taken back with *Put it back*.
 - Your cards come over from an older version where they stood, for each of your characters on the profile.
 - A card dropped on another group joins it. Where two cards overlap, the more urgent one is on top, and breaking free is over all.
