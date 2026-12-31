@@ -2,8 +2,8 @@
 
 S = "runscenarios.py"
 
-mutate("Modules/Combat/Placement.lua",
-       "joined = function() return joined end,\n",
-       "joined = function() return false end,\n",
-       "ghostbox-fix: Done leaves a box over a fight button",
-       expect="ghostbox-fix: Done after the cards' preview ended by itself leaves nothing either", script=S)
+mutate("Modules/Combat/Moments.lua",
+       "	if wasMoving then Moments.Move.Close() end\n",
+       "",
+       "ghostbox-fix: a move that ends leaves its boxes over the fight buttons",
+       expect="ghostbox-fix: Done leaves nothing over the fight buttons", script=S)

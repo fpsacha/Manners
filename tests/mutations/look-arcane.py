@@ -290,7 +290,7 @@ mutate(A, "local COMBAT = { ink = 0.62, text = 0.80,", "local COMBAT = { ink = 0
 
 mutate(A, "\t-- nothing, so the keycap goes.\n\tself:ShowKey()\n", "\t-- nothing, so the keycap goes.\n",
        "Arcane's keycap stays when the button is disarmed",
-       expect="unlocked, where a press casts nothing", script=S)
+       expect="nothing armed and the keycap is up", script=S)
 
 mutate(A, "\treturn ns.Looks.KeyActs(self.kit)\n", "\treturn self.kit.button:GetAttribute(\"type1\") ~= nil\n",
        "Arcane's preview without a keycap",
