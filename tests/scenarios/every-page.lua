@@ -89,13 +89,29 @@ end
 do
 	local scenario = P .. "the sample is a spell this client has a picture for"
 	with(scenario, "HUNTER", {}, function(ns)
+		-- The first of the hunter's own a sample could be has no picture, the next one has. A retail
+		-- hunter has no such spell: his sample is what he may have in the bags.
+		local blank, want
+		for _, family in ipairs(ns.GetOwnFamilies("HUNTER") or {}) do
+			for _, one in ipairs(not ns.ItemFamily(family) and not family.tracking and family.spells or {}) do
+				if not one.neverAuto then
+					if not blank then blank = one elseif not want then want = one end
+				end
+			end
+		end
+		if not want then
+			local spell, why = ns.SampleBuff()
+			if Mock.flavour ~= "mainline" then fail(scenario, "SKIPPED -- no two spells of a hunter's own") end
+			if not (spell and spell.item) or why ~= "self" then fail(scenario, "with no spell of his own the sample is " .. tostring(spell and spell.key)) end
+			return
+		end
 		-- The mock makes C_Spell anew at each reading: one of this scenario's own.
-		local own = setmetatable({ GetSpellTexture = function(id) return id == 469145 and 134400 or 135932 end }, { __index = C_Spell })
+		local own = setmetatable({ GetSpellTexture = function(id) return id == blank.ranks[1] and 134400 or 135932 end }, { __index = C_Spell })
 		rawset(_G, "C_Spell", own)
 		local ok, spell = pcall(ns.SampleBuff)
 		rawset(_G, "C_Spell", nil)
 		if not ok then return fail(scenario, tostring(spell)) end
-		if not spell or spell.key ~= "aspecthawk" then fail(scenario, "the sample is " .. tostring(spell and spell.key)) end
+		if not spell or spell.key ~= want.key then fail(scenario, "the sample is " .. tostring(spell and spell.key)) end
 	end)
 end
 

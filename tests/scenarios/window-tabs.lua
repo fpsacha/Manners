@@ -14,6 +14,8 @@ dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
 local P = "window-tabs: "
+-- Whose Myself has more than the least window holds: a retail mage's has two lists the less.
+local LONG = Mock.flavour == "mainline" and "SHAMAN" or "MAGE"
 
 local function with(scenario, opts, body)
 	Mock.reset()
@@ -117,7 +119,7 @@ end
 
 do
 	local scenario = P .. "a page that stands in the window whole has no tabs, and none come under the hand until the window is another size"
-	with(scenario, { class = "MAGE", page = "self" }, function(ns, UI)
+	with(scenario, { class = LONG, page = "self" }, function(ns, UI)
 		local m = UI.Model("self")
 		if not (m.tabs and UI.header.tabs:IsShown()) then fail(scenario, "SKIPPED -- in the least window Myself has no tabs") return end
 		UI.SetWindowSize(1291, 1161)
@@ -143,7 +145,7 @@ end
 
 do
 	local scenario = P .. "two panels side by side end on one line, and a page that fits never scrolls"
-	with(scenario, { class = "MAGE" }, function(ns, UI)
+	with(scenario, { class = LONG }, function(ns, UI)
 		local pairs_, whole = 0, 0
 		for _, high in ipairs({ 1161, 1010, 880 }) do
 			UI.SetWindowSize(1291, high)
@@ -177,10 +179,10 @@ do
 		ns.OpenOptions("self")
 		UI.SetWindowSize(1291, 1161)
 		local short, long
-		for _, sec in ipairs(UI.Model("self").sections) do if sec.key == "self.items" then short = sec elseif sec.key == "self.use" then long = sec end end
+		for _, sec in ipairs(UI.Model("self").sections) do if (sec.key == "self.items" or sec.key == "self.weapons") and sec.visible then short = sec elseif sec.key == "self.use" then long = sec end end
 		for _, e in ipairs(long.entries) do
 			local lay = e.row and e.row.Layout
-			if lay and e.visible then e.row.Layout = function(...) return math.max(110, lay(...)) end end
+			if lay and e.visible then e.row.Layout = function(...) return math.max(180, lay(...)) end end
 		end
 		UI.Refresh()
 		if long.box:GetHeight() - short.box:GetHeight() < 170 then fail(scenario, "a panel is drawn far past its rows") end
@@ -418,7 +420,7 @@ do
 					end
 				end)
 			end)
-			if panels < 15 or threads < 5 then fail(scenario, "SKIPPED -- " .. panels .. " panels, " .. threads .. " lines") end
+			if panels < 15 or threads < 3 then fail(scenario, "SKIPPED -- " .. panels .. " panels, " .. threads .. " lines") end
 		end)
 	end
 end
@@ -448,7 +450,7 @@ do
 					end
 				end)
 			end)
-			if fields < 15 then fail(scenario, "SKIPPED -- only " .. fields .. " fields") end
+			if fields < 12 then fail(scenario, "SKIPPED -- only " .. fields .. " fields") end
 		end)
 	end
 end

@@ -220,9 +220,13 @@ do
 		for page, names in pairs(WORN) do
 			for _, name in ipairs(names) do
 				local key = page .. "." .. name
-				local ok, icon = pcall(iconOf, layoutSection(ns, key))
+				-- A retail warlock gives nobody a buff: how early one is given again stands on Myself
+				-- there (Modules/MyBuffs/Layout.lua).
+				local moved = ns.WindowLayout.gives == false and (key == "who.topUps" or key == "who.timing")
+				local ok, icon = true, "moved"
+				if not moved then ok, icon = pcall(iconOf, layoutSection(ns, key)) end
 				if not ok or icon == nil then fail(scenario, key .. " has no icon: " .. tostring(icon)) end
-				if WANT[key] and icon ~= ICON .. WANT[key] then
+				if not moved and WANT[key] and icon ~= ICON .. WANT[key] then
 					fail(scenario, key .. " wears " .. tostring(icon) .. ", not " .. WANT[key])
 				end
 			end

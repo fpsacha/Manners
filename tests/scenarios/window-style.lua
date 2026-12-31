@@ -68,7 +68,8 @@ end
 -- ------------------------------------------------------------ the frame
 do
 	local scenario = "window-style: the frame is 1100 x 720 with a rail of 208, a head of 100 and its tabs, a foot of 42 and insets of 24 and 26"
-	with(scenario, {}, function(ns, UI)
+	-- (People: more than the least window holds on every client, so it has its tabs.)
+	with(scenario, { page = "people" }, function(ns, UI)
 		if UI.WIDTH ~= 1100 or UI.HEIGHT ~= 720 then fail(scenario, ("the frame is %s x %s"):format(UI.WIDTH, UI.HEIGHT)) end
 		if UI.header.tabs:IsShown() or UI.HEADER ~= 100 then fail(scenario, "the head is " .. tostring(UI.HEADER) .. " high") end
 		H.tabs(ns)
@@ -185,7 +186,9 @@ end
 -- ------------------------------------------------------------ folds
 do
 	local scenario = "window-style: a fold has a caret, its title in ink and a summary at the right"
-	with(scenario, { page = "who" }, function(ns, UI)
+	-- (Not opened by the page itself where it has the room.)
+	local function before(ns) for _, sec in ipairs(ns.WindowLayout.pages.who.sections) do sec.roomy = nil end end
+	with(scenario, { page = "who", before = before }, function(ns, UI)
 		local fold
 		for _, sec in ipairs(UI.Model("who").sections) do
 			if sec.fold and sec.button and sec.visible then fold = sec break end

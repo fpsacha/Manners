@@ -138,8 +138,11 @@ end
 
 do
 	local scenario = P .. "a buff's own choices are folded into its row, which says how they stand and counts what was changed in them"
-	with(scenario, { page = "who", class = "PALADIN" }, function(ns, UI)
-		local path, under = "who.offer_wisdom", "who.me_wisdom"
+	-- (A paladin's Wisdom; Mists' has Might, and retail's gives no blessing, but an evoker has two.)
+	local class = Mock.flavour == "mainline" and "EVOKER" or "PALADIN"
+	local key = ({ mists = "might", mainline = "bronze" })[Mock.flavour] or "wisdom"
+	with(scenario, { page = "who", class = class }, function(ns, UI)
+		local path, under = "who.offer_" .. key, "who.me_" .. key
 		local row = UI.RowFor(path)
 		if not (row and row.caret and row.caret:IsShown()) then fail(scenario, "no caret on a buff with choices of its own") return end
 		if UI.RowShown(under) then fail(scenario, "they are drawn before it is opened") end
@@ -175,9 +178,12 @@ end
 
 do
 	local scenario = P .. "Myself has the reminders that are on first, put in order as the page opens and not while it is"
-	with(scenario, { page = "self", before = function(ns)
+	-- (On Mists and retail a warlock is the one with three reminders, one of them off.)
+	local class = (Mock.flavour == "mists" or Mock.flavour == "mainline") and "WARLOCK" or "MAGE"
+	with(scenario, { page = "self", class = class, before = function(ns)
 		ns.db.profile.sources.self = true
 		ns.db.profile.ownBuffs.pick.armor, ns.db.profile.ownBuffs.pick.manashield = "off", "auto"
+		if class == "WARLOCK" then ns.db.profile.ownBuffs.pick.grimoireofsacrifice = "off" end
 	end }, function(ns, UI)
 		local function order()
 			local out = {}

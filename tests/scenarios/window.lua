@@ -64,6 +64,12 @@ local function shut(ns)
 	if onHide then onHide(f) end
 end
 
+-- A fold the page opens by itself where it has the room to spare (the layout's `roomy`), which on a
+-- client with few buffs it has: left shut until it is pressed.
+local function asLeft(ns, page)
+	for _, sec in ipairs(ns.WindowLayout.pages[page].sections) do sec.roomy = nil end
+end
+
 local function last(r)
 	local p = r.points or {}
 	return p[#p]
@@ -505,6 +511,7 @@ end
 do
 	local scenario = "window: a fold remembers being open, across a reopen and a profile switch"
 	with(scenario, {}, function(ns, UI)
+		asLeft(ns, "who")
 		ns.OpenOptions("who")
 		ns.Prompt:ExitTest()
 		local w = UI.Where("advanced.retryCooldown")
@@ -976,6 +983,7 @@ do
 	local scenario = "window: where it sits, its page and its folds are the account's, never the profile's"
 	with(scenario, {}, function(ns, UI)
 		Mock.geometry = { width = 1365, height = 768 }
+		asLeft(ns, "who")
 		-- Set up already, as above.
 		ns.db.profile.firstRun = "answered"
 		ns.OpenOptions("who")

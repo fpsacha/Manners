@@ -422,6 +422,10 @@ if ran == #CLASSES and allUses then
 		if not seen[path] and not RETIRED[path] and not ELSEWHERE[path] then
 			if ACEDB[path] then
 				-- In the game's model, not the mock's: see ACEDB above.
+			elseif Mock.flavour ~= "camelot" and path:find("^who%.own_") then
+				-- One layout for five clients: a reminder of a family another client's game has. The
+				-- window draws no row for a control the model lacks, and Forever's run finds a name
+				-- that no client's data has.
 			elseif list[1].as == "unplaced" then
 				fail(scenario, "unplaced lists " .. path .. ", which no class's model has: drop it")
 			else

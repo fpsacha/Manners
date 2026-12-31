@@ -361,11 +361,14 @@ do
 						for _, e in ipairs(sec.entries) do
 							if e.isControl and UI.EntryShown(e) then
 								seen = seen + 1
-								local at = UI.Reveal(e.path)
+								-- Of several drawn as one, the first this character has.
+								local path = e.path
+								for _, one in ipairs(e.subs or {}) do if not UI.Hidden(one) then path = one.path break end end
+								local at = UI.Reveal(path)
 								if not at then
-									fail(scenario, ("%s, %s: nothing leads to %s"):format(class, view, e.path))
+									fail(scenario, ("%s, %s: nothing leads to %s"):format(class, view, path))
 								elseif at.y < UI.view.scrollY - 0.5 or at.y > UI.view.scrollY + UI.view.height then
-									fail(scenario, ("%s, %s: %s is out of view"):format(class, view, e.path))
+									fail(scenario, ("%s, %s: %s is out of view"):format(class, view, path))
 								end
 							end
 						end
