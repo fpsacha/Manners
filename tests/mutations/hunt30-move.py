@@ -100,9 +100,9 @@ mutate("Options/Window/Widgets.lua",
 # Retired: "hunt30-move: Home's button shown to a class with no prompt": every page is there for every character now (every-page.py).
 
 # Placed over the preview button.
-mutate("Options/Window/WindowPage.lua",
-       "\t\t\tedge = edge - w\n\t\t\tfar[e] = edge\n",
-       "\t\t\tfar[e] = edge\n",
+mutate('Options/Window/WindowFlow.lua',
+       '\t\t\tedge = edge - math.min(NaturalWidth(e), width)\n',
+       '',
        "hunt30-move: Home's buttons overlap",
        expect=ROW,
        script=S)
@@ -149,12 +149,6 @@ mutate("Modules/Combat/FightPage.lua",
        script=S)
 
 # The control beside a dropdown, no longer levelled with its field.
-mutate("Options/Window/WindowPage.lua",
-       "\t\tif ma > mb then db = math.floor(ma - mb + 0.5) else da = math.floor(mb - ma + 0.5) end\n",
-       "",
-       "hunt30-move: a button beside a dropdown not levelled",
-       expect="window: a switch or a swatch beside a dropdown sits level with the dropdown",
-       script=S)
 
 # ------------------------------------------------ /manners move
 mutate("Commands.lua",

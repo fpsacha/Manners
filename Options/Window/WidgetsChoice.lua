@@ -413,6 +413,8 @@ end
 local cover, ticking
 
 local function CloseTicks()
+	if ticking then ticking.ticks:Hide() end
+	ticking = nil
 	if cover then cover:Hide() end
 end
 W.CloseTicks = CloseTicks
@@ -429,10 +431,6 @@ local function Cover()
 	cover:SetScript("OnClick", function() ns.Guard("options list", CloseTicks) end)
 	cover:SetScript("OnUpdate", function()
 		if not (ticking and ticking.field:IsVisible()) then ns.Guard("options list", CloseTicks) end
-	end)
-	cover:SetScript("OnHide", function()
-		if ticking then ticking.ticks:Hide() end
-		ticking = nil
 	end)
 	cover:Hide()
 	return cover
@@ -931,6 +929,10 @@ KIND.keybinding = {
 
 -- The list Manners draws itself, put away: it lies over the whole screen, and a
 -- fight's first click would go into closing it.
+function W.ListOpen()
+	return list ~= nil and list.screen:IsShown() or cover ~= nil and cover:IsShown()
+end
+
 function W.CloseList()
 	CloseList()
 	W.CloseTicks()

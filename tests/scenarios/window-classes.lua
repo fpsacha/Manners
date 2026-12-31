@@ -259,9 +259,9 @@ end
 
 -- A page made up for the purpose, so each rule is met head on: an attached
 -- note beside a hidden control, a note standing in for one, a section of
--- notes alone, a pair that fits half the width, and an indented row.
+-- notes alone, two short switches, and an indented row.
 do
-	local scenario = "window: sections follow the note rule, pairs share a row, indents step in"
+	local scenario = "window: sections follow the note rule, every setting has a row of its own, indents step in"
 	with(scenario, "MAGE", nil, function(ns, UI)
 		local function toggle(name, hidden)
 			return { type = "toggle", name = name, hidden = hidden and function() return true end or nil,
@@ -277,7 +277,7 @@ do
 			{ key = "zz.one", title = "One", items = { "zz.ctl", "zz.note" } },
 			{ key = "zz.two", title = "Two", items = { "zz.ctl2", { "zz.stand", standIn = true } } },
 			{ key = "zz.three", title = "Three", items = { "zz.alone" } },
-			{ key = "zz.four", title = "Four", items = { { "zz.live", pair = true }, "zz.live2", { "zz.deep", indent = true }, { "zz.deeper", indent = 2 } } },
+			{ key = "zz.four", title = "Four", items = { "zz.live", "zz.live2", { "zz.deep", indent = true }, { "zz.deeper", indent = 2 } } },
 		} }
 		local groups = ns.WindowLayout.groups
 		groups[#groups][#groups[#groups] + 1] = "zz"
@@ -290,7 +290,7 @@ do
 		if not UI.RowShown("zz.stand") then fail(scenario, "a note standing in for a hidden control lost its section") end
 		if not UI.RowShown("zz.alone") then fail(scenario, "a section of notes alone is gone") end
 		local live, live2, deep = UI.Where("zz.live").e, UI.Where("zz.live2").e, UI.Where("zz.deep").e
-		if live.y ~= live2.y or not (live2.x > live.x) then fail(scenario, "two short toggles marked pair do not share a row") end
+		if live.x ~= live2.x or live2.y < live.y + live.h then fail(scenario, "two short switches share a row") end
 		if deep.x ~= live.x + 16 then fail(scenario, ("an indented row starts at %s, not %s"):format(tostring(deep.x), tostring(live.x + 16))) end
 		-- Two steps in: a choice under a switch that is itself in.
 		local deeper = UI.Where("zz.deeper").e
@@ -301,93 +301,11 @@ do
 	end)
 end
 
--- ------------------------------------------------------------------ pairs
--- A pair's partner is the item after it, not whatever shows next: Look's
--- Reason colours sits beside Colour marker whether or not Marker colour shows,
--- and a run of pairs (the reason boxes) puts its shown items two to a row, so
--- a hunter's own-buff and top-up boxes still share one.
-local function sameRow(a, b) return a and b and a.e.y == b.e.y and b.e.x > a.e.x end
-
-do
-	local scenario = "window: a pair keeps its partner, and a run of pairs closes up round hidden items"
-	with(scenario, "MAGE", nil, function(ns, UI)
-		ns.db.profile.prompt.accentByReason = false
-		ns.OpenOptions("appearance")
-		-- The colours are in a fold on Look: opened, so its rows are drawn.
-		unfold(ns, "appearance.reasonPalette")
-		local palette, mode, colour = UI.Where("appearance.reasonPalette"), UI.Where("appearance.accentMode"),
-			UI.Where("appearance.accentColor")
-		if not (UI.RowShown("appearance.reasonPalette") and UI.RowShown("appearance.accentMode")
-			and UI.RowShown("appearance.accentColor")) then
-			fail(scenario, "SKIPPED -- Reason colours, Colour marker or Marker colour is not shown")
-		else
-			if not sameRow(palette, mode) then fail(scenario, "Reason colours and Colour marker do not share a row") end
-			if not (colour.e.y >= math.max(palette.e.y + palette.e.h, mode.e.y + mode.e.h)) then
-				fail(scenario, "Marker colour is not on a row of its own under them")
-			end
-		end
-	end)
-	with(scenario, "HUNTER", nil, function(ns, UI)
-		ns.OpenOptions("appearance")
-		-- Two boxes and their labels fit side by side in a window a little wider.
-		UI.SetWindowSize(1200, 720)
-		unfold(ns, "advanced.reasonSelf")
-		local mine, topUp = UI.Where("advanced.reasonSelf"), UI.Where("advanced.reasonRefresh")
-		if not (UI.RowShown("advanced.reasonSelf") and UI.RowShown("advanced.reasonRefresh")) then
-			fail(scenario, "SKIPPED -- a hunter's own-buff or top-up box is not shown")
-		elseif UI.RowShown("advanced.reasonOwed") then
-			fail(scenario, "SKIPPED -- a hunter has Reason text: buffed me")
-		elseif not sameRow(mine, topUp) then
-			fail(scenario, "a hunter's two reason boxes do not share a row")
-		end
-	end)
-end
-
--- Two side by side line up their controls, not their tops: a colour
--- control level with the dropdown beside it rather than with that dropdown's
--- label (Text colour beside Class colour).
-do
-	local scenario = "window: a switch or a swatch beside a dropdown sits level with the dropdown"
-	with(scenario, "MAGE", nil, function(ns, UI)
-		ns.OpenOptions("appearance")
-		local function middle(e) return e.y + (e.row.fieldTop or 0) + (e.row.fieldHeight or 0) / 2 end
-		UI.Reveal("appearance.fontColor")
-		for _, pair in ipairs({ { "appearance.fontColor", "appearance.classColor" } }) do
-			local field, beside = UI.Where(pair[1]), UI.Where(pair[2])
-			if not (UI.RowShown(pair[1]) and UI.RowShown(pair[2])) then
-				fail(scenario, "SKIPPED -- " .. pair[1] .. " or " .. pair[2] .. " is not shown")
-			elseif beside.e.x == field.e.x then
-				fail(scenario, "SKIPPED -- " .. pair[2] .. " is not beside " .. pair[1])
-			elseif math.abs(middle(field.e) - middle(beside.e)) > 1 then
-				fail(scenario, ("%s sits at %s, level with %s's label rather than its field (%s)"):format(
-					pair[2], tostring(middle(beside.e)), pair[1], tostring(middle(field.e))))
-			end
-		end
-		-- A name too long for one line stands over its field: the slider beside it, on one
-		-- line itself, comes down to the field.
-		local font, size = UI.Where("appearance.font"), UI.Where("appearance.fontSize")
-		if not (font and size) then fail(scenario, "SKIPPED -- no Font beside its size") return end
-		local def = font.e.item.def
-		local name = def.name
-		def.name = ("wide "):rep(9)
-		UI.Refresh()
-		def.name = name
-		if size.e.x == font.e.x then
-			fail(scenario, "SKIPPED -- the size is not beside the font")
-		elseif (font.e.row.fieldTop or 0) < 10 then
-			fail(scenario, "SKIPPED -- the long name does not stand over its field")
-		elseif math.abs(middle(font.e) - middle(size.e)) > 1 then
-			fail(scenario, ("the size sits at %s beside a field at %s"):format(tostring(middle(size.e)), tostring(middle(font.e))))
-		end
-	end)
-end
-
 -- ------------------------------------------------------------------ notes
 -- The layout's grey notes are grey (a colour code in the text still wins),
--- and the Myself and PvP lines are a grey block inset from the page; a plain
--- note is in the label colour.
+-- and a plain note is in the secondary ink; none has a box round it.
 do
-	local scenario = "window: grey notes are grey, and the Myself and PvP lines are a block"
+	local scenario = "window: grey notes are grey, and no note has a box round it"
 	with(scenario, "MAGE", nil, function(ns, UI)
 		local T = ns.WindowWidgets.Theme
 		ns.OpenOptions("general")
@@ -406,13 +324,10 @@ do
 				fail(scenario, path .. " is not grey")
 			end
 		end
-		for _, path in ipairs({ "diagnostics.ownDiag", "diagnostics.pvpDiag" }) do
-			local row = UI.RowFor(path)
-			if row and not (row.well and row.wellRule) then fail(scenario, path .. " is not drawn as a block") end
-		end
 		if not is(colour("general.howItWorks"), T.inkSoft) then fail(scenario, "Home's introduction is not in the secondary ink") end
-		local auto = UI.RowFor("who.autoNote")
-		if auto and auto.well then fail(scenario, "a grey note that is not a block has a well") end
+		for path, look in pairs(ns.WindowLayout.notes) do
+			if look.block then fail(scenario, path .. " asks for a box round it") end
+		end
 	end)
 end
 

@@ -13,21 +13,21 @@ CUT = N + "a game icon loses its border by path or by file id"
 DIM = N + "the icon dims while every control of its section is greyed out"
 
 # ------------------------------------------------------------------ drawing
-mutate(PAGE,
+mutate('Options/Window/WindowFlow.lua',
        "\tb.icon:SetShown(sec.iconTex ~= nil)\n",
        "\tb.icon:SetShown(false)\n",
        "section-icons: a fold's head shows no icon", expect="section-icons: an icon stands on a fold's row, the name moved over for it, and none beside a heading", script=S)
 
-mutate(PAGE,
-       '\tb.label:SetPoint("LEFT", b, "LEFT", FOLD_IN + shift, 0)\n',
-       '\tb.label:SetPoint("LEFT", b, "LEFT", FOLD_IN, 0)\n',
+mutate('Options/Window/WindowFlow.lua',
+       '\tb.textX = x\n',
+       '\tb.textX = 0\n',
        "section-icons: a fold's title is drawn over its icon", expect="section-icons: an icon stands on a fold's row, the name moved over for it, and none beside a heading", script=S)
 
 
 
-mutate(PAGE,
-       "\tlocal shift = sec.iconTex and TITLE_ICON_SHIFT or 0\n",
-       "\tlocal shift = TITLE_ICON_SHIFT\n",
+mutate('Options/Window/WindowFlow.lua',
+       '\tlocal x = sec.iconTex and size + ICON_GAP or 0\n',
+       '\tlocal x = size + ICON_GAP\n',
        "section-icons: a fold without an icon keeps a gap for one", expect='section-icons: a fold with no icon, or whose function gives none, has its name at the edge', script=S)
 
 mutate(PAGE,
@@ -46,12 +46,12 @@ mutate(PAGE,
        "section-icons: one greyed row dims the section's icon", expect=DIM, script=S)
 
 
-mutate(PAGE,
+mutate('Options/Window/WindowFlow.lua',
        '\tif type(icon) == "string" and icon:find("^Interface\\\\AddOns\\\\") then\n',
        "\tif false then\n",
        "section-icons: the addon's own art is cropped like a game icon", expect=CUT, script=S)
 
-mutate(PAGE,
+mutate('Options/Window/WindowFlow.lua',
        '\tif type(icon) == "string" and icon:find("^Interface\\\\AddOns\\\\") then\n',
        '\tif not (type(icon) == "string" and icon:find("^Interface\\\\Icons\\\\")) then\n',
        "section-icons: a live spell's icon keeps its border", expect=CUT, script=S)

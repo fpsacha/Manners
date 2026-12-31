@@ -59,16 +59,15 @@ do
 		-- The page's room, with the links over a page too long for it.
 		local function Room() return UI.HEIGHT - UI.header.base - UI.FOOTER end
 		local before, tall = rowWidth(UI, path), Room()
-		-- 1120 wide is still one column (tests/scenarios/menu.lua has the
-		-- columns a wider window flows into), so the row has all of it.
+		-- Both windows have two halves, so a row has half of what the page gained.
 		UI.SetWindowSize(1120, 800)
 		if not near(f:GetWidth(), 1120) or not near(f:GetHeight(), 800) then
 			fail(scenario, ("set to 1120 x 800 it is %s x %s"):format(tostring(f:GetWidth()), tostring(f:GetHeight())))
 		end
 		if UI.WIDTH ~= 1120 or UI.HEIGHT ~= 800 then fail(scenario, "the window's own size reads " .. UI.WIDTH .. " x " .. UI.HEIGHT) end
 		local after = rowWidth(UI, path)
-		if before and not (after and near(after - before, 20)) then
-			fail(scenario, ("a row laid out at %s before is %s after, not 20 wider"):format(tostring(before), tostring(after)))
+		if before and not (after and near(after - before, 10)) then
+			fail(scenario, ("a row laid out at %s before is %s after, not 10 wider"):format(tostring(before), tostring(after)))
 		end
 		if not near(UI.view.child:GetWidth(), 1120 - UI.SIDEBAR - 4) then fail(scenario, "the scrolled page is as narrow as before") end
 		-- And between two paints, while the grip is dragged.

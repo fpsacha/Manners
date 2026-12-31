@@ -99,7 +99,7 @@ do
 			local first
 			for _, sec in ipairs(UI.Model("appearance").sections) do if sec.key == tab[1] then first = sec end end
 			if not first then fail(scenario, "no part " .. tab[1])
-			elseif not (first.top and first.y > last) then fail(scenario, tab[1] .. " is not under the part before it")
+			elseif not (first.top and (first.y > last or first.y == last and first.column == 2)) then fail(scenario, tab[1] .. " is not under the part before it")
 			else last = first.y end
 		end
 		for _, tab in ipairs(TABS) do

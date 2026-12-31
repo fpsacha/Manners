@@ -8,7 +8,7 @@ S = "runscenarios.py"
 COLOURS = "window-style: the window wears the design's colours, gold only for selection"
 FRAME = "window-style: the frame is 1100 x 720 with a 54 header, an 86 rail, a 204 list and 28 insets"
 TYPE = "window-style: a page title is 32, a section 18, a label 14 and an explanation 13"
-SWITCH = "window-style: a switch row is 40 high at least, its words left and its track right"
+SWITCH = "window-style: a switch row is 36 high at least, its words left and its track right"
 HEADER = "window-style: the header says the class and the profile, and has Snooze, the switch and Close"
 RAIL = "window-style: every rail row is 29 high at least, and a module's switch says Reload while it waits"
 FOLD = "window-style: a fold has a caret, its title in ink and a summary at the right"
@@ -54,9 +54,9 @@ mutate('Options/Window/WindowHall.lua',
        "window-style: the page title is 20",
        expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       'Theme.display, ns.WindowWidgets.Theme.sizes.GameFontNormalLarge, "")',
-       'Theme.display, 17, "")',
+mutate('Options/Window/Widgets.lua',
+       'GameFontNormalLarge = 23,',
+       'GameFontNormalLarge = 17,',
        'window-style: a heading is 17',
        expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
 
@@ -66,11 +66,11 @@ mutate("Options/Window/Widgets.lua",
        "window-style: a label is 12",
        expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
 
-mutate("Options/Window/Widgets.lua",
-       "\t\tlocal h = math.max(row.compact and 28 or ROW_MIN, textH + 14)\n",
-       "\t\tlocal h = math.max(row.compact and 28 or 24, textH + 4)\n",
+mutate('Options/Window/WindowHall.lua',
+       'row = 36, rowMost = 40,',
+       'row = 24, rowMost = 40,',
        "window-style: a switch row is 24 high",
-       expect=SWITCH, script=S)
+       expect='window-style: a switch row is 36 high at least, its words left and its track right', script=S)
 
 
 mutate("Options/Window/Widgets.lua",
@@ -92,15 +92,15 @@ mutate('Options/Window/WindowHall.lua',
        'window-style: a page in the rail is 20 high',
        expect='window-style: every row of the rail is a target 24 high at least', script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "\tb.summary:SetText(summary)\n",
-       "\tb.summary:SetText(\"\")\n",
+mutate('Options/Window/WindowFlow.lua',
+       '\tb.summary:SetText(says)\n',
+       '\tb.summary:SetText("")\n',
        "window-style: a fold says nothing at its right",
        expect=FOLD, script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       '\tb.label = UI.Text(b, GameFontHighlight, C.ink)\n',
-       '\tb.label = UI.Text(b, GameFontHighlight, C.gold)\n',
+mutate('Options/Window/WindowFlow.lua',
+       '\tb.label = W.Text(b, T.fonts.label, T.ink)\n',
+       '\tb.label = W.Text(b, T.fonts.label, T.gold)\n',
        "window-style: a fold's title in gold",
        expect=FOLD, script=S)
 
@@ -156,20 +156,20 @@ mutate("Options/Window/Bind.lua",
 CLASSES = "window-style: a choice that is a class wears that class's icon"
 
 mutate("Options/Window/WidgetsChoice.lua",
-       "\t\t\t\t\thit.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])\n",
-       "\t\t\t\t\thit.icon:SetTexCoord(0, 1, 0, 1)\n",
+       '\t\t\thit.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])\n',
+       '\t\t\thit.icon:SetTexCoord(0, 1, 0, 1)\n',
        "window-style: a class wears the whole class sheet",
        expect=CLASSES, script=S)
 
 mutate("Options/Window/WidgetsChoice.lua",
-       "\t\t\tlocal icon = coords and \"Interface\\\\GLUES\\\\CHARACTERCREATE\\\\UI-CharacterCreate-Classes\" or W.SpellIcon(v[2])\n",
-       "\t\t\tlocal icon = W.SpellIcon(v[2])\n",
+       'coords and "Interface\\\\GLUES\\\\CHARACTERCREATE\\\\UI-CharacterCreate-Classes" or W.SpellIcon(name)',
+       'W.SpellIcon(name)',
        "window-style: a class wears no icon",
        expect=CLASSES, script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "\treturn e.layout.match or (FIELDS[e.kind] and \"section\") or nil\n",
-       "\treturn e.layout.match\n",
+mutate('Options/Window/WindowFlow.lua',
+       '\t\tif tag and e.row then e.row.matchField = widest[tag] end\n',
+       '\t\tif e.layout.match and e.row then e.row.matchField = widest[tag] end\n',
        "window-style: a dropdown is as wide as its own choices only",
        expect="window-style: the dropdowns of one section share a width, so their left edges line up", script=S)
 

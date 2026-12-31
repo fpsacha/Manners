@@ -79,10 +79,10 @@ mutate("Options/Say.lua",
        expect="the extra emote choices are hidden from a rogue", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"click.thankEmoteMore\", indent = 2, columns = 4 },\n",
+       '\t\t\t\t\t{ "click.thankEmoteMore", indent = 2 },\n',
        "",
        "thankmore: the row not placed on the page",
-       expect="thankEmoteMore", script=S)
+       expect='every control has one place in the options window (MAGE)', script=S)
 
 mutate("Commands.lua",
        "\t\t\t\t\t\t\tor name == \"prompt.thankEmoteMore\" then\n",

@@ -196,9 +196,9 @@ mutate("Modules/MyBuffs/Layout.lua",
        "wellfed: Which pet no further in than Companion pet",
        expect="Which pet is not one step further in", script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "\treturn (n == true and 1 or tonumber(n) or 1) * INDENT\n",
-       "\treturn INDENT\n",
+mutate('Options/Window/WindowFlow.lua',
+       '\treturn not n and 0 or n == true and 1 or tonumber(n) or 1\n',
+       '\treturn not n and 0 or 1\n',
        "wellfed: two steps in drawn as one",
        expect="a row two steps in starts at", script=S)
 

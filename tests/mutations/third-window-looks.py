@@ -48,45 +48,41 @@ mutate(WINDOW, "\t\tif UI.Shown() then\n\t\t\tsizedAt = now\n\t\t\tUI.Refresh()\
 
 # ------------------------------------------------ one line
 LINE = P + "every control ends at the right edge of its row"
-mutate(ENTRY, "\t\tlocal line = W.PlaceLine(row, width, fw, row.box)\n", "\t\tlocal line = nil\n",
-       P + "a slider is two rows tall at the left", expect=LINE, script=S)
-mutate(ENTRY, "\t\tlocal line = W.PlaceLine(row, width, NUMBER_W + ARROW_W)\n", "\t\tlocal line = nil\n",
-       P + "a number's box stands under its words", expect=LINE, script=S)
-mutate(ENTRY, "\t\tlocal h = not row.parentRow and W.PlaceLine(", "\t\tlocal h = false and W.PlaceLine(",
-       P + "a name's box stands under its words", expect=LINE, script=S)
-mutate(CHOICE, "\t\tlocal line = W.PlaceLine(row, width, bw, b)\n", "\t\tlocal line = nil\n",
-       P + "the key's box stands under its words", expect=LINE, script=S)
+mutate(ENTRY, '\t\trow.slider:SetPoint("RIGHT", row.box, "LEFT", -RAIL_GAP, 0)\n', '\t\trow.slider:SetPoint("RIGHT", row.box, "LEFT", -RAIL_GAP, 0)\n\t\trow.box:SetPoint("RIGHT", row.frame, "TOPRIGHT", -40, -row.controlY)\n',
+       "third-window-looks: a slider's box stands forty in", expect='third-window-looks: every control ends at the right edge of its row', script=S)
+mutate(ENTRY, '"TOPRIGHT", -ARROW_W, -row.controlY)\n', '"TOPRIGHT", -2 * ARROW_W, -row.controlY)\n',
+       "third-window-looks: a number's arrows stand in from the edge", expect='third-window-looks: every control ends at the right edge of its row', script=S)
+mutate(ENTRY, 'local RAIL, RAIL_GAP = 107, 15\n', 'local RAIL, RAIL_GAP = 150, 15\n',
+       'third-window-looks: the rail is as long as it was', expect='third-window-looks: every control ends at the right edge of its row', script=S)
+mutate('Options/Window/Widgets.lua', '\tlocal cy = under and top + body - W.FIELD_H / 2 or h / 2\n', '\tlocal cy = under and top + body - W.FIELD_H / 2 or W.FIELD_H / 2\n',
+       'third-window-looks: a control stands at the top of its row', expect='third-window-looks: every control ends at the right edge of its row', script=S)
 mutate(CHOICE, "\t\tswatch:SetPoint(\"RIGHT\", hit, \"RIGHT\", 0, 0)\n", "\t\tswatch:SetPoint(\"LEFT\", hit, \"LEFT\", 0, 0)\n",
        P + "a colour's swatch is at the left", expect=LINE, script=S)
-mutate(WIDGETS, "\tlocal base = math.max(width, row.column or 0)\n", "\tlocal base = width\n",
-       P + "an indented field starts a step to the right", expect=LINE, script=S)
+mutate(WIDGETS, 'W.LINE, W.FIELD_H, W.FIELD_W = 36, T.control, 178\n', 'W.LINE, W.FIELD_H, W.FIELD_W = 36, T.control, 90\n',
+       'third-window-looks: a field is as narrow as its words', expect='third-window-looks: every control ends at the right edge of its row', script=S)
 COLUMN = P + "in a narrow column a slider and a dropdown start at one place"
-mutate(PAGE, '\t\t\twidest[tag] = math.max(widest[tag] or 0, e.row.fieldNeed or 0)\n', '\t\t\twidest[tag] = math.max(widest[tag] or 0, e.kind ~= "range" and e.row.fieldNeed or 0)\n',
-       'third-window-looks: the dropdowns are not told what a slider needs', expect=COLUMN, script=S)
-mutate(ENTRY, "\t\trow.low:SetShown(line == nil)\n", "\t\trow.low:SetShown(true)\n",
-       P + "the rail's ends are written over the row under it",
-       expect=P + "words too long for one line stand over their control", script=S)
-mutate(WIDGETS, "\trow.lined = x + words + 24 + fw <= width\n", "\trow.lined = true\n",
+mutate('Options/Window/Widgets.lua', 'words > one * 2 + 2)\n', 'words > one * 1 + 2)\n',
+       'third-window-looks: two lines of words push the control under them',
+       expect='third-window-looks: words too long for one line take two beside their control', script=S)
+mutate(WIDGETS, '\tlocal under = not never and ', '\tlocal under = false and ',
        P + "long words run into their control",
-       expect=P + "words too long for one line stand over their control", script=S)
-mutate(ENTRY, " + (row.lined and 7 or 0)\n", "\n",
+       expect='third-window-looks: words too long for one line take two beside their control', script=S)
+mutate(ENTRY, '\t\t\trow.below = 3 + math.ceil(W.TextHeight(row.err)) + 7\n', '\t\t\trow.below = 3 + math.ceil(W.TextHeight(row.err)) - 7\n',
        P + "a refusal lies on the hairline",
        expect=P + "a refused name says why under its box", script=S)
 
 ROWS = P + "rows stand against each other with one hairline between"
-mutate(PAGE, "\treturn lined and y or y + ROW_GAP, lined\n", "\treturn y + ROW_GAP, lined\n",
-       P + "a gap after every hairline", expect=ROWS, script=S)
-mutate(PAGE, "\treturn above and not lined and y + LINE_GAP or y\n", "\treturn y\n",
-       P + "a note against the row over it", expect=ROWS, script=S)
-mutate(PAGE, "\t\t\te.row.divides = lines[e.y + e.h] == true\n", "\t\t\te.row.divides = true\n",
-       P + "a hairline between a row and its own note", expect=ROWS, script=S)
+mutate('Options/Window/Widgets.lua', '\trow.rule:SetShown(not row.parentRow and not row.compact and row.divides ~= false)\n', '\trow.rule:SetShown(false)\n',
+       'third-window-looks: no row has a hairline', expect='third-window-looks: rows stand against each other, a hairline at the foot of each', script=S)
+mutate('Options/Window/WindowFlow.lua', 'OPEN_GAP, AIR = 28, 41, 12, 20, 6\n', 'OPEN_GAP, AIR = 28, 41, 12, 20, 0\n',
+       P + "a note against the row over it", expect='third-window-looks: rows stand against each other, a hairline at the foot of each', script=S)
 
 # ------------------------------------------------ heads
 HEAD = P + "a fold's head is the head of any other section"
-mutate(PAGE, '\tb.label = UI.Text(b, GameFontHighlight, C.ink)\n', '\tb.label = UI.Text(b, GameFontDisableSmall, C.ink)\n',
-       "third-window-looks: a fold's name in small letters", expect='third-window-looks: a fold is a row as wide as its column, its caret at the right after what is said of it', script=S)
-mutate(PAGE, '\tb.chevron:SetPoint("RIGHT", b, "RIGHT", -2, 0)\n', '\tb.chevron:SetPoint("LEFT", b, "LEFT", 6, 0)\n',
-       P + "a fold's arrow lies on its icon", expect='third-window-looks: a fold is a row as wide as its column, its caret at the right after what is said of it', script=S)
+mutate('Options/Window/WindowFlow.lua', '\tb.label = W.Text(b, T.fonts.label, T.ink)\n', '\tb.label = W.Text(b, T.fonts.small, T.ink)\n',
+       "third-window-looks: a fold's name in small letters", expect='third-window-looks: a fold is a row as wide as its column, how it stands under its name', script=S)
+mutate('Options/Window/WindowFlow.lua', '\tb.chevron:SetPoint("RIGHT", b, "RIGHT", 0, 0)\n', '\tb.chevron:SetPoint("LEFT", b, "LEFT", 6, 0)\n',
+       P + "a fold's arrow lies on its icon", expect='third-window-looks: a fold is a row as wide as its column, how it stands under its name', script=S)
 mutate('Options/Window/WindowChrome.lua', '\ttitle:SetPoint("LEFT", header.frame, "TOPLEFT", m.x, -(m.titleY + m.title / 2))\n',
        '\ttitle:SetPoint("LEFT", header.frame, "TOPLEFT", m.x, -(m.titleY + (UI.page == "profiles" and 16 or 0) + m.title / 2))\n',
        P + "a title jumps from page to page", expect='third-window-looks: the name and its line stand at one height on every page', script=S)

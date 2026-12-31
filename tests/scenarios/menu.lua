@@ -1,7 +1,6 @@
--- The options window's menu: columns when the window is dragged wide
--- (Options/Window/WindowPage.lua, UI.ColumnsFor, UI.ColumnBreaks, FlowRun;
--- Window.lua, UI.Resized and UI.Reflow; Widgets.lua, W.Grow; Layout.lua,
--- `spans`).
+-- The options window's menu: the two halves of a page (Options/Window/WindowFlow.lua,
+-- UI.ColumnsFor and Flow.Run; WindowPage.lua, UI.ColumnBreaks; Window.lua, UI.Resized and
+-- UI.Reflow; Layout.lua, `spans`).
 --
 -- Every scenario name starts with "menu:" so the mutations in
 -- tests/mutations/menu.py can name the one that has to catch them.
@@ -13,7 +12,7 @@ dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
 -- The page's padding and the gap between two columns (WindowPage.lua).
-local PAD_LEFT, PAD_BOTTOM, COLUMN_GAP = 24, 28, 28
+local PAD_LEFT, PAD_BOTTOM, COLUMN_GAP = 24, 24, 28
 
 local function near(a, b, eps) return type(a) == "number" and type(b) == "number" and math.abs(a - b) < (eps or 0.5) end
 
@@ -96,92 +95,55 @@ end
 local function contentWidth(UI) return math.min(1160, UI.WIDTH - UI.SIDEBAR - 24 - 26) end
 
 do
-	local scenario = "menu: a window dragged wide flows a page's sections into two columns, and never into three"
+	local scenario = "menu: a page has two halves, whatever the window's size, and its sections flow down one and then the other"
 	-- Buffs I give: several sections, and folds under them.
 	with(scenario, { screen = 1792, page = "who", class = "PRIEST" }, function(ns, UI)
-		if UI.Columns() ~= 1 then fail(scenario, "the usual window has " .. tostring(UI.Columns()) .. " columns") end
-		for _, sec in ipairs(drawn(UI)) do
-			if sec.column ~= 1 then fail(scenario, sec.key .. " is in column " .. tostring(sec.column) .. " of the usual window") end
+		for _, case in ipairs({ { 787, 1 }, { 788, 2 }, { 842, 2 }, { 1160, 2 } }) do
+			if UI.ColumnsFor(case[1]) ~= case[2] then fail(scenario, ("a page %d wide has %s columns"):format(case[1], tostring(UI.ColumnsFor(case[1])))) end
 		end
-		for _, case in ipairs({ { 1320, 2 }, { 1740, 2 } }) do
-			UI.SetWindowSize(case[1], 720)
-			local width, want = contentWidth(UI), case[2]
-			if UI.Columns() ~= want then
-				fail(scenario, ("%d wide has room for %s columns, not %d"):format(case[1], tostring(UI.Columns()), want))
-			end
-			-- The sections flow in runs: the ones before the folds, then the folds. A
-			-- run of one section takes the whole width.
-			local runs, longest = {}, 0
-			do
-				local run, folds
-				for _, sec in ipairs(drawn(UI)) do
-					if sec.span then
-						run = nil
-					else
-						if not run or sec.fold ~= folds then run, folds = { n = 0 }, sec.fold end
-						run.n = run.n + 1
-						runs[sec], longest = run, math.max(longest, run.n)
-					end
-				end
-			end
-			if longest < want and #ns.GetClassBuffs("PRIEST") > 1 then
-				fail(scenario, ("%d wide: the page has %d sections in a row, too few for %d columns"):format(case[1], longest, want))
-			end
-			local used, lastColumn, lastTop, folds = {}, 0, -1, false
+		for _, size in ipairs({ 1100, 1320, 1740 }) do
+			UI.SetWindowSize(size, 720)
+			local width = contentWidth(UI)
+			local half = math.floor((width - COLUMN_GAP) / 2)
+			local column, top, used = 0, -1, {}
 			for _, sec in ipairs(drawn(UI)) do
-				local n = runs[sec] and math.min(want, runs[sec].n) or 1
-				local colW = math.floor((width - (n - 1) * COLUMN_GAP) / n)
-				if not sec.span then
+				if not sec.span and not sec.fold then
 					local c = sec.column
-					-- The folds are a run of their own, under their caption: the
-					-- columns start again there.
-					if sec.fold ~= folds then folds, lastColumn = sec.fold, 0 end
 					used[c or 0] = true
 					-- Reading order: down a column, then the next one to the right.
-					if not c or c < lastColumn then
-						fail(scenario, ("%d wide: %s is in column %s after one in column %d"):format(case[1], sec.key, tostring(c), lastColumn))
-					elseif c == lastColumn and not (sec.top > lastTop) then
-						fail(scenario, ("%d wide: %s is not under the section before it in its column"):format(case[1], sec.key))
+					if not c or c < column then
+						fail(scenario, ("%d wide: %s is in column %s after one in column %d"):format(size, sec.key, tostring(c), column))
+					elseif c == column and not (sec.top > top) then
+						fail(scenario, ("%d wide: %s is not under the section before it in its column"):format(size, sec.key))
 					end
-					lastColumn, lastTop = c or lastColumn, sec.top or lastTop
-					-- Never split: every row of it inside its own column.
-					local left = ((c or 1) - 1) * (colW + COLUMN_GAP) + PAD_LEFT
+					column, top = c or column, sec.top or top
+					-- Never split: every row of it inside its own half.
+					local left = ((c or 1) - 1) * (half + COLUMN_GAP) + PAD_LEFT
 					for _, e in ipairs(rows(UI, sec)) do
-						if e.x < left - 0.5 or e.x + e.row.frame:GetWidth() > left + colW + 0.5 then
-							fail(scenario, ("%d wide: %s of %s runs from %s to %s, outside column %s (%s to %s)"):format(case[1],
-								e.path, sec.key, tostring(e.x), tostring(e.x + e.row.frame:GetWidth()), tostring(c), tostring(left), tostring(left + colW)))
+						if e.x < left - 0.5 or e.x + e.row.frame:GetWidth() > left + half + 0.5 then
+							fail(scenario, ("%d wide: %s of %s runs from %s to %s, outside its half (%s to %s)"):format(size,
+								e.path, sec.key, tostring(e.x), tostring(e.x + e.row.frame:GetWidth()), tostring(left), tostring(left + half)))
 						end
-						if e.y < sec.top - 0.5 then fail(scenario, ("%d wide: %s is above its own section"):format(case[1], e.path)) end
+						if e.y < sec.top - 0.5 then fail(scenario, ("%d wide: %s is above its own section"):format(size, e.path)) end
 					end
 				end
 			end
-			for c = 1, math.min(want, longest) do
-				if not used[c] then fail(scenario, ("%d wide: nothing in column %d of %d"):format(case[1], c, want)) end
-			end
+			if not (used[1] and used[2]) then fail(scenario, size .. " wide: one of the halves is empty") end
 		end
 	end)
 end
 
 do
-	local scenario = "menu: narrow again, the page is the one column it was"
+	local scenario = "menu: small again, the page is laid as it was"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
 		local before, range = places(UI), UI.view.range
 		if before == "" then fail(scenario, "no row on the page") return end
 		UI.SetWindowSize(1320, 720)
 		if places(UI) == before then fail(scenario, "nothing moved in a window 1320 wide") end
 		UI.SetWindowSize(1100, 720)
-		local after = places(UI)
-		if after ~= before then
-			fail(scenario, "back at 1100 x 720 the rows are not where they were")
-		end
+		if places(UI) ~= before then fail(scenario, "back at 1100 x 720 the rows are not where they were") end
 		if not near(UI.view.range, range) then
 			fail(scenario, ("the page scrolled %s before and %s after"):format(tostring(range), tostring(UI.view.range)))
-		end
-		-- One column is the whole page's width, from its left edge.
-		for _, sec in ipairs(drawn(UI)) do
-			if sec.column ~= 1 or sec.left ~= 0 or sec.width ~= contentWidth(UI) then
-				fail(scenario, ("%s: column %s at %s, %s wide"):format(sec.key, tostring(sec.column), tostring(sec.left), tostring(sec.width)))
-			end
 		end
 	end)
 end
@@ -232,7 +194,7 @@ do
 			for _, sec in ipairs(drawn(UI)) do
 				if sec.fold then
 					foldTop = math.min(foldTop or math.huge, sec.top)
-					last = math.max(last, sec.y + 26)
+					last = math.max(last, sec.y + sec.button:GetHeight())
 				else
 					for _, e in ipairs(rows(UI, sec)) do
 						if not sec.span then bottoms[sec.column] = math.max(bottoms[sec.column] or 0, e.y + e.h) end
@@ -245,8 +207,7 @@ do
 			elseif not foldTop then
 				fail(scenario, "no fold under the columns of " .. id)
 			else
-				-- The folds' caption stands between the columns and the folds: a
-				-- line of small text and its room, 24 at the least.
+				-- The heading over the folds stands between the columns and them.
 				local tallest = math.max(bottoms[1], bottoms[2], bottoms[3] or 0)
 				early = early or tallest - (bottoms[3] or bottoms[2]) > 24
 				if foldTop < tallest + 24 then
@@ -269,25 +230,15 @@ do
 		end
 		if not early then fail(scenario, "SKIPPED -- every page's last column is its tallest: the scenario proves nothing") end
 		UI.SetWindowSize(1320, 620)
-		-- The folds are flowed the same way, and the page ends under the taller
-		-- of them: Home's Key open in the first column, the last fold shut in the second.
+		-- A fold that is open takes the whole width, and the shut ones after it stand under it.
 		ns.OpenOptions("general")
 		UI.State().open = { ["general.key"] = true }
 		ns.RefreshOptionsDisplay()
-		local timing, targeting = UI.Where("general.bindKey"), UI.Where("general.welcomeAgain")
-		if not (timing and targeting and timing.sec.column == 1 and targeting.sec.column == 2) then
-			fail(scenario, "Home's folds are not side by side in a window 1320 wide")
-			return
-		end
-		local last = 0
-		for _, e in ipairs(rows(UI, timing.sec)) do last = math.max(last, e.y + e.h) end
-		if not (last > targeting.sec.y + 26 + 30) then
-			fail(scenario, "Key, open, is no taller than Release notes, shut: the scenario proves nothing")
-		end
-		local total = UI.view.range + UI.view.height
-		if total < last + PAD_BOTTOM then
-			fail(scenario, ("the page is %s tall and its open fold, in the first column, ends at %s"):format(tostring(total), tostring(last)))
-		end
+		local key, last = UI.Where("general.bindKey").sec, UI.Where("general.welcomeAgain").sec
+		if key.width ~= contentWidth(UI) then fail(scenario, "Home's open fold is " .. tostring(key.width) .. " wide") end
+		local foot = 0
+		for _, e in ipairs(rows(UI, key)) do foot = math.max(foot, e.y + e.h) end
+		if last.top < foot then fail(scenario, "a fold after the open one stands beside its settings") end
 	end)
 end
 
@@ -350,33 +301,6 @@ do
 		UI.SetWindowSize(1320, 720)
 		if places(UI) ~= dragged then fail(scenario, "letting go of the grip moved the rows") end
 		if not near(UI.view.range + UI.view.height, total) then fail(scenario, "letting go changed how far the page scrolls") end
-	end)
-end
-
-do
-	local scenario = "menu: a field grows with a row wider than the usual page, and is as it was in a column"
-	with(scenario, { page = "who" }, function(ns, UI)
-		local W = ns.WindowWidgets
-		if type(W.Grow) ~= "function" then fail(scenario, "no W.Grow") return end
-		for _, case in ipairs({ { 300, 400, 300 }, { 300, 500, 300 }, { 300, 612, 300 }, { 300, 712, 350 }, { 300, 2000, 450 }, { 360, 772, 440 } }) do
-			local got = W.Grow(case[1], case[2])
-			if got ~= case[3] then
-				fail(scenario, ("a field of %d in a row of %d is %s wide, not %d"):format(case[1], case[2], tostring(got), case[3]))
-			end
-		end
-		local function field()
-			local row = UI.RowFor("when.whenBuffed")
-			return row and row.field and row.field:GetWidth()
-		end
-		local usual = field()
-		if not usual then fail(scenario, "no dropdown to measure on Buffs I give") return end
-		-- Two columns of about 500: no wider than in the one column.
-		UI.SetWindowSize(1320, 720)
-		local narrow = field()
-		-- (A field grows with the row: 361 in the usual window, its own width in a column.)
-		if not (narrow and usual > narrow + 40) then
-			fail(scenario, ("the dropdown is %s wide in the usual window and %s in a column of a wide one"):format(tostring(usual), tostring(narrow)))
-		end
 	end)
 end
 
@@ -583,10 +507,10 @@ do
 		if not byKey["appearance.queue"] then fail(scenario, "the waiting list has no part of its own") end
 		local hover = byKey["appearance.hover"]
 		if hover then
-			if UI.FoldChanged(hover) then fail(scenario, "Tooltip's dot is lit on a profile nobody changed") end
+			if UI.SectionChanges(hover) > 0 then fail(scenario, "Tooltip's dot is lit on a profile nobody changed") end
 			ns.db.profile.prompt.tooltip = "off"
 			ns.RefreshOptionsDisplay()
-			if not UI.FoldChanged(hover) then fail(scenario, "Tooltip's dot stays dark with the tooltip switched off") end
+			if UI.SectionChanges(hover) == 0 then fail(scenario, "Tooltip's dot stays dark with the tooltip switched off") end
 			ns.db.profile.prompt.tooltip = ns.defaults.profile.prompt.tooltip
 		end
 		-- All that sizes the prompt in one card, and a width that was changed is told.
@@ -1037,7 +961,6 @@ do
 		if switch.sec.key ~= "general.minimap" then fail(scenario, "the reminder's switch is outside Chat and minimap") end
 		local text = status.e.row.text:GetText() or ""
 		if not text:find("No key yet.", 1, true) then fail(scenario, "with no key, step 2 says: " .. text) end
-		if not status.e.row.well then fail(scenario, "the state is not in a block of its own") end
 		SetBinding("F9", "CLICK MannersPrompt:LeftButton")
 		ns.RefreshOptionsDisplay()
 		text = status.e.row.text:GetText() or ""

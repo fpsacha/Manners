@@ -281,7 +281,7 @@ end
 
 -- ------------------------------------------------------------------ 4
 do
-	local scenario = "menu-home: Reset on Chat and minimap's head shows with its dot and puts back that fold alone"
+	local scenario = "menu-home: Reset on Chat and minimap's head shows with its ribbon under the pointer and puts back that fold alone"
 	with(scenario, "MAGE", function(ns, UI)
 		local p, d = ns.db.profile, ns.defaults.profile
 		local sec = section(UI, "general.minimap")
@@ -289,15 +289,20 @@ do
 		if not link then fail(scenario, "Chat and minimap's head has no Reset") return end
 		if section(UI, "general.ledger").button.reset then fail(scenario, "the ledger's head has a Reset, and names nothing to put back") end
 		ns.RefreshOptionsDisplay()
-		if link:IsShown() or sec.button.dot:IsShown() then fail(scenario, "Reset is offered on a fresh profile") end
+		local b = sec.button
+		b:GetScript("OnEnter")(b)
+		if link:IsShown() or b.dot:IsShown() then fail(scenario, "Reset is offered on a fresh profile") end
+		b:GetScript("OnLeave")(b)
 		p.silentChat, p.loginLine, p.keyReminder, p.minimap.hide = true, false, false, true
 		p.filters.restoreTarget = not d.filters.restoreTarget
 		ns.RefreshOptionsDisplay()
-		if not (link:IsShown() and sec.button.dot:IsShown()) then
+		if link:IsShown() then fail(scenario, "Reset stands on the fold with no pointer on it") end
+		b:GetScript("OnEnter")(b)
+		if not (link:IsShown() and b.dot:IsShown()) then
 			fail(scenario, "Reset or the dot is not there with four settings changed")
 			return
 		end
-		if sec.button.label:GetWidth() + link:GetWidth() > sec.button:GetWidth() then
+		if b.textX + b.label:GetStringWidth() + link:GetWidth() > b:GetWidth() then
 			fail(scenario, "the title leaves Reset no room")
 		end
 		local open = UI.State().open["general.minimap"]

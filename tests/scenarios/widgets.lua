@@ -232,9 +232,6 @@ run("widgets: the slider snaps to its step and holds the window while held", fun
 		P.alpha = 1
 		row:Refresh()
 		if row.box:GetText() ~= "100%" then fail(scenario, "Opacity reads " .. tostring(row.box:GetText())) end
-		if row.low:GetText() ~= "10%" or row.high:GetText() ~= "100%" then
-			fail(scenario, "the ends read " .. tostring(row.low:GetText()) .. " and " .. tostring(row.high:GetText()))
-		end
 		Mock.mouseDown(row.slider)
 		if ctx.holds[#ctx.holds] ~= true then fail(scenario, "holding the slider did not tell the window") end
 		Mock.drag(row.slider, 0.537)
@@ -265,9 +262,6 @@ run("widgets: the slider snaps to its step and holds the window while held", fun
 		scale:Refresh()
 		-- Every decimal the step has, zeros too, as the mock-up shows them.
 		if scale.box:GetText() ~= "1.50" then fail(scenario, "a scale of 1.5 reads " .. tostring(scale.box:GetText())) end
-		if scale.low:GetText() ~= "0.50" or scale.high:GetText() ~= "3.00" then
-			fail(scenario, "the scale's ends read " .. tostring(scale.low:GetText()) .. " and " .. tostring(scale.high:GetText()))
-		end
 		P.scale = 1
 		scale:Refresh()
 		if scale.box:GetText() ~= "1.00" then fail(scenario, "a scale of 1 reads " .. tostring(scale.box:GetText())) end
@@ -547,32 +541,60 @@ run("widgets: a colour shows live, and Cancel puts it back", function(scenario)
 end)
 
 -- ------------------------------------------------------------------ multiselect
-run("widgets: a grid of checkboxes ticks and unticks one group", function(scenario)
+run("widgets: a row of pills ticks and unticks one group", function(scenario)
 	local ns, ctx = session(scenario)
-	local row = ns and build(scenario, ns, ctx, "multiselect", "who.skipRaidGroups", { columns = 4 })
+	local row = ns and build(scenario, ns, ctx, "multiselect", "who.skipRaidGroups", { pills = true })
 	if row then
 		local F = ns.db.profile.filters
 		ns.db.profile.sources.group = true
 		row:Refresh()
-		if row.count ~= 8 then fail(scenario, "the grid has " .. tostring(row.count) .. " boxes, not 8") end
-		-- Four across: groups 1 to 4 on the first line, 5 under 1.
-		local at = {}
-		for i = 1, 8 do at[i] = row.boxes[i] and row.boxes[i].points[1] or { 0, 0, 0, 0, 0 } end
-		if not (at[4][5] == at[1][5] and at[4][4] > at[1][4] and at[5][4] == at[1][4] and at[5][5] < at[1][5]) then
-			fail(scenario, "group 5 does not start the grid's second row of four")
+		if row.count ~= 8 then fail(scenario, "the row has " .. tostring(row.count) .. " pills, not 8") end
+		-- One beside the other to the row's right edge, in order.
+		row:Layout(500)
+		for i = 1, 8 do
+			local at = row.boxes[i].points[1]
+			if at[1] ~= "RIGHT" or at[4] ~= -(8 - i) * 31 then fail(scenario, ("pill %d stands %s from the edge"):format(i, tostring(at[4]))) end
+			if row.boxes[i].text:GetText() ~= tostring(i) then fail(scenario, "pill " .. i .. " says " .. tostring(row.boxes[i].text:GetText())) end
 		end
 		row.boxes[3]:Click()
-		if F.skipRaidGroups[3] ~= true or row.boxes[3].box.isOn then
+		if F.skipRaidGroups[3] ~= true or row.boxes[3].isOn or row.boxes[3].on:IsShown() then
 			fail(scenario, "unticking group 3 did not stop buffing it")
 		end
 		row.boxes[3]:Click()
-		if F.skipRaidGroups[3] ~= nil then fail(scenario, "ticking group 3 again did not put it back") end
-		-- Too narrow for four columns, it takes fewer rather than cutting.
-		row:Layout(150)
-		local second = row.boxes[2].points[1]
-		if second[4] == 0 and second[5] == row.boxes[1].points[1][5] then
-			fail(scenario, "a narrow grid stacks two boxes in one place")
+		if F.skipRaidGroups[3] ~= nil or not row.boxes[3].on:IsShown() then fail(scenario, "ticking group 3 again did not put it back") end
+		noErrors(scenario, ns)
+	end
+end)
+
+run("widgets: a longer list of ticks is behind a field that says how many, and stays open for the next", function(scenario)
+	local ns, ctx = session(scenario)
+	local row = ns and build(scenario, ns, ctx, "multiselect", "who.skipNearbyClasses")
+	if row then
+		local W, L = ns.WindowWidgets, ns.L
+		ns.db.profile.sources.strangers = true
+		row:Refresh()
+		local n = row.count
+		if row.value:GetText() ~= L["All %d"]:format(n) then fail(scenario, "with every class ticked the field says " .. tostring(row.value:GetText())) end
+		if row.ticks:IsShown() or W.ListOpen() then fail(scenario, "the list is open before it is asked for") end
+		row.field:Click()
+		if not (row.ticks:IsShown() and W.ListOpen()) then fail(scenario, "a click on the field does not open the list") return end
+		row.boxes[1]:Click()
+		row.boxes[2]:Click()
+		if not row.ticks:IsShown() then fail(scenario, "a tick shuts the list") end
+		if row.value:GetText() ~= L["%d chosen"]:format(n - 2) then fail(scenario, "with two unticked the field says " .. tostring(row.value:GetText())) end
+		-- No two in one place, none outside the plate.
+		local at = {}
+		for i = 1, n do
+			local p = row.boxes[i].points[1]
+			local key = p[4] .. "," .. p[5]
+			if at[key] then fail(scenario, "two boxes stand in one place") end
+			at[key] = true
+			if p[4] + row.boxes[i]:GetWidth() > row.ticks:GetWidth() or -p[5] + 30 > row.ticks:GetHeight() + 0.5 then fail(scenario, "box " .. i .. " stands outside the list") end
 		end
+		W.CloseList()
+		if row.ticks:IsShown() or W.ListOpen() then fail(scenario, "the list stays when it is put away") end
+		for i = 3, n do row.boxes[i]:Click() end
+		if row.value:GetText() ~= L["None"] then fail(scenario, "with none ticked the field says " .. tostring(row.value:GetText())) end
 		noErrors(scenario, ns)
 	end
 end)
@@ -857,7 +879,7 @@ end)
 
 -- Every string the window wraps breaks inside a word too: Chinese has no
 -- spaces, so without it the reset's confirm was cut short with an ellipsis.
-run("widgets: the confirm, the strip and the fold caption wrap a line with no spaces", function(scenario)
+run("widgets: the confirm and the strip wrap a line with no spaces", function(scenario)
 	local ns, ctx = session(scenario)
 	if ns then
 		local m = ns.WindowWidgets.Modal(ctx.Window, "Sure?", function() end, function() end)
@@ -865,8 +887,7 @@ run("widgets: the confirm, the strip and the fold caption wrap a line with no sp
 		m:Hide()
 		ns.OpenOptions("appearance")
 		local UI = ns.WindowUI
-		for name, fs in pairs({ ["the strip's line 1"] = UI.strip.line1, ["the strip's line 2"] = UI.strip.line2,
-			["the fold caption"] = UI.Model("appearance").caption.text }) do
+		for name, fs in pairs({ ["the strip's line 1"] = UI.strip.line1, ["the strip's line 2"] = UI.strip.line2 }) do
 			if fs._nonSpaceWrap ~= true or fs._wordWrap == false then fail(scenario, name .. " does not break inside a word") end
 		end
 		ns.Prompt:ExitTest()

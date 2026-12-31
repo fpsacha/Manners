@@ -117,7 +117,7 @@ for _, case in ipairs(OWN_GETTERS) do
 			UI.State().open[at.sec.key] = true
 			UI.ShowPage(UI.PageOf(path))
 			ns.RefreshOptionsDisplay()
-			if not UI.FoldChanged(at.sec) then fail(scenario, class .. ": " .. at.sec.key .. "'s dot stays dark with " .. path .. " changed") end
+			if UI.SectionChanges(at.sec) == 0 then fail(scenario, class .. ": " .. at.sec.key .. "'s dot stays dark with " .. path .. " changed") end
 		end
 		if not listed(UI.ShowChanged(), path) then fail(scenario, class .. ": What I changed leaves out " .. path) end
 	end)

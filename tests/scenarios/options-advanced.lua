@@ -313,9 +313,6 @@ do
 		if not (layout.footer and layout.footer.reset == "advanced.resetAdvanced") then
 			fail(scenario, "the reset is not the footer's")
 		end
-		if layout.foldCaption ~= "advanced.advIntro" then
-			fail(scenario, "the intro does not caption the folds")
-		end
 		if not (layout.strip and layout.strip.combat and layout.strip.combat.general == "advanced.advCombatNotice") then
 			fail(scenario, "the targeting combat notice is not Home's strip line")
 		end

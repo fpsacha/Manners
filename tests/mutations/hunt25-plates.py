@@ -93,31 +93,16 @@ mutate("Options/Who.lua",
 
 # The two controls drawn at the end of the section instead of under the switch.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"who.strangersPlatesNote\",\n"
-       "\t\t\t\t\t\"who.strangersShowPlates\",\n"
-       "\t\t\t\t\t\"who.passersPicked\",\n"
-       "\t\t\t\t\t\"who.proximity\",\n"
-       "\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n"
-       "\t\t\t\t\t\"who.strangerPets\",\n"
-       "\t\t\t\t\t-- What they cost in mana, under the switch that spends it.\n"
-       "\t\t\t\t\t\"who.lowRankPassers\",\n",
-       "\t\t\t\t\t\"who.passersPicked\",\n"
-       "\t\t\t\t\t\"who.proximity\",\n"
-       "\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n"
-       "\t\t\t\t\t\"who.strangerPets\",\n"
-       "\t\t\t\t\t-- What they cost in mana, under the switch that spends it.\n"
-       "\t\t\t\t\t\"who.lowRankPassers\",\n"
-       "\t\t\t\t\t\"who.strangersPlatesNote\",\n"
-       "\t\t\t\t\t\"who.strangersShowPlates\",\n",
+       '\t\t\t\t\t"who.strangersPlatesNote",\n\t\t\t\t\t{ "who.strangersShowPlates", mends = true },\n\t\t\t\t\t"who.passersPicked",\n\t\t\t\t\t"who.proximity",\n\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n\t\t\t\t\t"who.strangerPets",\n',
+       '\t\t\t\t\t"who.passersPicked",\n\t\t\t\t\t"who.proximity",\n\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n\t\t\t\t\t"who.strangerPets",\n\t\t\t\t\t"who.strangersPlatesNote",\n\t\t\t\t\t{ "who.strangersShowPlates", mends = true },\n',
        "plates note and button placed away from the switch",
        expect="hunt25-plates: the note and the button sit right under the passers-by switch",
        script="runscenarios.py")
 
 # The two controls placed nowhere: a setting nobody can reach.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"who.strangersPlatesNote\",\n"
-       "\t\t\t\t\t\"who.strangersShowPlates\",\n",
-       "",
+       '\t\t\t\t\t"who.strangersPlatesNote",\n\t\t\t\t\t{ "who.strangersShowPlates", mends = true },\n',
+       '',
        "plates note and button placed on no page",
        expect="who.strangersPlatesNote",
        script="runscenarios.py")

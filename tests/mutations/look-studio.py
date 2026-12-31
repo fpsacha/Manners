@@ -155,7 +155,7 @@ IN = "look-studio: every part of The prompt holds its own controls, one under an
 mutate("Options/Window/Layout.lua", '\t\t\t\t\t"appearance.bgColor",\n', "",
        "look-studio: the panel's colour is nowhere", expect=IN, script="runscenarios.py")
 SAMPLE = "look-studio: the sample stands over the page's rows and goes with them, on The prompt alone"
-mutate("Options/Window/WindowPage.lua", "\t\ty = y + h + SECTION_GAP\n\telseif stage then\n", "\telseif stage then\n",
+mutate("Options/Window/WindowPage.lua", '\t\ty = y + h + LEAD_GAP\n\telseif stage then\n', "\telseif stage then\n",
        "look-studio: the rows run under the sample", expect=SAMPLE, script="runscenarios.py")
 mutate("Options/Window/WindowPage.lua", "\telseif stage then\n\t\tstage.Hide()\n", "",
        "look-studio: the sample stays over the other pages", expect=SAMPLE, script="runscenarios.py")

@@ -200,10 +200,12 @@ do
 			UI.SetWindowSize(size[1], size[2])
 			pages(ns, UI, function(id)
 				local jumps, m = UI.header.jumps, UI.Measures()
-				local headings = 0
+				-- Folds under one heading are led to by that one.
+				local headings, finer = 0, UI.Model(id).finer
 				for _, sec in ipairs(UI.Model(id).sections) do
-					if sec.visible and (sec.def.title or sec.headerItem) then headings = headings + 1 end
+					if sec.visible and (sec.def.title or sec.headerItem) and not (finer.visible and UI.AsFold(sec)) then headings = headings + 1 end
 				end
+				if finer.visible then headings = headings + 1 end
 				local want = id ~= "general" and headings > 1 and UI.view.content > UI.HEIGHT - UI.header.base - UI.FOOTER
 				seen[want and "long" or "fits"] = true
 				if jumps:IsShown() ~= want then
@@ -233,7 +235,7 @@ end
 
 do
 	local scenario = P .. "a link scrolls to its heading, opens its fold and washes it, and hides nothing"
-	with(scenario, { page = "who" }, function(ns, UI)
+	with(scenario, { page = "appearance" }, function(ns, UI)
 		local jumps, plain, fold = UI.header.jumps, nil, nil
 		-- Every link in turn, wherever the row stands.
 		for i = 1, jumps.count do
@@ -243,7 +245,7 @@ do
 		if not (plain and fold) then fail(scenario, "SKIPPED -- no link to both kinds") return end
 		local function visible()
 			local n = 0
-			for _, sec in ipairs(UI.Model("who").sections) do if sec.visible then n = n + 1 end end
+			for _, sec in ipairs(UI.Model("appearance").sections) do if sec.visible then n = n + 1 end end
 			return n
 		end
 		local before = visible()

@@ -306,10 +306,12 @@ do
 	with(scenario, "MAGE", "people", function(ns, UI)
 		UI.State().open["people.favours"] = true
 		ns.RefreshOptionsDisplay()
+		-- Down the left half, then the right.
 		local last = 0
 		for _, path in ipairs({ "advanced.owedClassBuffsOnly", "advanced.repayCovered", "advanced.reciprocateWindow",
 			"advanced.reachableOnly", "advanced.graceSeconds", "advanced.keepDebts" }) do
-			local y = UI.RowShown(path) and UI.Where(path).e.y or -1
+			local e = UI.Where(path).e
+			local y = UI.RowShown(path) and e.y + (e.x > 400 and 10000 or 0) or -1
 			if y <= last then fail(scenario, path .. " is out of its order") end
 			last = y
 		end
@@ -394,8 +396,8 @@ do
 		local row = UI.RowFor("when.manaFloor")
 		-- In a column too narrow for the two side by side.
 		local y = top(row, row.label, 200)
-		if not (type(y) == "number" and y <= -8) then fail(scenario, "the slider's label starts " .. tostring(y) .. " down") end
-		if row.fieldTop < 8 + W.TextHeight(row.label) then fail(scenario, "the slider's box runs into its label") end
+		if not (type(y) == "number" and y <= -5) then fail(scenario, "the slider's label starts " .. tostring(y) .. " down") end
+		if row.fieldTop < -y + W.TextHeight(row.label) then fail(scenario, "the slider's box runs into its label") end
 		local p = ns.db.profile.prompt
 		p.thankEmote, p.thankAsk = true, true
 		ns.OpenOptions("click")
@@ -404,6 +406,6 @@ do
 		if not (row.offNote and row.offNote:IsShown()) then fail(scenario, "SKIPPED -- the pause gives no reason") return end
 		y = top(row, row.offNote)
 		local clear = row.height + y - W.TextHeight(row.offNote)
-		if clear < 6 then fail(scenario, "the reason ends " .. tostring(clear) .. " above the hairline") end
+		if clear < 5 then fail(scenario, "the reason ends " .. tostring(clear) .. " above the hairline") end
 	end)
 end

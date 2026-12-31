@@ -32,16 +32,16 @@ mutate("Modules/Services/Options.lua",
 
 # 2: the caption over any fold again.
 mutate("Options/Window/WindowPage.lua",
-       "\t\t\tif AsFold(sec) and not sec.def.plain and not m.page.noCaption and not captioned then\n",
-       "\t\t\tif AsFold(sec) and not sec.def.plain and not captioned then\n",
+       'not captioned and not m.page.noCaption and not folds[1].def.plain and m.finer or nil\n',
+       'not captioned and m.finer or nil\n',
        "hunt3-menu-milestones: the fine-print caption over What's new",
-       expect=P + "no fine-print caption over What's new on Start here", script=S)
+       expect="hunt3-menu-milestones: no fine-print heading over What's new on Start here", script=S)
 
 mutate("Options/Window/Layout.lua",
        "\t\t\tnoCaption = true,\n",
        "",
        "hunt3-menu-milestones: What's new is fine print",
-       expect=P + "no fine-print caption over What's new on Start here", script=S)
+       expect=P + "no fine-print heading over What's new on Start here", script=S)
 
 # 7: a row further out between the switch and what it governs.
 mutate("Options/Window/Layout.lua",

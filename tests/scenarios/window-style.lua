@@ -113,7 +113,7 @@ end
 
 -- ------------------------------------------------------------ the switch
 do
-	local scenario = "window-style: a switch row is 40 high at least, its words left and its track right"
+	local scenario = "window-style: a switch row is 36 high at least, its words left and its track right"
 	with(scenario, { page = "people" }, function(ns, UI)
 		local seen = 0
 		for _, sec in ipairs(UI.Model("people").sections) do
@@ -121,7 +121,7 @@ do
 				if e.visible and e.row and e.kind == "toggle" and sec.visible and e.row.frame:IsShown() then
 					seen = seen + 1
 					local row = e.row
-					if row.frame:GetHeight() < 40 then fail(scenario, e.path .. " is " .. tostring(row.frame:GetHeight()) .. " high") end
+					if row.frame:GetHeight() < 36 then fail(scenario, e.path .. " is " .. tostring(row.frame:GetHeight()) .. " high") end
 					local p = row.box.points and row.box.points[1]
 					if not (p and p[1] == "RIGHT") then fail(scenario, e.path .. "'s track is not at the right of its row") end
 				end
@@ -369,20 +369,19 @@ do
 			end
 			UI.Refresh()
 			for _, sec in ipairs(m.sections) do
-				-- Every dropdown of the section is given the widest one's need, its
-				-- sliders and one-line boxes counted.
+				-- Every dropdown of the section is given the widest one's need, its one-line boxes
+				-- counted; one that needs more than 240 has its own.
 				local need, rows = 0, {}
 				for _, e in ipairs(sec.entries) do
-					local field = e.kind == "select" or e.kind == "range" or e.kind == "input"
-					if field and e.visible and e.row and sec.visible and e.row.frame:IsShown() and not e.layout.match then
-						need = math.max(need, e.row.fieldNeed or 0)
+					if (e.kind == "select" or e.kind == "input") and e.visible and e.row and sec.visible and e.row.frame:IsShown() and not e.layout.match then
+						if (e.row.fieldNeed or 0) <= 240 then need = math.max(need, e.row.fieldNeed or 0) end
 						if e.kind == "select" then rows[#rows + 1] = e end
 					end
 				end
 				if #rows > 1 then
 					pairsSeen = pairsSeen + 1
 					for _, e in ipairs(rows) do
-						if e.row.matchField ~= need then
+						if (e.row.matchField or 0) ~= need then
 							fail(scenario, ("%s is laid out for %s, not the %s its section's widest field needs")
 								:format(e.path, tostring(e.row.matchField), tostring(need)))
 						end

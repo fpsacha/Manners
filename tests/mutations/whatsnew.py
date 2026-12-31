@@ -91,11 +91,6 @@ mutate("Options/Window/Layout.lua",
        "whatsnew: a release's title the size of a section's",
        expect="the release's title is no larger than a section's", script=S)
 
-mutate("Options/Window/Layout.lua",
-       "\t\t[\"general.newsNote2\"] = { block = true },\n",
-       "",
-       "whatsnew: the highlights with no well round them",
-       expect="the highlights are not set apart in a well", script=S)
 
 mutate("Options/Window/Widgets.lua",
        "\tlocal up = layout.lead == true and 2 or tonumber(layout.lead) or 0\n",

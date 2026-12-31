@@ -65,8 +65,8 @@ mutate(LAYOUT, "{ key = \"appearance.where\", title = L[\"On your screen\"]",
 
 WIDGETS = "Options/Window/Widgets.lua"
 
-mutate(WIDGETS, "\th = PlaceOffNote(row, width, h)\n",
-       "",
+mutate(WIDGETS, '\tlocal why = W.PlaceWhy(row, x, room)\n',
+       '\tlocal why = 0\n',
        "ux-redesign: a greyed control never says why",
        expect="ux-redesign: a greyed control says which switch greys it", script=S)
 
@@ -121,13 +121,13 @@ mutate(LAYOUT, "\t\t\t\t\t{ \"general.firstDone\", buttons = true, primary = tru
        "ux-redesign: Done and Skip half a page apart",
        expect="ux-redesign: Quick setup asks once", script=S)
 
-mutate("Options/Window/WindowPage.lua", "\t\tif e.layout.buttons then\n\t\t\ty, i, above = PlaceButtons(list, i, y, above)\n\t\telseif e.layout.pair then",
-       "\t\tif e.layout.pair then",
+mutate('Options/Window/WindowFlow.lua', '\t\telseif e.layout.buttons then\n',
+       '\t\telseif false then\n',
        "ux-redesign: a run of buttons stacked one under the other",
        expect="ux-redesign: Quick setup asks once", script=S)
 
-mutate("Options/Window/Widgets.lua", "math.max(need, row.matchField or 0, math.min(",
-       "math.max(need, math.min(",
+mutate("Options/Window/Widgets.lua", 'math.max(W.FIELD_W, need or 0, row.matchField or 0)',
+       'math.max(W.FIELD_W, need or 0)',
        "ux-redesign: the two questions' dropdowns at their own widths",
        expect="ux-redesign: the two Quick setup dropdowns are one width in German", script=S)
 

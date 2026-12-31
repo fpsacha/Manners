@@ -273,13 +273,13 @@ mutate(START,
        "\tif built then return built end\n",
        "third-page-home: the first notes kept whatever comes",
        expect=ONCE, script=S)
-mutate(PAGE,
-       '\tif short and UI.TextWidth(b.summary, 16) > COLUMN_W / 2 then b.summary:SetText(short) end\n',
+mutate('Options/Window/WindowFlow.lua',
+       '\tif short and W.Measure(b.summary) > room then b.summary:SetText(short) end\n',
        '',
        "third-page-home: a fold's long words run over its title",
        expect=P + "a fold's own words give way to its short ones where they take over half of it", script=S)
 mutate(PAGE,
-       "\tif mode ~= \"reflow\" then m.leavesOut = LeavesOut(m) end\n",
-       "\tif mode ~= \"reflow\" then m.leavesOut = true end\n",
+       '\t\tm.leavesOut = LeavesOut(m)\n',
+       '\t\tm.leavesOut = true\n',
        "third-page-home: a page with every setting drawn says it has more",
        expect="says it has more settings, and has none", script=S)

@@ -95,8 +95,11 @@ local function ExpectedGroups()
 		{ "extras", "self", "combat", "services", "pet", "achievements" }, { "profiles", "diagnostics" },
 	}
 end
-local FLAGS = { indent = true, pair = true, standIn = true, short = true, lead = true, columns = true, widget = true,
+local FLAGS = { indent = true, standIn = true, short = true, lead = true, widget = true,
 	buttons = true, match = true, right = true, primary = true, hoverPreview = true,
+	-- A part's own switch in its heading, a list of ticks that stands on the row, and the button at
+	-- the end of the warning before it (WindowFlow.lua).
+	head = true, pills = true, mends = true,
 	-- A row that folds a run of switches, the switches inside it, and a row
 	-- greyed (not taken away) while its switch is off (Widgets.lua, KIND.submenu).
 	submenu = true, master = true, members = true, waiting = true,
@@ -112,7 +115,7 @@ local SLOT_TYPES = {
 	["header.enabled"] = "toggle",
 	["header.snooze"] = "execute",
 	["header.snoozeTip"] = "description", ["strip.lock"] = "execute", ["strip.combat"] = "description",
-	foldCaption = "description", ["footer.reset"] = "execute",
+	["footer.reset"] = "execute",
 	-- The simple view's own controls (Layout.lua, `menu`).
 	["menu.simple"] = "toggle", ["menu.offer"] = "description", ["menu.try"] = "execute",
 	["menu.dismiss"] = "execute", ["menu.more"] = "execute", ["menu.everything"] = "execute",
@@ -140,7 +143,6 @@ local function Collect(layout, problem)
 		if not (layout.pages or {})[page] then problem("strip.combat names a page that is not there: " .. tostring(page)) end
 		use(path, "the status strip", "strip.combat")
 	end
-	use(layout.foldCaption, "the fold caption", "foldCaption")
 	local footer = layout.footer or {}
 	use(footer.reset, "the footer", "footer.reset")
 	local menu = layout.menu or {}
@@ -262,9 +264,6 @@ local function CheckShape(layout, problem, kinds)
 							problem(where .. ": " .. tostring(item[1]) .. " has a flag the window does not know: " .. tostring(flag))
 						end
 					end
-					if item.columns ~= nil and not (type(item.columns) == "number" and item.columns >= 2) then
-						problem(where .. ": " .. tostring(item[1]) .. " has columns = " .. tostring(item.columns))
-					end
 					if item.placeholder ~= nil and (type(item.placeholder) ~= "string" or item.placeholder == "") then
 						problem(where .. ": " .. tostring(item[1]) .. " needs a nonempty placeholder")
 					end
@@ -352,8 +351,14 @@ local function CheckClass(scenario, ns, layout, seen)
 			if option and entry.big and kind ~= "execute" then
 				problem(path .. " is a " .. tostring(kind) .. "; only a button is big")
 			end
-			if option and entry.columns and not (entry.composite or kind == "toggle" or kind == "multiselect" or kind == "select") then
-				problem(path .. " is a " .. tostring(kind) .. "; columns are for switches, dropdowns and a multiselect")
+			if option and entry.pills and kind ~= "multiselect" then
+				problem(path .. " is a " .. tostring(kind) .. "; only a list of ticks is a row of pills")
+			end
+			if option and entry.head and kind ~= "toggle" then
+				problem(path .. " is a " .. tostring(kind) .. "; only a switch stands in a heading")
+			end
+			if option and entry.mends and kind ~= "execute" then
+				problem(path .. " is a " .. tostring(kind) .. "; only a button mends what a warning is about")
 			end
 		end
 	end

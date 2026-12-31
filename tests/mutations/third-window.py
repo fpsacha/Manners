@@ -192,7 +192,7 @@ mutate(WINDOW,
 
 # ------------------------------------------------------------------ the controls
 mutate(WIDGETS,
-       "\t\trow.label:SetHeight(0)\n",
+       '\tlabel:SetHeight(0)\n',
        "",
        "third-window: a switch's name stays cut at one line",
        expect=P + "a switch's name is whole after the window is made wider", script=S)
@@ -230,8 +230,8 @@ mutate(WIDGETS,
        expect="third-window: a row that folds switches has the window's caret, to the right while shut", script=S)
 MARK = P + "the mark of a changed setting is level with its words, clear of the panel's edge"
 mutate(WIDGETS,
-       "\t\trow.markY = h / 2\n",
-       "",
+       'row.markY, row.controlW, row.controlY = top + one / 2,',
+       'row.markY, row.controlW, row.controlY = nil,',
        "third-window: a switch's mark stands above its words",
        expect='third-window: the ribbon of a changed setting is level with its words, in a gutter of its own', script=S)
 mutate(WIDGETS,
@@ -303,8 +303,8 @@ mutate("Options/Window/WidgetsTheme.lua",
        "third-window: Home's card draws empty boxes for the name",
        expect=CYRILLIC, script=S)
 mutate(WIDGETS,
-       "\t\tW.SetName(row.text, W.Trim(W.Name(row)))\n",
-       "\t\trow.text:SetText(W.Trim(W.Name(row)))\n",
+       '\t\tW.SetName(row.text, W.Inked(W.Trim(W.Name(row))))\n',
+       '\t\trow.text:SetText(W.Inked(W.Trim(W.Name(row))))\n',
        "third-window: a page's line draws empty boxes",
        expect=CYRILLIC, script=S)
 mutate(CHOICE,

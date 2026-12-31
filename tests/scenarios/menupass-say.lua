@@ -130,7 +130,7 @@ do
 				fail(scenario, path .. " is still among What to cast")
 			end
 		end
-		if UI.FoldChanged(fine) then fail(scenario, "the fold's dot is lit on a profile nobody changed") end
+		if UI.SectionChanges(fine) > 0 then fail(scenario, "the fold's dot is lit on a profile nobody changed") end
 		-- The Fish Bowl switch is drawn on Forever only (Boosted Stats); off it
 		-- the fold's other switch stands in for it.
 		local key, what = "spareFishBowl", "the Fish Bowl switch"
@@ -143,7 +143,7 @@ do
 		end
 		ns.db.profile.buff[key] = true
 		ns.RefreshOptionsDisplay()
-		if not UI.FoldChanged(fine) then fail(scenario, "the fold's dot stays dark with " .. what .. " on") end
+		if UI.SectionChanges(fine) == 0 then fail(scenario, "the fold's dot stays dark with " .. what .. " on") end
 		ns.db.profile.buff[key] = ns.defaults.profile.buff[key]
 	end)
 end

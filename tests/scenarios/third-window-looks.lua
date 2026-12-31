@@ -227,7 +227,7 @@ local function control(e)
 end
 
 do
-	local scenario = P .. "every control ends at the right edge of its row, one line high, and the fields of a column start together"
+	local scenario = P .. "every control ends at the right edge of its row, in the middle of it, and is as wide as its kind"
 	local seen = {}
 	for _, case in ipairs({ { "PALADIN", "who" }, { "MAGE", "who" }, { "MAGE", "people" }, { "MAGE", "general" }, { "HUNTER", "pet" },
 		{ "HUNTER", "combat", "combat.start" }, { "PALADIN", "profiles" }, { "MAGE", "appearance", "appearance.colour" },
@@ -239,11 +239,9 @@ do
 			end
 		end }, function(_, UI)
 			if case[3] then UI.ShowPart(case[2], case[3]) end
-			local left, from
 			rows(UI, function(e)
 				local first, last = control(e)
-				-- (A long name stands over its box in half a row.)
-				if not first or e.kind == "input" and not e.row.lined then return end
+				if not first then return end
 				seen[e.kind] = true
 				local _, edge = FT.span(last, "x")
 				local rowLeft, rowRight = FT.span(e.row.frame, "x")
@@ -252,20 +250,15 @@ do
 				end
 				local bottom, top = FT.span(last, "y")
 				local rb, rt = FT.span(e.row.frame, "y")
-				if e.kind ~= "number" and not (e.row.offNote and e.row.offNote:IsShown())
-					and not near((bottom + top) / 2, (rb + rt) / 2, 1.1) then
+				-- (Under its words, where they are too long for two lines beside it.)
+				if e.kind ~= "number" and not e.row.under and not e.layout.head and not near((bottom + top) / 2, (rb + rt) / 2, 1.1) then
 					fail(scenario, e.path .. "'s control is off the middle of its row")
 				end
-				if e.kind ~= "toggle" and rt - rb > 40.5 and not (e.row.offNote and e.row.offNote:IsShown()) then
-					fail(scenario, ("%s is %d high"):format(e.path, rt - rb))
+				if e.kind == "range" and not near(e.row.slider:GetWidth(), 107) then
+					fail(scenario, ("%s's rail is %s long"):format(e.path, tostring(e.row.slider:GetWidth())))
 				end
-				-- Not two to a row, where each has half of it.
-				if (e.kind == "select" or e.kind == "range" or e.kind == "input") and not e.layout.pair and rowRight - rowLeft > 600 then
-					local x = FT.span(first, "x")
-					if left and not near(x, left) then
-						fail(scenario, ("%s starts at %d, %s at %d"):format(e.path, x, from, left))
-					end
-					left, from = x, e.path
+				if e.kind == "select" and e.row.field:GetWidth() < 177.5 and rowRight - rowLeft >= 178 then
+					fail(scenario, ("%s's field is %s wide"):format(e.path, tostring(e.row.field:GetWidth())))
 				end
 			end)
 		end)
@@ -276,51 +269,28 @@ do
 end
 
 do
-	local scenario = P .. "in a narrow column a slider and a dropdown start at one place"
-	-- The two other parts of Fight stand in columns, with the row's place and size among the
-	-- rows of the first.
-	with(scenario, { page = "combat", class = "HUNTER", screen = { 2100, 1180 }, before = function(ns)
-		local layout = ns.WindowLayout
-		for _, section in ipairs(layout.pages.combat.sections) do
-			if section.key == "combat.rota" then
-				table.insert(section.items, 1, "appearance.combatActionPlace")
-				table.insert(section.items, 2, "appearance.combatActionSize")
-			end
-		end
-	end }, function(_, UI)
-		UI.SetWindowSize(1130, 800)
-		UI.ShowPart("combat", "combat.rota")
-		local first, kinds, compared = {}, {}, 0
-		rows(UI, function(e, sec)
-			if not (e.kind == "select" or e.kind == "range") or not e.row.lined or e.layout.pair then return end
-			local l, r = FT.span(e.row.frame, "x")
-			if r - l > 600 then fail(scenario, "SKIPPED -- the page has one column") end
-			local x = FT.span(e.kind == "range" and e.row.slider or e.row.field, "x")
-			local was = first[sec]
-			first[sec] = was or { x = x, path = e.path }
-			kinds[sec] = kinds[sec] or e.kind
-			if was and not near(x, was.x) then
-				fail(scenario, ("%s starts at %d, %s at %d"):format(e.path, x, was.path, was.x))
-			end
-			if kinds[sec] ~= e.kind then compared = compared + 1 end
-		end)
-		if compared < 1 then fail(scenario, "SKIPPED -- " .. compared .. " sections with a slider beside a dropdown") end
-	end)
-end
-
-do
-	local scenario = P .. "words too long for one line stand over their control, whole"
+	local scenario = P .. "words too long for one line take two beside their control, and longer ones have it under them"
 	with(scenario, { page = "people" }, function(_, UI, W)
 		local row = UI.RowShown("advanced.skipSeconds") and UI.RowFor("advanced.skipSeconds")
 		if not row then fail(scenario, "SKIPPED -- no slider on the page") return end
-		if row.low:IsShown() then fail(scenario, "on one line the words for the rail's ends are drawn") end
-		row:Layout(220)
-		local _, labelEnd = FT.span(row.label, "y")
-		local labelFoot = FT.span(row.label, "y")
-		local _, boxTop = FT.span(row.box, "y")
-		if not (labelFoot and boxTop and boxTop <= labelFoot + 1) then fail(scenario, "the box runs into the words") end
-		if not row.low:IsShown() then fail(scenario, "stacked, the rail's ends have no words") end
-		if labelEnd == nil or row.label:GetWidth() < 200 then fail(scenario, "the words have no room") end
+		local function one()
+			row:Layout(3000)
+			return W.TextHeight(row.label)
+		end
+		local line = one()
+		local wide = W.Measure(row.label)
+		-- Room for the half of them.
+		local h = row:Layout(math.ceil(wide * 0.7) + 20 + row.controlW)
+		if row.under or not near(W.TextHeight(row.label), 2 * line, 1) then fail(scenario, "with room for two lines the words do not take them") end
+		if h < 2 * line + 10 then fail(scenario, "two lines of words stand in a row " .. h .. " high") end
+		row:Layout(200)
+		if not row.under then fail(scenario, "with no room for them the words stay beside the slider") end
+		local foot = FT.span(row.label, "y")
+		local _, top = FT.span(row.box, "y")
+		if not (foot and top and top <= foot + 1) then fail(scenario, "the box runs into the words") end
+		local _, edge = FT.span(row.box, "x")
+		local _, right = FT.span(row.frame, "x")
+		if not near(edge, right) then fail(scenario, "under its words the box has left the row's edge") end
 		row:Layout(row.width)
 	end)
 end
@@ -344,26 +314,22 @@ do
 end
 
 do
-	local scenario = P .. "rows stand against each other with one hairline between, none over a note or along an edge"
+	local scenario = P .. "rows stand against each other, a hairline at the foot of each and none under a note"
 	with(scenario, { page = "when", class = "MAGE" }, function(_, UI)
-		local lined, dividing = {}, 0
-		rows(UI, function(e, sec)
-			if e.row.lined then lined[#lined + 1] = { e = e, sec = sec } end
+		local lined = {}
+		rows(UI, function(e)
+			if e.row.lined then lined[#lined + 1] = e
+			elseif e.row.rule and e.kind ~= "submenu" and e.row.rule:IsShown() then fail(scenario, e.path .. " is no row and has a hairline") end
 		end)
-		for _, one in ipairs(lined) do
-			local e, under = one.e, false
+		for _, e in ipairs(lined) do
+			if not e.row.rule:IsShown() then fail(scenario, e.path .. " has no hairline") end
 			for _, other in ipairs(lined) do
-				if other.sec == one.sec and near(other.e.y, e.y + e.h) then under = true end
-				if other.sec == one.sec and other.e.y > e.y + e.h + 0.6 and other.e.y < e.y + e.h + 7.9 then
-					fail(scenario, ("%s stands %s under %s"):format(other.e.path, tostring(other.e.y - e.y - e.h), e.path))
+				if other.x == e.x and other.y > e.y + e.h + 0.6 and other.y < e.y + e.h + 7.9 then
+					fail(scenario, ("%s stands %s under %s"):format(other.path, tostring(other.y - e.y - e.h), e.path))
 				end
 			end
-			if e.row.rule:IsShown() ~= under then
-				fail(scenario, e.path .. (under and " has no hairline over the next row" or " has a hairline with no row under it"))
-			end
-			if under then dividing = dividing + 1 end
 		end
-		if dividing == 0 then fail(scenario, "SKIPPED -- no two rows stand together") end
+		if #lined < 3 then fail(scenario, "SKIPPED -- no rows") end
 	end)
 	-- A note under a row keeps clear of it: Quick setup's lines under their dropdowns.
 	with(scenario, { page = "general" }, function(_, UI)
@@ -372,7 +338,7 @@ do
 		rows(UI, function(e)
 			if before and e.kind == "description" and before.row.lined and e.y > before.y then
 				checked = checked + 1
-				if e.y - before.y - before.h < 7.5 then
+				if e.y - before.y - before.h < 5.5 then
 					fail(scenario, ("the note %s is %s under %s"):format(e.path, tostring(e.y - before.y - before.h), before.path))
 				end
 			end
@@ -382,21 +348,9 @@ do
 	end)
 end
 
-do
-	local scenario = P .. "two rows side by side share one height, however many lines the words of one take"
-	with(scenario, { page = "appearance" }, function(_, UI)
-		UI.ShowPart("appearance", "appearance.colour")
-		local pair = {}
-		rows(UI, function(e) if e.layout.pair or (pair[1] and not pair[2]) then pair[#pair + 1] = e end end)
-		local a, b = pair[1], pair[2]
-		if not (a and b and near(a.y, b.y)) then fail(scenario, "SKIPPED -- no pair on Colour") return end
-		if not near(a.h, b.h) then fail(scenario, ("one is %s high and the other %s"):format(tostring(a.h), tostring(b.h))) end
-	end)
-end
-
 -- ------------------------------------------------------------------ heads
 do
-	local scenario = P .. "a fold is a row as wide as its column, its caret at the right after what is said of it"
+	local scenario = P .. "a fold is a row as wide as its column, how it stands under its name and its caret at the right"
 	with(scenario, { page = "who", class = "PRIEST" }, function(_, UI)
 		local fold, open
 		for _, sec in ipairs(UI.Model("who").sections) do
@@ -408,12 +362,16 @@ do
 		if not near((FT.span(b, "x")), (FT.span(open.title, "x"))) then fail(scenario, "a fold does not start where a heading does") end
 		local _, size = b.label:GetFont()
 		if size ~= 17 then fail(scenario, "a fold's name is " .. tostring(size)) end
-		local arrow = FT.span(b.chevron, "x")
-		local _, summary = FT.span(b.summary, "x")
-		if not (arrow and summary and arrow > summary) then fail(scenario, "the caret is not after the words at the right") end
-		local _, titleEnd = FT.span(b.label, "x")
-		local words = FT.span(b.summary, "x")
-		if titleEnd > words then fail(scenario, "a fold's name runs into what is said at its right") end
+		-- What is said of it under its name, the caret after both at the right edge.
+		local from, arrow = FT.span(b.chevron, "x")
+		local _, edge = FT.span(b, "x")
+		if not near(arrow, edge) then fail(scenario, "the caret is not at the fold's right edge") end
+		local x, nameEnd = FT.span(b.label, "x")
+		local sx, saysEnd = FT.span(b.summary, "x")
+		if not (near(x, sx) and nameEnd <= from and saysEnd <= from) then fail(scenario, "a fold's words run into its caret") end
+		local foot = FT.span(b.label, "y")
+		local _, top = FT.span(b.summary, "y")
+		if not (top <= foot + 0.5) then fail(scenario, "how a fold stands is not under its name") end
 	end)
 end
 

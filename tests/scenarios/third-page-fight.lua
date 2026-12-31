@@ -301,12 +301,11 @@ do
 end
 
 do
-	local scenario = "third-page-fight: the ends of a slider say whole numbers whole"
+	local scenario = "third-page-fight: a slider's box says its decimals whether they are zeros or not"
 	with(scenario, { class = "MAGE" }, function(ns, UI)
 		ns.OpenOptions("self")
 		if not drawn(UI, "when.selfLead") then fail(scenario, "SKIPPED -- the slider is not drawn") return end
 		local row, L = UI.RowFor("when.selfLead"), ns.L
-		if row.high:GetText() ~= L["%s min"]:format("10") then fail(scenario, "its far end reads " .. tostring(row.high:GetText())) end
 		ns.db.profile.filters.selfLead = 2
 		ns.RefreshOptionsDisplay()
 		if row.box:GetText() ~= L["%s min"]:format("2.0") then fail(scenario, "its box reads " .. tostring(row.box:GetText())) end

@@ -24,8 +24,8 @@ _m(HALL, "\treturn math.min(UI.PAGE_MOST, UI.WIDTH - m.rail - m.x - m.right)\n",
    "the page goes on as wide as the window", MEASURES)
 
 EDGE = "the name, its line, the headings, the folds and the rows of a page start at one edge"
-_m(PAGE, "\t\tsec.title:SetPoint(\"LEFT\", child, \"TOPLEFT\", ox + PAD_LEFT, middle)\n",
-   "\t\tsec.title:SetPoint(\"LEFT\", child, \"TOPLEFT\", ox + PAD_LEFT + 4, middle)\n",
+_m('Options/Window/WindowFlow.lua', 'title:SetPoint("LEFT", child, "TOPLEFT", x, middle)',
+   'title:SetPoint("LEFT", child, "TOPLEFT", x + 4, middle)',
    "a heading starts four in", EDGE)
 _m(CHROME, "\tline:SetPoint(\"TOPLEFT\", header.frame, \"TOPLEFT\", m.x + 1,",
    "\tline:SetPoint(\"TOPLEFT\", header.frame, \"TOPLEFT\", m.x + 6,",

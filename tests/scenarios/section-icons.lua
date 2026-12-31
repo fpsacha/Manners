@@ -126,7 +126,7 @@ do
 			if b.icon:GetTexture() ~= layoutSection(ns, "people.first").icon then
 				fail(scenario, "the fold wears " .. tostring(b.icon:GetTexture()))
 			end
-			if b.icon:GetWidth() ~= 30 or ix ~= 0 or lx ~= 42 then
+			if b.icon:GetWidth() ~= 38 or ix ~= 0 or lx ~= 50 then
 				fail(scenario, ("a fold's icon is %s wide at %s, its name at %s"):format(
 					tostring(b.icon:GetWidth()), tostring(ix), tostring(lx)))
 			end

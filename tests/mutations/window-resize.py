@@ -5,11 +5,11 @@
 
 S = "runscenarios.py"
 
-mutate("Options/Window/WindowPage.lua",
-       '\tPAD_LEFT, CONTENT_W, COLUMN_GAP = m.x, UI.PageWidth(), m.columns\n',
-       '\tPAD_LEFT, COLUMN_GAP = m.x, m.columns\n',
+mutate('Options/Window/WindowFlow.lua',
+       '\tx0, wide, between = M.x, UI.PageWidth(), M.columns\n',
+       '\tx0, wide, between = M.x, 842, M.columns\n',
        "window-resize: the rows keep the old width",
-       expect='not 20 wider', script=S)
+       expect='not 10 wider', script=S)
 
 mutate("Options/Window/Window.lua",
        '\tview.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 4)\n',

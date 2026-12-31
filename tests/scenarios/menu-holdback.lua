@@ -212,8 +212,8 @@ do
 			if item and not B.Hidden(item) then fail(scenario, path .. " is shown to a rogue") end
 		end
 		-- The one-minute ask works with the switch off: a button of its own.
-		if UI.Where("who.askNow").e.x ~= UI.Where("who.ask").e.x then
-			fail(scenario, "Ask for my missing buffs now is indented under a switch it does not need")
+		if UI.Where("who.askNow").e.x <= UI.Where("who.ask").e.x then
+			fail(scenario, "Ask for my missing buffs now is not at the end of what the part would do")
 		end
 		-- Asking on: how it is asked opens under it, the city with it.
 		B.Commit(B.Item("who.ask"), true)

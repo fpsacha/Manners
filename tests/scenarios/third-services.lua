@@ -142,8 +142,8 @@ do
 		expect("services.water", L["Off"], "with nobody listened to")
 		-- Your target is nobody's asking.
 		expect("services.target", L["On"], "with nobody listened to")
-		if UI.Model("services").caption.text:IsShown() then
-			fail(scenario, "the page still says to change these only if something bothers you")
+		if UI.Model("services").finer.title:IsShown() then
+			fail(scenario, "the services stand under a heading for fine print")
 		end
 	end)
 	window(scenario, "WARLOCK", function(ns, UI)

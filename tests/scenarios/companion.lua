@@ -99,7 +99,7 @@ do
 		local page = ns.WindowLayout.pages.pet
 		local holds = false
 		for _, sec in ipairs(page and page.sections or {}) do
-			if sec.items and sec.items[1] == "who.beastCompanion" then holds = true end
+			if sec.items and type(sec.items[1]) == "table" and sec.items[1][1] == "who.beastCompanion" and sec.items[1].head then holds = true end
 		end
 		if not holds then
 			fail(scenario, "a rogue has no My companion page with the switch on it")

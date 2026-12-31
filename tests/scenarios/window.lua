@@ -1084,7 +1084,7 @@ do
 			return
 		end
 		local before = w.e.h
-		local below = UI.Where("profiles.shareCopy")
+		local below = UI.Where("profiles.newCharacters")
 		local belowAt = below and below.e.y
 		Mock.type(row.box, string.rep("x", 60))
 		Mock.press(row.box, "ENTER")

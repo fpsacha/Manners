@@ -152,25 +152,20 @@ end
 -- The line over a page's folds introduces fine print. What's new is a fold
 -- with no setting in it: nothing is drawn over it on Start here.
 do
-	local scenario = P .. "no fine-print caption over What's new on Start here"
+	local scenario = P .. "no fine-print heading over What's new on Start here"
 	session(scenario, "MAGE", "general", function(ns, UI)
 		local w = UI.Where("general.newsNote1")
 		if not (w and w.sec.fold and w.sec.visible) then
 			fail(scenario, "SKIPPED -- What's new is no fold drawn on Start here")
 			return
 		end
-		local cap = UI.Model("general").caption
-		if not cap then
-			fail(scenario, "SKIPPED -- the page has no caption to show or hide")
-		elseif cap.text:IsShown() then
-			fail(scenario, "Start here draws over What's new: " .. tostring(cap.text:GetText()))
-		end
+		if UI.Model("general").finer.title:IsShown() then fail(scenario, "Start here has a heading over its folds") end
 	end)
-	-- (Look is tabs with no caption: Buffs I give holds fine print.)
+	-- Buffs I give holds fine print.
 	session(scenario, "MAGE", "who", function(ns, UI)
-		local cap = UI.Model("who").caption
-		if not (cap and cap.text:IsShown()) then
-			fail(scenario, "SKIPPED -- Buffs I give draws no caption over its folds")
+		local finer = UI.Model("who").finer
+		if not (finer.title:IsShown() and finer.title:GetText() == ns.L["The finer points"]) then
+			fail(scenario, "Buffs I give has no heading over its folds")
 		end
 	end)
 end
@@ -209,7 +204,7 @@ do
 			fail(scenario, "Gryphons at the ends went with the icon, which does not govern it")
 		end
 		local w = UI.Where("appearance.gryphons")
-		if not (w and w.e.x > UI.Where("appearance.classicArt").e.x) then
+		if not (w and w.e.level == 1 and w.sec == UI.Where("appearance.classicArt").sec) then
 			fail(scenario, "Gryphons at the ends is not indented under Earlier art")
 		end
 	end)

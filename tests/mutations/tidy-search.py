@@ -14,7 +14,7 @@ mutate("Options/Window/WindowSearch.lua",
        expect="third-window: clicking a result cancels a search still waiting for typing to settle", script=S)
 
 mutate("Options/Window/WidgetsChoice.lua",
-       "\tchoicesRevision = choicesRevision + 1\n\tCloseList()\n",
+       '\tchoicesRevision = choicesRevision + 1\n\tW.CloseList()\n',
        "\tchoicesRevision = choicesRevision + 1\n",
        "tidy-search: the open list carries over to another profile",
        expect="gamepad: changing profile puts away the open list", script=S)

@@ -602,8 +602,7 @@ function UI.BuildFindKey(f)
 			and not (type(IsShiftKeyDown) == "function" and IsShiftKeyDown())
 			and not (type(IsAltKeyDown) == "function" and IsAltKeyDown())
 		-- A question asked over the list is what Escape answers first.
-		local list = ns.WindowWidgets.choiceList
-		local drop = list and list.screen:IsShown()
+		local drop = ns.WindowWidgets.ListOpen()
 		local shut = key == "ESCAPE" and (drop or UI.Searching() or UI.changedOnly ~= nil) and not InputBusy()
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not (take or shut)) end
 		if shut and drop then ns.WindowWidgets.CloseList() return end

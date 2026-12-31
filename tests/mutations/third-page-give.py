@@ -42,7 +42,7 @@ mutate(ENTRY,
        "third-page-give: Clear the list beside an empty list",
        expect=NEVER, script=S)
 mutate(ENTRY,
-       "\tif n > ONE_COLUMN then w, columns = width, math.max(1, math.floor(width / COLUMN_WIDTH)) end\n",
+       '\tif n > ONE_COLUMN then columns = math.max(1, math.floor(width / COLUMN_WIDTH)) end\n',
        "",
        "third-page-give: sixty names one under the other",
        expect=NEVER, script=S)

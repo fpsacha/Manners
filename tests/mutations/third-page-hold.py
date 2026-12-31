@@ -189,12 +189,12 @@ mutate("Commands.lua",
 
 ROWS = N + "a slider's label clears the row over it"
 mutate("Options/Window/Widgets.lua",
-       "W.LABEL_TOP = 8\n",
-       "W.LABEL_TOP = 0\n",
+       'ROW_AIR, WORDS_LEAST = 20, 12, 110',
+       'ROW_AIR, WORDS_LEAST = 20, 0, 110',
        "third-page-hold: a slider's label against the hairline over it",
        expect=ROWS, script=S)
 mutate("Options/Window/Widgets.lua",
-       " + (row.lined and 7 or 0)\n",
-       "\n",
+       '\tlocal tall = words + (why > 0 and why + 1 or 0)\n',
+       '\tlocal tall = words\n',
        "third-page-hold: the hairline through a greyed switch's reason",
        expect=ROWS, script=S)

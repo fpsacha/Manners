@@ -10,29 +10,29 @@ WIDGETS = "Options/Window/Widgets.lua"
 
 # ------------------------------------------------ columns when wide
 
-mutate(PAGE,
-       "\treturn math.max(1, math.min(MAX_COLUMNS, n))\n",
-       "\treturn 1\n",
+mutate('Options/Window/WindowFlow.lua',
+       '2 * MIN_HALF + UI.Measures().columns and 2 or 1\n',
+       '2 * MIN_HALF + UI.Measures().columns and 1 or 1\n',
        "menu: one column however wide the window",
-       expect="menu: a window dragged wide flows a page's sections into two columns", script=S)
+       expect="menu: a page has two halves, whatever the window's size", script=S)
 
-mutate(PAGE,
-       'local MIN_COLUMN, MAX_COLUMN, MAX_COLUMNS = 420, 760, 2',
-       'local MIN_COLUMN, MAX_COLUMN, MAX_COLUMNS = 360, 760, 3',
-       'menu: a third column',
-       expect='1740 wide has room for 3 columns, not 2', script=S)
+mutate('Options/Window/WindowFlow.lua',
+       'local MIN_HALF = 380\n',
+       'local MIN_HALF = 420\n',
+       'menu: the usual window is one column',
+       expect="menu: a page has two halves, whatever the window's size", script=S)
 
-mutate(PAGE,
-       "\t\tlocal ox, oy = (c - 1) * (width + COLUMN_GAP), y\n",
-       "\t\tlocal ox, oy = 0, y\n",
+mutate('Options/Window/WindowFlow.lua',
+       'x0 + (c - 1) * (half + between), cell.w or half\n',
+       'x0, cell.w or half\n',
        "menu: every column drawn over the first",
-       expect="menu: a window dragged wide flows a page's sections into two columns", script=S)
+       expect="menu: a page has two halves, whatever the window's size", script=S)
 
-mutate(PAGE,
-       "\tlocal width = math.floor((CONTENT_W - (n - 1) * COLUMN_GAP) / n)\n",
-       "\tlocal width = CONTENT_W\n",
+mutate('Options/Window/WindowFlow.lua',
+       'math.floor((wide - between) / 2) or wide\n',
+       'wide - 1 or wide\n',
        "menu: a column as wide as the page",
-       expect="menu: a window dragged wide flows a page's sections into two columns", script=S)
+       expect="menu: a page has two halves, whatever the window's size", script=S)
 
 mutate(PAGE,
        "\t\tif not best or tall < bestTall or (tall == bestTall and left > bestLeft) then\n",
@@ -46,15 +46,15 @@ mutate(PAGE,
        "menu: between two cuts as short, the right column filled first",
        expect="heights 100,100,100 in 2 columns start at 1 2", script=S)
 
-mutate(PAGE,
-       "\t\tbottom = math.max(bottom, oy)\n",
-       "\t\tbottom = oy\n",
+mutate('Options/Window/WindowFlow.lua',
+       '\tlocal base = #rows\n',
+       '\tlocal base = math.max(0, #rows - 3)\n',
        "menu: what is under the columns starts under the last one, not the tallest",
        expect="menu: what comes under the columns starts under the tallest", script=S)
 
 mutate(PAGE,
-       "\t\t\tif sec.span then\n\t\t\t\tFlush()\n\t\t\t\ty = FlowSpan(sec, y)\n\t\t\telse\n\t\t\t\trun[#run + 1] = sec\n\t\t\tend\n",
-       "\t\t\trun[#run + 1] = sec\n",
+       '\t\t\tif sec.span then\n\t\t\t\tFlush()\n\t\t\t\tFlow.Whole(sec)\n\t\t\telse\n\t\t\t\trun[#run + 1] = sec\n\t\t\tend\n',
+       '\t\t\trun[#run + 1] = sec\n',
        "menu: the line a page opens with is one section of the first column",
        expect="menu: the line a page opens with runs across the columns", script=S)
 
@@ -92,23 +92,8 @@ mutate(WINDOW,
 
 # ------------------------------------------------ fields that grow
 
-mutate("Options/Window/Widgets.lua",
-       "\treturn math.min(math.floor(base * 1.5), base + math.floor((width - W.USUAL) / 2))\n",
-       "\treturn base\n",
-       "menu: a field as narrow in a wide row as in the usual one",
-       expect="menu: a field grows with a row wider than the usual page", script=S)
 
-mutate("Options/Window/Widgets.lua",
-       "\tif width <= W.USUAL then return base end\n",
-       "\tif width <= 400 then return base end\n",
-       "menu: a field wider in a column than in the usual window",
-       expect="menu: a field grows with a row wider than the usual page", script=S)
 
-mutate("Options/Window/Widgets.lua",
-       "math.min(W.Grow(260, base), math.floor(base * 0.45))",
-       "math.min(260, math.floor(base * 0.45))",
-       "menu: a dropdown that never grows",
-       expect="menu: a field grows with a row wider than the usual page", script=S)
 
 # ------------------------------------------------ the pages, by what the player came to do
 
@@ -191,10 +176,8 @@ mutate(LAYOUT,
 
 # Width and Height in a card of their own again, below what else sizes the prompt.
 mutate(LAYOUT,
-       "\t\t\t\t\t\"appearance.alpha\",\n\t\t\t\t\t{ \"appearance.width\", pair = true },\n",
-       "\t\t\t\t\t\"appearance.alpha\",\n\t\t\t\t} },\n"
-       "\t\t\t\t{ key = \"appearance.panel2\", title = L[\"Panel\"], items = {\n"
-       "\t\t\t\t\t{ \"appearance.width\", pair = true },\n",
+       '\t\t\t\t\t"appearance.alpha",\n\t\t\t\t\t"appearance.width",\n',
+       '\t\t\t\t\t"appearance.alpha",\n\t\t\t\t} },\n\t\t\t\t{ key = "appearance.panel2", title = L["Panel"], items = {\n\t\t\t\t\t"appearance.width",\n',
        "menu: Look's Width and Height apart from its Scale",
        expect='appearance.width is not in Size', script=S)
 mutate(PAGE,
@@ -261,8 +244,8 @@ mutate(PAGE,
        expect="menu: the simple view draws only the essentials", script=S)
 
 mutate(PAGE,
-       '\tif m.leavesOut and not alone then y = PaintChrome(more, y, mode) else HideSection(more) end\n',
-       '\tHideSection(more)\n',
+       '\tif m.leavesOut and more.visible and not alone then Flow.Whole(more) else Flow.HideSection(more) end\n',
+       '\tFlow.HideSection(more)\n',
        "menu: the simple view never says more is in the full view",
        expect="does not say more is in the full view", script=S)
 
@@ -372,11 +355,6 @@ mutate(START,
        "menu: step 2 calls a key optional and no more, as it did",
        expect="with no key, step 2 says", script=S)
 
-mutate("Options/Window/Layout.lua",
-       "\t\t[\"general.bindStatus\"] = { block = true },\n",
-       "",
-       "menu: whether there is a key is said in a plain line",
-       expect="the state is not in a block of its own", script=S)
 
 mutate("Commands.lua",
        "\tlocal SHARE_SKIP = { keyReminder = true, enabled = true,",

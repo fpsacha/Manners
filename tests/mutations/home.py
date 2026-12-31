@@ -80,8 +80,8 @@ mutate("Options/Window/Layout.lua",
        "home: the combat cards' Move has no reason in a fight",
        expect=FIGHT, script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "\t\t\tfar[e] = edge\n",
-       "",
+mutate('Options/Window/WindowFlow.lua',
+       '\t\t\tfar[e] = edge\n',
+       '',
        "home: Show a sample and Move do not keep to the right",
        expect="hunt30-move: Home's buttons sit in a row at the right, Show a sample left of Move", script=S)

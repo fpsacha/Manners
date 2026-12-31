@@ -11,7 +11,7 @@ LAYOUT = "Options/Window/Layout.lua"
 CHOOSER = N + "the modules' chooser stands open on Home while it waits, and only then"
 HELD = N + "a place rule that holds everybody back is what the card and the Right now line say"
 UNDER = N + "passers-by and the raid groups stand under their own switches and go with them"
-RESET = N + "Reset on Chat and minimap's head shows with its dot and puts back that fold alone"
+RESET = N + "Reset on Chat and minimap's head shows with its ribbon under the pointer and puts back that fold alone"
 QUIET = N + "every chat line greys under Hide all Manners messages and says why"
 RETRY = N + "Offer held-back buffs again comes up on Home as a buff is held"
 ROGUE = N + "a rogue's note is grey, and the box of buffs given is there only to put away"
@@ -90,13 +90,13 @@ mutate("Options/Window/WindowPage.lua",
 
 # Reset on a fold's head: always there; on a click that is the whole page's;
 # and a minimap button that does not follow.
-mutate("Options/Window/WindowPage.lua",
-       '\t\tb.reset:SetShown(changed > 0)\n',
-       '\t\tb.reset:SetShown(true)\n',
+mutate('Options/Window/WindowFlow.lua',
+       'b.reset:SetShown(on and (b.count or 0) > 0)',
+       'b.reset:SetShown(on)',
        "menu-home: Reset offered with nothing changed",
        expect=RESET, script=S)
 
-mutate("Options/Window/WindowPage.lua",
+mutate('Options/Window/WindowFlow.lua',
        "ns.OptionsPage.ResetFields(sec.page, sec.def.reset)",
        "ns.OptionsPage.ResetPage(sec.page)",
        "menu-home: a fold's Reset puts back the page",

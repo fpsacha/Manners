@@ -4,17 +4,7 @@
 
 S = "runscenarios.py"
 
-mutate("Options/Window/Widgets.lua",
-       "\t\trow.rule:SetShown(not row.compact and row.divides ~= false)\n",
-       "\t\trow.rule:SetShown(not row.compact)\n",
-       "window10: a click brings the last switch's hairline back",
-       expect="after a click the last switch of the dungeons card draws its hairline", script=S)
 
-mutate("Options/Window/WindowPage.lua",
-       "\t\t\te.row.divides = lines[e.y + e.h] == true\n",
-       "\t\t\te.row.divides = lines[e.y + e.h] == true or e.row.offNote ~= nil\n",
-       "window10: a note once made keeps the hairline",
-       expect="with no note under it the panel's last switch now draws its hairline", script=S)
 
 
 mutate("Options/Window/Widgets.lua",

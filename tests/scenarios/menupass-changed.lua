@@ -80,7 +80,7 @@ for _, class in ipairs({ "MAGE", "PRIEST", "PALADIN", "HUNTER", "ROGUE", "WARRIO
 			UI.ShowPage(id)
 			ns.RefreshOptionsDisplay()
 			for _, sec in ipairs(UI.Model(id).sections) do
-				if sec.fold and UI.FoldChanged(sec) then
+				if sec.fold and UI.SectionChanges(sec) > 0 then
 					fail(scenario, class .. ": " .. tostring(sec.key) .. "'s dot is lit on a fresh profile")
 				end
 				for _, e in ipairs(sec.entries) do

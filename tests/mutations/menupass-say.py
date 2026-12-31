@@ -26,7 +26,7 @@ mutate("Options/Advanced.lua",
        expect="menupass-say: What I say's reset", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "{ key = \"click.asking\", title = L[\"Asking for a buff\"], home = true, items = {",
-       "{ key = \"who.asking\", title = L[\"Asking for a buff\"], home = true, items = {",
+       '{ key = "click.asking", title = L["Asking for a buff"], home = true,\n',
+       '{ key = "who.asking", title = L["Asking for a buff"], home = true,\n',
        "menupass-say: the asking section moves back to who",
        expect="menupass-say: asking for a buff is on What I say", script=S)

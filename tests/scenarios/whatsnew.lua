@@ -249,10 +249,6 @@ do
 				if lead("general.newsHead1") <= lead("general.newsHead2") then
 					fail(scenario, "the release's title is no larger than a section's")
 				end
-				local notes = ns.WindowLayout.notes or {}
-				if not (notes["general.newsNote2"] and notes["general.newsNote2"].block) then
-					fail(scenario, "the highlights are not set apart in a well")
-				end
 				local _, where = H.pagePaths(ns, "general")
 				for i = 1, News.SLOTS do
 					for _, path in ipairs({ "general.newsHead" .. i, "general.newsNote" .. i }) do
