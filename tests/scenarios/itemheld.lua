@@ -332,12 +332,12 @@ for _, client in ipairs({ "camelot", "vanilla" }) do
 	end)
 end
 
--- Forever's spirit elixirs: a scroll of more spirit covers one, a class buff is
--- left to the game's own word.
-with("a scroll covers it, Divine Spirit waits for the game's word", "camelot",
+-- Forever's spirit elixirs: a scroll of more spirit and a class buff are both left to
+-- the game's own word.
+with("a scroll and Divine Spirit wait for the game's word", "camelot",
 	{ bags = { SPIRIT }, ticks = { SPIRIT } }, function(ns, t)
 	t.wear({ [SPIRIT_SCROLL_AURA] = 1500 })
-	if t.offers() ~= "none" then t.no("fifteen spirit from a scroll on, and offered " .. t.offers()) end
+	if t.offers() ~= SPIRIT then t.no("a scroll on, never refused, and offered " .. t.offers()) end
 	t.wear({ [SPIRIT_SCROLL_AURA] = false, [DIVINE_SPIRIT] = 3000 })
 	if t.offers() ~= SPIRIT then t.no("Divine Spirit on, never refused, and offered " .. t.offers()) end
 	ns.NoteRefusal(ns.UnitFullName("player"), BOUNCED, nil, nil, "elixir" .. SPIRIT)

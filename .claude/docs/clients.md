@@ -309,7 +309,7 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
     `ns.NoteElixirClash`). A consumable is passed over for the next
     (`ns.PassedOver`) while the game's refusal holds it off you
     (`ns.HeldOffYou`: ten minutes, and on while every buff then on you still
-    is) or, an elixir, while a stronger elixir or scroll on you gives all it
+    is) or, an elixir, while a stronger elixir on you gives all it
     does (`ns.CoveredBy`, from `gives`; Mists' grow with the level, so it has
     next to none). `ns.SplitElixirs` carries the one switch, a
     guardian pick and the memory into the two once a profile (stamp

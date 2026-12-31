@@ -1169,12 +1169,12 @@ do
 			end
 		end
 		-- What an elixir's spell gives, and where a stronger one of the same kind may
-		-- come from: this client's elixirs and scrolls (ns.ElixirCoverers).
+		-- come from: this client's elixirs (ns.ElixirCoverers). Not a scroll or a class buff:
+		-- no table of a client says that one of them and an elixir do not stack.
 		for _, family in ipairs({ elixir or false, guardian or false }) do
 			if family and data.gives then
 				family.gives, family.mates = data.gives, { elixir or guardian }
 				if elixir and guardian then family.mates[2] = guardian end
-				for _, scroll in ipairs(SCROLLS) do family.mates[#family.mates + 1] = scrolls[scroll[1]] end
 			end
 		end
 		-- Forever's Magical Awareness (1297774, two hours; GitHub issue 92): the

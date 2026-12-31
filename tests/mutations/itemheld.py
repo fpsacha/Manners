@@ -147,7 +147,8 @@ mutate("Commands.lua",
        expect=P("a covered one is named beside the one to use"), script=S)
 
 mutate("Buffs.lua",
+       "\t\t\t\tif elixir and guardian then family.mates[2] = guardian end\n",
+       "\t\t\t\tif elixir and guardian then family.mates[2] = guardian end\n"
        "\t\t\t\tfor _, scroll in ipairs(SCROLLS) do family.mates[#family.mates + 1] = scrolls[scroll[1]] end\n",
-       "",
-       "itemheld: a scroll covers nothing",
-       expect=P("a scroll covers it, Divine Spirit waits"), script=S)
+       "itemheld: a scroll covers an elixir, which no data says",
+       expect=P("a scroll and Divine Spirit wait"), script=S)
