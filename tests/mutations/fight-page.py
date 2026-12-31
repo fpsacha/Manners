@@ -180,8 +180,8 @@ mutate(SENSE,
        P + "Blink promises a root where none is told",
        expect=WHEN, script=S)
 mutate(OPTIONS,
-       "\t\t\tif ns.Moments.CanLight(row) then\n\t\t\t\tn = n + 1\n",
-       "\t\t\tif true then\n\t\t\t\tn = n + 1\n",
+       "\t\t\tif lights then n = n + 1 end\n",
+       "\t\t\tn = n + 1\n",
        P + "a card that can never light is counted",
        expect=WHEN, script=S)
 

@@ -27,8 +27,8 @@ mutate("Modules/Combat/Options.lua",
        "every-page: where the cards sit is hidden until an action is learned",
        expect=ALL, script=S)
 mutate("Options/Shared.lua",
-       "\tfor _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do\n\t\tif m[row.key] == true and usual[row.key] ~= true and (ns.Moments.Has(row.key) or ns.Moments.Later(row.key)) then on = on + 1 end\n",
-       "\tfor key, v in pairs(m) do\n\t\tif v == true and usual[key] ~= true then on = on + 1 end\n",
+       "\tfor _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do\n\t\t-- (One this client hides what it waits for lights for nobody.)\n\t\tif m[row.key] == true and usual[row.key] ~= true and ns.Moments.CanLight(row) then\n",
+       "\tfor key, v in pairs(m) do\n\t\tif v == true and usual[key] ~= true then on = on + 1 end\n\t\tlocal row = { key = \"none\" }\n\t\tif false then\n",
        "every-page: what is kept beside the cards is counted as one",
        expect=P + "what is kept beside the cards, or another class's, is not counted as a card", script=S)
 LATER = P + "an action not learned yet is switched on ahead, and has its own tile once learned"

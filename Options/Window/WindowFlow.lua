@@ -794,6 +794,10 @@ local function Deal(sec, units, p)
 		if #blocks == 0 or unit.level <= least and unit.kind ~= "description" then blocks[#blocks + 1] = {} end
 		table.insert(blocks[#blocks], unit)
 	end
+	-- One switch by itself has the whole width: no control stands in the middle of a panel.
+	if #blocks == 1 and #units == 1 and p then
+		return Band(In(p, Of(sec, CellsOf(sec, units[1], wide - 2 * PAD))))
+	end
 	local heights, parts, all = {}, {}, 0
 	for i, block in ipairs(blocks) do
 		parts[i] = {}

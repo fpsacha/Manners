@@ -57,7 +57,7 @@ for _file, _old, _new, _what, _expect in (
     (SEARCH, "\tb.ribbon:SetShown(search.changed ~= nil)\n", "\tb.ribbon:SetShown(false)\n", "What I changed has no ribbons", NOTHING),
     (SEARCH, "\t\tsearch.empty:Hide()\n", "", "the candle of nothing found stays over a list", NOTHING),
     # ------------------------------------------------ one gold thing
-    (DIAG, "P.fullText == nil and P.DiagState().run == nil\n", "P.fullText == nil\n", "Help has two gold buttons while something holds the prompt back", GOLD),
+    (DIAG, "row.bug.primary = Page().DiagState().run == nil\n", "row.bug.primary = true\n", "Help has two gold buttons while something holds the prompt back", GOLD),
     (STAGE, "\ts.move.primary = true\n", "", "Move is not the gold button of The prompt", GOLD),
     # ------------------------------------------------ the first setup
     (SETUP, "\tcard:Dress(on)\n", "\tcard:Dress(true)\n", "every card of the first setup is cloth", FIRST),

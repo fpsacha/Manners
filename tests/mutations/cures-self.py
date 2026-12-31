@@ -73,7 +73,8 @@ mutate("Clicks.lua",
 
 mutate("Modules/Combat/Options.lua",
        "api:InsertLayoutItems(\"who\", \"who.resStrangers\", {\n"
-       "\t\"who.curesNote\", \"who.cures\", { \"who.curesFight\", indent = true }, \"who.curesStrangers\", \"who.curesSelf\",\n",
+       "\t\"who.curesNote\", { \"who.cures\", state = NoCureYet }, { \"who.curesFight\", indent = true },\n"
+       "\t{ \"who.curesStrangers\", state = NoCureYet }, { \"who.curesSelf\", state = NoCureYet },\n",
        "api:InsertLayoutItems(\"who\", \"who.resStrangers\", {\n"
        "\t\"who.curesNote\", \"who.cures\", \"who.curesStrangers\",\n",
        "cures-self: the switch has no place on the window",

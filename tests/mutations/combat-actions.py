@@ -21,8 +21,8 @@ mutate("Modules/Combat/Options.lua",
 
 
 mutate("Modules/Combat/Options.lua",
-       "if switches[row.key] == true then on = on + 1 end",
-       "if switches[row.key] == true then on = on end",
+       "if lights then on = on + 1 else hidden = hidden + 1 end",
+       "if lights then on = on else hidden = hidden + 1 end",
        "combat actions: the Combat page's status does not count what is on",
        expect="the status line does not count what is on", script=S)
 

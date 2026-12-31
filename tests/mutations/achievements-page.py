@@ -47,8 +47,8 @@ _p(MAIN, '\t\t{ key = "achievements.journal", title = L["Journal"], items = {\n\
 
 
 # ------------------------------------------------------------ where you stand
-_p(STANDING, 'L["%s / %s points to %s"]:format(Art.Num(points), Art.Num(nextRank.at), nextRank.name)',
-   'L["%s / %s points to %s"]:format(Art.Num(points), Art.Num(points), nextRank.name)',
+_p(STANDING, 'L["%s of %s points to %s"]:format(Art.Num(points), Art.Num(nextRank.at), nextRank.name)',
+   'L["%s of %s points to %s"]:format(Art.Num(points), Art.Num(points), nextRank.name)',
    "the rank bar names the wrong goal", STAND)
 _p(STANDING, "row.rankBar.share = points / math.max(1, nextRank.at)",
    "row.rankBar.share = (points - rank.at) / math.max(1, nextRank.at - rank.at)",

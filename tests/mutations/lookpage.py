@@ -143,8 +143,8 @@ mutate(T, "\t\tif row.dense then b.shown = false end\n", "",
        "lookpage: the dense gallery keeps its tabs",
        expect="lookpage: every look at once", script=S)
 
-mutate(T, "\t\t\tcard.shelf = row.dense and mine[key] and \"mine\" or card.category\n",
-       "\t\t\tcard.shelf = card.category\n",
+mutate(T, "\t\t\tcard.shelf = row.dense and (card.selected and \"worn\" or mine[key] and \"mine\") or card.category\n",
+       "\t\t\tcard.shelf = row.dense and card.selected and \"worn\" or card.category\n",
        "lookpage: no For my class shelf on the dense gallery",
        expect="lookpage: every look at once", script=S)
 

@@ -61,7 +61,7 @@ mutate(CHOICE, "\t\tswatch:SetPoint(\"RIGHT\", hit, \"RIGHT\", 0, 0)\n", "\t\tsw
 mutate(WIDGETS, 'W.LINE, W.FIELD_H, W.FIELD_W = 36, T.control, 178\n', 'W.LINE, W.FIELD_H, W.FIELD_W = 36, T.control, 90\n',
        'third-window-looks: a field is as narrow as its words', expect='third-window-looks: every control ends at the right edge of its row', script=S)
 COLUMN = P + "in a narrow column a slider and a dropdown start at one place"
-mutate('Options/Window/Widgets.lua', 'words > one * 2 + 2)\n', 'words > one * 1 + 2)\n',
+mutate('Options/Window/Widgets.lua', 'words > one * 3 + 6)\n', 'words > one * 1 + 2)\n',
        'third-window-looks: two lines of words push the control under them',
        expect='third-window-looks: words too long for one line take two beside their control', script=S)
 mutate(WIDGETS, '\tlocal under = not never and ', '\tlocal under = false and ',

@@ -344,7 +344,8 @@ mutate("Modules/Combat/Options.lua",
 
 mutate("Modules/Combat/Options.lua",
        "api:InsertLayoutItems(\"who\", \"who.resStrangers\", {\n"
-       "\t\"who.curesNote\", \"who.cures\", { \"who.curesFight\", indent = true }, \"who.curesStrangers\", \"who.curesSelf\",\n"
+       "\t\"who.curesNote\", { \"who.cures\", state = NoCureYet }, { \"who.curesFight\", indent = true },\n"
+       "\t{ \"who.curesStrangers\", state = NoCureYet }, { \"who.curesSelf\", state = NoCureYet },\n"
        "\t-- About all three, so under none of them.\n"
        "\t\"who.cureSeconds\", \"who.curesFirst\",\n"
        "})\n",

@@ -20,7 +20,7 @@ def _m(file, old, new, label, expect):
 
 
 WHO = "who gets the buff is three cards, each writes its own switch, and nothing else on the page asks"
-_m(CARDS, "\t\t\tcard:Look(on, card.off)\n", "\t\t\tcard:Look(true, card.off)\n", "a card is cloth whatever its switch says", WHO)
+_m(CARDS, "\t\t\tcard:Look(on, card.off,", "\t\t\tcard:Look(true, card.off,", "a card is cloth whatever its switch says", WHO)
 _m(LAYOUT, "\t\t\t\t\t\"who.emptyWarning\",\n\t\t\t\t\t\"who.asked\",\n", "\t\t\t\t\t\"who.emptyWarning\",\n\t\t\t\t\t\"general.quickWho\",\n\t\t\t\t\t\"who.asked\",\n",
    "a dropdown asks what the cards ask", WHO)
 _m(LAYOUT, ".. \" \" .. L[\"Everyone near me\"],\n", ",\n", "the quick choice's name leads nowhere", WHO)

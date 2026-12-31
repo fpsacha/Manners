@@ -29,8 +29,8 @@ mutate(PAGE,
        expect=SWITCH, script=S)
 FOLD = P + "a fold says who is answered, and its switch whether they are"
 mutate(PAGE,
-       "\t\tsection.summary = Summary(section.key)\n",
-       "",
+       "\t\tsection.summary, section.roomy = Summary(section.key), true\n",
+       "\t\tsection.roomy = true\n",
        "third-services: a shut service counts its settings",
        expect=FOLD, script=S)
 mutate(PAGE,

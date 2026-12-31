@@ -102,8 +102,6 @@ LIT = "one slim row says the nearest goal with its bar and leads to it and to al
 _m(HOME, "\t\trow.all:SetShown(A ~= nil)\n", "\t\trow.all:SetShown(true)\n", "without achievements the row leads to them", LIT)
 _m(HOME, "A.NextUp(st, 1)[1] or nil", "A.NextUp(st, 2)[2] or nil", "the goal on Home is not the nearest", LIT)
 _m(HOME, "or store.nextSteps == nil and store.setupSeen == true then", "then", "the steps somebody put away are back", LIT)
-mutate(FLOW, "\tif sec.def.aside then says, press, less = sec.def.aside() end\n", "", "achievements-weekly: a heading has no count at its end",
-       expect="achievements-weekly: eight weeks kept of a season earn its seal", script=S)
 
 # ------------------------------------------------ what steps aside
 ASIDE = "a setting of Home that is looked for is shown while the first questions wait, which come back after"

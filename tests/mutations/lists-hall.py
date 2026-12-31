@@ -58,7 +58,7 @@ for _file, _old, _new, _what, _expect in (
     # ------------------------------------------------ Myself
     (PAGE, "\tfor _, e in ipairs(off) do on[#on + 1] = e end\n\tsec.entries = on\n", "", "the reminders that are off stand among the others", FIRST),
     (PAGE, "\tif not m.sorted then\n", "\tif true then\n", "a reminder jumps as it is switched", FIRST),
-    (PAGE, "\tm.sorted = nil\n", "", "the list is never put in order again", FIRST),
+    (PAGE, "\tm.sorted, m.roomFor = nil, nil\n", "\tm.roomFor = nil\n", "the list is never put in order again", FIRST),
     (FLOW, "\t\troom = width - far - sec.beside:GetWidth() - 16\n", "\t\tfar, room = 0, width - sec.beside:GetWidth() - 16\n",
      "the count of a heading lies on its switch", FIRST),
     # ------------------------------------------------ cards and pictures

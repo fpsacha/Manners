@@ -240,7 +240,7 @@ do
 		UI.State().open = { ["appearance.key"] = true }
 		ns.RefreshOptionsDisplay()
 		local key, last = UI.Where("general.bindKey").sec, UI.Where("appearance.tooltip").sec
-		if key.width ~= contentWidth(UI) then fail(scenario, "The prompt's open fold is " .. tostring(key.width) .. " wide") end
+		if key.width ~= contentWidth(UI) - 2 * UI.PANEL_PAD then fail(scenario, "The prompt's open fold is " .. tostring(key.width) .. " wide") end
 		local foot = 0
 		for _, e in ipairs(rows(UI, key)) do foot = math.max(foot, e.y + e.h) end
 		if last.top < foot then fail(scenario, "a fold after the open one stands beside its settings") end

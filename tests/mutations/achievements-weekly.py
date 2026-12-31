@@ -63,3 +63,6 @@ _y(RECORDS, 'if at and (type(entry.week) == "number" or type(entry.seal) == "num
 _y(RECORDS, "cell.fill:SetShown(cell.kept)", "cell.fill:SetShown(true)", "every week of a season looks kept", _SEAL)
 _y(RECORDS, "local seasons = A.Database().weekly and A.Seasons(st) or {}", "local seasons = A.Seasons(st)",
    "switched off, the weeks stay among the statistics", _SEAL)
+mutate("Options/Window/WindowFlow.lua", "\tif sec.def.aside then says, press, less = sec.def.aside() end\n", "",
+       "achievements-weekly: a heading has no count at its end",
+       expect="achievements-weekly: eight weeks kept of a season earn its seal", script="runscenarios.py")

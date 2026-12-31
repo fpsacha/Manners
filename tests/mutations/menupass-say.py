@@ -7,7 +7,7 @@
 S = "runscenarios.py"
 
 mutate("Options/Window/Layout.lua",
-       "{ key = \"who.castFine\", title = L[\"Other people's buffs\"], fold = true, items = FineItems() },",
+       "{ key = \"who.castFine\", title = L[\"Other people's buffs\"], fold = true, roomy = true, summary = Standing(\"Others\"), items = FineItems() },",
        "{ key = \"who.castFine\", title = L[\"Other people's buffs\"], fold = true, items = {} },\n"
        "\t\t\t\t{ key = \"who.castLeft\", items = FineItems() },",
        "menupass-say: the fine print goes back out of the fold",
@@ -26,7 +26,7 @@ mutate("Options/Advanced.lua",
        expect="menupass-say: What I say's reset", script=S)
 
 mutate("Options/Window/Layout.lua",
-       '{ key = "click.asking", title = L["Asking for a buff"], home = true,\n',
-       '{ key = "who.asking", title = L["Asking for a buff"], home = true,\n',
+       '{ key = "click.asking", title = L["Asking for a buff"], home = true, items = {\n',
+       '{ key = "who.asking", title = L["Asking for a buff"], home = true, items = {\n',
        "menupass-say: the asking section moves back to who",
        expect="menupass-say: asking for a buff is on What I say", script=S)

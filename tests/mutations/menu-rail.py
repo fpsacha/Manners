@@ -7,8 +7,8 @@ SERVICES = "menu-rail: Services counts independent offers even with chat off and
 mutate("Options/Window/Layout.lua", "local on = other + (ns.db.profile.sources.asked and requests or 0)",
        "local on = ns.db.profile.sources.asked and (other + requests) or 0",
        "statuspass: My target waits for chat", expect=SERVICES, script=S)
-mutate("Options/Window/Layout.lua", 'requests > 0 and L["Waiting for the switch at the top"] or L["Nothing picked yet"]',
-       'L["Nothing picked yet"]',
+mutate("Options/Window/Layout.lua", 'requests > 0 and L["Waiting for the switch at the top"] or L["None yet"]',
+       'L["None yet"]',
        "statuspass: requests off forgets saved picks", expect=SERVICES, script=S)
 mutate("Modules/Services/Options.lua", "if Courtesy.FireShieldOn and Courtesy.FireShieldOn() then other = other + 1 end", "",
        "statuspass: Extras leaves out Fire Shield", expect=SERVICES, script=S)
@@ -61,8 +61,8 @@ mutate("Options/Window/WidgetsCards.lua",
        expect='menu-rail: a card is its switch', script=S)
 
 mutate("Options/Window/WidgetsCards.lua",
-       'waits or state or card.says or "")\n',
-       'state or card.says or "")\n',
+       'waits or state or says or "")\n',
+       'state or says or "")\n',
        'menu-rail: a card says nothing of the reload it waits for',
        expect="menu-rail: a module's card says when a reload waits", script=S)
 
