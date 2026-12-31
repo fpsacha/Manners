@@ -218,8 +218,8 @@ function ns.KeyNudge(login)
 	end
 	if Setup.ReminderHeld() then return false end
 	char.keyReminders = (tonumber(char.keyReminders) or 0) + 1
-	ns.addon:Print(L["Tip: a click on the prompt is all Manners needs. To press a key instead, |cffffd100/manners|r opens %s: set one there under %s (tip %d of %d)."]
-		:format(TAB.general, "|cffffd100" .. L["Key and what a press does"] .. "|r", char.keyReminders, Setup.REMINDERS))
+	ns.addon:Print(L["Tip: a click on the prompt is all Manners needs. To press a key instead, |cffffd100/manners|r opens %s: press %s there (tip %d of %d)."]
+		:format(TAB.general, "|cffffd100" .. L["Set a key"] .. "|r", char.keyReminders, Setup.REMINDERS))
 	-- The line says /manners opens Start here: so it does, once.
 	reminder.lead = true
 	return true
@@ -888,23 +888,54 @@ function Quick.FirstPick(list)
 	return Quick.FirstOrder(list)[1]
 end
 
--- Whether the pick in Quick setup's first dropdown offers to passers-by.
+-- Whether a kind of person ("owed", "group", "strangers") is among those picked so far: by the
+-- cards switched on Home, else by the preset picked in the old dialog, else as the profile is.
+function Quick.FirstSource(kind)
+	if Quick.first.mix then return Quick.first.mix[kind] == true end
+	local entry = Quick.first.who and Quick.Find(Quick.WHO, Quick.first.who)
+	if entry then return entry.set["sources." .. kind] == true end
+	return S()[kind] == true
+end
+
+-- One of the three cards switched. Nothing is written before Start using Manners.
+function Quick.SetFirstSource(kind, on)
+	local mix = {}
+	for _, each in ipairs({ "owed", "group", "strangers" }) do mix[each] = Quick.FirstSource(each) end
+	mix[kind] = on == true
+	Quick.first.mix = mix
+end
+
+-- Whether the picks so far offer to passers-by.
 function Quick.FirstPassersBy()
-	local picked = Quick.FirstPick(Quick.WHO)
-	for _, entry in ipairs(Quick.WHO) do
-		if entry.key == picked then return entry.set["sources.strangers"] == true end
-	end
-	return false
+	return Quick.FirstSource("strangers") and not ns.OnlyReachesGroup()
 end
 
 function Quick.SetFirstPick(list, key)
-	if Quick.FirstValues(list)[key] then Quick.first[FirstSlot(list)] = key end
+	if not Quick.FirstValues(list)[key] then return end
+	Quick.first[FirstSlot(list)] = key
+	if list == Quick.WHO then Quick.first.mix = nil end
+end
+
+-- The three kinds as the cards were left, and no other field.
+local function ApplyMix(mix)
+	ns.Guard("quick setup", function()
+		for kind, on in pairs(mix) do S()[kind] = on end
+		ns.Trail("switch", "quick setup picked by hand")
+		ns.Prompt:InvalidateMacro()
+		ns.Prompt:ApplyStyle()
+		ns.RepaintOptions()
+	end)
+end
+
+-- Whether finishing puts a preset over who is buffed: one was picked, or the profile is one.
+local function FirstPreset()
+	return not Quick.first.mix and (Quick.first.who ~= nil or Quick.Match(Quick.WHO) ~= "custom")
 end
 
 -- Done asks first only where a preset would: over choices made by hand, or
 -- over lines somebody wrote.
 function Quick.FirstConfirm()
-	return Quick.Confirm(Quick.WHO, Quick.FirstPick(Quick.WHO))
+	return FirstPreset() and Quick.Confirm(Quick.WHO, Quick.FirstPick(Quick.WHO))
 		or Quick.Confirm(Quick.VOICE, Quick.FirstPick(Quick.VOICE))
 end
 
@@ -912,11 +943,12 @@ end
 -- gone even if applying a preset fails.
 function Quick.FinishFirstRun(answered)
 	if not Quick.Pending() then return end
-	local who, voice = Quick.FirstPick(Quick.WHO), Quick.FirstPick(Quick.VOICE)
+	local who, voice = FirstPreset() and Quick.FirstPick(Quick.WHO), Quick.FirstPick(Quick.VOICE)
+	local mix = Quick.first.mix
 	ns.db.profile.firstRun = answered and "answered" or "skipped"
 	Quick.first = {}
 	if answered then
-		if who then Quick.Apply(Quick.WHO, who) end
+		if mix then ApplyMix(mix) elseif who then Quick.Apply(Quick.WHO, who) end
 		if voice then Quick.Apply(Quick.VOICE, voice) end
 		ns.addon:Print(L["All set. The prompt comes up by itself when there is somebody to buff."])
 	else
@@ -1739,14 +1771,16 @@ function Page.BuildStartTab()
 				order = 68.01,
 				hidden = function()
 					local api = _G.MannersAPI
-					return not (api and api:ModuleWelcomeOpen())
+					-- One thing at a time: a new profile's questions first.
+					return not (api and api:ModuleWelcomeOpen()) or Quick.Asking() and not ns.OptionsFallback()
 				end,
 			},
 			modulesWelcomeDone = {
 				type = "execute", name = L["Keep these modules"], order = 68.02,
 				hidden = function()
 					local api = _G.MannersAPI
-					return not (api and api:ModuleWelcomeOpen())
+					-- One thing at a time: a new profile's questions first.
+					return not (api and api:ModuleWelcomeOpen()) or Quick.Asking() and not ns.OptionsFallback()
 				end,
 				func = function()
 					local api = _G.MannersAPI
@@ -1975,10 +2009,8 @@ function Page.BuildStartTab()
 			nextSteps = {
 				type = "description",
 				order = 0.6,
-				hidden = function()
-					local store = ns.db and ns.db.global
-					return not (store and store.nextSteps == true) or Quick.Asking() or ns.OptionsFallback()
-				end,
+				-- What stands there is WidgetsHome.lua's to say: the rank, or one next step.
+				hidden = function() return ns.OptionsFallback() or ns.WindowHome.Foot() == nil end,
 				name = L["Next steps"],
 			},
 			-- /manners welcome as a button, last on the page people land on.

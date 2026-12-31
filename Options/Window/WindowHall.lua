@@ -19,6 +19,13 @@ local SHORT = {
 	title = 36, titleY = 17, line = 17.5, columns = 28,
 	banner = 134, mark = 60, markY = 10, name = 27, nameY = 75, search = 146, searchH = 30, nav = 180,
 	icon = 36, kid = 24, footRow = 32, footIcon = 27, view = 32,
+	-- Home's cloth (WindowHome.lua): how deep it is, and a new player's; the prompt; who comes
+	-- next, beside it; the buttons under it; the character at the page's right end.
+	hero = { head = 262, first = 262, bar = { 3, 98, 392, 80 }, next = { 418, 92, 38, 30 }, buttons = 200, button = 32,
+		figure = { 250, 20, 46 } },
+	-- The rows of Kindness, lately: how many, how high each, the face, the icons, the words.
+	kind = { count = 3, row = 72, face = 48, icon = 38, words = 184, arrow = 48, says = false },
+	candles = 82, goal = 64,
 }
 local TALL = {
 	rail = 214, head = 114, jumps = 43, foot = 45, x = 30, right = 32, top = 26,
@@ -26,6 +33,10 @@ local TALL = {
 	title = 41, titleY = 21, line = 18, columns = 40,
 	banner = 168, mark = 77, markY = 14, name = 31, nameY = 102, search = 182, searchH = 32, nav = 226,
 	icon = 46, kid = 28, footRow = 46, footIcon = 30, view = 39,
+	hero = { head = 379, first = 343, bar = { 3, 134, 464, 95 }, next = { 505, 128, 36, 28 }, buttons = 264, button = 36,
+		figure = { 361, 27, 45 } },
+	kind = { count = 5, row = 62, face = 54, icon = 41, words = 227, arrow = 43, says = true },
+	candles = 138, goal = 71,
 }
 -- The page's widest: past it the cloth and the hem go on, and the page does not.
 UI.PAGE_MOST = 1160
@@ -139,6 +150,8 @@ function UI.BuildHall(f)
 	c.ground = Cloth(c, "BACKGROUND", 1)
 	c.damask = W.Tiling(c, "BACKGROUND", 2, "Damask", 64, 64, T.white, 0.055)
 	c.lamp = W.Picture(c, "BACKGROUND", 3, "Glow", LAMP, 0.17, "ADD")
+	-- A second light, behind whoever stands before it (UI.heroLamp: its middle, and how far out).
+	c.lampRight = W.Picture(c, "BACKGROUND", 3, "Glow", LAMP, 0.30, "ADD")
 	c.dusk = c:CreateTexture(nil, "BACKGROUND", nil, 4)
 	W.Gradient(c.dusk, "VERTICAL", With(DUSK, 0.50), With(DUSK, 0))
 	for _, t in ipairs({ c.ground, c.damask }) do Cut(t, "TR") end
@@ -271,6 +284,9 @@ function UI.LayHall()
 	Put(c.damask, 0, 0, wide, head - HEM_H)
 	W.Tile(c.damask, wide, head - HEM_H, 0.36)
 	Light(c.lamp, 152, 5, 384, 210, wide, head - HEM_H)
+	local lamp = UI.heroLamp
+	c.lampRight:SetShown(lamp ~= nil)
+	if lamp then Light(c.lampRight, lamp[1], lamp[2], lamp[3], lamp[4], wide, head - HEM_H) end
 	Put(c.dusk, 0, math.floor(head * 0.3), wide, head - HEM_H - math.floor(head * 0.3))
 	Put(c.hem, 0, head - HEM_H, wide - EDGE, HEM_H)
 	Put(c.hemLight, 0, head - HEM_H, wide - EDGE, HEM_H)

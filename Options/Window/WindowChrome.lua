@@ -421,6 +421,7 @@ end
 -- where they begin.
 local function PlaceControls(m)
 	local h, right = header.frame, UI.WIDTH - m.rail - 20
+	local asking = UI.Asking()
 	local middle = -(m.titleY + 10)
 	header.close:ClearAllPoints()
 	header.close:SetPoint("RIGHT", h, "TOPLEFT", right, middle)
@@ -428,7 +429,7 @@ local function PlaceControls(m)
 	local switch = header.enabled
 	if switch then
 		local item = header.enabledItem
-		local shown = not UI.Hidden(item)
+		local shown = not UI.Hidden(item) and not asking
 		switch.frame:SetShown(shown)
 		if shown then
 			switch.Refresh(switch)
@@ -443,7 +444,7 @@ local function PlaceControls(m)
 
 	local anySnooze = false
 	for _, item in ipairs(header.snoozeItems) do
-		if not UI.Hidden(item) then anySnooze = true end
+		if not UI.Hidden(item) and not asking then anySnooze = true end
 	end
 	local snooze = header.snooze
 	snooze:SetShown(anySnooze)
@@ -494,12 +495,20 @@ function UI.PaintHeader()
 
 	line:SetFont(W.FontPath(), m.line, "")
 	line.nameBase = nil
-	W.SetName(line, PageLine())
-	line:SetWidth(UI.PageWidth())
+	-- What the launcher's line names is the bright part of it.
+	W.SetName(line, (PageLine():gsub("|cffffd100", "|cfffff5e4")))
+	local hero = UI.HeroUp()
+	line:SetWidth(hero and UI.HeroLine(m) or UI.PageWidth())
 	line:ClearAllPoints()
 	line:SetPoint("TOPLEFT", header.frame, "TOPLEFT", m.x + 1, -(m.titleY + m.title + 7))
 	-- One line, and the head a line deeper where the language needs a second.
-	header.base = m.head + (UI.TextHeight(line, m.line) > m.line * 1.6 and math.ceil(m.line * 1.15) or 0)
+	-- On Home as much deeper as the lines after the second need: the scene has room for two.
+	local tall = UI.TextHeight(line, m.line)
+	if hero then
+		header.base = UI.HeroHead(m, math.max(0, math.ceil(m.titleY + m.title + 7 + tall + 8 - m.hero.bar[2])))
+	else
+		header.base = m.head + (tall > m.line * 1.6 and math.ceil(m.line * 1.15) or 0)
+	end
 	PaintJumps(m)
 end
 
@@ -750,7 +759,7 @@ function UI.BuildFooter(f)
 	footer.reset = Words(foot, label, T.inkSoft, function()
 		if footer.resetItem then ns.WindowBind.Run(footer.resetItem) end
 	end)
-	-- What the newest release brought, on Home, in gold there until it was opened once.
+	-- What the newest release brought, on Help; in gold on Home until it was opened once.
 	footer.news = Words(foot, L["What is new in %s"]:format(Newest()), T.inkSoft, function()
 		UI.State().newsSeen = Newest()
 		UI.Reveal("general.newsHead1")
@@ -781,6 +790,16 @@ function UI.PaintFooter()
 	end
 	local item = footer.resetItem
 	local shown = item ~= nil and not UI.OwnHidden(item) and not UI.Searching()
+	-- While a new profile's questions wait the foot is only the strip's, where that has something
+	-- to say.
+	local asking = UI.Asking()
+	footer.frame:SetShown(not asking or strip.height > 0)
+	if asking then
+		changed:Hide()
+		footer.reset:Hide()
+		footer.news:Hide()
+		return
+	end
 	footer.reset:SetShown(shown)
 	if shown then
 		footer.reset:SetEnabled(not UI.Disabled(item))
@@ -792,7 +811,7 @@ function UI.PaintFooter()
 	local news = footer.news
 	local fresh = UI.page == "general" and UI.State().newsSeen ~= Newest()
 	news:Say(L["What is new in %s"]:format(Newest()), fresh and T.gold or T.inkSoft)
-	-- Where a long language leaves it no room it gives way: the notes are on Home.
+	-- Where a long language leaves it no room it gives way: the notes are on Help.
 	news:SetShown(x + news:GetWidth() + 40 <= UI.WIDTH - m.rail)
 	news:ClearAllPoints()
 	news:SetPoint("RIGHT", footer.frame, "BOTTOMRIGHT", -36, middle)

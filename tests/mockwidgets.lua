@@ -668,6 +668,25 @@ local function makeAuraContainer(frame)
 	end
 end
 
+-- The client's 3D character: loaded at once, or never (Mock.modelLoads false); what it was told
+-- is kept. Mock.modelMoves: the animations it has (nil: all of them).
+function Mock.makeModel(f)
+	f.told = {}
+	local function Note(name, does)
+		f[name] = function(self, ...)
+			self.told[#self.told + 1] = { name, ... }
+			if does then return does(self, ...) end
+		end
+	end
+	Note("SetUnit", function(self, unit)
+		self._unit = unit
+		if Mock.modelLoads ~= false and self.scripts.OnModelLoaded then self.scripts.OnModelLoaded(self) end
+	end)
+	Note("ClearModel", function(self) self._unit = nil end)
+	Note("HasAnimation", function(_, id) return not Mock.modelMoves or Mock.modelMoves[id] == true end)
+	for _, name in ipairs({ "SetPortraitZoom", "SetRotation", "SetAnimation" }) do Note(name) end
+end
+
 function CreateFrame(frameType, name, parent, template)
 	if frameType == "AuraContainer" and not Mock.auraContainer then
 		error("CreateFrame: Unknown frame type 'AuraContainer'", 2)
@@ -680,6 +699,7 @@ function CreateFrame(frameType, name, parent, template)
 	if type(template) == "string" and template:find("SecureActionButtonTemplate", 1, true) then
 		f._secureTemplate = true
 	end
+	if frameType == "PlayerModel" then Mock.makeModel(f) end
 	-- A header that runs snippets (secure handlers, below).
 	if type(template) == "string" and template:find("SecureHandlerStateTemplate", 1, true) then
 		makeHeader(f)

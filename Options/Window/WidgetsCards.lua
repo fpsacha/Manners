@@ -19,6 +19,90 @@ local GAP, WIDEST, FOOT = 14, 380, 13
 local MOST = 279
 local GROUND, OVER = { 0.106, 0.067, 0.078, 1 }, { 0.176, 0.118, 0.133, 1 }
 
+---------------------------------------------------------------------------
+-- one card
+---------------------------------------------------------------------------
+
+-- A picture card (DESIGN.md): the picture over the name, a line, and, where several of a row may
+-- be on, a switch. On, or the one chosen, it is cloth with stitches six in from its edge and a
+-- shadow; else a plate, and one that is switched off has its picture without colour.
+local PictureCard = {}
+
+function PictureCard:Say(name, line)
+	self.name:SetText(name)
+	self.line:SetText(line)
+end
+
+function PictureCard:Look(on)
+	self.on = on == true
+	self.cloth:SetShown(self.on)
+	self.sheen:SetShown(self.on)
+	self.stitches:SetShown(self.on)
+	self.shadow:SetShown(self.on)
+	self.plate:SetShown(not self.on)
+	W.TextColour(self.name, self.on and T.onCloth or T.ink)
+	W.TextColour(self.line, self.on and T.onClothSoft or T.hint)
+	if self.box then W.SwitchLook(self.box, self.on) end
+	ns.WindowPictures.Grey(self.art, self.box ~= nil and not self.on)
+end
+
+function PictureCard:Lay(x, w, h)
+	self:ClearAllPoints()
+	self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT", x, 0)
+	self:SetSize(w, h)
+	-- Its own stretch of the cloth, as deep as the head's.
+	self.cloth:SetTexCoord(0.09 + x / 1024, 0.09 + (x + w) / 1024, 0, h / 375)
+	self.stitches:Lay(w, h)
+	local pad = 20
+	local room = w - 2 * pad - (self.box and W.SWITCH_W + 12 or 0)
+	self.name:SetWidth(room)
+	self.line:SetWidth(room)
+	local words = math.ceil(W.TextHeight(self.name)) + 2 + math.ceil(W.TextHeight(self.line))
+	self.line:ClearAllPoints()
+	self.line:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", pad, 15)
+	self.name:ClearAllPoints()
+	self.name:SetPoint("BOTTOMLEFT", self.line, "TOPLEFT", 0, 2)
+	if self.box then
+		self.box:ClearAllPoints()
+		self.box:SetPoint("RIGHT", self, "BOTTOMRIGHT", -pad, 15 + words / 2)
+	end
+	-- The picture in the middle of what is over the words, no larger than it was drawn for.
+	local over = h - words - 15 - 12
+	local k = math.min(1.06, w / self.wide, over / self.tall)
+	self.art:Draw(self.picture, math.floor(self.wide * k))
+	self.art:ClearAllPoints()
+	self.art:SetPoint("CENTER", self, "TOP", 0, -(10 + over / 2))
+end
+
+-- `picture`: a drawing of WidgetsPictures.lua; `switched`: it has a switch of its own.
+function W.PictureCard(parent, picture, switched, press)
+	local card = CreateFrame("Button", nil, parent)
+	for name, method in pairs(PictureCard) do card[name] = method end
+	card:RegisterForClicks("LeftButtonUp")
+	card.shadow = W.Slice(card, "BACKGROUND", -7, "Shadow", 14, 9, 5)
+	card.shadow:Tint(T.black, 0.55)
+	card.cloth = W.Tiling(card, "BACKGROUND", 1, "Cloth", 1024, nil)
+	card.cloth:SetAllPoints(card)
+	card.sheen = card:CreateTexture(nil, "BACKGROUND", nil, 2)
+	card.sheen:SetAllPoints(card)
+	W.Gradient(card.sheen, "VERTICAL", { 0, 0, 0, 0.24 }, { 1, 0.843, 0.667, 0.09 })
+	card.stitches = W.StitchRound(card, 5)
+	card.plate = W.Plate(card, "Panel")
+	W.HoverPlate(card)
+	card.picture, card.art = picture, ns.WindowPictures.New(card)
+	card.wide, card.tall = ns.WindowPictures.Size(picture)
+	card.name = W.Wrapping(W.Text(card, T.fonts.large, T.ink))
+	card.name:SetFont(T.display, T.cardSize, "")
+	card.line = W.Wrapping(W.Text(card, T.fonts.small, T.hint))
+	card.box = switched and W.Switch(card) or nil
+	card:SetScript("OnClick", function() ns.Guard("options card", press) end)
+	return card
+end
+
+---------------------------------------------------------------------------
+-- the switches of a page, a card each
+---------------------------------------------------------------------------
+
 local function IsOn(card) return Bind().Value(card.item) == true end
 
 local function Clicked(card)

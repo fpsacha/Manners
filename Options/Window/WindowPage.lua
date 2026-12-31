@@ -241,6 +241,8 @@ end
 -- not under a switch that is off.
 local function Shown(e)
 	if not ShownByModel(e) then return false end
+	-- One the layout itself has a rule for: which switches of other pages Home has room for.
+	if e.layout.shows and not e.layout.shows() then return false end
 	if SimpleHides(e) then return false end
 	-- A row of a submenu is drawn while the submenu is open.
 	local sub = e.layout.submenu
@@ -342,6 +344,7 @@ local function Judge(sec)
 		end
 	end
 	sec.visible = control or standIn or (note and not sec.hasControls)
+	if sec.visible and sec.def.shows and not sec.def.shows() then sec.visible = false end
 	-- A module's switch stands behind the page's name. The page
 	-- shows it too only while the module is off, its change waits for a reload, or the
 	-- search was asked for it (UI.Reveal), until the page is left.
@@ -705,7 +708,7 @@ end
 -- The changed settings among an entry's own, one row or one drawn of several.
 local function ChangedParts(e)
 	local out = {}
-	if not e.isControl or e.layout.again then return out end
+	if not e.isControl then return out end
 	for _, item in ipairs(e.subs or { e.item }) do
 		if not UI.Hidden(item) and not UI.Disabled(item) and UI.CountsChanged(item.path, item) then out[#out + 1] = item end
 	end
@@ -771,8 +774,10 @@ end
 
 local function BuildFrames(m)
 	if m.built then return end
-	local child, Flow = UI.view.child, UI.Flow
+	local Flow = UI.Flow
 	for _, sec in ipairs(m.sections) do
+		-- A section of the cloth stands in the head (WindowHome.lua).
+		local child = sec.def.cloth and UI.HeroFrame() or UI.view.child
 		if sec.fold then
 			sec.button = Flow.FoldButton(sec, child)
 		end
@@ -782,7 +787,7 @@ local function BuildFrames(m)
 	end
 	-- The one heading over the page's folds.
 	m.finer = { key = m.id .. ".finer", def = { title = L["The finer points"] }, entries = {}, page = m.id }
-	Flow.SectionTitle(m.finer, child)
+	Flow.SectionTitle(m.finer, UI.view.child)
 	m.built = true
 end
 
@@ -792,6 +797,7 @@ function UI.HidePage(id)
 	if not (m and m.built) then return end
 	UI.Flow.HideSection(m.finer)
 	for _, sec in ipairs(m.sections) do UI.Flow.HideSection(sec) end
+	if m.page.hero then UI.HideHero() end
 end
 
 ---------------------------------------------------------------------------
@@ -1007,6 +1013,8 @@ function UI.PaintPage(mode)
 		end
 	end
 	m.judged = true
+	local clothed = {}
+	for _, sec in ipairs(m.sections) do if sec.def.cloth then clothed[#clothed + 1] = sec end end
 	-- A module's page with nothing for this character still says what it is, with its switch.
 	local lead, any
 	for _, sec in ipairs(m.sections) do
@@ -1031,23 +1039,24 @@ function UI.PaintPage(mode)
 		end
 		run, folds = {}, {}
 	end
+	local list, after, short = {}, {}, UI.Measures().kind.says == false
 	for _, sec in ipairs(m.sections) do
-		-- A fold that opens by itself the first time it shows (Quick setup,
-		-- while a new profile's questions wait), and is the player's after.
-		if sec.visible and sec.def.openOnce then
-			local state = UI.State()
-			state.opened = type(state.opened) == "table" and state.opened or {}
-			if not state.opened[sec.key] then
-				state.opened[sec.key] = true
-				state.open[sec.key] = true
-			end
-		end
+		-- A fold that stands at the end of another section's rows has a place of its own, after the
+		-- rest, in a low window.
+		if sec.def.beside and short then after[#after + 1] = sec else list[#list + 1] = sec end
+	end
+	for _, sec in ipairs(after) do list[#list + 1] = sec end
+	for _, sec in ipairs(list) do
 		if mode == nil and sec.visible then
 			-- A shut fold's rows are not drawn, so not read either.
 			if not UI.AsFold(sec) or open[sec.key] then RefreshRows(sec) end
 		end
-		if not sec.visible then
+		if sec.def.cloth then
+			-- (Laid once the page is, below.)
+		elseif not sec.visible then
 			Flow.HideSection(sec)
+		elseif UI.AsFold(sec) and sec.def.beside and not short then
+			run[#run + 1] = sec
 		elseif UI.AsFold(sec) then
 			if #run > 0 then Flush() end
 			folds[#folds + 1] = sec
@@ -1071,7 +1080,10 @@ function UI.PaintPage(mode)
 		if Judge(more) and mode == nil then RefreshRows(more) end
 	end
 	if m.leavesOut and more.visible and not alone then Flow.Whole(more) else Flow.HideSection(more) end
-	UI.SetContentHeight(Flow.Finish(top, UI.view.height - PAGE_FOOT) + PAGE_FOOT)
+	-- (Home's last row stands on the foot.)
+	local foot = m.page.hero and UI.HeroUp() and 4 or PAGE_FOOT
+	UI.SetContentHeight(Flow.Finish(top, UI.view.height - foot) + foot)
+	if m.page.hero then UI.LayHero(UI.Measures(), clothed) end
 end
 
 ---------------------------------------------------------------------------

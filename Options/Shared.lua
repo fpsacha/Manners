@@ -595,18 +595,48 @@ function Page.NextLine()
 	return L["Next: %s"]:format(table.concat(parts, ", "))
 end
 
--- What the addon does, in one sentence: under Home's title while a new profile's
--- questions wait (PressLine), and in the old dialog (Start.lua, howItWorks).
+-- What the addon does, in one sentence: over the prompt's key, and in the old dialog
+-- (Start.lua, howItWorks).
 Page.HOW_IT_WORKS = L["Manners shows a small button, the prompt, with the next person to buff. Click it, or press your key, and it casts on them; the game does not let addons cast by themselves."]
 
--- The sentence under Home's title: what the next press does; "" for none.
+-- Home's title: a greeting by this computer's clock, with the character's name where the
+-- client gives it; a welcome while a new profile's questions wait.
+function Page.Greeting()
+	local name = ns.plain(UnitName("player"))
+	name = type(name) == "string" and name ~= "" and name or nil
+	if ns.QuickSetup.Asking() then return name and L["Welcome, %s."]:format(name) or L["Welcome."] end
+	local hour = tonumber(date("%H"))
+	if hour and hour >= 5 and hour < 12 then return name and L["Good morning, %s."]:format(name) or L["Good morning."] end
+	if hour and hour >= 12 and hour < 18 then return name and L["Good afternoon, %s."]:format(name) or L["Good afternoon."] end
+	return name and L["Good evening, %s."]:format(name) or L["Good evening."]
+end
+
+-- The prompt's key as the game writes it, or nil.
+function Page.KeyShown()
+	local key = ns.Setup.Key()
+	if not key then return nil end
+	local shown = type(GetBindingText) == "function" and ns.plain(GetBindingText(key)) or nil
+	return type(shown) == "string" and shown ~= "" and shown or key
+end
+
+-- The first word of somebody's name: what they are called in a sentence.
+local function Called(entry)
+	local name = tostring(entry.short or entry.name)
+	return name:match("^[^ %-]+") or name
+end
+
+-- The sentence under Home's title: what the next press does, or with nobody on the prompt why.
 function Page.PressLine()
-	if ns.QuickSetup.Asking() then return Page.HOW_IT_WORKS end
+	if ns.QuickSetup.Asking() then return L["Somebody buffs you. Their name comes up on one button. You buff them back."] end
 	local state = Page.PromptNow()
-	if state.kind ~= "entry" then return "" end
+	if state.kind == "preview" then return state.why end
+	if state.kind == "empty" then return state.reason end
 	local entry = state.entry
 	if entry.ask then return L["Your next press asks for a buff."] end
 	if entry.reason == "owed" and not (entry.res or entry.cure or entry.courtesy) then
+		local key = Page.KeyShown()
+		if key then return L["%s was kind to you. Press %s to return the favour."]:format(Called(entry), key) end
+		if ns.Setup.CanBind() then return L["%s was kind to you. Set a key, and one press returns the favour."]:format(Called(entry)) end
 		return L["Your next press returns a buff."]
 	end
 	if entry.reason == "self" then return L["Your next press restores your own buff."] end
@@ -622,7 +652,7 @@ function Page.PromptNowKey()
 	return table.concat({ s.kind, tostring(s.who), tostring(s.spell), tostring(s.why), tostring(s.reason),
 		tostring(s.action), tostring(s.hint), tostring(Page.NextLine()),
 		-- Home's Offer held-back buffs again comes and goes with what is held.
-		tostring(ns.AnyHeldOff ~= nil and ns.AnyHeldOff()) }, "|")
+		tostring(ns.AnyHeldOff ~= nil and ns.AnyHeldOff()), tostring(ns.Setup.Key()) }, "|")
 end
 
 -- The line as a description, one for each page it leads (a placed control is

@@ -746,6 +746,7 @@ local function Hidden()
 	UI.EndPeek()
 	if UI.CloseResults then UI.CloseResults() end
 	UI.changedOnly = nil
+	UI.HideHero()
 	ns.WindowSearch.Forget()
 	ns.WindowWidgets.HideTip()
 	GameTooltip:Hide()
@@ -912,7 +913,9 @@ local function PaintAll()
 			UI.PaintRail()
 		end
 	end
-	UI.FOOTER = m.foot + UI.PaintStrip()
+	-- (Nothing under the first Home but the strip, where that has something to say.)
+	local strip = UI.PaintStrip()
+	UI.FOOTER = strip + (UI.Asking() and 0 or m.foot)
 	UI.PaintHeader()
 	PlaceBody()
 	UI.PaintPage()

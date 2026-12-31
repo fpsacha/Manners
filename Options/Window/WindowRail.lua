@@ -325,7 +325,13 @@ local function PaintSection(b, sec, m, at, open)
 	b.icon:SetDesaturated(off)
 	b.icon:SetAlpha(off and 0.45 or 1)
 	local live, less
-	if at.worded then live, less = LiveWord(sec, off) end
+	if at.worded and not at.asking then live, less = LiveWord(sec, off) end
+	-- The rest of the window waits while a new profile's questions have Home; it still works, so
+	-- its names can still be read.
+	local waits = at.asking and not on
+	b.name:SetAlpha(waits and 0.60 or 1)
+	b.under:SetAlpha(waits and 0.42 or 1)
+	if waits then b.icon:SetAlpha(0.42) end
 	local left = 23 + m.icon + 13
 	b.live = live
 	b.name:SetText(sec.title)
@@ -424,6 +430,7 @@ function UI.PaintRail()
 	rail.frame:SetSize(m.rail, UI.HEIGHT)
 	UI.PlaceSearch(rail.frame, 14, m.rail - 28, m.search, m.searchH)
 	local at = Measured(m)
+	at.asking = UI.Asking()
 	rail.pitch = at.pitch
 	rail.inner:ClearAllPoints()
 	rail.inner:SetPoint("TOPLEFT", rail.frame, "TOPLEFT", 0, -m.nav)
@@ -459,4 +466,5 @@ function UI.PaintRail()
 	end
 	for i = kids + 1, #rail.kids do rail.kids[i]:Hide() end
 	PlaceView(m, at.view)
+	if rail.view then rail.view.frame:SetAlpha(at.asking and 0.60 or 1) end
 end

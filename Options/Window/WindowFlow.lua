@@ -37,6 +37,9 @@ local RULE_GAP = 14
 -- What the paint under way is laid by: the page's left edge, its width, the room between the
 -- halves, one half's width, and the measures of the window's size (UI.Measures).
 local x0, wide, between, half, M
+-- The share of the width the first of two halves has on a page that says so (the layout's
+-- `split`); its sections name the half they stand in (`half`).
+local split
 
 -- How many columns a page of this width has.
 function UI.ColumnsFor(width)
@@ -65,6 +68,7 @@ local RANK = { gap = 1, card = 2, row = 3 }
 -- How many of the page's rows a cell takes: one, but for a tall thing (a box of many lines, a
 -- picture) beside other rows, which stands over as many of them as it is high.
 local function Spans(cell, alone)
+	if cell.spans then return cell.spans end
 	if alone or cell.kind == "row" or cell.kind == "gap" or cell.kind == "title" or cell.h <= 1.6 * W.LINE then return 1 end
 	return math.ceil(cell.h / W.LINE)
 end
@@ -77,7 +81,7 @@ local function Band(...)
 		local n = base
 		for _, cell in ipairs(column) do
 			local spans = Spans(cell, #columns == 1)
-			cell.x, cell.w = x0 + (c - 1) * (half + between), cell.w or half
+			cell.x, cell.w = cell.x or x0 + (c - 1) * (half + between), cell.w or half
 			cell.column, cell.from, cell.to = c, n + 1, n + spans
 			cells[#cells + 1] = cell
 			for _ = 1, spans do
@@ -85,7 +89,7 @@ local function Band(...)
 				local row = rows[n] or rows[Row(0)]
 				row.h = math.max(row.h, cell.h / spans)
 				if RANK[cell.kind] and RANK[cell.kind] >= (RANK[row.kind] or 0) then
-					row.most, row.kind = math.max(row.kind == cell.kind and row.most or 0, cell.most or cell.h), cell.kind
+					row.most, row.kind = math.max(row.kind == cell.kind and row.most or 0, (cell.most or cell.h) / spans), cell.kind
 				end
 				row.most = math.max(row.most, row.h)
 			end
@@ -141,10 +145,12 @@ end
 local function RowCell(e, width)
 	local row, dx = e.row, Level(e) * INDENT
 	row.fill = nil
+	-- How high its row may grow, where it is not a plain settings row.
+	local grown = row.Grown and row:Grown() or M.rowMost
 	local h = math.ceil(row:Layout(width - dx) or 20)
 	-- One of the page's rows, with a hairline at its foot: as high as its neighbour.
 	if row.lined then
-		return { h = h, most = math.max(h, M.rowMost), kind = "row", w = width, place = function(x, y, w, high)
+		return { h = h, most = math.max(h, grown), kind = "row", w = width, place = function(x, y, w, high)
 			row.fill = high
 			Put(e, x + dx, y, w - dx, row:Layout(w - dx))
 		end }
@@ -225,6 +231,7 @@ local function WarnCell(note, press, width)
 end
 
 local function HideTitle(sec)
+	if sec.beside then sec.beside:Hide() end
 	if sec.title then
 		sec.title:Hide()
 		sec.rule:Hide()
@@ -239,7 +246,21 @@ local function TitleCell(sec, width)
 	local title = sec.title
 	title:SetText(UI.SectionText(sec))
 	local head = sec.head and Usable(sec.head) and sec.head or nil
-	local room = head and width - W.SWITCH_W - 16 or width
+	local room = head and width - math.max(W.SWITCH_W, head.row.link and head.row:NaturalWidth() or 0) - 16 or width
+	-- Or words of its own at that end: a count, or a link (the layout's `aside`).
+	local says, press
+	if sec.def.aside then says, press = sec.def.aside() end
+	if says then
+		if not sec.beside then
+			sec.beside = UI.Words(UI.view.child, "", T.inkSoft, function(b) if b.press then b.press() end end)
+		end
+		sec.beside.press = press
+		sec.beside:EnableMouse(press ~= nil)
+		sec.beside:Say(says, press and T.gold or T.inkSoft)
+		room = width - sec.beside:GetWidth() - 16
+	elseif sec.beside then
+		sec.beside:Hide()
+	end
 	local tw = math.ceil(UI.TextWidth(title, 23)) + 1
 	local tall = M.headLine
 	title:SetWordWrap(tw > room)
@@ -261,6 +282,11 @@ local function TitleCell(sec, width)
 		rule:SetPoint("LEFT", child, "TOPLEFT", x + tw + RULE_GAP, middle - 3)
 		rule:SetPoint("RIGHT", child, "TOPLEFT", x + room, middle - 3)
 		rule:SetShown(tw + RULE_GAP + 24 < room)
+		if says then
+			sec.beside:ClearAllPoints()
+			sec.beside:SetPoint("RIGHT", child, "TOPLEFT", x + w + 2, middle - 1)
+			sec.beside:Show()
+		end
 		sec.wash:ClearAllPoints()
 		sec.wash:SetPoint("TOPLEFT", child, "TOPLEFT", x - 6, -y)
 		sec.wash:SetSize(w + 12, high)
@@ -537,6 +563,9 @@ local function Units(sec)
 	return out
 end
 
+-- How many rows stand in the other half, for a cell that goes by them (Flow.Run).
+local shared = 1
+
 local function CellsOf(sec, unit, width)
 	if unit.kind == "off" then return { OffCell(sec, width) } end
 	if unit.kind == "buttons" then return { ButtonsCell(unit.list, width) } end
@@ -545,7 +574,24 @@ local function CellsOf(sec, unit, width)
 		if cell then return { cell } end
 	end
 	local out = {}
-	for _, e in ipairs(unit.list) do out[#out + 1] = RowCell(e, width) end
+	for _, e in ipairs(unit.list) do
+		-- One that takes several of the page's rows says so itself, and what follows it.
+		if e.row.Cells then
+			e.row.fill = nil
+			for i, cell in ipairs(e.row:Cells(width, shared)) do
+				cell.w = width
+				if i == 1 then
+					cell.place = function(x, y, w, high)
+						e.row.fill = high
+						Put(e, x, y, w, e.row:Layout(w))
+					end
+				end
+				out[#out + 1] = cell
+			end
+		else
+			out[#out + 1] = RowCell(e, width)
+		end
+	end
 	return out
 end
 
@@ -650,6 +696,7 @@ end
 -- `m` gets how many columns the page has.
 function Flow.Begin(m)
 	M = UI.Measures()
+	split = m.page.split
 	x0, wide, between = M.x, UI.PageWidth(), M.columns
 	W.LINE = M.row
 	rows, cells = {}, {}
@@ -668,12 +715,49 @@ function Flow.Whole(sec)
 	Alone(sec)
 end
 
+-- Two halves of unequal width, each section in the one it names; a fold among them stands as a
+-- row at the end of its half, and opened has its settings under both.
+local function Uneven(run)
+	local first = math.floor((wide - between) * split)
+	local widths, at = { first, wide - between - first }, { x0, x0 + first + between }
+	Before(run[1])
+	local columns, opened = { {}, {} }, {}
+	-- The second first: a list in the first goes by how many rows stand beside it.
+	for side = 2, 1, -1 do
+		for _, sec in ipairs(run) do
+			if (sec.def.half or 1) == side then
+				local cells
+				if UI.AsFold(sec) then
+					cells = { FoldCell(sec, widths[side]) }
+					if UI.SectionOpen(sec) then
+						opened[#opened + 1] = sec
+					else
+						for _, e in ipairs(sec.entries) do if e.row then e.row.frame:Hide() end end
+					end
+				else
+					cells = Column(sec, widths[side])
+				end
+				for _, cell in ipairs(cells) do
+					cell.x, cell.w = at[side], widths[side]
+					table.insert(columns[side], cell)
+				end
+			end
+		end
+		shared = 0
+		for _, cell in ipairs(columns[side]) do if cell.kind == "row" then shared = shared + 1 end end
+	end
+	shared = 1
+	Band(columns[1], columns[2])
+	for _, sec in ipairs(opened) do Alone(sec) end
+end
+
 -- Sections beside each other: in order, each whole, the first half filled first.
 function Flow.Run(run)
 	if #run == 1 or half == wide then
 		for _, sec in ipairs(run) do Flow.Whole(sec) end
 		return
 	end
+	if split then return Uneven(run) end
 	Before(run[1])
 	local lists, heights = {}, {}
 	for i, sec in ipairs(run) do

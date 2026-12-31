@@ -223,6 +223,39 @@ function Kit:Arrow(x1, x2, y)
 	if not right then head:SetTexCoord(1, 0, 0, 1) end
 end
 
+-- What somebody says in a bubble as wide as the words need, in the middle of `w`: on the
+-- window's own plate, smaller where the words are long.
+function Kit:Bubble(text, x, y, w, h, colour, size)
+	local fs = self:Words(text, x + 14, y, w - 28, size, colour or WHITE, "CENTER", true)
+	while size > 15.5 and W.TextHeight(fs) > (h - 8) * self.k do
+		size = size - 1
+		fs:SetFont(fs.face, size * self.k, "")
+	end
+	local wide = math.min(w, W.Measure(fs) / self.k + 30)
+	local n = (self.used.plates or 0) + 1
+	self.used.plates = n
+	local p = self.pool.plates[n]
+	if not p then
+		p = CreateFrame("Frame", nil, self.frame)
+		p:SetFrameLevel(math.max(0, self.frame:GetFrameLevel() - 1))
+		W.Plate(p, "Field", "BACKGROUND", 2)
+		W.Plate(p, "Line", "BORDER", 2):Tint(T.ink, 0.48)
+		self.pool.plates[n] = p
+	end
+	self:Put(p, x + (w - wide) / 2, y, wide, h)
+	p:Show()
+	fs:SetHeight(h * self.k)
+	if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
+end
+
+-- One of the window's own signs (W.Glyph), `s` large.
+function Kit:Sign(name, x, y, s, c)
+	local t = self:File(W.ART .. "Glyphs", x, y, s, s, "ARTWORK", 1)
+	W.SetGlyph(t, name)
+	W.Colour(t, c or GOLD)
+	return t
+end
+
 -- A tick or a cross in the corner of what it judges.
 function Kit:Mark(yes, x, y, s)
 	self:File(yes and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\PaperDollInfoFrame\\UI-GearManager-LeaveItem-Transparent",
@@ -661,10 +694,43 @@ function HEAD.where(kit)
 end
 
 ---------------------------------------------------------------------------
+-- a picture card's own (WidgetsCards.lua, W.PictureCard): 322 by 100
+---------------------------------------------------------------------------
+
+function HEAD.giveback(kit)
+	kit:Face("anna", 59, 12, 75)
+	kit:Sign("arrow", 145, 34, 32)
+	kit:Face("me", 188, 12, 75)
+end
+
+local function Faces(kit, people, size, gap)
+	local x = (322 - #people * size - (#people - 1) * gap) / 2
+	for i, who in ipairs(people) do kit:Face(who, x + (i - 1) * (size + gap), (100 - size) / 2, size) end
+end
+function HEAD.four(kit) Faces(kit, { "elowen", "mira", "anna", "aldric" }, 64, 11) end
+function HEAD.three(kit) Faces(kit, { "brannoc", "wren", "tomas" }, 64, 11) end
+
+function HEAD.nothing(kit)
+	for i = 0, 2 do
+		W.SetDisc(kit:Put(kit:Texture("BORDER", 0), 139 + i * 19, 46, 8, 8), 8 * kit.k)
+		kit:Tint({ 0.553, 0.463, 0.420, 1 })
+	end
+end
+
+-- Words said for all to hear, and those who hear them.
+local function Aloud(kit, text, colour)
+	kit:Bubble(text, 10, 4, 302, 47, colour, 20)
+	for i, who in ipairs({ "anna", "wren", "tomas" }) do kit:Face(who, 117 + (i - 1) * 26, 62, 34) end
+end
+function HEAD.emote(kit) Aloud(kit, L["%s thanks %s."]:format(MyName(), NAMES.anna), SAY) end
+function HEAD.aloud(kit) Aloud(kit, Pictures.Line("polite")) end
+
+---------------------------------------------------------------------------
 -- drawing one
 ---------------------------------------------------------------------------
 
-local SIZES = { hero = { 440, 250 }, press = { 354, 230 }, where = { 380, 214 } }
+local SIZES = { hero = { 440, 250 }, press = { 354, 230 }, where = { 380, 214 }, giveback = { 322, 100 }, four = { 322, 100 },
+	three = { 322, 100 }, nothing = { 322, 100 }, emote = { 322, 100 }, aloud = { 322, 100 } }
 
 local function SizeOf(name)
 	if CARD[name] then return 230, 140 end
@@ -672,6 +738,8 @@ local function SizeOf(name)
 	local own = SIZES[name]
 	return own and own[1] or 340, own and own[2] or 116
 end
+
+Pictures.Size = SizeOf
 
 local Picture = {}
 
@@ -681,7 +749,7 @@ function Picture:Draw(name, width)
 	local kit = self.kit
 	local w, h = SizeOf(name)
 	local used = kit.used
-	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words = 0, 0, 0, 0, 0
+	used.BACKGROUND, used.BORDER, used.ARTWORK, used.OVERLAY, used.words, used.plates = 0, 0, 0, 0, 0, 0
 	kit.k, kit.left = width / w, w
 	local there = (CARD[name] or OFF[name] or HEAD[name])(kit) ~= false
 	for layer, pool in pairs(kit.pool) do
@@ -706,7 +774,7 @@ end
 function Pictures.New(parent)
 	local f = CreateFrame("Frame", nil, parent)
 	f.kit = setmetatable({ frame = f, k = 1, left = 0, used = {},
-		pool = { BACKGROUND = {}, BORDER = {}, ARTWORK = {}, OVERLAY = {}, words = {} } }, Kit)
+		pool = { BACKGROUND = {}, BORDER = {}, ARTWORK = {}, OVERLAY = {}, words = {}, plates = {} } }, Kit)
 	f.Draw, f.Fit = Picture.Draw, Picture.Fit
 	return f
 end

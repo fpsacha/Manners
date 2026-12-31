@@ -5,7 +5,7 @@ tools/render_options.py and tools/walk_options.py to draw with instead of their 
     MANNERS_GAME_ART=D:/somewhere/art python tools/render_options.py ...
 
 Every client file the addon's code names under Interface/Icons, CharacterFrame, ChatFrame,
-RaidFrame, TargetingFrame, Buttons, PaperDollInfoFrame and Cursor, and every spell icon of
+RaidFrame, TargetingFrame, Buttons, PaperDollInfoFrame, Cursor and Glues, and every spell icon of
 the addon numbers, is written as a PNG named by its path. It reads the
 install and changes nothing in it. The files are Blizzard's: the folder stays outside the
 repository and is never committed (it refuses one inside).
@@ -24,7 +24,7 @@ from PIL import Image  # noqa: E402
 
 DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.environ.get("MANNERS_GAME", "D:/wow/World of Warcraft/")
-FOLDERS = ("icons", "characterframe", "chatframe", "raidframe", "targetingframe", "buttons", "paperdollinfoframe", "cursor")
+FOLDERS = ("icons", "characterframe", "chatframe", "raidframe", "targetingframe", "buttons", "paperdollinfoframe", "cursor", "glues")
 
 
 class Casc:

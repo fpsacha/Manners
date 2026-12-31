@@ -287,6 +287,18 @@ local function CleanClass(class)
 	return class
 end
 
+-- The race as the game's files name it (Scourge, NightElf), and 2 or 3 for a man or a woman:
+-- which of the game's own portraits stands for somebody out of sight (WidgetsFigure.lua).
+local function CleanRace(race)
+	if Secret(race) or type(race) ~= "string" or #race > 20 or not race:find("^%a+$") then return nil end
+	return race
+end
+
+local function CleanSex(sex)
+	if Secret(sex) or (sex ~= 2 and sex ~= 3) then return nil end
+	return sex
+end
+
 local function CleanSpell(id)
 	if Secret(id) or type(id) ~= "number" then return nil end
 	if id <= 0 or id ~= math.floor(id) or id > 10000000 then return nil end
@@ -329,6 +341,8 @@ local function SpellName(id)
 	return type(name) == "string" and name or nil
 end
 
+Ledger.SpellName = SpellName
+
 -- The question mark every spell book falls back to.
 local QUESTION_MARK = 134400
 
@@ -337,6 +351,8 @@ local function SpellIcon(id)
 	return Call(C_Spell and C_Spell.GetSpellTexture, id) or Call(_G.GetSpellTexture, id)
 		or QUESTION_MARK
 end
+
+Ledger.SpellIcon = SpellIcon
 
 local function Coloured(name, class)
 	local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
@@ -408,9 +424,9 @@ end
 -- shared between characters. AceDB keeps it inside the one saved file.
 --
 --   ledger.entries  oldest first; each one either
---     { kind = "received", name, class, spells = { id, ... }, at, times,
+--     { kind = "received", name, class, race, sex, spells = { id, ... }, at, times,
 --       state = owed | returned | letgo | back, why, doneAt, gave, partyOnly }
---     { kind = "given", name, class, spell, at, to = group | stranger, asked }
+--     { kind = "given", name, class, race, sex, spell, at, to = group | stranger, asked }
 --   ledger.totals   lifetime counts, never trimmed and kept by Clear
 --   ledger.today    { day = local midnight, given, received, returned, useless,
 --                   casts }: today's counts, which the trim cannot touch and Clear
@@ -430,10 +446,10 @@ local function CleanEntry(e, now)
 	local name, at = CleanName(e.name), CleanTime(e.at)
 	if not name or not at then return nil end
 	if now and at > now then at = now end
-	local class = CleanClass(e.class)
+	local class, race, sex = CleanClass(e.class), CleanRace(e.race), CleanSex(e.sex)
 
 	if e.kind == "given" then
-		local out = { kind = "given", name = name, class = class, at = at,
+		local out = { kind = "given", name = name, class = class, race = race, sex = sex, at = at,
 			spell = CleanSpell(e.spell), to = e.to == "group" and "group" or "stranger",
 			asked = e.asked == true or nil }
 		-- How many one group cast reached, never more than a raid holds;
@@ -452,7 +468,7 @@ local function CleanEntry(e, now)
 		-- A missing state is read as over: called owed, the row would promise
 		-- an offer for somebody the prompt has never heard of.
 		local state = STATES[e.state] and e.state or "letgo"
-		local out = { kind = "received", name = name, class = class, at = at,
+		local out = { kind = "received", name = name, class = class, race = race, sex = sex, at = at,
 			spells = spells, times = math.max(1, Count(e.times)), state = state }
 		if state == "owed" and e.partyOnly == true then out.partyOnly = true end
 		if state ~= "owed" then
@@ -659,8 +675,12 @@ end
 ---------------------------------------------------------------------------
 
 local Render -- the window's, defined with it below
+-- One more at every change: what is read off the whole list is read again only then.
+local stamp = 0
+function Ledger.Stamp() return stamp end
 
 local function Changed()
+	stamp = stamp + 1
 	if Render then Render() end
 	-- The small box of buffs given (LedgerBox.lua), when it is switched on.
 	if ns.LedgerBox then ns.Guard("given box", ns.LedgerBox.Refresh) end
@@ -705,6 +725,15 @@ function Ledger.Load()
 	Changed()
 end
 
+-- What somebody looks like, while a unit of the game is them.
+local function Look(e)
+	if e.race and e.sex then return end
+	local unit = ns.UnitFor and ns.UnitFor(e.name)
+	if not unit then return end
+	if type(UnitRace) == "function" then e.race = CleanRace(select(2, UnitRace(unit))) or e.race end
+	if type(UnitSex) == "function" then e.sex = CleanSex(UnitSex(unit)) or e.sex end
+end
+
 -- Somebody buffed you. `seen` is the record NoteFavour files: name, class and
 -- the spell id under `key`. `useless` is a favour nothing this character casts
 -- could return: recorded, and let go the moment it arrives. `partyOnly` is a
@@ -731,6 +760,7 @@ function Ledger.Received(seen, useless, partyOnly, back)
 			local e = { kind = "received", name = name, class = CleanClass(seen.class),
 				spells = {}, at = now, times = 1, state = "back", doneAt = now }
 			AddSpell(e, spell)
+			Look(e)
 			Append(s, e)
 		end
 		Changed()
@@ -757,11 +787,13 @@ function Ledger.Received(seen, useless, partyOnly, back)
 		into.times = into.times + 1
 		AddSpell(into, spell)
 		into.class = into.class or CleanClass(seen.class)
+		Look(into)
 		if not useless then into.partyOnly = partyOnly end
 	else
 		local e = { kind = "received", name = name, class = CleanClass(seen.class),
 			spells = {}, at = now, times = 1, state = "owed", partyOnly = partyOnly }
 		AddSpell(e, spell)
+		Look(e)
 		if useless then
 			e.state, e.why, e.doneAt = "letgo", useless == "held" and "held" or "useless", now
 			Bump(s, "letGo")
@@ -849,6 +881,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 			undo.created = true
 		end
 		e.state, e.doneAt, e.gave = "returned", now, gave
+		Look(e)
 		Bump(s, "returned")
 		-- Today's headline scores the favours received today, so a return
 		-- counts for today only when the favour does.
@@ -870,6 +903,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		if group and type(group.members) == "table" and #group.members > 0 then
 			e.covered = #group.members + 1
 		end
+		Look(e)
 		Append(s, e)
 		Bump(s, to == "group" and "group" or "strangers")
 		if not asked then today.given = today.given + 1 end
@@ -1044,7 +1078,7 @@ function Ledger.RecentForModules(limit)
 	for i = #s.entries, first, -1 do
 		local source = s.entries[i]
 		local row = {
-			kind = source.kind, name = source.name, class = source.class,
+			kind = source.kind, name = source.name, class = source.class, race = source.race, sex = source.sex,
 			at = source.at, doneAt = source.doneAt, spell = source.spell,
 			state = source.state, why = source.why, to = source.to,
 			asked = source.asked == true or nil, gave = source.gave,

@@ -961,6 +961,7 @@ function FT.install()
 		f._template = template
 		FT.template(f, template)
 		if name then _G[name] = f end
+		if kind == "PlayerModel" and Mock.makeModel then Mock.makeModel(f) end
 		return f
 	end
 end

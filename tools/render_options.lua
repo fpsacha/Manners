@@ -41,6 +41,11 @@ _G.RAID_CLASS_COLORS = {
 	MAGE = { r = 0.25, g = 0.78, b = 0.92 }, WARLOCK = { r = 0.53, g = 0.53, b = 0.93 }, DRUID = { r = 1, g = 0.49, b = 0.04 },
 }
 for _, c in pairs(_G.RAID_CLASS_COLORS) do c.colorStr = ("ff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255) end
+_G.CLASS_ICON_TCOORDS = _G.CLASS_ICON_TCOORDS or {
+	WARRIOR = { 0, 0.25, 0, 0.25 }, MAGE = { 0.25, 0.5, 0, 0.25 }, ROGUE = { 0.5, 0.75, 0, 0.25 }, DRUID = { 0.75, 1, 0, 0.25 },
+	HUNTER = { 0, 0.25, 0.25, 0.5 }, SHAMAN = { 0.25, 0.5, 0.25, 0.5 }, PRIEST = { 0.5, 0.75, 0.25, 0.5 },
+	WARLOCK = { 0.75, 1, 0.25, 0.5 }, PALADIN = { 0, 0.25, 0.5, 0.75 },
+}
 _G.LOCALIZED_CLASS_NAMES_MALE = { PRIEST = "Priest", DRUID = "Druid", WARRIOR = "Warrior", SHAMAN = "Shaman", WARLOCK = "Warlock" }
 _G.MINUTE_ONELETTER_ABBR = _G.MINUTE_ONELETTER_ABBR or "%d m"
 local spellIcons = {}
@@ -278,6 +283,7 @@ end
 local mockDate = date
 date = function(format, ...)
 	if format == "%H:%M" then return "12:00" end
+	if format == "%H" then return "20" end
 	-- The days the Achievements page writes, which the mock answers noon for too.
 	if format == "%Y-%m-%d" then return os.date("!%Y-%m-%d", math.floor((...) or time())) end
 	return mockDate(format, ...)
@@ -374,6 +380,67 @@ R.BEFORE, R.AFTER = BEFORE, AFTER
 -- The look chosen: `look KEY` (Look's own settings follow it).
 function BEFORE.look(ns, _, key)
 	ns.db.profile.prompt.style = key
+end
+
+-- Home with something on it: `home WHAT`, a list of words with commas between. "owed" somebody on
+-- the prompt who buffed you and two behind them, "key" a key set, "off", "snoozed", "fight", "long"
+-- the longest the lines get, "none" an empty ledger, "record" the Achievements' too, "noface" a client that
+-- draws no character, "nobody" on the prompt, "bare" Achievements off, "thanks" two settings changed, "nudge" a key waited for, "practised" a new player's press, "old" entries
+-- from before faces were kept.
+local HOME_LEDGER = {
+	{ "Wren", "HUNTER", "Troll", 3, 20043, 1460, "returned", 100000 }, { "Tomas", "ROGUE", "Scourge", 2, nil, 1460, "given", 95000 },
+	{ "Mira", "WARLOCK", "Orc", 3, 132, 1460, "returned", 3700 }, { "Elowen", "DRUID", "Tauren", 3, 1126, 1460, "returned", 1300 },
+	{ "Anna", "PRIEST", "Scourge", 3, 1243, nil, "owed", 10 },
+}
+function BEFORE.home(ns, _, what)
+	local on = {}
+	for word in tostring(what):gmatch("%a+") do on[word] = true end
+	R.home = on
+	-- (The character is drawn as a figure of the renderer's own.)
+	if on.noface then Mock.modelLoads = false end
+	Mock.hour = 20
+	ns.db.global.window = { previewShown = true, open = {}, w = ns.db.global.window and ns.db.global.window.w, h = ns.db.global.window and ns.db.global.window.h }
+	local now, entries = time(), {}
+	if not on.none then
+		for _, e in ipairs(HOME_LEDGER) do
+			local given = e[7] == "given"
+			entries[#entries + 1] = { kind = given and "given" or "received", name = e[1], class = e[2], race = not on.old and e[3] or nil,
+				sex = not on.old and e[4] or nil, spells = not given and { on.long and 23028 or e[5] } or nil, spell = given and e[6] or nil, to = "stranger",
+				state = not given and e[7] or nil, at = now - e[8], gave = not given and e[6] or nil, times = 1 }
+		end
+		ns.db.char.ledger = { entries = entries, totals = { received = 260, returned = 212, letGo = 0, group = 148, strangers = 97 } }
+		ns.owed = ns.owed or {}
+		ns.owed.Anna = { at = GetTime() }
+	end
+	if on.record then BEFORE.record(ns, nil, "0.25") end
+	if on.key then Mock.bindings = Mock.bindings or {} Mock.bindings.F = "CLICK MannersPrompt:LeftButton" end
+	if on.off then ns.db.profile.enabled = false end
+	if on.snoozed then ns.StartSnooze(30) end
+	if on.owed or on.fight then
+		local buff = ns.ResolveBuff(true)
+		local anna = { name = "Anna", short = "Anna", class = "PRIEST", reason = "owed", buff = buff }
+		ns.Prompt.Showing = function() return anna end
+		ns.Prompt.InTest = function() return false end
+		ns.Prompt.state.pickedFrom = { anna, { name = "Mort", reason = "self", class = "MAGE", buff = buff }, { name = "Wren", class = "HUNTER", reason = "nearby", buff = buff } }
+	end
+	if on.nobody or on.off or on.snoozed then
+		ns.Prompt.Showing = function() return nil end
+		ns.Prompt.state.pickedFrom = nil
+	end
+	if on.bare then
+		local real = ns.ModuleActive
+		ns.ModuleActive = function(id) return id ~= "achievements" and real(id) end
+	end
+	if on.thanks then ns.db.profile.prompt.thankEmote, ns.db.profile.silentChat = true, true end
+	if on.practised or on.asking then ns.db.profile.firstRun = "pending" else ns.db.profile.firstRun = "answered" end
+end
+
+function AFTER.home(ns)
+	local on, UI = R.home, ns.WindowUI
+	if on.fight then Mock.inCombat = true end
+	if on.nudge then ns.WindowWidgets.WaitForKey(UI.RowFor("general.promptNow").key) end
+	if on.practised then UI.RowFor("general.promptNow").press:Click() end
+	UI.Refresh()
 end
 
 -- Earlier art on: the cards of the looks that have one wear its picture.
@@ -950,7 +1017,7 @@ function R.page(page, spec)
 		assert(BEFORE[s.name] or AFTER[s.name], "no such state: " .. tostring(s.name))
 	end
 	local ns, notes, win = load(), {}, nil
-	R.settle, R.small = nil, nil
+	R.settle, R.small, R.home = nil, nil, nil
 	local ok, err = pcall(function()
 		boot(ns)
 		apply(BEFORE, states, ns, nil, page, notes)
@@ -960,7 +1027,7 @@ function R.page(page, spec)
 		assert(win, "ns.OptionsWindow is not built: this tree does not have the new options window")
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
-			local takes = s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "cards" or s.name == "banner"
+			local takes = s.name == "home" or s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "cards" or s.name == "banner"
 				or s.name == "small" or s.name == "fight" or s.name == "hover" or s.name == "ticks"
 			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end

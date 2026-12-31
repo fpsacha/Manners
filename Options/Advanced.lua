@@ -87,12 +87,12 @@ end
 -- that stands alone), and `after`, the hooks. Pages without a list (Profiles,
 -- Diagnostics) have no reset button.
 Page.RESET = {
-	-- Home: handing the target back, the box of buffs given, and the chat
+	-- Home: the thank-yous' switch, the box of buffs given, and the chat
 	-- lines and the minimap button (their fold has a Reset of its own too,
 	-- Page.ResetFields). Never the key, the snooze or the modules.
 	general = {
-		"filters.restoreTarget", "givenBox",
-		"silentChat", "verbose", "loginLine", "keyReminder", "minimap.hide", "chat.frame",
+		"prompt.thankEmote", "givenBox",
+		"silentChat", "verbose", "loginLine", "minimap.hide", "chat.frame",
 		after = HomeAfter,
 	},
 	-- Buffs I give: what is cast, in what order, the group's casts, the dead and
@@ -206,6 +206,8 @@ Page.RESET = {
 		"prompt.tooltip", "prompt.tooltipPosition",
 		"prompt.clickRows", "sound.enabled", "sound.file", "sound.owedOnly",
 		"supplies.size",
+		-- Under the key: handing the target back, and the reminder while there is none.
+		"filters.restoreTarget", "keyReminder",
 		-- Move it in Edit Mode: a switch, not where the prompt sits.
 		"prompt.moveInEditMode",
 		-- Use my class's look on each character, and each class's pick.

@@ -1034,6 +1034,12 @@ function Row.Most(row)
 	return fn and fn(row) or nil
 end
 
+-- As `Most`, for one that is a settings row and may grow past the usual (a row with an icon).
+function Row.Grown(row)
+	local fn = KIND[row.kind].Grown
+	return fn and fn(row) or nil
+end
+
 function Row.Focus(row)
 	local fn = KIND[row.kind].Focus
 	if fn then fn(row) end
@@ -1252,6 +1258,8 @@ function W.Build(kind, parent, item)
 	item = item or {}
 	local frame = CreateFrame("Frame", nil, parent)
 	local row = setmetatable({ frame = frame, kind = kind, item = item, ctx = item.ctx or {} }, Row)
+	-- The two only some kinds have: asked for by being there.
+	row.Cells, row.Lead = k.Cells, k.Lead
 	frame.row = row
 	k.Build(row)
 	row:Refresh()

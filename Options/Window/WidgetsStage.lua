@@ -160,8 +160,9 @@ local function SampleBuff()
 	return list[1]
 end
 
--- Somebody real in the made-up one's place, while Stage.Lay draws them.
-local given
+-- Somebody real in the made-up one's place, while Stage.Lay draws them; and the room at the
+-- right end that something else stands in, the key with it (Stage.Fill).
+local given, tail
 
 -- A made-up person for the prompt's own renderer.
 local function Person(situation)
@@ -327,7 +328,7 @@ end
 -- The key bound to the prompt, where this look with these settings shows it.
 local function WantedKey(key)
 	local choice = P().keycap
-	if choice == "hide" or not ns.Looks.DrawsKey(key) then return nil end
+	if tail or choice == "hide" or not ns.Looks.DrawsKey(key) then return nil end
 	return (choice == "show" or ns.Looks.KeyDefault(key)) and KeyText() or nil
 end
 
@@ -461,6 +462,8 @@ local function Dress(pic, key, k, width)
 		for k, v in pairs(person) do named[k] = v end
 		named.class = nil
 	end
+	-- Nobody on it: the look and the buff, and not a word.
+	if given == false then spec = nil end
 	local nameText = Said(ns.Prompt.RenderPrimary, named, count)
 	local reasonText = Said(ns.Prompt.ReasonText, person)
 	if spec and spec.name then
@@ -529,6 +532,7 @@ local function Dress(pic, key, k, width)
 	for _, which in ipairs({ "name", "reason" }) do
 		local line = lines[which]
 		if line then
+			if tail then line.r = math.min(line.r, ((d and g.keyX + g.keyW / 2 or w) - tail) / w) end
 			line.r = math.max(line.r, line.l + 20 / w)
 			Card.PlaceLine(pic, which, line, which == "name" and nameText or reasonText)
 		else
@@ -596,6 +600,33 @@ function Stage.Lay(pic, key, room, entry)
 	state.situation, given = was, nil
 	if not ok then error(err, 0) end
 	return pic:GetWidth(), pic:GetHeight()
+end
+
+-- The same as large as a box takes it, whatever Scale says: Home's own. `keep`: the room at its
+-- right end that a button or the key stands in, on which it writes nothing; `entry` false for a
+-- prompt with nobody on it. Answers its size, how
+-- far along its bar the place for a key ends, and whether it is a painting.
+function Stage.Fill(pic, key, room, high, entry, keep)
+	local was = state.situation
+	state.situation, given, tail = "owed", entry, keep or 0
+	local d = Painting(key)
+	local k = 1
+	if d then
+		local W0, H0, size = Sizes(P())
+		local g = ns.Looks.Painted.Layout(d, W0, H0, size)
+		k = math.min(room / (g.right - g.left), high / (g.y1 - g.y0))
+	end
+	local ok, err = pcall(Dress, pic, key, k, math.min(room, high * 4))
+	state.situation, given, tail = was, nil, nil
+	if not ok then error(err, 0) end
+	-- A painting says for itself where its bar ends: at the far edge of the place for a key.
+	local far = pic.picW
+	if d then
+		local W0, H0, size = Sizes(P())
+		local g = ns.Looks.Painted.Layout(d, W0 * k, H0 * k, size * k)
+		far = g.keyX + g.keyW / 2
+	end
+	return pic:GetWidth(), pic:GetHeight(), far, d ~= nil
 end
 
 ---------------------------------------------------------------------------

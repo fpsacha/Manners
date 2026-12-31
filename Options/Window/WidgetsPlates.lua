@@ -142,6 +142,107 @@ function W.Stitches(parent, layer, sub)
 	return t
 end
 
+-- Stitches all round a piece of cloth, `inset` units in from its edge.
+function W.StitchRound(f, inset)
+	local round = { over = W.Stitches(f, "BORDER", 2), under = W.Stitches(f, "BORDER", 2) }
+	for i, side in ipairs({ "left", "right" }) do
+		local t = W.Tiling(f, "BORDER", 2, "StitchUp", nil, 16, T.white, 0.72)
+		t:SetWidth(4)
+		t:SetPoint(i == 1 and "TOPLEFT" or "TOPRIGHT", f, i == 1 and "TOPLEFT" or "TOPRIGHT", i == 1 and inset or -inset, -inset)
+		round[side] = t
+	end
+	round.over:SetPoint("TOPLEFT", f, "TOPLEFT", inset, -inset)
+	round.under:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", inset, inset)
+	-- A whole number of stitches each way, so that no corner has half a one.
+	function round:Lay(w, h)
+		w, h = math.max(1, w - 2 * inset), math.max(1, h - 2 * inset)
+		for _, t in ipairs({ self.over, self.under }) do
+			t:SetWidth(w)
+			t:SetTexCoord(0, math.max(1, math.floor(w / 16 + 0.5)), 0, 1)
+		end
+		for _, t in ipairs({ self.left, self.right }) do
+			t:SetHeight(h)
+			t:SetTexCoord(0, 1, 0, math.max(1, math.floor(h / 16 + 0.5)))
+		end
+	end
+	function round:SetShown(on)
+		for _, t in ipairs({ self.over, self.under, self.left, self.right }) do t:SetShown(on) end
+	end
+	return round
+end
+
+---------------------------------------------------------------------------
+-- candles
+---------------------------------------------------------------------------
+
+-- A candle on its foot, lit or not: the kindnesses of a rank, and, never lit, what stands where
+-- there is nothing to show yet. Place it by the middle of its foot. `newest`: the larger flame.
+local WAX, WAX_OFF = { { 0.804, 0.725, 0.588 }, { 0.953, 0.902, 0.796 } }, { { 0.263, 0.200, 0.184 }, { 0.353, 0.278, 0.259 } }
+local FOOT_LIT, FOOT_OFF, WICK = { 0.580, 0.412, 0.247 }, { 0.231, 0.173, 0.165 }, { 0.361, 0.290, 0.267 }
+local GLOW = { 1, 0.690, 0.322 }
+
+function W.Candle(parent)
+	local c = { parent = parent }
+	c.glow = W.Picture(parent, "BACKGROUND", 2, "Glow", GLOW, 0.36, "ADD")
+	c.left, c.right = W.Solid(parent, "BORDER", 1), W.Solid(parent, "BORDER", 1)
+	c.foot, c.wick = W.Solid(parent, "BORDER", 2), W.Solid(parent, "BORDER", 1, WICK)
+	c.flame = W.Picture(parent, "ARTWORK", 1, "Flame")
+	-- `x`, `y`: the middle of its foot's lower edge from the parent's top left; `w` the wax's
+	-- width, `h` its height.
+	function c:Lay(x, y, w, h, lit, newest)
+		self.lit = lit == true
+		local wax = lit and WAX or WAX_OFF
+		local top = y - 4 - h
+		local function Put(t, dx, dy, tw, th)
+			t:ClearAllPoints()
+			t:SetPoint("TOPLEFT", self.parent, "TOPLEFT", x + dx, -dy)
+			t:SetSize(tw, th)
+		end
+		Put(self.left, -w / 2, top, w / 2, h)
+		Put(self.right, 0, top, w / 2, h)
+		W.Gradient(self.left, "HORIZONTAL", wax[1], wax[2])
+		W.Gradient(self.right, "HORIZONTAL", wax[2], wax[1])
+		Put(self.foot, -w * 0.92, y - 4, w * 1.84, 4)
+		W.Colour(self.foot, lit and FOOT_LIT or FOOT_OFF)
+		local fw, fh = newest and w or w * 0.66, newest and w * 2.08 or w * 1.4
+		Put(self.flame, -fw / 2, top - fh + 1, fw, fh)
+		Put(self.wick, -0.8, top - 5, 1.6, 5)
+		local g = newest and w * 4.6 or w * 2.9
+		Put(self.glow, -g / 2, top - fh * 0.45 - g / 2, g, g)
+		self.glow:SetAlpha(newest and 0.62 or 0.36)
+		self:SetShown(true)
+	end
+	function c:SetShown(on)
+		for _, t in ipairs({ self.left, self.right, self.foot }) do t:SetShown(on) end
+		self.flame:SetShown(on and self.lit)
+		self.glow:SetShown(on and self.lit)
+		self.wick:SetShown(on and not self.lit)
+	end
+	return c
+end
+
+-- Where a list has nothing to show yet: one candle not lit, 60 high, and under it a sentence
+-- that says what will come here, both in the middle of the room there is.
+function W.EmptyPlace(parent)
+	local e = { candle = W.Candle(parent), says = W.Wrapping(W.Text(parent, T.fonts.label, T.hint)) }
+	e.says:SetJustifyH("CENTER")
+	function e:Lay(width, high, words)
+		self.says:SetText(words)
+		self.says:SetWidth(math.min(W.NOTE_W, width - 40))
+		local top = math.max(4, math.floor((high - 60 - 14 - W.TextHeight(self.says)) / 2))
+		self.candle:Lay(math.floor(width / 2), top + 60, 14, 51, false)
+		self.says:ClearAllPoints()
+		self.says:SetPoint("TOP", parent, "TOPLEFT", width / 2, -(top + 74))
+		self.says:Show()
+	end
+	function e:Hide()
+		self.candle:SetShown(false)
+		self.says:Hide()
+	end
+	e:Hide()
+	return e
+end
+
 ---------------------------------------------------------------------------
 -- a name in its class's colour
 ---------------------------------------------------------------------------

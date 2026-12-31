@@ -125,11 +125,10 @@ local ICONS = {
 -- none, or an untitled one, lays out as it always has.
 local SECTION_ICONS = {
 	["general.moduleChooser"] = "Interface\\Icons\\INV_Misc_Bag_10",
-	["general.firstRun"] = "Interface\\Icons\\INV_Misc_Note_01",
-	["general.key"] = "Interface\\Icons\\INV_Misc_Key_03",
+	["appearance.key"] = "Interface\\Icons\\INV_Misc_Key_03",
 	["general.ledger"] = "Interface\\Icons\\INV_Misc_Coin_01",
 	["general.minimap"] = "Interface\\Icons\\INV_Letter_15",
-	["general.support"] = "Interface\\Icons\\INV_Misc_Note_02",
+	["diagnostics.support"] = "Interface\\Icons\\INV_Misc_Note_02",
 	-- What to cast wears the buff it casts (CastIcon); this when there is none.
 	["who.cast"] = "Interface\\Icons\\Spell_Holy_WordFortitude",
 	["who.orderClass"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
@@ -368,6 +367,19 @@ local function FineItems()
 	return items
 end
 
+-- Home's own: what gives way while a new profile's questions have it, a switch of another page
+-- drawn there again, and the way to the rest of them.
+local function NotAsking() return not ns.QuickSetup.Asking() end
+
+local function OnHome(path)
+	return { path, again = true, widget = "ison",
+		shows = function() return ns.WindowHome.OnShown(path) end }
+end
+
+local function AllExtras()
+	return L["All extras"], function() ns.WindowUI.ShowPage("extras") end
+end
+
 ns.WindowLayout = {
 	-- Whether this class has a buff for anybody else, as the files load.
 	gives = #(OwnClass() and ns.GetClassBuffs and ns.GetClassBuffs(OwnClass()) or {}) > 0,
@@ -534,7 +546,8 @@ ns.WindowLayout = {
 		["who.sources"] = "people.sources", ["who.first"] = "people.first",
 		["skip.rightClick"] = "people.rightClick", ["skip.lead"] = "people.skip", ["skip.never"] = "people.never",
 		["quiet.holdBack"] = "quiet.towns", ["fight.prompt"] = "combat.rota", ["fight.buttons"] = "combat.buttons",
-		["people.raid"] = "people.sources", ["when.targeting"] = "general.key",
+		["people.raid"] = "people.sources", ["when.targeting"] = "appearance.key", ["general.key"] = "appearance.key", ["appearance.keycapSec"] = "appearance.key",
+			["general.support"] = "diagnostics.support",
 		["quiet.battle"] = "quiet.towns", ["quiet.targets"] = "quiet.towns", ["quiet.instances"] = "quiet.towns", ["quiet.consumables"] = "self.use",
 		["quiet.group"] = "click.speech", ["quiet.mounted"] = "quiet.busy",
 		["who.group"] = "people.groupBuffs", ["who.groupBuffs"] = "people.groupBuffs",
@@ -549,54 +562,46 @@ ns.WindowLayout = {
 	pages = {
 		general = {
 			title = L["Home"],
-			-- Home is titled by what it shows, the sidebar having its name: the welcome
-			-- while a new profile's questions wait, else the prompt.
-			heading = function()
-				if ns.QuickSetup.Asking() then return L["Welcome to Manners"] end
-				return L["Your prompt"]
-			end,
-			-- For the search; the page itself says what the next press does, while
-			-- there is a prompt to press, and nothing else.
-			blurb = L["Who the prompt is on, its key, the favour ledger and chat messages."],
+			-- A greeting, and under it what the next press does or why there is none.
+			heading = function() return ns.OptionsPage.Greeting() end,
+			-- For the search; the page itself says what is going on.
+			blurb = L["Who the prompt is on, the kindness of the last days, and what is on."],
 			blurbNow = function() return ns.OptionsPage.PressLine() end,
 			icon = ICONS.general,
 			noCaption = true,
+			-- Its head is a scene (WindowHome.lua), and its two halves are 60 to 40.
+			hero = true, split = 0.61,
 			sections = {
-				-- A new profile's two questions (Start.lua, Quick.Asking), before
-				-- anything else on the page, each with what the pick does under it;
-				-- the section goes with them once answered or skipped. The two
-				-- dropdowns one width, the two buttons side by side, Use these the
-				-- one gold button of the page.
-				{ key = "general.firstRun", title = L["Quick setup"], fold = true, openOnce = true,
-					summary = function() return L["Who I buff and what I say"] end, items = {
-					{ "general.firstWho", match = "first" },
-					"general.firstWhoNote",
-					{ "general.firstVoice", match = "first" },
-					"general.firstVoiceNote",
-					{ "general.firstDone", buttons = true, primary = true },
-					{ "general.firstSkip", buttons = true },
-				} },
-				-- Who the prompt is on right now, as a card: the person and the
-				-- spell with its icon, the key, and why; with nobody on it, the
-				-- reason and the one button that helps (WidgetsHome.lua).
-				{ key = "general.now", items = { { "general.promptNow", widget = "promptnow" } } },
-				-- Under it: what waits behind it, and the two buttons for it.
-				{ key = "general.press", items = {
-					{ "general.nextNote", buttons = true },
-					{ "general.previewStart", buttons = true, right = true, hoverPreview = true },
-					{ "general.moveToggle", buttons = true, right = true },
+				-- What stands on the cloth over the page (WindowHome.lua; `slot` says where): the
+				-- prompt as it is now with its key, or why nobody is on it and the one button that
+				-- helps; who comes after; and a few quiet buttons.
+				{ key = "general.now", cloth = true, items = {
+					{ "general.promptNow", widget = "promptnow", slot = "prompt", standIn = true },
+					-- (Two at a time: not while a new profile's questions have the page.)
+					{ "general.nextNote", widget = "nextup", slot = "next", shows = NotAsking },
 					-- The buffs held off somebody the game refused them on
 					-- (Queue.lua), shown only while there is one.
-					{ "who.heldRetry", buttons = true },
+					{ "who.heldRetry", slot = "button", shows = NotAsking },
+					{ "general.previewStart", slot = "button", hoverPreview = true, shows = NotAsking },
+					{ "general.moveToggle", slot = "button", shows = NotAsking },
 				} },
-				-- After the guided setup: what else is worth a look, ticked off as it is done
-				-- (WidgetsHome.lua, KIND.nextsteps).
-				{ key = "general.next", title = L["Next steps"], items = { { "general.nextSteps", widget = "nextsteps", standIn = true } } },
-				-- What the prompt is, in the body's own size, so it does not read as
-				-- a heading; or that this class has none.
+				-- The optional modules' one-time welcome and the reload they ask
+				-- for: there only while one of the two waits.
+				{ key = "general.moduleChooser", title = L["Optional modules"], items = {
+					"general.modulesWelcome",
+					{ "general.modulesWelcomeDone", buttons = true },
+					"general.modulesPendingNote",
+					{ "general.modulesReload", mends = true },
+				} },
+				-- A new profile's three questions (Start.lua, Quick.Asking), which have the page to
+				-- themselves until they are answered or skipped (WidgetsFirst.lua).
+				{ key = "general.firstRun", title = L["|cffecbd78First:|r who gets your buff?"], items = {
+					{ composite = "firstwho", ids = { "general.firstWho", "general.firstWhoNote" } },
+				} },
+				-- What stands in the way of anybody being seen, and what a class with nothing for
+				-- others is told.
 				{ key = "general.lead", items = {
 					{ "general.noBuffs", standIn = true },
-					"general.howItWorks",
 					-- Asking for buffs, for a class with nothing to give (Ask.lua).
 					"general.startAsk",
 					-- Passers-by on and the friendly nameplates off: the one thing a
@@ -604,78 +609,41 @@ ns.WindowLayout = {
 					"general.startPlatesNote",
 					{ "general.startShowPlates", mends = true },
 				} },
-				-- The optional modules' one-time welcome and the reload they ask
-				-- for: open, and there only while one of the two waits.
-				{ key = "general.moduleChooser", title = L["Optional modules"], items = {
-					"general.modulesWelcome",
-					{ "general.modulesWelcomeDone", buttons = true },
-					"general.modulesPendingNote",
-					{ "general.modulesReload", mends = true },
+				{ key = "general.firstSays", title = L["|cffecbd78Then:|r what do you say?"], items = {
+					{ composite = "firstvoice", ids = { "general.firstVoice", "general.firstVoiceNote" } },
 				} },
-				-- The step most players skip, and then can only click the prompt:
-				-- where it stands first (No key yet, or the key), then the box
-				-- that sets it, then what a press does to your target.
-				{ key = "general.key", title = L["Key and what a press does"], fold = true, openOnce = true,
-					summary = function()
-						local key = ns.Setup and ns.Setup.Key and ns.Setup.Key()
-						if not key then return L["No key set"] end
-						return L["Key: %s"]:format(type(GetBindingText) == "function" and GetBindingText(key) or key)
-					end, items = {
-					"general.bindStatus",
-					"general.bindKey",
-					{ "general.makeMacro", buttons = true },
-					{ "general.openBindings", buttons = true },
-					"advanced.restoreTarget",
-					-- A warrior's: the switch is hidden, the note says why.
-					{ "advanced.noTargetNote", standIn = true },
+				{ key = "general.firstKey", title = L["|cffecbd78Last:|r which key returns the favour?"], items = {
+					{ composite = "firstkey", ids = { "general.firstDone", "general.firstSkip" } },
 				} },
-				{ key = "general.ledger", title = L["Favour ledger"], fold = true,
-					-- Today's count; the shorter words where a language has no room for it.
-					summary = function() return ns.Ledger and ns.Ledger.Headline() or "", L["Past buffs and favours"] end, items = {
-					"general.ledgerSummary",
-					"general.ledgerOpen",
-					"general.givenBox",
+				-- The last favours and gifts, off the ledger (WidgetsHome.lua).
+				{ key = "general.ledger", title = L["Kindness, lately"], half = 1, shows = NotAsking, items = {
+					{ "general.ledgerOpen", widget = "headlink", head = true },
+					{ "general.ledgerSummary", widget = "kindness" },
+				} },
+				-- The switches people use most, drawn again: each is on its own page too, and says
+				-- the same there. The first four this character has (Home.OnShown).
+				{ key = "general.on", title = L["What is on"], half = 2, aside = AllExtras, shows = NotAsking, items = {
+					OnHome("general.modulesMyBuffs"), OnHome("click.thankEmote"), OnHome("general.modulesCombat"),
+					OnHome("general.modulesServices"), OnHome("general.modulesAchievements"), OnHome("general.modulesPets"),
 				} },
 				-- The switch that hides every chat line, which people look for, then each on
-				-- its own.
-				{ key = "general.minimap", title = L["Chat and minimap"], fold = true,
-					summary = function() return ns.db.profile.silentChat and L["Messages hidden"] or L["Messages on"] end,
-					reset = { "silentChat", "verbose", "loginLine", "keyReminder", "minimap.hide", "chat.frame" }, items = {
+				-- its own; and what of Manners is always on the screen.
+				{ key = "general.minimap", title = L["Chat and minimap"], fold = true, half = 2, beside = true, shows = NotAsking,
+					summary = function() return ns.db.profile.silentChat and L["My messages are hidden"] or L["Messages on"] end,
+					reset = { "silentChat", "verbose", "loginLine", "minimap.hide", "chat.frame", "givenBox" }, items = {
 					"general.silentChat",
 					"general.verbose",
 					"general.loginLine",
-					-- The line that says how to set a key, while there is none.
-					"general.keyReminder",
 					-- And which chat window they go to (chat.frame).
 					"general.chatFrame",
 					"general.minimap",
+					"general.givenBox",
 				} },
-				-- What /manners welcome says, again, for somebody who skipped it;
-				-- the way to the bug report; and What's new (Options/Start.lua, News):
-				-- the newest release's notes in short, each under a head a size up
-				-- (`lead`).
-				{ key = "general.support", title = L["Release notes and support"], fold = true,
-					summary = function() return L["Version %s"]:format(tostring(ns.BUILD)) end, items = {
-					{ "general.setupAgain", buttons = true, primary = true },
-					{ "general.welcomeAgain", buttons = true },
-					{ "general.reportJump", buttons = true },
-					{ "general.newsHead1", lead = 8 }, "general.newsNote1",
-					{ "general.newsHead2", lead = 3 }, "general.newsNote2",
-					{ "general.newsHead3", lead = 3 }, "general.newsNote3",
-					{ "general.newsHead4", lead = 3 }, "general.newsNote4",
-					{ "general.newsHead5", lead = 3 }, "general.newsNote5",
-					{ "general.newsHead6", lead = 3 }, "general.newsNote6",
-					{ "general.newsHead7", lead = 3 }, "general.newsNote7",
-					{ "general.newsHead8", lead = 3 }, "general.newsNote8",
-					{ "general.newsHead9", lead = 3 }, "general.newsNote9",
-					{ "general.newsHead10", lead = 3 }, "general.newsNote10",
-					{ "general.newsHead11", lead = 3 }, "general.newsNote11",
-					{ "general.newsHead12", lead = 3 }, "general.newsNote12",
-					{ "general.newsHead13", lead = 3 }, "general.newsNote13",
-					{ "general.newsHead14", lead = 3 }, "general.newsNote14",
-					{ "general.newsHead15", lead = 3 }, "general.newsNote15",
-					{ "general.newsHead16", lead = 3 }, "general.newsNote16",
-					"general.newsMore",
+				-- Your rank with its candles and the two goals nearest; without Achievements the
+				-- next thing worth a look (WidgetsHome.lua, Home.Foot).
+				{ key = "general.next", title = function() return ns.WindowHome.FootTitle() end,
+					aside = function() return ns.WindowHome.FootCount() end, items = {
+					{ "general.nextSteps", widget = "rank", standIn = true },
 				} },
 			},
 		},
@@ -1204,12 +1172,25 @@ ns.WindowLayout = {
 					{ "appearance.iconFrame", indent = true },
 					{ "appearance.showCooldown", indent = true },
 				} },
-				-- The key, and its chip for a look that draws one.
-				{ key = "appearance.keycapSec", title = L["Key"], fold = true, items = {
-					-- Which it is, and the way to it: the key itself is set on Home.
-					{ "appearance.keyStatus", buttons = true },
-					{ "appearance.keyOpen", buttons = true },
+				-- The step most players skip, and then can only click the prompt: what a
+				-- press does and where it stands first (No key yet, or the key), then the box
+				-- that sets it, its chip for a look that draws one, and what becomes of your target.
+				{ key = "appearance.key", title = L["Key"], fold = true,
+					summary = function()
+						local key = ns.OptionsPage.KeyShown()
+						return key and L["Key: %s"]:format(key) or L["No key set"]
+					end, items = {
+					"general.howItWorks",
+					"general.bindStatus",
+					"general.bindKey",
+					{ "general.makeMacro", buttons = true },
+					{ "general.openBindings", buttons = true },
 					"appearance.keycap",
+					"advanced.restoreTarget",
+					-- A warrior's: the switch is hidden, the note says why.
+					{ "advanced.noTargetNote", standIn = true },
+					-- The line that says how to set a key, while there is none.
+					"general.keyReminder",
 				} },
 				-- The consumables button goes by another setting, so it stands apart.
 				{ key = "appearance.supplies", title = L["Consumables button"], fold = true, items = {
@@ -1361,10 +1342,34 @@ ns.WindowLayout = {
 					"diagnostics.report",
 					"diagnostics.reportHint",
 				} },
+				-- The guided setup, and what /manners welcome says, again; and What's new (Options/Start.lua, News):
+				-- the newest release's notes in short, each under a head a size up
+				-- (`lead`).
+				{ key = "diagnostics.support", title = L["Release notes and support"], fold = true,
+					summary = function() return L["Version %s"]:format(tostring(ns.BUILD)) end, items = {
+					{ "general.setupAgain", buttons = true },
+					{ "general.welcomeAgain", buttons = true },
+					{ "general.newsHead1", lead = 8 }, "general.newsNote1",
+					{ "general.newsHead2", lead = 3 }, "general.newsNote2",
+					{ "general.newsHead3", lead = 3 }, "general.newsNote3",
+					{ "general.newsHead4", lead = 3 }, "general.newsNote4",
+					{ "general.newsHead5", lead = 3 }, "general.newsNote5",
+					{ "general.newsHead6", lead = 3 }, "general.newsNote6",
+					{ "general.newsHead7", lead = 3 }, "general.newsNote7",
+					{ "general.newsHead8", lead = 3 }, "general.newsNote8",
+					{ "general.newsHead9", lead = 3 }, "general.newsNote9",
+					{ "general.newsHead10", lead = 3 }, "general.newsNote10",
+					{ "general.newsHead11", lead = 3 }, "general.newsNote11",
+					{ "general.newsHead12", lead = 3 }, "general.newsNote12",
+					{ "general.newsHead13", lead = 3 }, "general.newsNote13",
+					{ "general.newsHead14", lead = 3 }, "general.newsNote14",
+					{ "general.newsHead15", lead = 3 }, "general.newsNote15",
+					{ "general.newsHead16", lead = 3 }, "general.newsNote16",
+					"general.newsMore",
+				} },
 				{ key = "diagnostics.tools", title = L["Tools"], items = {
 					-- Who makes Manners, its version and where it is on the web.
 					{ composite = "about", shownByNotes = true, ids = { "diagnostics.aboutNote", "diagnostics.buildNote" } },
-					{ "general.setupHelp", buttons = true },
 					{ "diagnostics.launchCheck", buttons = true },
 					"diagnostics.selftest",
 					"diagnostics.debugClicks",
@@ -1442,10 +1447,8 @@ ns.WindowLayout = {
 		["people.sources"] = true, ["extras.cards"] = true,
 		-- What sets the switches in the cards under it, or stands for the whole page.
 		["click.lead"] = true, ["click.asking"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
-		["general.firstRun"] = true, ["general.next"] = true,
+		["general.firstRun"] = true, ["general.firstSays"] = true, ["general.firstKey"] = true, ["general.next"] = true,
 		["general.lead"] = true,
-		["general.now"] = true,
-		["general.press"] = true,
 		["general.moduleChooser"] = true,
 		["who.now"] = true, ["people.now"] = true, ["quiet.now"] = true,
 		-- A module's own controls lead its page across the whole width.
@@ -1927,6 +1930,9 @@ ns.WindowLayout = {
 		-- "These settings are shared by your other characters": the
 		-- overview at the top of Profiles names who is on which profile.
 		["general.sharedNote"] = true,
+		-- The way to Home's key, on the same fold as the key now; the guided setup's twin beside
+		-- itself, and Report a bug's: the page they came to has one of each.
+		["appearance.keyStatus"] = true, ["appearance.keyOpen"] = true, ["general.setupHelp"] = true, ["general.reportJump"] = true,
 		-- "3. See it": its preview is the header's button now.
 		["general.tryHeader"] = true,
 		-- "4. Say thanks (optional)": the voice choice leads What I say.

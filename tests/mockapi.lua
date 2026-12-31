@@ -148,6 +148,7 @@ function Mock.reset()
 	Mock.locale = nil
 	Mock.class = "MAGE"
 	Mock.dead = false
+	Mock.modelLoads, Mock.modelMoves = nil, nil
 	Mock.inCombat = false
 	Mock.bindings = {}
 	Mock.overrides = {}
@@ -630,7 +631,7 @@ local frameMethods = {
 local KNOWN_EVENTS = {}
 for _, e in ipairs({
 	"COMBAT_LOG_EVENT_UNFILTERED", "UNIT_AURA", "PLAYER_ENTERING_WORLD",
-	"UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_COMBAT",
+	"UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_COMBAT", "UNIT_MODEL_CHANGED",
 	"PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "SPELLS_CHANGED",
 	"MINIMAP_UPDATE_TRACKING",
 	"NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_DEAD",

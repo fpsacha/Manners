@@ -78,7 +78,7 @@ TOL = 0.5
 STATES = ("owner", "hall", "changed", "combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
           "platesoff", "learned", "modulesoff", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
-          "small", "next-results", "fight", "hover", "ticks")
+          "home", "small", "next-results", "fight", "hover", "ticks")
 
 # Faces with the script of the languages Candara has no glyphs for, first in
 # the list for those languages; the Latin faces after them, for what is left.
@@ -764,7 +764,14 @@ rp.mask_cover = all_masks
 
 def figure_art(w, h):
     """In the 3D character's place, which only the client draws: a dark figure from the hips up,
-    as tall as its frame."""
+    as tall as its frame; or figure.png of the art folder, from its top down, as wide as its frame."""
+    own = GAME_ART and os.path.join(GAME_ART, "figure.png")
+    if own and os.path.exists(own):
+        img = Image.open(own).convert("RGBA")
+        img = img.resize((w, max(1, int(img.height * w / img.width))), Image.LANCZOS)
+        out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        out.paste(img, (0, 0))
+        return np.asarray(out).astype(np.float32) / 255
     k = 3
     img = Image.new("L", (w * k, h * k), 0)
     d = ImageDraw.Draw(img)
@@ -1402,7 +1409,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight", "hover", "ticks"):
+        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight", "hover", "ticks", "home"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the part's key, e.g. who.beyond"))
