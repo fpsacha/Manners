@@ -117,8 +117,10 @@ Prompt\Macro.lua
 Prompt\Press.lua
 Prompt\Button.lua
 Prompt\Move.lua
+Prompt\MoveStyle.lua
 Prompt\MoveArt.lua
 Prompt\MoveBar.lua
+Prompt\MoveTools.lua
 Prompt\Panel.lua
 Prompt\List.lua
 Prompt\Rows.lua

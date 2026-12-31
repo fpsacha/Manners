@@ -4,6 +4,7 @@
 # Run by selftest.py with mutate() in scope.
 
 M, A, B = "Prompt/Move.lua", "Prompt/MoveArt.lua", "Prompt/MoveBar.lua"
+T, S = "Prompt/MoveTools.lua", "Prompt/MoveStyle.lua"
 P, G = "Modules/Combat/Placement.lua", "Modules/Combat/Groups.lua"
 
 
@@ -19,7 +20,7 @@ _m(M, "		if p and Inside(Mover.Outline(p), x, y) then return { part = \"piece\",
 _m(M, "math.abs(x - pressed.x) >= START or math.abs(y - pressed.y) >= START", "true", "a drag starts at once", "a press moves nothing, and a drag starts after four points")
 _T = "the tag takes one card out of its group, and the longer side stands still"
 _m(M, "	if box and Inside(box, x, y) then return { part = \"tag\", id = \"c:\" .. tag, key = tag } end\n", "", "the tag takes the group", _T)
-_m(P, "			slot.face:SetAlpha(faint and FAINT or 1)\n", "", "the rest of the group does not fade", _T)
+_m(P, "			share = FAINT\n", "", "the rest of the group does not fade", _T)
 _m(P, "		local worded = at.text ~= nil and key ~= state.tag and", "		local worded = at.text ~= nil and", "the tag stands on the word", _T)
 _m(M, "	if at and at.part == \"piece\" and at.key and Shift() then\n", "	if false then\n", "Shift takes the whole group", "Shift takes the card under the pointer as its tag does")
 _C = "a click chooses, a click on nothing lets go, and a second click has the piece beneath"
@@ -56,20 +57,22 @@ _L = "the side of a column makes it two, three and a row, and the foot of a row 
 _m(P, "		Groups.From(base)\n		Groups.Own(p.group, p.placed)\n		return Shape(p, across)\n", "		return Shape(p, 2)\n", "a side makes two columns and no more", _L)
 _m(P, "sides = p.n > 1 and { right = down > 1, bottom = across > 1 } or nil", "sides = p.n > 1 and { right = true, bottom = true } or nil", "a column has a side at its foot", _L)
 _m(P, "	across = math.max(1, math.min(p.n, COLUMNS, across))\n", "	across = math.max(1, math.min(p.n, across))\n", "sixteen cards go on one line", "sixteen cards are two lines, one to eight a line by their side")
-_B = "the bar has what applies and nothing else"
-_m(B, "			if not cards.IsOneRow() then Put(\"oneRow\") end\n", "			Put(\"oneRow\")\n", "One row stays with one row", _B)
-_m(B, "		if p.group and not cards.AllOf(size) then Put(\"same\") end\n", "		if p.group then Put(\"same\") end\n", "Same size for all stays with one size", _B)
-_m(B, "	if Mover.Dirty() then\n		if", "	if true then\n		if", "Cancel is there with nothing changed", _B)
-_m(B, "Mover.Steady(p.thing.back)", "", "Usual place does nothing", _B)
-_m(B, "			if cards.CanTidy() then Put(\"tidy\") end\n", "			Put(\"tidy\")\n", "Tidy up stays with nothing to tidy", "One row and Tidy up are one step each, and Tidy up goes once all is tidy")
+_B = "the bar is the same from opening to end, and the toolbar has what the chosen thing can do"
+_m(B, "if cards and cards.Any() and not cards.IsOneRow() then after", "if cards and cards.Any() then after", "One row stays with one row", _B)
+_m(T, "	if p.group and size and not cards.AllOf(size) then Put(\"same\") end\n", "	if p.group then Put(\"same\") end\n", "Same size for all stays with one size", _B)
+_m(B, "		if Mover.CanUndo() then before =", "		if true then before =", "Cancel is there with nothing changed", _B)
+_m(T, "Mover.Steady(p.thing.back)", "", "Usual place does nothing", _B)
+_m(B, "		if cards and cards.CanTidy() then after", "		if cards then after", "Tidy up stays with nothing to tidy", "One row and Tidy up are one step each, and Tidy up goes once all is tidy")
 _R = "the bar's steps: all cards by two, a gap from nothing to forty, a run of them one step"
 _m(M, "	local before = not (run == lastRun and now - lastStep < RUN) and", "	local before =", "every press is a step", _R)
 _m(M, "	local before = not (run == lastRun and now - lastStep < RUN) and", "	local before = not (lastRun and now - lastStep < RUN) and", "a size and a gap are one step", _R)
 _m(P, "	if by < 0 and p.gap > Groups.GAP_MAX then gap = Groups.GAP_MAX end\n", "", "a large gap comes down by two", _R)
-_F = "the bar fades and lets the mouse through while something is moved, and stands at the foot where a piece is under it"
-_m(B, "	bar:EnableMouse(not away)\n", "", "the faded bar takes the mouse", _F)
-_m(B, "	atFoot = top > 0 and Covered(-sh / 2, HIGH - sh / 2) < top\n", "", "the bar lies over a piece at the top", _F)
-_m(B, "UIParent, atFoot and \"BOTTOM\" or \"TOP\", right, 0)", "UIParent, atFoot and \"BOTTOM\" or \"TOP\", right + w / 2, 0)", "Done moves as the bar grows", _F)
+_F = "the bars leave while something is moved, the top one stays while it is sized, and stands at the foot where a piece is under it"
+_m(B, "	if held and held.part == \"piece\" then return Mover.HideBar() end\n", "", "the bar stays while a card is moved", _F)
+_m(T, "not (Mover.Held() or Mover.Trying()", "not (Mover.Trying()", "the toolbar stays while a corner is held", _F)
+_m(B, "	atFoot = top > 0 and Covered(-sh / 2, TOP + S.barHigh - sh / 2) < top\n", "", "the bar lies over a piece at the top", _F)
+_m(B, "	bar:SetPoint(point, UIParent, point, 0, y)\n", "	bar:SetPoint(point, UIParent, point, #before * 40, y)\n", "the bar moves as Undo comes", _B)
+_m(B, "keys == USUAL and Measure(sw) or nil)", "nil)", "the bar is as wide as its words are now", "a bar with no room for its words keeps the pictures, and a toolbar with none leaves out the gap")
 _E = "the keys: arrows, Shift, plus and minus, undo, and every other key is the game's"
 _m(M, "	self:SetPropagateKeyboardInput(does == nil)\n", "	self:SetPropagateKeyboardInput(false)\n", "every key is kept from the game", _E)
 _m(M, "		local far = Shift() and BIG or STEP\n", "		local far = STEP\n", "Shift nudges one", _E)
@@ -88,24 +91,24 @@ _W = "the wheel sizes what is under the pointer by two, and says it for a moment
 _m(M, "	if x then Point(x, y) end\n	if Mover.over then", "	if Mover.over or chosen then", "the wheel sizes what was last pointed at", _W)
 _m(A, "	note = { id = id, size = size, limited = limited, left = NOTE }\n", "	note = { id = id, size = size, limited = limited, left = 60 }\n", "the number stays", _W)
 _Z = "snapping lines up to the nearest of the middle, the others, their usual gap and the edge"
-_m(M, "if d <= SNAP and (not bestD or d < bestD) then", "if d <= SNAP and not bestD then", "the first in reach wins over a nearer one", _Z)
-_m(M, "		Try(-low, (box and box[2 * i] or c + h) + GAP)\n", "", "no usual gap beside another", _Z)
-_m(M, "		Try(-low, lo + EDGE)\n", "", "no snap to the near edge", _Z)
-_m(M, "		Try(0, (lo + hi) / 2)\n", "", "no snap to the middle of the screen", _Z)
+_m(M, "(not bestD or d < bestD or d == bestD and far < nearest)", "not bestD", "the first in reach wins over a nearer one", _Z)
+_m(M, "		Try(-low, (box and box[2 * i] or c + h) + GAP, what, far)\n", "", "no usual gap beside another", _Z)
+_m(M, "		Try(-low, lo + EDGE, \"low\")\n", "", "no snap to the near edge", _Z)
+_m(M, "		Try(0, (lo + hi) / 2, \"middle\")\n", "", "no snap to the middle of the screen", _Z)
 _D = "a drag lines up with a guide line, and with Alt or Snap off it stays to the point"
 _m(M, "	d.whole = Mover.SnapOn() and not free\n", "	d.whole = Mover.SnapOn()\n", "Alt lines up all the same", _D)
 _m(M, "	d.whole = Mover.SnapOn() and not free\n", "	d.whole = not free\n", "Snap off lines up all the same", _D)
 _m(M, "			if d.whole then x, y = Round(x), Round(y) else", "			if true then x, y = Round(x), Round(y) else", "a free place is rounded to a point", _D)
-_m(A, "	guides[1]:SetShown(gx ~= nil)\n", "	guides[1]:SetShown(false)\n", "no guide line", _D)
+_m(A, "	g:SetShown(way ~= nil and way ~= false)\n", "	g:SetShown(false)\n", "no guide line", _D)
 _V = "overlapping pieces stay, outlined red, and the line says what it means"
-_m(A, "	Colour(f.white, o.red and RED or WHITE)\n	f.red = o.red == true\n", "	f.red = false\n	o.red = nil\n", "an overlap is white", _V)
+_m(A, "	f.red = o.red == true\n", "	f.red = false\n	o.red = nil\n", "an overlap is white", _V)
 _m(P, "	return slot.keyLabel == nil and ns.db.profile.moments.clickThrough ~= true\n", "	return true\n", "with Click casts off it is red all the same", _V)
-_m(A, "	return out, OnBar(p)\n", "	return out, false\n", "a card over the action bar says nothing", "a card over an action button says so, and a hidden bar nothing")
+_m(A, "	return out, OnBar(p, patches), patches\n", "	return out, false, patches\n", "a card over the action bar says nothing", "a card over an action button says so, and a hidden bar nothing")
 _m(A, "b.IsVisible and ns.plain(b:IsVisible()) == true then", "b.IsVisible then", "a hidden action bar is spoken of", "a card over an action button says so, and a hidden bar nothing")
 _Y = "what is dropped onto the row at its usual place moves no card of it"
 _m(G, "	if moved then Moments.Place() end\n	return a, b\n", "	if moved then Groups.List()[1].place = \"under\" Moments.Place() end\n	return a, b\n", "the row steps aside for what is dropped on it", _Y)
 _m(M, "	Mover.Steady(function() p.thing.save(x, y) end)\n", "	p.thing.save(x, y)\n", "the row steps aside for the prompt", _Y)
-_m(B, "	if not p and any then Put(\"try\") end\n", "	if not p then Put(\"try\") end\n", "Try it with no card to try", "with no card on there is the prompt, Snap and Done")
+_m(B, "{ \"snap\", \"done\" }", "{ \"snap\", \"try\", \"done\" }", "Try it with no card to try", "with no card on there is the prompt, Snap and Done")
 _m(M, "		if middle then t.save(p.x, p.y) end\n", "", "the prompt slides as a corner is drawn", "with no card on there is the prompt, Snap and Done")
 _Q = "Try it plays in place and any click or key ends it"
 _m(M, "	if trying then return Mover.EndTry end\n", "", "a key does not end Try it", _Q)
@@ -125,3 +128,50 @@ _m(G, "		if not g.place and p then KeepWhole(g, i, was or p) end\n", "", "a colu
 _m(G, "	local prompt = was.place and PromptMove.Box()\n", "	local prompt = nil\n", "a column runs through the buff prompt", _K2)
 _m(G, "		g.perLine = Groups.Lines(#keys, g.perLine)[1] - 1\n", "		break\n", "twelve cards are one column too long for the screen", _K2)
 _m(G, "	if b[1] < -sw / 2 or b[2] > sw / 2 or b[3] < -sh / 2 or b[4] > sh / 2 then return end\n", "", "a group put half off the screen is pulled in by its turn", _K2)
+
+# The look: the light, the toolbar beside the thing, what is held.
+_FR = "the toolbar stays under a hand that is on it, and only then goes to where it belongs"
+_m(T, "	if not stays then place = Find(p, w) end\n", "	place = Find(p, w)\n", "the toolbar runs from the hand", _FR)
+_m(T, "GetTime() - touched >= STAYS then", "true then", "the toolbar goes as the hand leaves it", _FR)
+_PL = "the toolbar is whole on the screen and covers no piece where a side is free"
+_m(T, "		for _, q in ipairs(inTheWay) do bad = bad + Over(b, q) end\n", "", "the toolbar lies over a piece", _PL)
+_m(T, "	local whole = p.key and Mover.Find(\"g:\" .. p.key) or p\n", "	local whole = p\n", "one card's toolbar stands inside its group", _PL)
+_m(T, "Clamp(x - w / 2, EDGE - sw / 2, sw / 2 - EDGE - w)", "x - w / 2", "the toolbar leaves the screen", _PL)
+_LI = "there is one light, on what will move, and the dark round it has no seam"
+_m(A, "		lightOn = chosen and chosen.box or pointed and pointed.box\n", "		lightOn = pointed and pointed.box or chosen and chosen.box\n", "the light leaves what is chosen", _LI)
+_m(A, "	Put(light.rects[3], -sw / 2, x - rx, low, top)\n", "	Put(light.rects[3], -sw / 2, x - rx + 2, low, top)\n", "the dark has a seam", _LI)
+_m(M, "	return mine, other.id ~= mine.id and other or nil\n", "	return other, mine\n", "what is pointed at takes the corners from what is chosen", _LI)
+_OU = "the outline has room for the tag of any card, and goes close round one card alone"
+_m(P, "		if t then b = { math.min(b[1], t[1])", "		if false then b = { math.min(b[1], t[1])", "the tag sticks out of the outline", _OU)
+_m(M, "	if p.icon then return Mover.Grown(p.icon, CLOSE) end\n", "", "one card's outline goes round its word", _OU)
+_m(A, "	if not tagged and chosen and chosen.key then tagged = chosen.key end\n", "", "a chosen card loses its tag", _OU)
+_m(M, "		if c.key ~= p.key and Mover.Inside(Mover.CellBox(c), x, y) then return false end\n", "", "a corner takes the neighbour's icon", "in a tight group a neighbour's icon stays the neighbour's (gap 0, size 37)")
+_m(M, "	return math.max(CORNER / 2 - CLOSE, LEAST - out)\n", "	return CORNER / 2 - CLOSE\n", "a corner in a tight group is a sliver", "in a tight group a neighbour's icon stays the neighbour's (gap 0, size 37)")
+_m(M, "	if sides.right and", "	if p.sides and p.sides.right and", "a group only pointed at is shaped by its side", _L)
+_BA = "what is not concerned stands back, and nothing of it is left once the screen is closed"
+_m(A, "elseif Mover.Opening() then share = S.first end", "end", "nothing leads as it opens", _BA)
+_m(A, "		for t in pairs(faded) do t.fade(1) end\n", "", "a module's thing stays faint after Done", _BA)
+_m(P, "		if slot then slot.word:SetAlpha(1) end\n", "", "a word stays faint after Done", _BA)
+_HE = "a held card is a larger copy, its own face out of sight, and every way out puts it back"
+_m(P, "	Copy(single and new.held.first or nil, new.x, new.y)\n", "", "no copy of what is held", _HE)
+_m(P, "	Faces(false)\n	Copy(nil)\n", "	Faces(false)\n", "the copy stays into the fight", _HE)
+_m(P, "		if single then\n			share = 0\n", "		if false then\n			share = 0\n", "the card is seen under its copy", _HE)
+_LA = "the landing place has the held card's icon, and is where the card goes"
+_m(P, "	if slot then return slot.iconFile end\n", "", "the landing place has no picture", _LA)
+_GU = "a guide goes from the held thing to the nearest it lines up with, and says how far that is"
+_m(M, " or d == bestD and far < nearest", "", "a guide goes to the first in line, past a nearer one", _GU)
+_m(A, "	if with[lo] >= b[hi] then return Line(true, at, b[hi], with[lo]) end\n", "", "a guide to what is above says nothing", _GU)
+_NU = "the size is large where the card's word stands, for a group beside its corner"
+_m(P, " and key ~= state.sized", "", "the number stands on the word", _NU)
+_m(A, "	local card = p.single and p.group and", "	local card = false and", "one card's number is by its corner", _NU)
+_ST = "a stepper held down goes on, and Undo held is back at the start within two seconds"
+_m(S, "		if b.ran then\n			b.ran = nil\n			return\n		end\n", "", "a held button does it once more as it is let go", _ST)
+_m(S, "	for key, part in pairs(parts) do if not stays[key] then part:Hide() end end\n", "	for _, part in pairs(parts) do part:Hide() end\n", "a held button is let go of as the bar is drawn", _ST)
+_m(B, "math.ceil(#Mover.Steps().undo / 15)", "1", "Undo held takes a step at a time", _ST)
+_SH = "a stepper at its end is faint, and the shape a group is in is the white one"
+_m(T, "		parts.less.off, parts.more.off = size <= low, size >= high\n", "", "a stepper at its end looks like any other", _SH)
+_m(P, "	return p.n > 3 and across == Squarely(p.n) and \"block\" or nil\n", "	return nil\n", "a block is not seen to be one", _SH)
+_NA = "a bar with no room for its words keeps the pictures, and a toolbar with none leaves out the gap"
+_m(B, "	if Long(USUAL) > most then parts.snap:Short(true) end\n", "", "Snap keeps its word with no room for it", _NA)
+_m(T, "	if Long(keys) > sw - 2 * EDGE then keys = Without(keys, \"gapRule\", \"gap\", \"nearer\", \"gapIs\", \"wider\") end\n	if Long(keys) > sw - 2 * EDGE then keys = Without(keys, \"shapeRule\", \"column\", \"block\", \"row\") end\n", "", "a toolbar wider than the screen", _NA)
+_m(T, "Mover.Solid(b, \"ARTWORK\", S.white)\n			t:SetSize(6, 6)", "Mover.Solid(b, \"ARTWORK\", { 0.9, 0.9, 0.95 })\n			t:SetSize(6, 6)", "the toolbar has a colour of its own", "every colour of the move screen is in the one table")

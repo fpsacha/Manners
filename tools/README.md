@@ -1357,13 +1357,14 @@ current. A new frame: a line in `prompts.py`, one in `FRAMES`, and its name in
 
 The row of fight cards drawn from the addon's own code, a sheet of frames:
 `python tools/render_cards.py OUT.png --frames plain,dragon --set "cards=10;lit=1,3;pressed=3;place=left"`.
-`--scene move --set "layout=owner;others=true;act=pull"` draws the move screen with the hand in it (`act`: rest, only, chosen,
-pull, drag, corner, side, ask; `--locale deDE`; `MANNERS_GAME_ART` a folder of the game's icons by file id).
+`--scene move --set "layout=owner;others=true;act=pull"` draws the move screen with the hand in it (`act`: first, rest, only, chosen, one,
+pull, drag, line, corner, onecorner, side, over, ask, try; `undo=1` something changed before; `--locale deDE`; `MANNERS_GAME_ART` a folder of the game's icons by file id).
 `--at 0.05,0.4` is a film strip, `--addon` draws another tree's. `render_cards.lua` lights them.
 Letters are drawn as wide as the game's (`AS_WIDE`), so a word the game would cut is cut here; `--set "font=Cinzel"` is a wider one of a player's fonts.
 `own=up` or `own=gone` adds a card of your own buff with the game's tile over it or away.
 `--scene fight` draws the whole screen in the four moments of a fight, `--scene move --set "by=150,-120"`
-Move on screen with the row dragged, `--scene try --at 1,2,4,5.85` Try it; `--world PICTURE` goes behind, `--icons DIR` gives real spell icons.
+Move on screen with the row dragged, `--scene try --at 1,2,4,5.85` Try it; `--world PICTURE` goes behind (with `--window X,Y` it is
+a player's own picture of the game, its screen's middle at X and top edge at Y, drawn over at one pixel a unit; `--hand PICTURE` the pointer), `--icons DIR` gives real spell icons.
 
 ## make_neon_card.py
 
@@ -1411,6 +1412,13 @@ The three looks redrawn in 1.11.25, with the flags of the other generators
   `Leather_Stud`, `Leather_Buckle`, `Leather_FeatherA`, `Leather_FeatherB`,
   `Leather_Brand`, `Leather_Ember` and `Leather_Smoke` (a sheet for `Flow`).
   `Leather_BodyM` stays 128 x 128, the launch check's `REPEAT` tile.
+
+## make_move_textures.py
+
+The 14 files of `Textures/Move/`, the move screen's: the light, its pool and the dark at the screen's edge, a shadow, a plate
+with its thin line and grain, the outline with its halo, inside and corners, the side's handle, the toolbar's beak and four small
+pictures. Worked out from distances, two texels to a unit, white and tinted by `Mover.STYLE` (`Prompt/MoveStyle.lua`): a colour is
+changed there, a radius in `SHAPE` here. The same bytes each time (`tests/scenarios/hunt35-effects.lua`). `--out DIR`.
 
 ## make_glass_textures.py
 

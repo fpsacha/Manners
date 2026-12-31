@@ -8,14 +8,16 @@
 --   the tag    ("Only this", where that card's word was) or Shift: the outline goes round
 --              that one card, and dragging takes it out of its group
 --   a corner   the piece grows or shrinks round its middle, which does not move
---   a side     of a group: how many of its cards stand on a line
+--   a side     of a chosen group: how many of its cards stand on a line
 --   nothing    a click there chooses nothing, and nothing is chosen as it opens
 -- A click chooses and moves nothing: a drag starts after 4 points. What is chosen keeps its
--- outline, and is what the bar (MoveBar.lua) and the keys are about.
+-- outline, and is what the toolbar beside it (MoveTools.lua) and the keys are about. How all
+-- of it looks is one table (MoveStyle.lua).
 --
 -- PIECES. A PIECE is a table made anew whenever something changed (Pieces): id, x, y (its
 -- middle, from the middle of the screen, in UIParent's units, as every place here), w, h
--- (without its words), box ({ left, right, bottom, top }, what is drawn, words too), cells
+-- (without its words), box ({ left, right, bottom, top }, what is drawn, words too), out (the
+-- same with room for the tag of any of its cards), icon (one card of a group: the card alone), cells
 -- ({ x, y, half width, half height, key, rank, clicks }, what takes the click) and `by`, its
 -- hands: Put, Save, Restore, Size, SetSize, Usual, Reach. An id is "prompt", "@..." for a
 -- thing of a module, "g:<card>" for the group that card is in and "c:<card>" for a card of
@@ -23,7 +25,7 @@
 --   A THING (a plain frame's place: the buff prompt here, the banner, the consumables
 -- button) is registered by its module: { id, up(), where(), size(), put(x, y), save(x, y),
 -- restore(), clicks(), and where it has them sizeGet, sizeSet, sizeMin, sizeMax, sizeUsual,
--- sizeStep, percent, back(), away() }. THE CARDS are Combat's (Modules/Combat/Placement.lua).
+-- sizeStep, percent, back(), away(), fade(share) }. THE CARDS are Combat's (Modules/Combat/Placement.lua).
 --
 -- UNDO: every change is one step (Checkpoint, Push); what a host keeps is a TRACKER
 -- (Track({ get, set })). What the hand does is kept as it is made, so a crash or a fight
@@ -50,12 +52,16 @@ ns.Mover = Mover
 -- A drag begins after START points. A snap takes hold SNAP away, a place in a group NEAR;
 -- GAP is the usual one beside another piece, EDGE from the screen's edge, OUT from a piece
 -- to its outline. The outline goes LINGER seconds after the pointer left.
-local START, SNAP, NEAR, GAP, EDGE, OUT = 4, 8, 24, 8, 8, 8
+local START, SNAP, NEAR, GAP, EDGE, OUT = 4, 8, 24, 8, 8, 12
+-- Of one card of a group: round the card alone, not its word.
+local CLOSE = 6
 local STEP, BIG = 1, 10
 local LINGER, JOIN_AFTER, PULL_SECONDS, RUN, KEEP, TWICE = 0.2, 0.1, 0.1, 0.9, 200, 0.4
 Mover.OUT = OUT
 -- A corner is grabbed in a square this big, a side this deep (both on the outline).
-local CORNER, SIDE = 24, 12
+-- Of one card beside another in its group a corner reaches further over its own icon, so
+-- that it is LEAST deep without the neighbour's, which is always the neighbour's.
+local CORNER, SIDE, LEAST = 24, 12, 16
 local GUARD = "move screen"
 
 local open, host = false, nil
@@ -100,6 +106,7 @@ local function Pointer()
 	if type(x) ~= "number" or type(y) ~= "number" or type(s) ~= "number" or s <= 0 then return nil end
 	return x / s - sw / 2, y / s - sh / 2
 end
+Mover.Pointer = Pointer
 
 ---------------------------------------------------------------------------
 -- snapping: pure
@@ -110,40 +117,44 @@ end
 -- lined up with a box's middle or edge, the usual gap beside it, the screen's middle, or
 -- EDGE in from its edges. A card lines up with a card, but beside another and at the screen's
 -- edge its word counts too: `low` and `high`, how far the piece reaches each way with it, and
--- a box's own { left, right, bottom, top } in b.box. Answers where the middle goes and the
--- line to draw (nil for none).
-local function Axis(v, half, boxes, i, lo, hi, low, high)
-	local best, bestD, line
-	local function Try(o, t, at)
+-- a box's own { left, right, bottom, top } in b.box. Answers where the middle goes, the line
+-- to draw (nil for none) and what it lined up with: a box, or the "middle", "low" or "high"
+-- end of the screen.
+local function Axis(v, half, boxes, i, lo, hi, low, high, other)
+	local best, bestD, line, with, nearest
+	-- Of two lined up alike the nearer one, `far` its distance the other way.
+	local function Try(o, t, what, far)
 		local d = math.abs(v + o - t)
-		if d <= SNAP and (not bestD or d < bestD) then best, bestD, line = t - o, d, at or t end
+		far = far or math.huge
+		if d <= SNAP and (not bestD or d < bestD or d == bestD and far < nearest) then best, bestD, line, with, nearest = t - o, d, t, what, far end
 	end
 	if lo then
-		Try(0, (lo + hi) / 2)
-		Try(-low, lo + EDGE)
-		Try(high, hi - EDGE)
+		Try(0, (lo + hi) / 2, "middle")
+		Try(-low, lo + EDGE, "low")
+		Try(high, hi - EDGE, "high")
 	end
 	for _, b in ipairs(boxes) do
 		local c, h = b[i], b[i + 2]
-		Try(0, c)
-		Try(-half, c - h)
-		Try(half, c + h)
 		local box = b.box
-		Try(-low, (box and box[2 * i] or c + h) + GAP)
-		Try(high, (box and box[2 * i - 1] or c - h) - GAP)
+		local what, far = box or b, math.abs(b[3 - i] - (other or 0))
+		Try(0, c, what, far)
+		Try(-half, c - h, what, far)
+		Try(half, c + h, what, far)
+		Try(-low, (box and box[2 * i] or c + h) + GAP, what, far)
+		Try(high, (box and box[2 * i - 1] or c - h) - GAP, what, far)
 	end
-	return best or v, line
+	return best or v, line, with
 end
 
--- Where a W x H piece dragged to x, y lands among `boxes`, and the guide lines (nil, nil
--- for none). screen: { left, right, bottom, top }, nil where the client cannot say. `reach`:
+-- Where a W x H piece dragged to x, y lands among `boxes`, the guide lines (nil, nil for
+-- none) and what each lined up with. screen: { left, right, bottom, top }, nil where the client cannot say. `reach`:
 -- how far the piece goes from its middle, { left, right, bottom, top }; W and H by default.
 function Mover.Snap(x, y, W, H, boxes, screen, reach)
-	local gx, gy
+	local gx, gy, wx, wy
 	reach = reach or { W / 2, W / 2, H / 2, H / 2 }
-	x, gx = Axis(x, W / 2, boxes, 1, screen and screen[1], screen and screen[2], reach[1], reach[2])
-	y, gy = Axis(y, H / 2, boxes, 2, screen and screen[3], screen and screen[4], reach[3], reach[4])
-	return x, y, gx, gy
+	x, gx, wx = Axis(x, W / 2, boxes, 1, screen and screen[1], screen and screen[2], reach[1], reach[2], y)
+	y, gy, wy = Axis(y, H / 2, boxes, 2, screen and screen[3], screen and screen[4], reach[3], reach[4], x)
+	return x, y, gx, gy, wx, wy
 end
 
 ---------------------------------------------------------------------------
@@ -240,12 +251,26 @@ function Mover.Stale()
 	dirty = true
 end
 
+-- A box { left, right, bottom, top } made larger by `by` on every side.
+function Mover.Grown(b, by) return { b[1] - by, b[2] + by, b[3] - by, b[4] + by } end
+
 function Mover.Chosen() return Find(chosen) end
 function Mover.Pointed() return Find(pointed) end
 function Mover.Held() return held end
 function Mover.Dragging() return held ~= nil end
 function Mover.Trying() return trying end
 function Mover.Asking() return asking end
+-- Until the pointer first comes onto something.
+function Mover.Opening() return shown ~= nil end
+
+-- Of what is chosen and what is pointed at, the one with the corners, and the other, which has
+-- a thin line and nothing to grab. One card of the chosen group pointed at by its tag leads.
+function Mover.Lead()
+	local mine, other = Find(chosen), Find(pointed)
+	if not (mine and other) then return mine or other end
+	if other.key and not mine.key and other.group == mine.group then return other end
+	return mine, other.id ~= mine.id and other or nil
+end
 
 function Mover.Choose(id)
 	local p = Find(id)
@@ -265,24 +290,55 @@ Mover.Inside = Inside
 
 -- The outline of a piece: { left, right, bottom, top }.
 function Mover.Outline(p)
-	local b = p.box
-	return { b[1] - OUT, b[2] + OUT, b[3] - OUT, b[4] + OUT }
+	if p.icon then return Mover.Grown(p.icon, CLOSE) end
+	return Mover.Grown(p.out or p.box, OUT)
 end
 
 local CORNERS = { { 1, 4 }, { 2, 4 }, { 1, 3 }, { 2, 3 } }
 
+-- What takes the click of a cell, as a box.
+function Mover.CellBox(c) return { c[1] - c[3], c[1] + c[3], c[2] - c[4], c[2] + c[4] } end
+
+-- How far over its own card a corner of one card of a group is grabbed, at edge `e`: further
+-- where a neighbour is near, whose icon is always its own (Handle).
+local function Inward(p, whole, e)
+	local mine, across, out = p.icon, e < 3 and 3 or 1, CORNER / 2 + CLOSE
+	for _, c in ipairs(whole.cells) do
+		local b = Mover.CellBox(c)
+		if c.key ~= p.key and b[across] < mine[across + 1] and b[across + 1] > mine[across] then
+			local gap = e % 2 == 0 and b[e - 1] - mine[e] or e % 2 == 1 and mine[e] - b[e + 1] or 0
+			if gap > -1 then out = math.min(out, math.max(0, gap) / 2) end
+		end
+	end
+	return math.max(CORNER / 2 - CLOSE, LEAST - out)
+end
+
+-- Whether x, y is where the corner at the edges `h` and `v` of a piece is grabbed.
+local function OnCorner(p, o, h, v, x, y)
+	if not p.icon then return math.abs(x - o[h]) <= CORNER / 2 and math.abs(y - o[v]) <= CORNER / 2 end
+	local whole = Mover.Find("g:" .. p.key)
+	for _, c in ipairs(whole.cells) do
+		if c.key ~= p.key and Mover.Inside(Mover.CellBox(c), x, y) then return false end
+	end
+	local function On(e, at)
+		local past = (at - p.icon[e]) * (e % 2 == 0 and 1 or -1)
+		return past <= CORNER / 2 + CLOSE and past >= -Inward(p, whole, e)
+	end
+	return On(h, x) and On(v, y)
+end
+
 -- A corner or a side of a piece's outline at x, y: corners win. A corner answers its two
--- directions, a side "right" or "bottom".
-local function Handle(p, x, y)
+-- directions, a side "right" or "bottom", of a chosen group alone (`sides`).
+local function Handle(p, x, y, sides)
 	local o = Mover.Outline(p)
 	if p.by.Size(p) then
 		for _, c in ipairs(CORNERS) do
-			if math.abs(x - o[c[1]]) <= CORNER / 2 and math.abs(y - o[c[2]]) <= CORNER / 2 then
+			if OnCorner(p, o, c[1], c[2], x, y) then
 				return "corner", { c[1] == 1 and -1 or 1, c[2] == 3 and -1 or 1 }
 			end
 		end
 	end
-	local sides = p.sides or {}
+	sides = sides and p.sides or {}
 	if sides.right and math.abs(x - o[2]) <= SIDE / 2 and y > o[3] and y < o[4] then return "side", "right" end
 	if sides.bottom and math.abs(y - o[3]) <= SIDE / 2 and x > o[1] and x < o[2] then return "side", "bottom" end
 	return nil
@@ -310,14 +366,12 @@ end
 
 -- What is at x, y: { part, id, dir, key }. `part`: "corner", "side", "tag" or "piece".
 local function At(x, y)
-	-- The outlines that are up have the first word.
-	local up = { Find(chosen), Find(pointed) }
-	for i = 1, 2 do
-		local p = up[i]
-		if p then
-			local part, dir = Handle(p, x, y)
-			if part then return { part = part, id = p.id, dir = dir } end
-		end
+	if Mover.OnPlate and Mover.OnPlate(x, y) then return nil end
+	-- The outline with the corners has the first word.
+	local up = { Mover.Lead() }
+	if up[1] then
+		local part, dir = Handle(up[1], x, y, up[1].id == chosen)
+		if part then return { part = part, id = up[1].id, dir = dir } end
 	end
 	local box = tag and Mover.TagBox and Mover.TagBox(tag)
 	if box and Inside(box, x, y) then return { part = "tag", id = "c:" .. tag, key = tag } end
@@ -370,9 +424,13 @@ local function Point(x, y)
 		awayAt = awayAt or now
 		if now - awayAt >= LINGER then new, awayAt = nil, nil else on = on or tag end
 	end
-	if new ~= pointed or on ~= tag then
+	-- A corner or a side answers the pointer as well.
+	local was = Mover.over
+	local grip = at and at.dir and (type(at.dir) == "table" and at.dir[1] .. at.dir[2] or at.dir) or nil
+	if new ~= pointed or on ~= tag or grip ~= (was and was.grip) then
 		pointed, tag, dirty = new, on, true
 	end
+	if at then at.grip = grip end
 	Mover.over = at
 end
 
@@ -513,10 +571,11 @@ local function Grab(at)
 			local l, r, b, t = p.by.Reach(p, size)
 			held.reach[#held.reach + 1] = { size, at.dir[1] < 0 and l or r, at.dir[2] < 0 and b or t }
 		end
-		local x, y = at.dir[1] < 0 and p.box[1] or p.box[2], at.dir[2] < 0 and p.box[3] or p.box[4]
+		local b = p.icon or p.out or p.box
+		local x, y = at.dir[1] < 0 and b[1] or b[2], at.dir[2] < 0 and b[3] or b[4]
 		held.ox, held.oy = x - at.x, y - at.y
 	end
-	if Mover.PaintBar then Mover.PaintBar() end
+	Mover.Stale()
 end
 
 -- The held piece where the hand has it: lined up, or shown its place in a group.
@@ -528,7 +587,7 @@ local function Carry(x, y)
 		dx, dy = dx + (d.tx - dx) * k, dy + (d.ty - dy) * k
 	end
 	local free = Alt()
-	d.x, d.y, d.gx, d.gy = x + dx, y + dy, nil, nil
+	d.x, d.y, d.gx, d.gy, d.wx, d.wy = x + dx, y + dy, nil, nil, nil, nil
 	d.whole = Mover.SnapOn() and not free
 	local c = d.piece.group and Mover.Cards()
 	local into = c and not free and c.Over(d.piece, x, y, d.x, d.y, Mover.SnapOn() and NEAR or nil) or nil
@@ -542,7 +601,7 @@ local function Carry(x, y)
 		d.into = into
 		c.Open(d.piece, into)
 	end
-	if not into and d.whole then d.x, d.y, d.gx, d.gy = Mover.Snap(d.x, d.y, d.piece.w, d.piece.h, d.boxes, d.edges, d.beyond) end
+	if not into and d.whole then d.x, d.y, d.gx, d.gy, d.wx, d.wy = Mover.Snap(d.x, d.y, d.piece.w, d.piece.h, d.boxes, d.edges, d.beyond) end
 	local sw, sh = Screen()
 	if d.piece.thing and sw then
 		-- The client keeps these frames whole on the screen (a card may stand partly off it).
@@ -688,8 +747,10 @@ function Mover.Tick(elapsed)
 			elseif not pressed then
 				Point(x, y)
 			end
+			if Mover.TickTools then Mover.TickTools(x, y) end
 		end
 	end
+	if Mover.TickButtons then ns.Guard(GUARD, Mover.TickButtons, elapsed) end
 	local c = Mover.Cards()
 	if c and c.Tick(elapsed) then dirty = true end
 	if Mover.TickArt then Mover.TickArt(elapsed) end
@@ -812,8 +873,10 @@ function Mover.Keys() return keys end
 function Mover.Repaint()
 	dirty = false
 	if not open then return end
-	if Mover.PaintArt then Mover.PaintArt(held, Find(chosen), Find(pointed), tag, pointed) end
+	-- The bar first: the toolbar keeps clear of it, and what is said of a piece of both.
 	if Mover.PaintBar then Mover.PaintBar() end
+	if Mover.PaintTools then Mover.PaintTools() end
+	if Mover.PaintArt then Mover.PaintArt(held, Find(chosen), Find(pointed), tag, pointed) end
 end
 
 -- "Keep the changes?" on the bar's own line.
@@ -854,6 +917,7 @@ function Mover.Open(h, steps)
 		base = Mover.Snapshot()
 	end
 	Mover.Stale()
+	if Mover.NewVisit then Mover.NewVisit() end
 	Mover.ShowArt(true)
 	local k = Keys()
 	k:EnableKeyboard(true)
@@ -982,6 +1046,7 @@ function THE_PROMPT.save(x, y)
 	Prompt:ApplyStyle()
 end
 function THE_PROMPT.restore() Prompt:ApplyStyle() end
+function THE_PROMPT.fade(share) R.button:SetAlpha((tonumber(ns.db.profile.prompt.alpha) or 1) * share) end
 function THE_PROMPT.away()
 	local d, now = ns.defaults.profile.prompt, ns.db.profile.prompt
 	return now.point ~= d.point or now.relPoint ~= d.relPoint or now.x ~= d.x or now.y ~= d.y

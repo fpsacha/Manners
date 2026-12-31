@@ -24,7 +24,7 @@ Moments.Move = Move
 
 -- How long a gap takes to open and a group to close up, and how faint the rest of a group is
 -- round the one card the outline is about.
-local SLIDE, FAINT, COLUMNS = 0.12, 0.35, 8
+local SLIDE, FAINT, COLUMNS = 0.12, Mover.STYLE.restOfGroup, 8
 
 ---------------------------------------------------------------------------
 -- the pieces
@@ -51,13 +51,33 @@ local function Grid(p, g)
 	return long, p.lines
 end
 
+-- A box with room for the tag of any card of `p` (a group as it is placed, or would be).
+local function Roomy(p)
+	local b = { p.box[1], p.box[2], p.box[3], p.box[4] }
+	for _, spot in ipairs(#p.spots > 1 and p.spots or {}) do
+		local t = Mover.TagAt(p.x + spot[1], p.y + spot[2], spot.cell, p.words or p.side)
+		if t then b = { math.min(b[1], t[1]), math.max(b[2], t[2]), math.min(b[3], t[3]), math.max(b[4], t[4]) } end
+	end
+	return b
+end
+
+-- Which of the three pictures it is: "column", "block" (as many a line as there are lines),
+-- "row", or nil for a shape made by its side that is none of them.
+local function Squarely(n) return math.ceil(math.sqrt(n)) end
+local function Named(p, across, down)
+	if p.upright and p.lines == 1 then return "column" end
+	if down == 1 or p.n > COLUMNS and across == COLUMNS then return "row" end
+	return p.n > 3 and across == Squarely(p.n) and "block" or nil
+end
+
 local function Group(i)
 	local p, g = Groups.placed[i], Groups.List()[i]
 	if not p then return nil end
 	local cells = {}
 	for k, key in ipairs(p.keys) do cells[k] = Cell(key) end
 	local across, down = Grid(p, g)
-	return { id = "g:" .. p.keys[1], by = HANDS, group = i, placed = p, n = p.n, x = p.x, y = p.y, w = p.w, h = p.h, box = p.box, cells = cells,
+	return { id = "g:" .. p.keys[1], by = HANDS, group = i, placed = p, n = p.n, x = p.x, y = p.y, w = p.w, h = p.h, box = p.box, out = Roomy(p), cells = cells,
+		shape = Named(p, across, down),
 		gap = p.gap, upright = p.upright, across = across, down = down, single = p.n == 1, first = p.keys[1],
 		-- The one row somebody has, not where a new player has it. With more, One row does it.
 		away = g.place == nil and Groups.Count() == 1 or nil,
@@ -78,11 +98,13 @@ local function One(key)
 	local p = at and Groups.placed[at.group]
 	if not p then return nil end
 	if p.n == 1 then return Group(at.group) end
+	local half = at.cell / 2
 	return { id = "c:" .. key, by = HANDS, group = at.group, placed = p, key = key, n = p.n, x = at.x, y = at.y, w = at.cell, h = at.cell,
+		icon = { at.x - half, at.x + half, at.y - half, at.y + half },
 		box = Whole(at), cells = { Cell(key) }, single = true, first = key }
 end
 
-local C = {}
+local C = { LEAST = Groups.SIZE_MIN, MOST = Groups.SIZE_MAX, GAP_MOST = Groups.GAP_MAX }
 
 function C.up() return Moments.Moving() end
 function C.Any() return Groups.Any() end
@@ -133,6 +155,7 @@ local function Faces(shown)
 			f:ClearAllPoints()
 			f:SetPoint("CENTER", Groups.Frame(at.group), "CENTER", at.x - p.x, at.y - p.y)
 			f:SetSize(at.cell, at.cell)
+			f.file = file
 			f.look.icon:SetTexture(file)
 			Layout.Dress(f.look, look.frame, at.size, p.words, at.text)
 			Layout.Say(f.look, word or "")
@@ -280,11 +303,11 @@ local function Would(p, to, at, upright)
 			if mine[key] then
 				local spot = after.spots[k]
 				local cx, cy, half = after.x + spot[1], after.y + spot[2], spot.cell / 2
-				land[#land + 1] = { cx - half, cx + half, cy - half, cy + half }
+				land[#land + 1] = { cx - half, cx + half, cy - half, cy + half, key = key }
 				x, y = x + cx, y + cy
 			end
 		end
-		would[word] = #land > 0 and { word = word, to = to, at = at, upright = upright, after = after, box = after.box, land = land,
+		would[word] = #land > 0 and { word = word, to = to, at = at, upright = upright, after = after, box = after.box, out = Roomy(after), land = land,
 			own = p.key ~= nil and to == p.group, x = x / #land, y = y / #land } or false
 	end
 	return would[word] or nil
@@ -388,7 +411,14 @@ function HANDS.SetSize(p, size, middle, base)
 	end)
 	return fits or size, limited
 end
-function HANDS.Reach(p, size) return Groups.Reach(p.group, p.key, size) end
+function HANDS.Reach(p, size)
+	-- One card of a group: the card alone, which its corners are round.
+	local half = p.key and Card.Cell(size) / 2
+	if half then return -half, half, -half, half end
+	local l, r, b, t, spots = Groups.Reach(p.group, nil, size)
+	local o = Roomy({ x = 0, y = 0, box = { l, r, b, t }, spots = spots, words = p.placed.words, side = p.placed.side })
+	return o[1], o[2], o[3], o[4]
+end
 -- The sizes the others have, which a corner holds at.
 function HANDS.Others(p)
 	local out = {}
@@ -419,9 +449,11 @@ local function Shape(p, across)
 	return Groups.SetShape(p.group, false, across, p.placed)
 end
 
--- Row, or Column: the other one of what it is.
-function HANDS.Turn(p)
-	Sliding(function() return Groups.ByHand(p.first, function() return Shape(p, p.upright and math.min(p.n, COLUMNS) or 1) end) end)
+-- "column", "block" or "row".
+function HANDS.SetShape(p, shape)
+	if shape == p.shape then return end
+	local across = shape == "column" and 1 or shape == "block" and Squarely(p.n) or math.min(p.n, COLUMNS)
+	Sliding(function() return Groups.ByHand(p.first, function() return Shape(p, across) end) end)
 end
 
 -- A side pulled by `travel`: one card's width is one card more or less beside each other
@@ -452,30 +484,108 @@ end
 
 local state = {}
 
+-- The icon a card shows now.
+function C.Icon(key)
+	local slot = Groups.Slot(key)
+	if slot then return slot.iconFile end
+	return faces[key] and faces[key].file or nil
+end
+
+-- One card in the hand is drawn a little larger, on a plain copy: no secure frame is ever
+-- scaled, and what is kept is the plain place.
+local copy
+local function Copy(key, x, y)
+	local at = key and Groups.at[key]
+	if not at then
+		if copy then copy:Hide() end
+		return
+	end
+	if not copy then
+		copy = CreateFrame("Frame", nil, UIParent)
+		copy:EnableMouse(false)
+		copy:SetFrameStrata("TOOLTIP")
+		copy:SetFrameLevel(Mover.LEVEL.held + 5)
+		copy.look = Layout.Face(copy)
+	end
+	local size = at.size * Mover.STYLE.lift
+	copy.look.icon:SetTexture(C.Icon(key))
+	Layout.Dress(copy.look, Groups.Look().frame, size, nil, nil)
+	copy:SetSize(at.cell * Mover.STYLE.lift, at.cell * Mover.STYLE.lift)
+	copy:ClearAllPoints()
+	copy:SetPoint("CENTER", UIParent, "CENTER", x, y)
+	copy:Show()
+end
+function Move.Copied() return copy and copy:IsShown() and copy or nil end
+
+-- A card that stands back is under a thin dark, its word faint: made see-through itself, the
+-- gold under its icon would shine through it. In a painted frame, whose rim is no square,
+-- the whole card is faint.
+local shades = {}
+local function Shade(key, at, share)
+	local s = shades[key]
+	if share >= 1 then
+		if s then s:Hide() end
+		return
+	end
+	if not s then
+		s = CreateFrame("Frame", nil, UIParent)
+		s:EnableMouse(false)
+		s:SetFrameStrata(PromptMove.STRATA)
+		s.fill = Mover.Solid(s, "OVERLAY", Mover.STYLE.dark)
+		s.fill:SetAllPoints(s)
+		shades[key] = s
+	end
+	s.fill:SetAlpha(1 - share)
+	s:SetFrameLevel(at.level + 18)
+	s:SetSize(at.cell, at.cell)
+	s:ClearAllPoints()
+	s:SetPoint("CENTER", Frame(key), "CENTER", 0, 0)
+	s:Show()
+end
+function Move.ShadeOf(key) return shades[key] and shades[key]:IsShown() and shades[key].fill:GetAlpha() or 0 end
+
 local function Paint()
-	local held = {}
+	local held, plain = {}, Groups.Look().frame == "plain"
 	for _, c in ipairs(state.held and state.held.cells or {}) do held[c.key] = true end
 	for key, at in pairs(Groups.at) do
 		local slot, f = Groups.Slot(key), Frame(key)
 		local only = state.only and Groups.at[state.only]
-		local faint = only and only.group == at.group and key ~= state.only
-		local worded = at.text ~= nil and key ~= state.tag and not (held[key] and state.held.single)
+		local single = held[key] and state.held.single
+		local share = 1
+		if single then
+			share = 0
+		elseif only and only.group == at.group and key ~= state.only then
+			share = FAINT
+		elseif state.share and not held[key] and key ~= state.one and not state.bright[at.group] and key ~= state.only then
+			share = state.share
+		end
+		local worded = at.text ~= nil and key ~= state.tag and key ~= state.sized and not single
 		if slot then
-			slot.face:SetAlpha(faint and FAINT or 1)
+			slot.face:SetAlpha(plain and share > 0 and 1 or share)
+			slot.word:SetAlpha(plain and share > 0 and share or 1)
 			slot.word:SetShown(worded)
 		elseif f then
-			f:SetAlpha(faint and FAINT or 1)
+			f:SetAlpha(plain and share > 0 and 1 or share)
+			f.look.word:SetAlpha(plain and share > 0 and share or 1)
 			f.look.word:SetShown(worded)
 		end
+		Shade(key, at, plain and share > 0 and share or 1)
 	end
 end
 
 -- `only`: the one card the outline is about, the rest of its group faint. `tag`: the card
--- whose word the tag stands for. `held`: the piece in the hand.
+-- whose word the tag stands for, `sized`: the number. `held`: the piece in the hand, at x, y.
+-- `share`: how much is left of what is not concerned, which `bright` (groups) and `one` (a
+-- card) are.
 function C.Look(new)
 	if new.held and not new.held.group then new.held = nil end
-	local held = new.held and new.held.id
-	if new.only == state.only and new.tag == state.tag and held == (state.held and state.held.id) then return end
+	local single = new.held and new.held.single
+	Copy(single and new.held.first or nil, new.x, new.y)
+	local lit = {}
+	for i in ipairs(Groups.List()) do lit[i] = new.bright and new.bright[i] and "1" or "0" end
+	new.says = table.concat({ tostring(new.only), tostring(new.tag), tostring(new.sized), tostring(new.one), tostring(new.held and new.held.id),
+		tostring(new.share), table.concat(lit) }, "|")
+	if new.says == state.says then return end
 	state = new
 	Paint()
 end
@@ -558,7 +668,14 @@ PromptMove.RegisterProvider({
 -- The move over (Done, Escape, a fight's start before the lockdown).
 function Move.Close()
 	Move.trying, open, wouldFor, state = false, nil, nil, {}
+	-- Nothing of the move is left on a card.
+	for key, s in pairs(shades) do
+		s:Hide()
+		local slot = Groups.Slot(key)
+		if slot then slot.word:SetAlpha(1) end
+	end
 	wipe(sliding)
 	wipe(offset)
 	Faces(false)
+	Copy(nil)
 end

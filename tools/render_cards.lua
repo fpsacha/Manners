@@ -7,8 +7,10 @@ local R, frame, set, after = ...
 
 -- The move screen (Prompt/Move.lua), the hand in it moved by the addon's own code. `layout`:
 -- `owner` the cards in groups round the screen, `row` one row of `cards`, `over` two groups on
--- each other; `act`: `rest` pointing at a card, `only` at its tag, `pull` one card held over
--- another group, `drag` a group on its way, `corner` held, `side` held, `chosen` a group.
+-- each other; `act`: `first` as it opens, `rest` pointing at a card, `only` at its tag, `pull`
+-- one card held over another group, `drag` a group on its way, `line` lined up with another,
+-- `corner` held, `onecorner` that of one card of a group, `side` held, `chosen` a group, `one`
+-- a card of it, `over` one on another, `ask` and `try`.
 function R.moveScreen(ns, opts, keys)
 	local Groups, Mover, m = ns.Moments.Groups, ns.Mover, ns.db.profile.moments
 	-- The game's own icon of each spell (SpellMisc.SpellIconFileDataID, WoW Forever).
@@ -25,8 +27,20 @@ function R.moveScreen(ns, opts, keys)
 		for _, entry in ipairs(ns.caps.moments.list) do m[entry.row.key] = false end
 		local size = tonumber(opts.size) or 48
 		local function G(x, y, upright, ...) return { x = x, y = y, upright = upright, size = size, keys = { ... } } end
+		local wide = Mock.screenWidth > 1700
+		if wide then
+			-- Where a player's own picture has them (30 December 2026).
+			size = tonumber(opts.size) or 37
+			local gap = tonumber(opts.gap) or 30
+			local column = G(646, 6, true, row(543), row(11426), row(6143), row(7302) or row(1463))
+			column.gap = gap
+			m.groups = { column, G(-884, 213, nil, row(12472)), G(-884, 85, nil, row(1953)), G(-628, -231, true, row(12051), row(10053)),
+				G(363, -205, nil, row(2139)), G(507, 54, true, "@cure"), G(507, -42, true, "@breakfree"), G(678, -396, nil, row(130)) }
+			m.groups[4].gap = 35
+		else
 		m.groups = { G(518, 40, true, row(543), row(11426), row(6143), row(7302) or row(1463)), G(-625, 137, true, row(12472), row(1953)),
 			G(-438, -150, true, row(12051), row(10053)), G(300, 180, nil, row(2139)), G(380, 27, true, "@cure", "@breakfree"), G(518, -275, nil, row(130)) }
+		end
 		for _, g in ipairs(m.groups) do for i = #g.keys, 1, -1 do if m[g.keys[i]] == false then m[g.keys[i]] = true end end end
 	elseif opts.layout == "over" then
 		m.groups = { { x = 200, y = 60, upright = true, keys = { keys[1], keys[2], keys[3] } }, { x = 235, y = 110, keys = { keys[4], keys[5] } } }
@@ -35,11 +49,19 @@ function R.moveScreen(ns, opts, keys)
 		ns.db.profile.ownBuffs.apart = true
 		MannersAchievementsDB = MannersAchievementsDB or {}
 		MannersAchievementsDB.notification = "banner"
-		MannersAchievementsDB.banner = { point = "CENTER", relPoint = "CENTER", x = 24, y = 353 }
+		MannersAchievementsDB.banner = { point = "CENTER", relPoint = "CENTER", x = 24, y = Mock.screenWidth > 1700 and 458 or 353 }
+		if Mock.screenWidth > 1700 then
+			local p, s = ns.db.profile.prompt, ns.db.profile.supplies
+			p.point, p.relPoint, p.x, p.y = "CENTER", "CENTER", 42, -403
+			s.point, s.relPoint, s.x, s.y = "CENTER", "CENTER", -268, -393
+		end
 	end
 	ns.Moments:Refresh()
-	local cursor = { 800, 450 }
+	local halfW, halfH = Mock.screenWidth / 2, Mock.screenHeight / 2
+	local cursor = { halfW + 128, halfH - 32 }
 	rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
+	-- Every frame says where it is, by its anchors.
+	Mock.geometry = { width = Mock.screenWidth, height = Mock.screenHeight }
 	ns.PromptMove.Begin()
 	for i, entry in ipairs(ns.Moments.Rows()) do
 		local slot = ns.Moments:Slot(entry.row.slot)
@@ -48,7 +70,7 @@ function R.moveScreen(ns, opts, keys)
 		if slot and slot.armed then ns.MomentCard.SetIcon(slot, file or 1000 + (i - 1) % 6 + 1) end
 	end
 	local function to(x, y)
-		cursor[1], cursor[2] = x + 800, y + 450
+		cursor[1], cursor[2] = x + halfW, y + halfH
 		Mock.advance(0.06)
 		Mover.Tick(0.06)
 	end
@@ -58,13 +80,51 @@ function R.moveScreen(ns, opts, keys)
 		for k = 1, 12 do to(x + dx * k / 12, y + dy * k / 12) end
 		for _ = 1, 6 do to(x + dx, y + dy) end
 	end
-	local card = Groups.at[opts.on or (opts.layout == "owner" and row(11426)) or keys[2] or keys[1]]
+	local on = opts.on or (opts.layout == "owner" and row(11426)) or keys[2] or keys[1]
+	local card = Groups.at[on]
 	local p = Groups.placed[card.group]
 	local tag = p.side and { card.x + (p.side == "left" and -1 or 1) * (card.cell / 2 + 20), card.y } or { card.x, card.y - card.cell / 2 - 14 }
 	local act = opts.act or "rest"
-	if act == "only" then
+	local function click(x, y)
+		to(x, y)
+		Mover.Down("LeftButton")
+		Mover.Up("LeftButton")
+	end
+	local function one()
+		click(card.x, card.y)
+		to(card.x, card.y)
+		local b = Mover.TagBox(on)
+		click((b[1] + b[2]) / 2, (b[3] + b[4]) / 2)
+		to(card.x, card.y)
+	end
+	if opts.undo then
+		ns.Mover.Checkpoint()
+	end
+	if act == "first" then
+		to(128, -32)
+	elseif act == "try" then
+		Mover.Try()
+	elseif act == "one" then
+		one()
+	elseif act == "onecorner" then
+		one()
+		local o = Mover.Outline(Mover.Chosen())
+		hold(o[2], o[3], tonumber(opts.dx) or 17, tonumber(opts.dy) or -17)
+	elseif act == "line" then
+		local cast, fear = Groups.at[row(2139)], Groups.at["@breakfree"]
+		hold(cast.x, cast.y, fear.x - cast.x + 4, fear.y - 116 - cast.y)
+	elseif act == "over" then
+		local cast, there = Groups.at[row(2139)], Groups.at[row(6143)]
+		Mock.modifiers.alt = true
+		hold(cast.x, cast.y, there.x + 24 - cast.x, there.y - 20 - cast.y)
+		Mover.Up("LeftButton")
+		Mock.modifiers.alt = nil
+	elseif act == "only" then
 		to(card.x, card.y)
 		to(tag[1], tag[2])
+	elseif act == "pull" and Mock.screenWidth > 1700 then
+		local cast = Groups.at[row(2139)]
+		hold(cast.x, cast.y, 712 - cast.x, -13 - cast.y)
 	elseif act == "pull" then
 		local blink, there = Groups.at[row(1953)] or card, Groups.at[row(2139)]
 		to(blink.x, blink.y)
@@ -77,10 +137,12 @@ function R.moveScreen(ns, opts, keys)
 		hold(card.x, card.y, tonumber(opts.dx) or -120, tonumber(opts.dy) or -60)
 	elseif act == "corner" then
 		to(card.x, card.y)
-		hold(p.box[1] - 9, p.box[4] + 9, tonumber(opts.dx) or -9, tonumber(opts.dy) or 40)
+		local o = Mover.Outline(Mover.Find("g:" .. p.keys[1]))
+		hold(o[1], o[4], tonumber(opts.dx) or -9, tonumber(opts.dy) or 40)
 	elseif act == "side" then
-		to(card.x, card.y)
-		if p.upright then hold(p.box[2] + 9, card.y, tonumber(opts.dx) or 70, 0) else hold(p.x, p.box[3] - 9, 0, tonumber(opts.dy) or -70) end
+		click(card.x, card.y)
+		local o = Mover.Outline(Mover.Find("g:" .. p.keys[1]))
+		if p.upright then hold(o[2], card.y, tonumber(opts.dx) or 70, 0) else hold(p.x, o[3], 0, tonumber(opts.dy) or -70) end
 	elseif act == "chosen" then
 		to(card.x, card.y)
 		Mover.Down("LeftButton")
@@ -94,11 +156,14 @@ function R.moveScreen(ns, opts, keys)
 		Mover.Ask(true)
 	end
 	Mover.Tick(0.1)
+	Mover.Tick(0.1)
 	Mock.advance(0.4)
 	FrameTree.settle()
 	ns.Mover.Dim():SetAlpha(1)
 	local snap = R.snap(ns, { title = "", backdrop = "dusk" })
 	snap.button, snap.scene = nil, "move"
+	snap.screen.width = Mock.screenWidth
+	snap.cursor = { x = cursor[1] - halfW, y = cursor[2] - halfH }
 	return snap
 end
 
@@ -116,6 +181,10 @@ Mock.class = class
 Mock.knownSpells = setmetatable({}, { __index = function() return true end })
 if tostring(set):find("others=true", 1, true) then Mock.playerRace = "Scourge" end
 Mock.screenWidth, Mock.screenHeight = 1600, scene and 900 or 1000
+do
+	local w, h = tostring(set):match("screen=(%d+)x(%d+)")
+	if w then Mock.screenWidth, Mock.screenHeight = tonumber(w), tonumber(h) end
+end
 R.helpers.boot(ns, {})
 -- The owner's own screen has the game's tiles too: where they are, the words are other ones.
 local tiled = own ~= nil or tostring(set):find("layout=owner", 1, true) ~= nil

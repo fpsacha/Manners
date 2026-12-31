@@ -149,7 +149,8 @@ run("the tag takes one card out of its group, and the longer side stands still",
 	w.to(tx, ty)
 	local drawn = w.M.Drawn()
 	if #drawn.outlines ~= 1 or w.M.Pointed().id ~= "c:" .. b or not drawn.tag.on then bad("on the tag the outline does not jump to the one card") end
-	if w.G.Slot(a).face:GetAlpha() ~= 0.35 or slot.face:GetAlpha() ~= 1 then bad("the rest of the group does not fade") end
+	local shade = w.ns.Moments.Move.ShadeOf
+	if not near(shade(a), 0.45, 0.001) or shade(b) ~= 0 or not near(w.G.Slot(a).word:GetAlpha(), 0.55, 0.001) then bad("the rest of the group does not fade") end
 	-- Held it is by itself, its place open.
 	local ax, cx = w.card(a), w.card(c)
 	w.hold(tx, ty, tx + 40, ty - 200)
@@ -329,7 +330,7 @@ run("a corner sizes a piece round its middle, which does not move, 32 to 112", {
 	w.hold(x, y, x + 60, y + 20)
 	local size = w.G.placed[1].size
 	local p = w.G.placed[1]
-	if not (size > 60 and size < 90) then bad("drawn out by 60 the icons are " .. size) end
+	if not (size > 60 and size < 95) then bad("drawn out by 60 the icons are " .. size) end
 	if p.x ~= 0 or p.y ~= 100 then bad(("the middle went to %s, %s"):format(p.x, p.y)) end
 	-- The corner is where the hand is.
 	local o = w.M.Outline(w.M.Find(id))
@@ -352,8 +353,8 @@ run("a corner sizes a piece round its middle, which does not move, 32 to 112", {
 		if w.G.placed[1].size == 40 then held = held + 1 end
 	end
 	w.up()
-	-- Its word grows with it, so the corner runs a little ahead of the icons.
-	if held < 5 then bad("it does not hold at the size of the other group: " .. held) end
+	-- Its word grows with it and the tag has its room, so the corner runs ahead of the icons.
+	if held < 4 then bad("it does not hold at the size of the other group: " .. held) end
 end)
 
 run("a corner stops at the largest that fits the screen, and says so", { groups = function(k)
@@ -467,6 +468,12 @@ end }, function(w, bad)
 	local p = w.M.Find(id)
 	if not p.sides.right or p.sides.bottom then bad("a column is not shaped by its right side alone") end
 	local x, y = w.side(id, "right")
+	-- Only pointed at it shows no side, and its line is no handle.
+	w.drag(x, y, x + cell, y)
+	if w.M.CanUndo() and w.M.Find(id).across ~= 1 then bad("the side of a group that is not chosen shapes it") end
+	while w.M.CanUndo() do w.M.Undo() end
+	w.click(w.card(w.k[1]))
+	x, y = w.side(id, "right")
 	w.down(x, y)
 	for _, case in ipairs({ { 1, 2, 3 }, { 2, 3, 2 }, { 4, 5, 1 }, { 0, 1, 5 }, { 9, 5, 1 } }) do
 		w.to(x + case[1] * cell, y)
@@ -479,7 +486,7 @@ end }, function(w, bad)
 	w.M.Undo()
 	if w.M.CanUndo() or not w.G.placed[1].upright then bad("the side is not one step") end
 	w.click(w.card(w.k[1]))
-	w.press("turn")
+	w.press("row")
 	p = w.M.Find(id)
 	if not p.sides.bottom or p.sides.right or p.upright then bad("Row does not make it a row, shaped by its foot") end
 	x, y = w.side(id, "bottom")
@@ -494,6 +501,7 @@ run("sixteen cards are two lines, one to eight a line by their side", { n = 12, 
 	local id = "g:" .. w.G.placed[1].keys[1]
 	local p = w.M.Find(id)
 	if w.G.placed[1].size ~= 48 or p.down ~= 2 then bad("they stand " .. p.across .. " by " .. p.down .. " at " .. w.G.placed[1].size) end
+	w.click(w.card(w.G.placed[1].keys[1]))
 	local x, y = w.side(id, "right")
 	w.down(x, y)
 	w.to(x + 900, y)
@@ -505,22 +513,35 @@ run("sixteen cards are two lines, one to eight a line by their side", { n = 12, 
 	w.up()
 end)
 
-run("the bar has what applies and nothing else", { groups = lines }, function(w, bad)
-	local function is(want, when)
-		if w.bar() ~= want then bad(when .. ": " .. w.bar()) end
+run("the bar is the same from opening to end, and the toolbar has what the chosen thing can do", { groups = lines }, function(w, bad)
+	local USUAL = "all allLess allIs allMore snap try done"
+	local where = {}
+	local function is(bar, tools, when)
+		if w.bar() ~= bar then bad(when .. ", the bar: " .. w.bar()) end
+		if w.tools() ~= tools then bad(when .. ", the toolbar: " .. w.tools()) end
+		-- Nothing of it ever moves.
+		for _, key in ipairs({ "all", "allLess", "allIs", "allMore", "snap", "try", "done" }) do
+			local x = w.M.BarPart(key).points[1][4]
+			where[key] = where[key] or x
+			if where[key] ~= x then bad(when .. ": " .. key .. " went from " .. where[key] .. " to " .. x) end
+		end
+		where.bar = where.bar or w.M.Bar():GetWidth()
+		if where.bar ~= w.M.Bar():GetWidth() or w.M.Bar().points[1][4] ~= 0 then bad(when .. ": the bar itself is another") end
 	end
-	is("all less sizeIs more oneRow tidy snap try done", "nothing chosen")
-	if w.M.BarPart("sizeIs"):GetText() ~= "40-50" then bad("the sizes read " .. tostring(w.M.BarPart("sizeIs"):GetText())) end
+	is(USUAL .. " oneRow tidy", "", "nothing chosen")
+	if w.M.BarPart("allIs"):GetText() ~= "40\226\128\14750" then bad("the sizes read " .. tostring(w.M.BarPart("allIs"):GetText())) end
 	w.click(w.card(w.k[4]))
-	is("size less sizeIs more gap nearer gapIs wider turn same done", "a group")
-	if w.M.BarPart("sizeIs"):GetText() ~= "40" or w.M.BarPart("gapIs"):GetText() ~= "20" or w.M.BarPart("turn").label:GetText() ~= "Column" then bad("a group's size, gap or shape is wrong") end
+	is(USUAL .. " oneRow tidy", "size less sizeIs more gap nearer gapIs wider column row same", "a group of two")
+	if w.M.BarPart("sizeIs"):GetText() ~= "40" or w.M.BarPart("gapIs"):GetText() ~= "20" or not w.M.BarPart("row").on or w.M.BarPart("column").on then
+		bad("a group's size, gap or shape is wrong")
+	end
 	w.click(w.tag(w.k[4]))
-	is("size less sizeIs more same done", "one card")
+	is(USUAL .. " oneRow tidy", "size less sizeIs more same", "one card")
 	w.press("same")
 	if not w.G.AllOf(40) then bad("Same size for all did not") end
-	is("size less sizeIs more undo cancel done", "all of one size, after a change")
+	is("undo cancel " .. USUAL .. " oneRow tidy", "size less sizeIs more", "all of one size, after a change")
 	w.click(w.M.Find("prompt").x, w.M.Find("prompt").y)
-	is("size less sizeIs more home undo cancel done", "the prompt")
+	is("undo cancel " .. USUAL .. " oneRow tidy", "size less sizeIs more home", "the prompt")
 	if w.M.BarPart("sizeIs"):GetText() ~= "100%" then bad("the prompt's size reads " .. tostring(w.M.BarPart("sizeIs"):GetText())) end
 	w.press("home")
 	if w.p.point ~= w.ns.defaults.profile.prompt.point or w.p.y ~= w.ns.defaults.profile.prompt.y then bad("Usual place left the prompt where it was") end
@@ -529,9 +550,9 @@ run("the bar has what applies and nothing else", { groups = lines }, function(w,
 	w.click(500, 300)
 	if w.G.AllOf(40) then bad("Undo did not bring the sizes back") end
 	w.press("oneRow")
-	is("all less sizeIs more snap undo cancel try done", "one row")
+	is("undo cancel " .. USUAL, "", "one row")
 	w.press("undo")
-	is("all less sizeIs more oneRow tidy snap try done", "all of it undone")
+	is(USUAL .. " oneRow tidy", "", "all of it undone")
 end)
 
 run("One row and Tidy up are one step each, and Tidy up goes once all is tidy", { groups = function(k)
@@ -551,8 +572,8 @@ end }, function(w, bad)
 end)
 
 run("the bar's steps: all cards by two, a gap from nothing to forty, a run of them one step", { groups = lines }, function(w, bad)
-	w.press("more")
-	w.press("more")
+	w.press("allMore")
+	w.press("allMore")
 	if w.G.at[w.k[1]].size ~= 54 or w.G.at[w.k[4]].size ~= 44 then bad("all cards are " .. w.G.at[w.k[1]].size .. " and " .. w.G.at[w.k[4]].size) end
 	w.press("undo")
 	if w.M.CanUndo() or w.G.at[w.k[1]].size ~= 50 then bad("two presses are not one step") end
@@ -578,22 +599,22 @@ run("the bar's steps: all cards by two, a gap from nothing to forty, a run of th
 	if n ~= 3 then bad("three things were " .. n .. " steps") end
 end)
 
-run("the bar fades and lets the mouse through while something is moved, and stands at the foot where a piece is under it", { groups = function(k)
-	return { { x = 0, y = 425, size = 40, keys = { k[1] } }, { x = 0, y = 0, size = 50, keys = { k[2] } } }
+run("the bars leave while something is moved, the top one stays while it is sized, and stands at the foot where a piece is under it", { groups = function(k)
+	return { { x = 0, y = 405, size = 40, keys = { k[1] } }, { x = 0, y = 0, size = 50, keys = { k[2] } } }
 end, n = 2 }, function(w, bad)
 	local bar = w.M.Bar()
-	if bar.points[1][1] ~= "BOTTOMRIGHT" then bad("it lies over a card at the top") end
-	local right = bar.points[1][4]
-	if right ~= 280 then bad("Done is at " .. tostring(right)) end
-	w.hold(0, 425, 0, 200)
-	if bar:GetAlpha() ~= 0.22 or bar:IsMouseEnabled() then bad("it does not fade while a card is moved") end
-	if bar.points[1][1] ~= "BOTTOMRIGHT" then bad("it goes to the other end under the hand") end
+	if bar.points[1][1] ~= "BOTTOM" then bad("it lies over a card at the top") end
+	w.hold(0, 405, 0, 200)
+	if bar:IsShown() or w.tools() ~= "" then bad("something of the bars is there while a card is moved") end
 	w.up()
-	if bar.points[1][1] ~= "TOPRIGHT" or bar:GetAlpha() ~= 1 or not bar:IsMouseEnabled() then bad("it is not back at the top once nothing is under it") end
+	if bar.points[1][1] ~= "TOP" or not bar:IsShown() then bad("it is not back at the top once nothing is under it") end
+	if w.tools() == "" then bad("the toolbar is not back") end
 	w.click(0, 0)
 	local x, y = w.corner("g:" .. w.k[2], 1, 1)
 	w.hold(x, y, x + 10, y + 10)
-	if bar:GetAlpha() ~= 1 or w.M.BarPart("sizeIs"):GetText() ~= tostring(w.G.at[w.k[2]].size) then bad("while sizing its number does not run along") end
+	local low, high = w.G.Sizes()
+	if low == high or not bar:IsShown() or w.M.BarPart("allIs"):GetText() ~= low .. "\226\128\147" .. high then bad("while sizing its number does not run along") end
+	if w.tools() ~= "" or w.M.Tools():IsShown() then bad("the toolbar is there while a corner is held") end
 	w.up()
 end)
 
@@ -702,7 +723,7 @@ run("Cancel puts back everything there was, sizes and shapes too", { groups = li
 	w.drag(0, 100, 50, 60)
 	w.click(w.card(w.k[4]))
 	w.press("more")
-	w.press("turn")
+	w.press("column")
 	w.press("same")
 	w.drag(-600, -400, -500, -300)
 	w.M.ToggleSnap()
@@ -722,7 +743,7 @@ run("undo and redo go through every change of the hand", { groups = lines }, fun
 	step(function() w.drag(0, 100, 60, 90) end)
 	step(function() local x, y = w.tag(w.k[1]) w.drag(x, y, x, y - 250) end)
 	step(function() local x, y = w.corner("g:" .. w.k[2], -1, -1) w.click(w.card(w.k[2])) w.drag(x, y, x - 40, y - 14) end)
-	step(function() w.click(w.card(w.k[4])) w.press("turn") end)
+	step(function() w.click(w.card(w.k[4])) w.press("column") end)
 	step(function() w.wheel(w.G.at[w.k[4]].x, w.G.at[w.k[4]].y, 1) end)
 	for i = #steps - 1, 1, -1 do
 		w.M.Undo()
@@ -881,9 +902,9 @@ run("one card alone has corners and a size, and no tag, side, gap or row", { n =
 	w.to(w.card(w.k[1]))
 	local p = w.M.Pointed()
 	if w.M.Drawn().tag or p.sides or not w.M.Drawn().outlines[1].grips then bad("a tag, a side or no corners") end
-	if w.bar() ~= "all less sizeIs more snap try done" then bad("the bar has " .. w.bar()) end
+	if w.bar() ~= "all allLess allIs allMore snap try done" then bad("the bar has " .. w.bar()) end
 	w.click(w.card(w.k[1]))
-	if w.bar() ~= "size less sizeIs more done" then bad("chosen, the bar has " .. w.bar()) end
+	if w.tools() ~= "size less sizeIs more" then bad("chosen, the toolbar has " .. w.tools()) end
 	local x, y = w.card(w.k[1])
 	w.drag(x, y, 200, 200)
 	if not near(w.G.at[w.k[1]].x, 200) then bad("it cannot be dragged") end
@@ -988,7 +1009,7 @@ end, n = 3 }, function(w, bad)
 	if w.M.CanUndo() then bad("a usual size stopped by the screen is a step") end
 	w.click(500, -300)
 	w.tick(1)
-	w.press("more")
+	w.press("allMore")
 	if w.M.CanUndo() then bad("all the cards at their most is a step") end
 end)
 
@@ -1032,11 +1053,11 @@ for _, n in ipairs({ 5, 8, 12 }) do
 			return p
 		end
 		w.click(w.card(w.k[1]))
-		w.press("turn")
+		w.press("column")
 		local p = clear("turned into a column")
 		if not p.upright then bad("it does not stand") end
 		if n == 12 and p.lines ~= 2 then bad("twelve cards stand on " .. p.lines .. " lines") end
-		w.press("turn")
+		w.press("row")
 		whole("and back")
 		w.M.Undo()
 		w.M.Undo()
@@ -1046,13 +1067,353 @@ for _, n in ipairs({ 5, 8, 12 }) do
 		-- One of the player's own beside the edge, laid down.
 		again({ { x = n == 5 and 560 or 500, y = 0, upright = true, keys = { unpack(w.k) } } })
 		w.click(w.card(w.k[1]))
-		if whole("SKIPPED").upright then w.press("turn") end
+		if whole("SKIPPED").upright then w.press("row") end
 		if whole("a column at the edge laid down").upright then bad("it still stands") end
 		-- Put half off the screen, it is where the player wants it.
 		if n > 5 then return end
 		again({ { x = 690, y = 0, upright = true, size = 40, keys = { unpack(w.k, 1, 3) } } })
 		w.click(w.G.at[w.k[1]].x - 10, w.G.at[w.k[1]].y)
-		w.press("turn")
+		w.press("row")
 		if w.G.placed[w.G.at[w.k[1]].group].x ~= 690 then bad("one put half off the screen was pulled in") end
 	end)
 end
+
+---------------------------------------------------------------------------
+-- the look: one light, the toolbar beside the thing, what is held (MoveStyle.lua,
+-- MoveArt.lua, MoveTools.lua)
+---------------------------------------------------------------------------
+
+local function column(k)
+	return { { x = 300, y = 0, size = 37, gap = 30, upright = true, keys = { k[1], k[2], k[3], k[4] } }, { x = -400, y = 0, size = 40, keys = { k[5] } } }
+end
+local function over(a, b) return math.min(a[2], b[2]) - math.max(a[1], b[1]) > 0.01 and math.min(a[4], b[4]) - math.max(a[3], b[3]) > 0.01 end
+-- Where a part of the toolbar is on the screen, from its plate's place and its own.
+local function partAt(w, key)
+	local b, part = w.M.ToolsBox(), w.M.BarPart(key)
+	return b[1] + part.points[1][4] + part:GetWidth() / 2, (b[3] + b[4]) / 2
+end
+
+run("the toolbar stays under a hand that is on it, and only then goes to where it belongs", { groups = column }, function(w, bad)
+	w.click(w.card(w.k[2]))
+	for _, key in ipairs({ "wider", "column", "row", "column" }) do
+		local x, y = partAt(w, key)
+		w.to(x, y)
+		for i = 1, key == "wider" and 20 or 1 do
+			local gap, shape = w.G.placed[1].gap, w.M.Chosen().shape
+			local nx, ny = partAt(w, key)
+			if nx ~= x or ny ~= y then return bad(("press %d of %s: it went from %d, %d to %d, %d"):format(i, key, x, y, nx, ny)) end
+			w.press(key)
+			if key == "wider" and gap < 40 and w.G.placed[1].gap <= gap then return bad("press " .. i .. " did not land") end
+			if key ~= "wider" and (key == shape) ~= (w.M.Chosen().shape == shape) then return bad(key .. " did not land") end
+			w.tick(0.05)
+		end
+	end
+	local before = w.M.ToolsBox()
+	w.to(-700, 300, 0.1)
+	if w.M.ToolsBox()[3] ~= before[3] then bad("it goes as soon as the hand has left") end
+	w.tick(0.35)
+	w.tick(0.05)
+	local o, b = w.M.Outline(w.M.Chosen()), w.M.ToolsBox()
+	if over(o, b) then bad("with the hand gone it lies on the group") end
+end)
+
+run("the toolbar is whole on the screen and covers no piece where a side is free", { groups = column, sw = 1024, sh = 768 }, function(w, bad)
+	local function clear(what)
+		local b = w.M.ToolsBox()
+		if not b then return bad(what .. ": there is none") end
+		if b[1] < -512 or b[2] > 512 or b[3] < -384 or b[4] > 384 then bad(("%s: it stands at %d to %d, %d to %d"):format(what, b[1], b[2], b[3], b[4])) end
+		for _, p in ipairs(w.M.Pieces()) do if over(b, p.box) then bad(what .. ": it lies on " .. p.id) end end
+		local bar = w.M.BarBox()
+		if bar and over(b, bar) then bad(what .. ": it lies on the top bar") end
+	end
+	for _, at in ipairs({ { 0, 0 }, { 440, 150 }, { -400, 150 }, { 440, -150 }, { -400, -180 } }) do
+		w.m.groups[1].x, w.m.groups[1].y = at[1], at[2]
+		w.m.groups[2].x, w.m.groups[2].y = at[1] == 0 and -300 or 0, -at[2]
+		w.ns.Moments.Place()
+		w.click(500, -380)
+		w.click(w.card(w.k[2]))
+		w.to(500, 380)
+		w.tick(0.4)
+		w.tick(0.05)
+		clear("a column at " .. at[1] .. ", " .. at[2])
+		-- Under it where there is room, slid along to stay on the screen.
+		if at[2] > 0 and w.M.ToolsBox()[4] > w.M.Outline(w.M.Chosen())[3] then bad("it is not under a column at " .. at[1] .. ", " .. at[2]) end
+		-- One card of it: beside the group, never on a card of it.
+		w.click(w.tag(w.k[2]))
+		w.to(500, 380)
+		w.tick(0.4)
+		w.tick(0.05)
+		if not w.M.Chosen().key then bad("SKIPPED -- no one card is chosen") end
+		clear("one card of a column at " .. at[1] .. ", " .. at[2])
+	end
+	-- One card of a tight row.
+	w.m.groups[1] = { x = 0, y = 0, size = 56, keys = { w.k[1], w.k[2], w.k[3], w.k[4] } }
+	w.ns.Moments.Place()
+	w.click(500, -380)
+	w.click(w.tag(w.k[2]))
+	clear("one card of a row")
+end)
+
+run("there is one light, on what will move, and the dark round it has no seam", { groups = column }, function(w, bad)
+	local function rect(t)
+		local p = t.points[1]
+		return { p[4] - t:GetWidth() / 2, p[4] + t:GetWidth() / 2, p[5] - t:GetHeight() / 2, p[5] + t:GetHeight() / 2 }
+	end
+	local function whole(what)
+		local dark = w.M.Drawn().dark
+		local parts, area = { rect(dark.hole) }, 0
+		for _, t in ipairs(dark.rects) do if t:IsShown() then parts[#parts + 1] = rect(t) end end
+		for i, a in ipairs(parts) do
+			for k = i + 1, #parts do if over(a, parts[k]) then bad(what .. ": two parts of the dark lie on each other") end end
+			area = area + math.max(0, math.min(a[2], 800) - math.max(a[1], -800)) * math.max(0, math.min(a[4], 450) - math.max(a[3], -450))
+		end
+		if math.abs(area - 1600 * 900) > 1 then bad(what .. ": the dark leaves " .. 1600 * 900 - area) end
+	end
+	local function on(x, what)
+		local l = w.M.Drawn().light
+		if not near(l[1], x, 40) then bad(("%s: the light is at %d"):format(what, l[1])) end
+		whole(what)
+	end
+	on(330, "as it opens")
+	w.to(w.card(w.k[5]))
+	on(-400, "a card pointed at")
+	w.to(0, -300)
+	w.tick(0.3)
+	on(-400, "nothing pointed at")
+	w.click(w.card(w.k[1]))
+	w.to(w.card(w.k[5]))
+	on(330, "another pointed at, this one chosen")
+	local list = w.M.Drawn().outlines
+	if #list ~= 2 or not list[1].grips or list[2].grips or list[2].fill or list[2].glow then bad("what is only pointed at has more than a thin line") end
+	-- What has no corners has no handle either.
+	local x, y = w.corner("g:" .. w.k[5], 1, 1)
+	w.drag(x, y, x + 30, y + 30)
+	if w.G.at[w.k[5]].size ~= 40 then bad("a corner that is not drawn sizes a card") end
+	while w.M.CanUndo() do w.M.Undo() end
+	w.click(w.card(w.k[5]))
+	for _, to in ipairs({ { 780, 430 }, { -780, 430 }, { 780, -430 }, { -780, -430 } }) do
+		w.hold(w.G.at[w.k[5]].x, w.G.at[w.k[5]].y, to[1], to[2])
+		on(to[1], "a card in the corner")
+		w.key("ESCAPE")
+		w.up()
+	end
+end)
+
+run("the outline has room for the tag of any card, and goes close round one card alone", { groups = column }, function(w, bad)
+	local o = w.M.Outline(w.M.Find("g:" .. w.k[1]))
+	for i = 1, 4 do
+		w.to(w.card(w.k[i]))
+		local t = w.M.TagBox(w.k[i])
+		if t[1] < o[1] or t[2] > o[2] or t[3] < o[3] or t[4] > o[4] then bad("the tag of card " .. i .. " sticks out") end
+	end
+	w.click(w.tag(w.k[2]))
+	local at = w.G.at[w.k[2]]
+	o = w.M.Outline(w.M.Chosen())
+	if not near(o[2] - at.x, at.cell / 2 + 6) or not near(at.y - o[3], at.cell / 2 + 6) then bad("one card's outline is not six round its icon") end
+	w.to(-700, 400)
+	w.tick(0.3)
+	if not (w.M.Drawn().tag and w.M.Drawn().tag.on) then bad("a chosen card has not its white tag") end
+	if w.G.Slot(w.k[2]).word:IsShown() then bad("the tag stands on its word") end
+end)
+
+for _, case in ipairs({ { 0, 32 }, { 0, 37 }, { 8, 32 }, { 8, 37 } }) do
+	run(("in a tight group a neighbour's icon stays the neighbour's (gap %d, size %d)"):format(case[1], case[2]), { groups = function(k)
+		return { { x = 0, y = 0, gap = case[1], size = case[2], keys = { k[1], k[2], k[3] } } }
+	end, n = 3 }, function(w, bad)
+		w.click(w.tag(w.k[2]))
+		local a, at, c = w.G.at[w.k[1]], w.G.at[w.k[2]], w.G.at[w.k[3]]
+		local half = at.cell / 2
+		local function over_(x, y)
+			w.to(x, y)
+			return w.M.over or {}
+		end
+		for dy = -half + 1, half - 1, 3 do
+			if over_(c.x - half + 1, dy).part ~= "piece" or w.M.over.key ~= w.k[3] then return bad("the edge of the card at its right is a corner of this one") end
+			if over_(a.x + half - 1, dy).part ~= "piece" or w.M.over.key ~= w.k[1] then return bad("the edge of the card at its left is a corner of this one") end
+		end
+		-- And the corner is still sixteen deep on its own side.
+		local deep = 0
+		for dx = 0, half * 2 do if over_(at.x + half - dx, at.y - half - 5).part == "corner" and w.M.over.dir[1] == 1 then deep = deep + 1 end end
+		if deep < 12 then bad("a corner is " .. deep .. " deep over its own card") end
+		if over_(at.x + half + 3, at.y - half - 5).part ~= "corner" then bad("where the corner is drawn it is none") end
+		if over_(at.x, at.y).part ~= "piece" then bad("the middle of the card is a corner") end
+	end)
+end
+
+run("what is not concerned stands back, and nothing of it is left once the screen is closed", { groups = column }, function(w, bad)
+	local shade = w.ns.Moments.Move.ShadeOf
+	local prompt = w.ns.Prompt:GetButton()
+	-- A thing of a module, which nothing else gives its alpha back.
+	local thing = 1
+	w.M.AddThing({ id = "@a thing", up = function() return true end, where = function() return 600, 380 end, size = function() return 60, 30 end,
+		fade = function(share) thing = share end })
+	w.M.Stale()
+	w.tick()
+	local full = w.p.alpha or 1
+	if not near(shade(w.k[5]), 0.15, 0.001) or shade(w.k[1]) ~= 0 or not near(prompt:GetAlpha(), 0.85 * full, 0.001) then bad("as it opens the outlined group does not lead") end
+	w.to(w.card(w.k[1]))
+	if shade(w.k[5]) ~= 0 or prompt:GetAlpha() ~= full then bad("after the first pointing the others stay back") end
+	w.click(w.card(w.k[1]))
+	if not near(shade(w.k[5]), 0.30, 0.001) or shade(w.k[2]) ~= 0 or not near(prompt:GetAlpha(), 0.70 * full, 0.001) then bad("with a group chosen the others do not stand back") end
+	w.click(w.tag(w.k[2]))
+	local x, y = w.corner("c:" .. w.k[2], 1, -1)
+	w.hold(x, y, x + 20, y - 20)
+	if not near(shade(w.k[1]), 0.30, 0.001) or shade(w.k[2]) ~= 0 then bad("while one card is sized its group does not stand back by as much as the rest") end
+	w.up()
+	if not near(thing, 0.70, 0.001) then bad("a module's thing does not stand back") end
+	w.ns.PromptMove.Finish()
+	if shade(w.k[1]) ~= 0 or thing ~= 1 or prompt:GetAlpha() ~= full or w.G.Slot(w.k[1]).word:GetAlpha() ~= 1 then bad("something stays faint after Done") end
+end)
+
+run("a held card is a larger copy, its own face out of sight, and every way out puts it back", { groups = column }, function(w, bad)
+	local Move, key = w.ns.Moments.Move, w.k[5]
+	local slot = w.G.Slot(key)
+	local x, y = w.card(key)
+	local function back(how)
+		if Move.Copied() or slot.face:GetAlpha() ~= 1 then bad(how .. ": the copy stays, or the card is not back") end
+		if w.G.at[key].size ~= 40 then bad(how .. ": its size is " .. w.G.at[key].size) end
+	end
+	w.hold(x, y, x + 60, y - 100)
+	local copy = Move.Copied()
+	if not copy or not near(copy:GetWidth(), w.G.at[key].cell * 1.12, 0.01) or slot.face:GetAlpha() ~= 0 then bad("it is not a larger copy") end
+	if (slot.button._scale or 1) ~= 1 or slot.button:GetWidth() ~= w.G.at[key].cell then bad("the real button is larger") end
+	if not near(copy.points[1][4], x + 60) or not near(copy.points[1][5], y - 100) then bad("it is not under the hand") end
+	w.up()
+	w.tick()
+	back("let go")
+	w.hold(w.G.at[key].x, w.G.at[key].y, 0, 0)
+	w.key("ESCAPE")
+	w.tick()
+	back("Escape")
+	w.up()
+	w.hold(w.G.at[key].x, w.G.at[key].y, 0, 0)
+	w.ns.PromptMove.FightStarted()
+	if Move.Copied() then bad("the copy is there in the fight") end
+	if w.G.at[key].size ~= 40 then bad("in the fight its size is " .. w.G.at[key].size) end
+	w.ns.PromptMove.FightEnded()
+end)
+
+run("the landing place has the held card's icon, and is where the card goes", { groups = column }, function(w, bad)
+	local key = w.k[5]
+	local x, y = w.card(key)
+	local tx, ty = w.card(w.k[2])
+	w.hold(x, y, tx + 4, ty - 6)
+	w.tick()
+	local d = w.M.Drawn()
+	if d.landings ~= 1 then return bad("no landing place") end
+	if d.landing.icon._texture and d.landing.icon._texture ~= w.G.Slot(key).iconFile then bad("it has another icon") end
+	if w.ns.Moments.Move and not w.M.Cards().Icon(key) then bad("the card has no icon to show") end
+	local px, py = d.landing.points[1][4], d.landing.points[1][5]
+	w.up()
+	if not near(w.G.at[key].x, px, 0.01) or not near(w.G.at[key].y, py, 0.01) then bad(("shown at %s, %s it landed at %s, %s"):format(px, py, w.G.at[key].x, w.G.at[key].y)) end
+end)
+
+run("a guide goes from the held thing to the nearest it lines up with, and says how far that is", { groups = function(k)
+	return { { x = -300, y = 200, size = 40, keys = { k[1] } }, { x = -300, y = 0, size = 40, keys = { k[2] } }, { x = 200, y = -300, size = 40, keys = { k[3] } } }
+end, n = 3 }, function(w, bad)
+	local x, y = w.card(w.k[3])
+	w.hold(x, y, -297, -250)
+	local g = w.M.Drawn().gx
+	if not g then return bad("no guide") end
+	local held, there = w.M.Held(), w.M.Find("g:" .. w.k[2]).box
+	local top = held.y + (w.M.Find("g:" .. w.k[3]).box[4] - y)
+	if not g.way[1] or not near(g.way[3], top) or not near(g.way[4], there[3]) then bad(("it goes from %s to %s, not from %s to %s"):format(tostring(g.way[3]), tostring(g.way[4]), top, there[3])) end
+	if g.chip.text:GetText() ~= tostring(math.floor(there[3] - top + 0.5)) then bad("it says " .. tostring(g.chip.text:GetText())) end
+	-- Beside the prompt, which a card never joins: across the gap, the usual eight.
+	w.to(w.M.Find("prompt").box[2] + 8 + held.piece.x - held.piece.box[1] + 2, -390)
+	g = w.M.Drawn().gx
+	if not g or g.way[1] or g.way[5] ~= 8 then bad("beside another it does not go across the gap of eight") end
+	w.up()
+	w.M.Undo()
+	-- The middle of the screen: to its edge.
+	w.hold(x, y, 3, -200)
+	g = w.M.Drawn().gx
+	if not g or g.way[2] ~= 0 or not (near(g.way[3], -450) or near(g.way[4], 450)) then bad("at the middle of the screen it does not go to the edge") end
+	w.up()
+end)
+
+run("the size is large where the card's word stands, for a group beside its corner", { groups = column }, function(w, bad)
+	w.click(w.tag(w.k[2]))
+	local x, y = w.corner("c:" .. w.k[2], 1, -1)
+	w.hold(x, y, x + 12, y - 12)
+	local at, n = w.G.at[w.k[2]], w.M.Drawn().numberAt
+	if not n:IsShown() or n.points[1][4] <= at.x or not near(n.points[1][5], at.y) then bad("one card's number is not at its word's place") end
+	if w.G.Slot(w.k[2]).word:IsShown() then bad("it stands on the word") end
+	w.up()
+	w.click(w.card(w.k[1]))
+	x, y = w.corner("g:" .. w.k[1], -1, 1)
+	w.hold(x, y, x - 6, y + 20)
+	local o = w.M.Outline(w.M.Find("g:" .. w.k[1]))
+	n = w.M.Drawn().numberAt
+	if not n:IsShown() or n.points[1][4] >= o[1] or not near(n.points[1][5], o[4]) then bad("a group's number is not beside its corner") end
+	w.up()
+end)
+
+run("a stepper held down goes on, and Undo held is back at the start within two seconds", { groups = column }, function(w, bad)
+	local b = w.M.BarPart("allMore")
+	b:GetScript("OnMouseDown")(b, "LeftButton")
+	w.tick(0.3)
+	if w.G.at[w.k[1]].size ~= 37 then bad("it goes on before a third of a second") end
+	for _ = 1, 10 do w.tick(0.05) end
+	local size = w.G.at[w.k[1]].size
+	if size < 41 or size > 53 then bad("half a second on they are " .. size) end
+	b:GetScript("OnMouseUp")(b, "LeftButton")
+	b:GetScript("OnClick")(b, "LeftButton")
+	w.tick(0.5)
+	if w.G.at[w.k[1]].size ~= size then bad("let go it goes on, or does it once more") end
+	if #w.M.Steps().undo ~= 1 then bad("held down it is " .. #w.M.Steps().undo .. " steps of undo") end
+	for i = 1, 120 do
+		w.M.Checkpoint()
+		w.m.groups[2].x = -400 + i
+	end
+	w.ns.Moments.Place()
+	w.tick(0.05)
+	b = w.M.BarPart("undo")
+	b:GetScript("OnMouseDown")(b, "LeftButton")
+	for _ = 1, 40 do w.tick(0.05) end
+	if w.M.CanUndo() then bad("two seconds on there are " .. #w.M.Steps().undo .. " steps left") end
+	if w.m.groups[2].x ~= -400 or w.G.at[w.k[1]].size ~= 37 then bad("it is not at the start") end
+	if w.M.BarPart("undo") or w.M.BarPart("cancel") then bad("Undo or Cancel stays with nothing to undo") end
+end)
+
+run("a stepper at its end is faint, and the shape a group is in is the white one", { groups = function(k)
+	return { { x = 0, y = 0, size = 112, gap = 0, keys = { k[1], k[2], k[3], k[4] } } }
+end, n = 4 }, function(w, bad)
+	w.click(w.card(w.k[1]))
+	if not w.M.BarPart("more").off or w.M.BarPart("less").off or not w.M.BarPart("nearer").off or w.M.BarPart("wider").off then bad("a stepper at its end is not faint") end
+	if w.M.BarPart("more"):GetAlpha() >= 0.5 then bad("it does not look so") end
+	for _, shape in ipairs({ "block", "column", "row" }) do
+		w.press(shape)
+		for _, each in ipairs({ "column", "block", "row" }) do
+			if w.M.BarPart(each).on ~= (each == shape) then bad("as a " .. shape .. " " .. each .. " is wrong") end
+		end
+	end
+	w.press("block")
+	if w.M.Find("g:" .. w.k[1]).across ~= 2 then bad("four cards are no two by two") end
+end)
+
+run("a bar with no room for its words keeps the pictures, and a toolbar with none leaves out the gap", { groups = column, sw = 540, sh = 500 }, function(w, bad)
+	if w.M.Bar():GetWidth() > 540 - 72 then bad("the bar is " .. w.M.Bar():GetWidth() .. " wide") end
+	if w.M.BarPart("snap").label:IsShown() or w.M.BarPart("snap").tip ~= "Snap" then bad("Snap keeps its word, or says it nowhere") end
+	w.m.groups[1].size, w.m.groups[1].sizes = 48, { [w.k[1]] = 60 }
+	w.ns.Moments.Place()
+	w.click(w.card(w.k[2]))
+	local b = w.M.ToolsBox()
+	if not b or b[1] < -270 or b[2] > 270 then bad("the toolbar leaves the screen") end
+	if not w.M.BarPart("more") then bad("it lost the size") end
+end)
+
+run("every colour of the move screen is in the one table", {}, function(w, bad)
+	for _, name in ipairs({ "Move", "MoveArt", "MoveBar", "MoveTools" }) do
+		local f = assert(io.open(dir .. "/Prompt/" .. name .. ".lua", "rb"))
+		local text = f:read("*a")
+		f:close()
+		for call, args in text:gmatch("(Set%a*Colo?r%a*)(%b())") do
+			if args:find("%d%.%d") then bad(name .. ".lua: " .. call .. args) end
+		end
+		if text:find("{ 0%.%d+, 0%.%d+, 0%.%d+") then bad(name .. ".lua has a colour of its own") end
+	end
+	for _, key in ipairs({ "panel", "raised", "pressed", "golden", "bright", "chip" }) do
+		if type(w.M.STYLE[key]) ~= "table" then bad("the table has no " .. key) end
+	end
+end)

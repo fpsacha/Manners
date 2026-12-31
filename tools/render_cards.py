@@ -11,9 +11,12 @@
 
 --set takes, parted by semicolons: cards, lit and pressed (which, counted from the first;
 lit=all), place, size, words, font, ring, effects=calm|full, own=up|gone. A scene is the whole screen:
-the pull, one needed, three needed, one pressed; `--world PICTURE` puts one behind it. `--icons DIR`
-reads real spell icons, named as in TILES, from a folder of your own. The move screen takes `layout`
-(owner, row, over), `act` (rest, only, chosen, pull, drag, corner, side, ask), `cards`, `others`, `size`. Drawn by tools/render_prompt.py's
+the pull, one needed, three needed, one pressed; `--world PICTURE` puts one behind it, and `--window X,Y`
+says that one pixel of it is one unit, the middle of the game's screen at x X and its top edge at Y (a part
+of the screen may lie past the picture): the drawing then has the picture's own size. `--hand PICTURE` draws
+a hand where the pointer is. `--icons DIR` reads real spell icons, named as in TILES, from a folder of your own. The move screen takes `layout`
+(owner, row, over), `act` (first, rest, only, chosen, one, pull,
+drag, line, corner, onecorner, side, over, ask, try), `cards`, `others`, `size`, `gap`, `undo=1` (something changed before). Drawn by tools/render_prompt.py's
 renderer, with its limits.
 """
 import argparse
@@ -96,6 +99,35 @@ def real_icons(folder):
     rp.icon_tile = tile
 
 
+def on_window(snap, world, window, hand):
+    """The whole screen drawn over the picture a player took of it: `window`, the middle of
+    the game's screen in the picture and its top edge."""
+    behind = Image.open(world).convert("RGB")
+    middle, top = window
+    wide, high = snap["screen"]["width"], snap["screen"]["height"]
+    left = int(middle - wide / 2)
+    rp.TILE_W, rp.TILE_H = wide, high
+    snap["lift"], snap["backdrop"] = high * 0.82 - 22 - 322, None
+    paint = rp.Canvas.backdrop
+
+    def put(self, kind=None, seed=7):
+        page = Image.new("RGB", (wide, high))
+        page.paste(behind, (-left, -top))
+        self.rgb[:] = rp.np.asarray(page.resize((self.w, self.h), Image.LANCZOS)).astype(rp.np.float32) / 255
+    rp.Canvas.backdrop = put
+    try:
+        drawn = rp.draw_state(snap, px=rp.SUPER).convert("RGB")
+    finally:
+        rp.Canvas.backdrop = paint
+    out = behind.copy()
+    out.paste(drawn, (left, top))
+    if hand:
+        at = snap["cursor"]
+        cursor = Image.open(hand).convert("RGBA").resize((32, 32), Image.LANCZOS)
+        out.paste(cursor, (int(middle + at["x"]), int(top + high / 2 - at["y"])), cursor)
+    return out
+
+
 def whole_screen(snap, world):
     """The whole screen, on a picture of the world if there is one, with two action bars."""
     rp.TILE_W, rp.TILE_H = snap["screen"]["width"], snap["screen"]["height"]
@@ -131,6 +163,8 @@ def main():
     ap.add_argument("--size", default="500x140", help="the view, in the game's units")
     ap.add_argument("--scene", choices=("move", "fight", "try"))
     ap.add_argument("--world")
+    ap.add_argument("--window", help="X,Y in --world: the middle of the game's screen and its top edge")
+    ap.add_argument("--hand", help="a picture of the pointer, drawn where it is")
     ap.add_argument("--icons")
     ap.add_argument("--addon", default=rp.ROOT)
     ap.add_argument("--locale")
@@ -150,11 +184,17 @@ def main():
         takes = [(title, settings, 0.4) for title, settings in MOMENTS]
         if args.scene != "fight":
             takes = [("", "", float(at)) for at in args.at.split(",")]
+        window = tuple(int(v) for v in args.window.split(",")) if args.window else None
+        if window:
+            if not args.world:
+                ap.error("--window needs --world")
+            with Image.open(args.world) as im:
+                args.settings += ";screen=%dx%d" % (2 * max(window[0], im.width - window[0]), im.height - window[1])
         for title, settings, at in takes:
             snap = rp.to_py(R.drive(driver, frame, ";".join(filter(None, ["scene=" + args.scene, settings, args.settings])), at))
             if snap.get("errors"):
                 raise SystemExit("the addon threw: %s" % snap.get("firstError"))
-            img = whole_screen(snap, args.world)
+            img = on_window(snap, args.world, window, args.hand) if window else whole_screen(snap, args.world)
             ImageDraw.Draw(img).text((24, 20), title, fill="white", font=rp.get_font(34))
             shots.append(img)
         args.cols = min(2, len(shots))

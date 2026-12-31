@@ -286,7 +286,7 @@ do
 		local x, y = w.corner("@supplies", 1, 1)
 		w.drag(x, y, x + 8, y + 8)
 		if s.size ~= 64 or s.x ~= -150 then fail(scenario, "a corner drawn out by eight makes it " .. tostring(s.size)) end
-		if not w.bar():find("home", 1, true) then fail(scenario, "no Usual place for one that was moved") end
+		if not w.tools():find("home", 1, true) then fail(scenario, "no Usual place for one that was moved") end
 		w.press("undo")
 		if s.size ~= 48 or s.x ~= -150 then fail(scenario, "Undo leaves it " .. tostring(s.size)) end
 		w.press("home")

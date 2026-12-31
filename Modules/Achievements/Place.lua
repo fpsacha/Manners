@@ -44,6 +44,7 @@ local function Thing(p)
 		p.Put()
 	end
 	function thing.away() return p.saved().point ~= nil end
+	function thing.fade(share) p.frame():SetAlpha(share) end
 	if p.resize then
 		thing.sizeMin, thing.sizeMax, thing.sizeUsual, thing.sizeStep, thing.percent = 0.5, 3, 1, 0.05, true
 		thing.sizeGet = p.sized

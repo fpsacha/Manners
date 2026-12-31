@@ -957,7 +957,7 @@ function Groups.Reach(i, key, size)
 	local keys = Shown(g)
 	if not (key and #keys > 1) then
 		local s = ShapeOf(g, keys, size)
-		return -s.l, s.r, -s.b, s.t
+		return -s.l, s.r, -s.b, s.t, s.spots
 	end
 	local s = ShapeOf(g, keys, nil, { [key] = size })
 	for k, each in ipairs(keys) do

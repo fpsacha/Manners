@@ -1,30 +1,32 @@
--- Manners -- the move screen's one bar (Move.lua): one line at the top of the screen, or at
--- its foot where a piece lies under it. Only what applies is on it, nothing greyed:
---   nothing chosen   All cards - 48 +, One row, Tidy up, Snap, Try it
---   a group          Size, Gap, Row or Column, Same size for all; Usual place for the only one
---   one card         Size, Same size for all
---   anything else    Size where it has one, Usual place when it is elsewhere
--- and Undo, Cancel once something changed, and Done, which never moves: the right end is
--- fixed and the bar grows to the left. While something is moved it fades and lets the mouse
--- through. "Keep the changes?" is asked on its own line.
+-- Manners -- the move screen's top bar (Move.lua): what is about ALL of it, in the middle of
+-- the screen, always the same things in the same places:
+--   All cards - 48 +, Snap, Try it, Done
+-- Left of it, on a plate of its own, the way back: Undo and Cancel, once something changed.
+-- Right of it, on a quiet one, what puts in order: One row and Tidy up, each only while it
+-- would change something. So nothing on the bar ever moves for either. What is about the ONE
+-- thing that is chosen stands beside that thing (MoveTools.lua).
+--
+-- While something is moved all of it is gone; while a size is drawn it stays, its number
+-- running along. "Keep the changes?", the first setup's line and Try it's Stop take its place.
 --
 -- Everything here is a plain frame, drawn out of a fight only.
 
 local _, ns = ...
 local L = ns.L
 local Mover = assert(ns.Mover, "Move.lua loads first")
+local S = assert(Mover.STYLE, "MoveStyle.lua loads first")
 local InCombatLockdown = _G.InCombatLockdown
 
-local GROUND, EDGE, FIELD = Mover.DARK, { 0.200, 0.251, 0.357 }, { 0.118, 0.157, 0.243 }
-local INK, SOFT, GOLD, BRIGHT, NIGHT = { 0.925, 0.894, 0.824 }, { 0.655, 0.635, 0.580 }, Mover.GOLD, { 1, 0.85, 0.52 }, { 0.13, 0.10, 0.06 }
-local HIGH, TEXT, STEPPER = 40, 16, 24
--- Its right end, from the middle of the screen, and the room between two things on it.
-local RIGHT, APART, IN = 280, 18, 12
-local FADED = 0.22
+-- In from the screen's edge, in from the bar's own, between two things, between two plates.
+local TOP, IN, END, APART, BESIDE = 14, 18, 7, 10, 8
+-- The room for the number: 112-112 and 8 clear on either side.
+local NUMBER = 76
 
-local bar
+local bar, back, order
 local parts, shownParts = {}, {}
-local atFoot, barRight = false, RIGHT
+local atFoot = false
+-- The bar's own measure for this visit: its width, and what stands without its word.
+local measured
 
 local function Do(fn, ...)
 	if InCombatLockdown() then return end
@@ -32,273 +34,244 @@ local function Do(fn, ...)
 	Mover.Stale()
 	Mover.Repaint()
 end
+Mover.Do = Do
 
 ---------------------------------------------------------------------------
 -- the parts
 ---------------------------------------------------------------------------
 
-local function Hot(b, on)
-	b.hot = on
-	if b.gold then
-		Mover.Tint({ b.fill }, on and BRIGHT or GOLD)
-	elseif b.fill then
-		Mover.Tint({ b.fill }, on and EDGE or FIELD)
-	else
-		local c = on and BRIGHT or INK
-		b.label:SetTextColor(c[1], c[2], c[3])
-	end
+local function Label(parent, text, style)
+	local fs = Mover.Text(parent, style)
+	fs:SetText(text)
+	return fs
 end
+Mover.Label = Label
 
--- Words to click, a gold button (Done) or a square stepper.
-local function Button(text, kind, onClick)
-	local b = CreateFrame("Button", nil, bar)
-	b.label = Mover.Text(b, TEXT, kind == "gold" and NIGHT or INK)
-	b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
-	if kind then
-		b.gold = kind == "gold"
-		b.fill = Mover.Solid(b, "BACKGROUND", b.gold and GOLD or FIELD)
-		b.fill:SetAllPoints(b)
-		if not b.gold then Mover.Edges(b, EDGE, 1, 1, 0) end
+-- Words on a plate, or alone; `picture` before them.
+local function Worded(parent, kind, text, style, high, pad, onClick, picture)
+	local b = Mover.Button(parent, kind, onClick)
+	b:Words(text, style)
+	if picture then
+		b.picture = Mover.Glyph(b, picture, 16)
+		b.picture:SetPoint("LEFT", b, "LEFT", pad, 0)
 	end
-	function b:Say(t)
-		self.label:SetText(t)
-		local w = Mover.Wide(self.label)
-		self:SetSize(kind == "gold" and math.max(84, w + 32) or kind == "step" and STEPPER or w,
-			kind == "gold" and 28 or kind == "step" and STEPPER or HIGH - 2)
+	-- Its picture alone where the bar has no room for the word, which then comes on pointing.
+	function b:Short(on)
+		self.label:SetShown(not on)
+		self.tip = on and text or nil
+		local wide = on and 0 or Mover.Wide(self.label)
+		self.dx = self.picture and 11 or 0
+		self:Size(2 * pad + (self.picture and 16 or 0) + (self.picture and not on and 7 or 0) + wide, high)
+		self:Paint()
 	end
-	b:Say(text)
-	b:SetScript("OnEnter", function(self) Hot(self, true) end)
-	b:SetScript("OnLeave", function(self) Hot(self, false) end)
-	b:SetScript("OnClick", function() onClick() end)
-	Hot(b, false)
+	b:Short(false)
 	return b
 end
 
-local function Label(text, c)
-	local fs = Mover.Text(bar, TEXT, c)
-	fs:SetText(text)
-	fs.words = true
-	return fs
-end
-
--- All cards bigger or smaller, a group's or a card's size, a group's gap: by one step.
-local function Size(by)
-	local p = Mover.Chosen()
-	if p then return Mover.Grow(p.id, by) end
+local function AllBy(by)
 	Mover.Stepped("size all", function() return Mover.Cards().Step(by * 2) end)
 end
-local function Gap(by)
-	local p = Mover.Chosen()
-	Mover.Stepped("gap " .. p.id, function() return p.by.SetGap(p, by) end)
+
+local function Rule(parent)
+	local t = Mover.Solid(parent, "ARTWORK", S.white, S.rule)
+	t:SetSize(1, 24)
+	return t
 end
+Mover.Rule = Rule
 
 local function Build()
+	bar = Mover.Panel(Mover.LEVEL.bar, S.barHigh)
+	back, order = Mover.Panel(Mover.LEVEL.bar, S.barHigh), Mover.Panel(Mover.LEVEL.bar, S.barHigh)
 	local function Add(key, part) parts[key] = part end
-	Add("all", Label(L["All cards"], SOFT))
-	Add("size", Label(L["Size"], SOFT))
-	Add("less", Button("-", "step", function() Do(Size, -1) end))
-	Add("sizeIs", Label("", INK))
-	Add("more", Button("+", "step", function() Do(Size, 1) end))
-	Add("gap", Label(L["Gap"], SOFT))
-	Add("nearer", Button("-", "step", function() Do(Gap, -1) end))
-	Add("gapIs", Label("", INK))
-	Add("wider", Button("+", "step", function() Do(Gap, 1) end))
-	Add("turn", Button("", nil, function()
-		Do(function()
-			local p = Mover.Chosen()
-			Mover.Checkpoint()
-			p.by.Turn(p)
-		end)
+	Add("all", Label(bar, L["All cards"], S.label))
+	Add("allLess", Mover.Stepper(bar, false, function() Do(AllBy, -1) end))
+	Add("allIs", Label(bar, "", S.number))
+	Add("allMore", Mover.Stepper(bar, true, function() Do(AllBy, 1) end))
+	Add("rule", Rule(bar))
+	Add("snap", Worded(bar, "switch", L["Snap"], S.button, 32, 11, function() Mover.ToggleSnap() end, "magnet"))
+	parts.snap.tips = Mover.Glyph(parts.snap, "tips", 16)
+	parts.snap.tips:SetAllPoints(parts.snap.picture)
+	Add("try", Worded(bar, "raised", L["Try it"], S.button, 32, 11, function() Mover.Try() end, "play"))
+	Add("stop", Worded(bar, "raised", L["Stop"], S.button, S.doneHigh, 28, function() Mover.EndTry() end))
+	Add("place", Label(bar, L["Drag the button where you want it"], S.button))
+	Add("ask", Label(bar, L["Keep the changes?"], S.button))
+	Add("keep", Worded(bar, "gold", L["Keep"], S.done, S.doneHigh, 22, function() Mover.Finish() end))
+	Add("drop", Worded(bar, "raised", L["Drop"], S.button, S.doneHigh, 16, function() Mover.Discard() end))
+	Add("stay", Worded(bar, "raised", L["Stay"], S.button, S.doneHigh, 16, function() Do(Mover.Ask, false) end))
+	Add("done", Worded(bar, "gold", L["Done"], S.done, S.doneHigh, 24, function() Mover.Finish() end))
+	-- Held down it runs back to the start, however many steps that is, within two seconds.
+	Add("undo", Mover.Button(back, "raised", function(self, running)
+		if not running then return Do(Mover.Undo) end
+		if not self.each then self.each = math.ceil(#Mover.Steps().undo / 15) end
+		Do(function() for _ = 1, self.each do Mover.Undo() end end)
 	end))
-	Add("same", Button(L["Same size for all"], nil, function()
-		Do(function()
-			local p = Mover.Chosen()
-			Mover.Cards().SameSize(p.by.Size(p))
-		end)
-	end))
-	Add("oneRow", Button(L["One row"], nil, function() Do(function() Mover.Cards().OneRow() end) end))
-	Add("tidy", Button(L["Tidy up"], nil, function() Do(function() Mover.Cards().Tidy() end) end))
-	Add("snap", Button(L["Snap"], nil, function() Mover.ToggleSnap() end))
-	local snap = parts.snap
-	snap.track = Mover.Solid(snap, "ARTWORK", GOLD)
-	snap.track:SetSize(34, 16)
-	snap.track:SetPoint("RIGHT", snap, "RIGHT", 0, 0)
-	snap.knob = Mover.Solid(snap, "OVERLAY", NIGHT)
-	snap.knob:SetSize(12, 12)
-	snap.label:ClearAllPoints()
-	snap.label:SetPoint("LEFT", snap, "LEFT", 0, 0)
-	snap:SetWidth(Mover.Wide(snap.label) + 10 + 34)
-	Add("home", Button(L["Usual place"], nil, function()
-		Do(function()
-			local p = Mover.Chosen()
-			Mover.Checkpoint()
-			if p.thing then Mover.Steady(p.thing.back) else p.by.Home(p) end
-		end)
-	end))
-	Add("rule", Mover.Solid(bar, "ARTWORK", EDGE))
-	parts.rule:SetSize(1, 26)
-	Add("undo", Button(L["Undo"], nil, function() Do(Mover.Undo) end))
-	Add("cancel", Button(L["Cancel"], nil, function() Mover.Discard() end))
-	Add("try", Button(L["Try it"], nil, function() Mover.Try() end))
-	Add("stop", Button(L["Stop"], nil, function() Mover.EndTry() end))
-	Add("place", Label(L["Drag the button where you want it"], INK))
-	Add("ask", Label(L["Keep the changes?"], INK))
-	Add("keep", Button(L["Keep"], "gold", function() Mover.Finish() end))
-	Add("drop", Button(L["Drop"], nil, function() Mover.Discard() end))
-	Add("stay", Button(L["Stay"], nil, function() Do(Mover.Ask, false) end))
-	Add("done", Button(L["Done"], "gold", function() Mover.Finish() end))
+	local undo = parts.undo
+	undo.again, undo.tip = true, L["Undo"]
+	undo:Size(38, S.doneHigh)
+	undo.picture = Mover.Glyph(undo, "undo", 20)
+	undo.picture:SetPoint("CENTER", undo, "CENTER", 0, 0)
+	undo:HookScript("OnMouseDown", function(self) self.each = nil end)
+	Add("cancel", Worded(back, "quiet", L["Cancel"], S.quiet, S.doneHigh, 4, function() Mover.Discard() end))
+	Add("oneRow", Worded(order, "quiet", L["One row"], S.quiet, S.doneHigh, 4, function() Do(function() Mover.Cards().OneRow() end) end))
+	Add("tidy", Worded(order, "quiet", L["Tidy up"], S.quiet, S.doneHigh, 4, function() Do(function() Mover.Cards().Tidy() end) end))
 end
 
 function Mover.Bar() return bar end
 function Mover.BarPart(key)
-	local part = parts[key]
+	local part = parts[key] or Mover.ToolPart and Mover.ToolPart(key)
 	return part and part:IsShown() and part or nil
 end
--- What is on it now, from left to right.
+-- What is on it now, from left to right: the way back, the bar, what puts in order.
 function Mover.BarParts() return shownParts end
 
 ---------------------------------------------------------------------------
 -- what is on it
 ---------------------------------------------------------------------------
 
+local USUAL, NO_CARDS = { "all", "allLess", "allIs", "allMore", "rule", "snap", "try", "done" }, { "snap", "done" }
+
 local function Wanted()
 	if Mover.Trying() then return { "stop" } end
 	if Mover.Asking() then return { "ask", "keep", "drop", "stay" } end
 	if ns.PromptMove.FromSetup() then return { "place", "done" } end
-	local out = {}
-	local function Put(...) for _, key in ipairs({ ... }) do out[#out + 1] = key end end
-	local p, cards = Mover.Chosen(), Mover.Cards()
-	local any = cards and cards.Any()
-	if p then
-		local size, _, _, _, percent = p.by.Size(p)
-		if size then
-			Put("size", "less", "sizeIs", "more")
-			parts.sizeIs:SetText(Mover.SizeText(size, percent))
-		end
-		if p.group and not p.key and p.n > 1 then
-			Put("gap", "nearer", "gapIs", "wider", "turn")
-			parts.gapIs:SetText(tostring(p.gap))
-			parts.turn:Say(p.upright and L["Row"] or L["Column"])
-		end
-		if p.group and not cards.AllOf(size) then Put("same") end
-		if p.away or p.thing and p.thing.away and p.thing.away() then Put("home") end
-	else
-		if any then
-			local low, high = cards.Sizes()
-			Put("all", "less", "sizeIs", "more")
-			parts.sizeIs:SetText(low == high and tostring(low) or low .. "-" .. high)
-			if not cards.IsOneRow() then Put("oneRow") end
-			if cards.CanTidy() then Put("tidy") end
-		end
-		Put("snap")
-	end
-	if #out > 0 then Put("rule") end
-	if Mover.Dirty() then
-		if Mover.CanUndo() then Put("undo") end
-		Put("cancel")
-	end
-	if not p and any then Put("try") end
-	Put("done")
-	return out
+	local cards = Mover.Cards()
+	return cards and cards.Any() and USUAL or NO_CARDS
 end
 
--- Numbers hold still between their two steppers.
-local ROOM = { sizeIs = 46, gapIs = 34 }
-local CLOSE = { less = true, sizeIs = true, nearer = true, gapIs = true }
-
-local function Width(key)
+local AFTER = { allLess = 0, allIs = 0, allMore = 14, rule = 14 }
+local function Wide(key)
 	local part = parts[key]
-	if ROOM[key] then return math.max(ROOM[key], Mover.Wide(part) + 8) end
-	return part.words and Mover.Wide(part) or part:GetWidth()
+	return key == "allIs" and NUMBER or key == "rule" and 1 or part.inks and part:GetWidth() or Mover.Wide(part)
 end
-
 local function Long(keys)
-	local w = 2 * IN
-	for i, key in ipairs(keys) do w = w + Width(key) + (i < #keys and (CLOSE[key] and 2 or APART) or 0) end
+	local w = IN + END
+	for i, key in ipairs(keys) do w = w + Wide(key) + (i < #keys and (AFTER[key] or APART) or 0) end
 	return w
 end
 
-local function Without(keys, ...)
-	local gone, out = {}, {}
-	for _, key in ipairs({ ... }) do gone[key] = true end
-	for _, key in ipairs(keys) do if not gone[key] then out[#out + 1] = key end end
-	return out
+-- Once a visit, from its words: at least as wide as the table says, and where the language
+-- or the screen has no room, Snap and then Try it with their pictures alone.
+local function Measure(sw)
+	if measured then return measured end
+	local most = math.min(S.barMost, sw - 72)
+	parts.snap:Short(false)
+	parts.try:Short(false)
+	if Long(USUAL) > most then parts.snap:Short(true) end
+	if Long(USUAL) > most then parts.try:Short(true) end
+	measured = math.max(math.min(S.barWide, most), Long(USUAL))
+	return measured
+end
+function Mover.NewVisit() measured, atFoot = nil, false end
+
+-- Laid from the left; `w`: as wide as this, what is over given to Done.
+local function Row(f, keys, first, last, w)
+	local x = first
+	for i, key in ipairs(keys) do
+		local part, wide = parts[key], Wide(key)
+		if w and i == #keys then
+			wide = w - last - x
+			part:Size(wide, S.doneHigh)
+		end
+		part:ClearAllPoints()
+		if key == "allIs" then part:SetPoint("CENTER", f, "LEFT", x + wide / 2, 0) else part:SetPoint("LEFT", f, "LEFT", x, 0) end
+		part:Show()
+		x = x + wide + (i < #keys and (AFTER[key] or APART) or 0)
+	end
+	f:Wide(w or x + last)
+	f:Show()
+end
+
+local function Paint()
+	local cards = Mover.Cards()
+	if cards and cards.Any() then
+		local low, high = cards.Sizes()
+		parts.allIs:SetText(low == high and tostring(low) or low .. "\226\128\147" .. high)
+		parts.allLess.off, parts.allMore.off = high <= cards.LEAST, low >= cards.MOST
+		parts.allLess:Paint()
+		parts.allMore:Paint()
+	end
+	local snap, on = parts.snap, Mover.SnapOn()
+	snap.on = on
+	snap:Paint()
+	local c = on and S.gold or S.magnetOff
+	snap.picture:SetVertexColor(c[1], c[2], c[3])
+	snap.tips:SetShown(on)
 end
 
 function Mover.PaintBar()
 	if not Mover.IsOpen() then return end
-	if not bar then
-		bar = CreateFrame("Frame", "MannersCombatPromptMover", UIParent)
-		bar:SetFrameStrata("TOOLTIP")
-		bar:SetFrameLevel(Mover.LEVEL.bar)
-		bar:SetHeight(HIGH)
-		Mover.Solid(bar, "BACKGROUND", GROUND, 1):SetAllPoints(bar)
-		Mover.Edges(bar, EDGE, 1, 1, 0)
-		Build()
-	end
-	-- Which end of the screen it stands at is looked for by PlaceBar alone.
-	local keys = Wanted()
-	local sw = Mover.Screen() or 1365
-	local room, right = sw / 2 + RIGHT, RIGHT
-	if Long(keys) > room then keys = Without(keys, "gap", "nearer", "gapIs", "wider") end
-	if Long(keys) > room then keys = Without(keys, "turn") end
-	local w = Long(keys)
-	-- On a screen too narrow for the rest of it, as far right as it takes.
-	if w > room then right = math.min(sw / 2, w - sw / 2) end
-	for _, part in pairs(parts) do part:Hide() end
-	local x = IN
-	for i, key in ipairs(keys) do
-		local part, wide = parts[key], Width(key)
-		part:ClearAllPoints()
-		if ROOM[key] then
-			part:SetPoint("CENTER", bar, "LEFT", x + wide / 2, 0)
-		else
-			part:SetPoint("LEFT", bar, "LEFT", x, 0)
-		end
-		part:Show()
-		x = x + wide + (i < #keys and (CLOSE[key] and 2 or APART) or 0)
-	end
-	shownParts = keys
-	local on = Mover.SnapOn()
-	Mover.Tint({ parts.snap.track }, on and GOLD or EDGE)
-	Mover.Tint({ parts.snap.knob }, on and NIGHT or INK)
-	parts.snap.knob:ClearAllPoints()
-	parts.snap.knob:SetPoint(on and "RIGHT" or "LEFT", parts.snap.track, on and "RIGHT" or "LEFT", on and -2 or 2, 0)
-	bar:SetWidth(w)
-	barRight = right
-	bar:ClearAllPoints()
-	bar:SetPoint(atFoot and "BOTTOMRIGHT" or "TOPRIGHT", UIParent, atFoot and "BOTTOM" or "TOP", right, 0)
-	-- Out of the way of what is moved; a size held stays readable on it.
+	if not bar then Build() end
 	local held = Mover.Held()
-	local away = held ~= nil and held.part == "piece"
-	bar:SetAlpha(away and FADED or 1)
-	bar:EnableMouse(not away)
-	for _, part in pairs(parts) do
-		if part.label then part:EnableMouse(not away) end
+	shownParts = {}
+	-- Out of the way of what is moved, which can then be put anywhere.
+	if held and held.part == "piece" then return Mover.HideBar() end
+	local sw = Mover.Screen() or 1365
+	local keys = Wanted()
+	local before, after = {}, {}
+	if keys == USUAL or keys == NO_CARDS then
+		local cards = Mover.Cards()
+		if Mover.CanUndo() then before = { "undo", "cancel" } end
+		if cards and cards.Any() and not cards.IsOneRow() then after[1] = "oneRow" end
+		if cards and cards.CanTidy() then after[#after + 1] = "tidy" end
 	end
-	bar:Show()
+	Mover.Only(parts, before, keys, after)
+	Row(bar, keys, keys == USUAL and IN or keys[1] == "stop" and END or IN, END, keys == USUAL and Measure(sw) or nil)
+	Paint()
+	local point, y = atFoot and "BOTTOM" or "TOP", atFoot and TOP or -TOP
+	bar:ClearAllPoints()
+	bar:SetPoint(point, UIParent, point, 0, y)
+	back:SetShown(#before > 0)
+	order:SetShown(#after > 0)
+	if #before > 0 then
+		Row(back, before, END, 12)
+		back:ClearAllPoints()
+		back:SetPoint("RIGHT", bar, "LEFT", -BESIDE, 0)
+	end
+	if #after > 0 then
+		Row(order, after, 12, 12)
+		order:ClearAllPoints()
+		order:SetPoint("LEFT", bar, "RIGHT", BESIDE, 0)
+	end
+	for _, list in ipairs({ before, keys, after }) do
+		for _, key in ipairs(list) do shownParts[#shownParts + 1] = key end
+	end
 end
 
 function Mover.HideBar()
-	if bar then bar:Hide() end
+	if not bar then return end
+	Mover.LetButtons()
+	bar:Hide()
+	back:Hide()
+	order:Hide()
+end
+
+-- What it covers now, from the middle of the screen: { left, right, bottom, top }.
+function Mover.BarBox()
+	local sw, sh = Mover.Screen()
+	if not (bar and sw and bar:IsShown()) then return nil end
+	local left, right = -bar.wide / 2, bar.wide / 2
+	if back:IsShown() then left = left - BESIDE - back.wide end
+	if order:IsShown() then right = right + BESIDE + order.wide end
+	local low = atFoot and TOP - sh / 2 or sh / 2 - TOP - S.barHigh
+	return { left, right, low, low + S.barHigh }
 end
 
 -- At the top of the screen, or at its foot when fewer pieces lie under it there. Looked at
 -- as the screen opens and as something is let go of, never while the hand is on the bar.
 function Mover.PlaceBar()
-	local sw, sh = Mover.Screen()
+	local _, sh = Mover.Screen()
+	atFoot = false
 	Mover.PaintBar()
-	if not (bar and sw) then return end
-	local right = barRight
-	local left = right - bar:GetWidth()
+	local b = Mover.BarBox()
+	if not b then return end
 	local function Covered(low, high)
 		local n = 0
 		for _, p in ipairs(Mover.Pieces()) do
-			if p.box[1] < right and p.box[2] > left and p.box[3] < high and p.box[4] > low then n = n + 1 end
+			if p.box[1] < b[2] and p.box[2] > b[1] and p.box[3] < high and p.box[4] > low then n = n + 1 end
 		end
 		return n
 	end
-	local top = Covered(sh / 2 - HIGH, sh / 2)
-	atFoot = top > 0 and Covered(-sh / 2, HIGH - sh / 2) < top
+	local top = Covered(b[3], sh / 2)
+	atFoot = top > 0 and Covered(-sh / 2, TOP + S.barHigh - sh / 2) < top
 	Mover.PaintBar()
 end

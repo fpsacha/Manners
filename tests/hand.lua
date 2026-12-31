@@ -62,15 +62,18 @@ return function(ns)
 		if side == "right" then return o[2], (o[3] + o[4]) / 2 + 30 end
 		return (o[1] + o[2]) / 2 + 30, o[3]
 	end
-	-- What is on the bar, in order, without the labels and the rule.
-	function w.bar()
+	-- What is on the top bar and its two plates, in order, and on the toolbar beside the
+	-- chosen thing; without the rules.
+	local function Said(keys)
 		local out = {}
-		for _, key in ipairs(Mover.BarParts()) do
-			if key ~= "rule" then out[#out + 1] = key end
+		for _, key in ipairs(keys) do
+			if not key:find("[rR]ule") then out[#out + 1] = key end
 		end
 		return table.concat(out, " ")
 	end
-	-- A button of the bar pressed; false where it is not there.
+	function w.bar() return Said(Mover.BarParts()) end
+	function w.tools() return Said(Mover.ToolParts()) end
+	-- A button of either pressed; false where it is not there.
 	function w.press(key)
 		local b = Mover.BarPart(key)
 		if not b then return false end

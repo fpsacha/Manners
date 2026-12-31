@@ -438,6 +438,7 @@ function THING.save(x, y)
 	Replace()
 end
 THING.restore = Replace
+function THING.fade(share) button:SetAlpha(share) end
 function THING.sizeGet() return tonumber(Profile().supplies.size) or 48 end
 function THING.sizeSet(size)
 	if InCombatLockdown() then return end

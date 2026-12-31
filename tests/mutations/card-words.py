@@ -51,6 +51,6 @@ _t(G, "b[4] > y - half then bad = true end\n", "b[4] > y - half then bad = bad e
 _t(G, "				own.dx = (text.dx or 0) - over * way\n", "				own.dx = 0\n", "a word under a card at the edge is half off it", _EDGE)
 
 _SNAP = "snapping and the outline of a card go by how wide its word is"
-_t(MOVE, "		Try(high, hi - EDGE)\n", "		Try(half, hi - EDGE)\n", "a card snaps to the edge with its word over it", _SNAP)
-_t(MOVE, "		Try(high, (box and box[2 * i - 1] or c - h) - GAP)\n", "		Try(half, c - h - GAP)\n", "a card snaps onto another's word", _SNAP)
+_t(MOVE, "		Try(high, hi - EDGE, \"high\")\n", "		Try(half, hi - EDGE, \"high\")\n", "a card snaps to the edge with its word over it", _SNAP)
+_t(MOVE, "		Try(high, (box and box[2 * i - 1] or c - h) - GAP, what, far)\n", "		Try(half, c - h - GAP, what, far)\n", "a card snaps onto another's word", _SNAP)
 _t(PLACE, "	if not word then return b end\n", "	if word then return b end\n", "the outline of one card leaves its word out", _SNAP)

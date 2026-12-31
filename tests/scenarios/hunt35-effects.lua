@@ -747,6 +747,7 @@ local GENERATORS = {
 	{ "tools/make_luxe_textures.py", "Textures/Luxe" },
 	{ "tools/make_toast_textures.py", "Textures/Toast" },
 	{ "tools/make_arcane_textures.py", "Textures/Arcane" },
+	{ "tools/make_move_textures.py", "Textures/Move" },
 }
 
 local python = os.getenv("MANNERS_PYTHON") or "python"

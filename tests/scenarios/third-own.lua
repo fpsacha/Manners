@@ -257,7 +257,7 @@ do
 			local p = M.Find(id)
 			if not p then return fail(scenario, "SKIPPED -- " .. what .. " is not in it") end
 			local o = M.Outline(p)
-			if o[2] - o[1] ~= frame:GetWidth() + 16 or o[4] - o[3] ~= frame:GetHeight() + 16 then
+			if o[2] - o[1] ~= frame:GetWidth() + 2 * M.OUT or o[4] - o[3] ~= frame:GetHeight() + 2 * M.OUT then
 				fail(scenario, ("%s of %s x %s has an outline of %s x %s"):format(what, frame:GetWidth(), frame:GetHeight(), o[2] - o[1], o[4] - o[3]))
 			end
 		end
