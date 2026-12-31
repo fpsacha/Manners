@@ -49,7 +49,7 @@ _t(G, "g.sizes[key] = Fine(mine + by) end\n", "end\n", "a step leaves a card of 
 _NEW = "a card just switched on joins the end of the first group, where nothing else moves"
 _t(G, "		Holding(g, before[1], function()\n", "		Holding(g, nil, function()\n", "a card switched on moves the others", _NEW)
 _t(G, "			if not g.place and not g.perLine and #before == ONE_LINE then g.perLine = LINE_MAX end\n", "", "the seventh card breaks the line", _NEW)
-_t(G, "		KeepSize(g)\n		Holding(g, before[1]", "		Holding(g, before[1]", "the seventh card makes the others smaller", _NEW)
+_t(G, "			KeepSize(g, #before)\n", "", "the seventh card makes the others smaller", _NEW)
 _t(G, "	if moved then Moments.Place() end\n", "", "a card switched off moves the others", _NEW)
 _t(CURE, 'beside = index == 2 and "@cure" or nil,\n', "", "the second cure stands anywhere", _NEW)
 _TOP = "where two overlap the more urgent is on top and break free over all, dark or lit, and no click casts what is not shown"
@@ -67,3 +67,8 @@ _t(G, "math.abs(p[across] - q[across]) <= cell / 4 and", "math.abs(p[across] - q
 _t(G, "			g.gap, g.sizes = nil, nil\n			g.size = Groups.UsualFor", "			g.size = Groups.UsualFor", "Tidy up leaves an odd gap", _ONCE)
 _t(G, '	if InCombatLockdown() or not moments or type(moments.groups) ~= "table" then return false end\n', '	if not moments or type(moments.groups) ~= "table" then return false end\n',
    "a group is changed in a fight", "nothing of the cards is written in a fight, whoever asks")
+_NEW = "a cure new to a moved row, with no action card made ready, neither sizes nor shifts it"
+_t(MOMENTS, "	local early = settledFor ~= db.moments\n", "	local early = false\n", "a cure joins the row before its cards are there", _NEW)
+_t(MOMENTS, "	local changed = dirtyRefresh or waiting\n", "	local changed = dirtyRefresh\n", "nothing looks again after the cure asked", _NEW)
+_t(G, "		if on[key] or moments[key] == true and Moments.Has(key) then out[#out + 1] = key end\n", "		if on[key] then out[#out + 1] = key end\n",
+   "cards at rest do not count for the row", _NEW)

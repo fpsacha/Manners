@@ -214,7 +214,7 @@ for _, who in ipairs({ "mage", "priest", "hunter" }) do
 			w.G.Join(key, 1, i)
 			if w.size(key) ~= 50 or w.m.groups[1].sizes and w.m.groups[1].sizes[key] then fail(scenario, key .. " joined again is " .. tostring(w.size(key))) end
 			-- One step of undo gives it back.
-			w.G.Restore(other2)
+			w.G.Restore({ groups = other2 })
 			if w.size(key) ~= 80 or #w.m.groups ~= 1 then fail(scenario, "undo did not give " .. key .. " its size back") end
 			w.G.ResizeCard(key, 50)
 			if w.m.groups[1].sizes then fail(scenario, "a size like the group's is kept as its own") end
@@ -315,7 +315,7 @@ do
 		w.release()
 		look("after it")
 		w.G.Resize(w.G.Of(a), 62)
-		w.G.Restore(w.G.Copy())
+		w.G.Restore(w.G.Keep())
 		w.G.Resize(w.G.Of(a), 60)
 		look("after undo")
 		-- A wider screen: there after all, with nobody asking.
@@ -528,7 +528,7 @@ do
 			Resize = function() return G.Resize(1, 90) end, ResizeCard = function() return G.ResizeCard(a, 90) end, Step = function() return G.Step(2) end,
 			SetGap = function() return G.SetGap(1, 3) end, SetShape = function() return G.SetShape(1, true) end, Pull = function() return G.Pull(a, 1, 1) end,
 			Join = function() return G.Join(a, 2, 1) end, Order = function() return G.Order(a, 3) end, OneRow = G.OneRow, Tidy = G.Tidy, Reset = G.Reset,
-			SameSize = function() return G.SameSize(33) end, Restore = function() return G.Restore({}) end, Reorder = function() return G.Reorder({ a }) end,
+			SameSize = function() return G.SameSize(33) end, Restore = function() return G.Restore({ groups = {} }) end, Reorder = function() return G.Reorder({ a }) end,
 			UsualSize = function() return G.UsualSize(1) end, ResetLook = G.ResetLook }) do
 			if ask() then fail(scenario, name .. " changed the cards in a fight") end
 		end
@@ -561,4 +561,46 @@ for _, flavour in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) d
 			end
 		end)
 	end
+end
+
+do
+	local scenario = "groups: a cure new to a moved row, with no action card made ready, neither sizes nor shifts it"
+	run(scenario, { n = 8, cure = false }, function(ns, w)
+		local p = ns.db.profile.prompt
+		p.breakFree, p.reactiveWards = false, false
+		local function row() return { { x = 0, y = 100, keys = { unpack(w.list) } } } end
+		w.groups(row())
+		local x, y = w.x(w.list[1]), w.y(w.list[1])
+		if w.size(w.list[1]) ~= 48 or #w.G.placed[1].keys ~= 8 then fail(scenario, "SKIPPED -- the row has icons of " .. tostring(w.size(w.list[1]))) return end
+		local function same(what)
+			if not w.G.at["@cure"] or w.G.at["@cure"].group ~= 1 then fail(scenario, what .. ": the cure is not in the row") end
+			for _, key in ipairs({ w.list[1], "@cure" }) do
+				if w.size(key) ~= 48 then fail(scenario, ("%s: %s has icons of %s, not 48"):format(what, key, tostring(w.size(key)))) end
+			end
+			if not near(w.x(w.list[1]), x) or not near(w.y(w.list[1]), y) then
+				fail(scenario, ("%s: the first card went from %s, %s to %s, %s"):format(what, x, y, tostring(w.x(w.list[1])), tostring(w.y(w.list[1]))))
+			end
+		end
+		-- A login: the cure asks for its place before the actions are gone through.
+		local m = {}
+		for k, v in pairs(w.m) do m[k] = v end
+		m.groups = row()
+		ns.db.profile.moments, w.m = m, m
+		p.cureFight = true
+		ns.CureFight:Refresh()
+		if not ns.Moments:Wanted() then fail(scenario, "the scan does not look at the cards after it") end
+		ns.Moments:Refresh()
+		same("at a login")
+		-- Fight cards on, off: the cure goes on, and the cards come back round it.
+		p.cureFight = false
+		ns.CureFight:Refresh()
+		w.groups(row())
+		m.cardsOff = true
+		w.tick()
+		p.cureFight = true
+		w.tick()
+		m.cardsOff = false
+		w.tick()
+		same("with Fight cards on off")
+	end)
 end

@@ -7746,6 +7746,8 @@ function addon:RefreshConfig(event)
 		ns.Ask.ForgetNear()
 	end
 	ns.Guard("ClampSettings", ns.ClampSettings)
+	-- The buff prompt wears the settings from before until ApplyStyle, further down.
+	ns.Prompt.state.styled = nil
 	local modules = _G.MannersAPI
 	if modules and type(modules.MigrateOptionalModules) == "function" then
 		-- In the file is not from before the modules: a profile another character

@@ -539,6 +539,9 @@ function Prompt:ApplyStyleNow()
 	-- Stored offsets are in UIParent's units and SetPoint reads the frame's own
 	-- scaled ones, so they are divided by the scale. FinishDrag converts back.
 	R.button:SetPoint(p.point, UIParent, p.relPoint, p.x / p.scale, p.y / p.scale)
+	-- It has this profile's place and shape now (Core.lua's RefreshConfig says when not):
+	-- Modules/Combat/Carry.lua counts from them.
+	S.styled = true
 	if look then return self:ApplyLook(p, look) end
 
 	-- Put back what a look of its own hid: the three frames of light, and the

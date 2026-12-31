@@ -124,6 +124,9 @@ local lastLearned
 -- What Wanted compares: the prompt's shape (Panel.lua's styleSerial), which the row keeps
 -- clear of.
 local placedSerial
+-- The profile's cards the actions were last gone through for, and whether something still
+-- waits for that, or for the buff prompt to stand where this profile has it.
+local settledFor, waiting
 -- The cards shown out of a fight with nothing armed: to be moved (`moving`), or tried.
 local previewing, moving = false, false
 local fightEvents, peaceEvents = {}, {}
@@ -1183,9 +1186,17 @@ end
 -- action of the page with them. An older profile is carried over first. Out of a fight only.
 Place = function()
 	local db = Profile()
-	if InCombatLockdown() or not (db and Active() and type(db.moments) == "table") then return end
+	if InCombatLockdown() then return end
+	if not (db and Active() and type(db.moments) == "table") then
+		waiting = nil
+		return
+	end
 	Moments.Groups.Migrate(db.moments)
-	Moments.Groups.Place(Armed())
+	-- The cure and the others ask for this before the actions were gone through, at a login and
+	-- on another profile: a card new to the groups would join one that looks empty.
+	local early = settledFor ~= db.moments
+	Moments.Groups.Place(Armed(), early)
+	waiting = early or db.moments.row.version ~= 2
 	if moving then Moments.Move.Show() end
 end
 Moments.Place = Place
@@ -1461,6 +1472,7 @@ function Moments:Refresh(keepLit)
 	end
 	wipe(shadows)
 	for key, holder in pairs(kept) do shadows[key] = holder end
+	settledFor = db.moments
 	Place()
 	if any then Sense.ReadScale() end
 	-- What Wanted compares against, kept even with nothing armed so an idle scan
@@ -1498,10 +1510,10 @@ end
 -- are compared and the lockdown is asked only when one changed.
 function Moments:Wanted()
 	local mine = caps.moments
-	if (mine == nil or mine.n == 0) and next(slots) == nil then return false end
+	if (mine == nil or mine.n == 0) and next(slots) == nil and not waiting then return false end
 	local db = Profile()
 	if not db then return false end
-	local changed = dirtyRefresh
+	local changed = dirtyRefresh or waiting
 	if not changed then
 		local off = type(db.moments) == "table" and db.moments.cardsOff == true
 		if (Active() and db.enabled == true and not off) ~= (settledEnabled == true) or mine ~= settledCaps then
@@ -1706,7 +1718,7 @@ function Moments:Take()
 	-- A fight starting in the middle of a preview: every macro is armed again and every
 	-- card dark before the lockdown, which would leave them as the preview left them.
 	-- A move has ended already, and said so (Prompt/Move.lua, FightStarted).
-	if previewing then Moments:Refresh() end
+	if previewing or waiting then Moments:Refresh() end
 	-- Once more clear of whatever moved since, and whole on the screen.
 	Place()
 	for n = 1, MAX do

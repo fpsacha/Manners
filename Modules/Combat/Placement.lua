@@ -519,8 +519,8 @@ Mover.AddCards(C)
 
 -- What is kept of the cards, one step of undo: the groups.
 Mover.Track({
-	get = function() return Groups.Copy() end,
-	set = function(list) Groups.Restore(list) end,
+	get = Groups.Keep,
+	set = Groups.Restore,
 })
 
 -- Whether the cards are part of it now.

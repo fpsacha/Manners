@@ -8,15 +8,24 @@
 --   2     groups
 --
 -- NOTHING MOVES ON THE SCREEN BY IT. A card was a bar with its icon at one end, or an icon
--- in a frame: the new card is the icon alone, in the very spot and size that icon had.
--- Neighbours become one group only where that moves none of them by more than NEAR. Whoever
--- never moved a card has the one row at its usual place, the cure and the others in it.
+-- in a frame: the new card is the icon alone, in the very spot and size that icon had
+-- (CarryOld.lua works the spots out as the old version did). Neighbours become one group
+-- only where that moves none of them by more than NEAR. Whoever never moved a card has the
+-- one row at its usual place, the cure and the others in it.
+--
+-- ONE PROFILE, MANY CHARACTERS. They all start on one shared profile, and each knows only
+-- its own spells. So the character that comes first is carried over, and what the places
+-- were counted from is kept (moments.row.was: the prompt's box and shape that day, `done`
+-- the classes that had their turn): another class has its own cards carried over at its
+-- first login (Late), and a card learned or switched on later goes where it was once
+-- dragged (OldSpot). One row and the page's reset forget it (Groups.lua).
 
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local Moments = assert(ns.Moments, "Moments.lua loads first")
 local Groups = assert(Moments.Groups, "Groups.lua loads first")
 local Card = assert(ns.MomentCard, "MomentsCard.lua loads first")
 local Layout = assert(ns.CombatLayout, "Layout.lua loads first")
+local Old = assert(Groups.Old, "CarryOld.lua loads first")
 local PromptMove = assert(ns.PromptMove, "the core's move tools load first")
 local caps = ns.caps
 local InCombatLockdown = _G.InCombatLockdown
@@ -29,61 +38,11 @@ local function Tenth(v) return math.floor(v * 10 + 0.5) / 10 end
 local function Number(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 local function Clamp(size) return math.max(Groups.SIZE_MIN, math.min(Groups.SIZE_MAX, Round(size))) end
 
--- What an old value was when a profile holds none (its default, which was never saved).
-local OLD = { cardSize = 150, look = "same", neonText = false, wordsSide = "right", gap = 6, layout = "row", grow = "right",
-	perLine = 0 }
-local function Old(m, name)
-	local value = m[name]
-	if type(value) ~= type(OLD[name]) or value ~= value then return OLD[name] end
-	return value
-end
-
--- The size slider's start was 100 once, for a profile that never moved it.
-local function OldPercent(m)
-	local percent = Old(m, "cardSize")
-	if percent == 100 and m.combatPromptSizeSet ~= true then return OLD.cardSize end
-	return percent
-end
-
--- An old card's width and height, its icon's side, and where the icon's middle was from the
--- card's: the buff prompt's shape in the look it wore, or an icon in a frame, with the
--- words beside it.
-local function OldCard(m, p, key)
-	local own = type(m.sizes) == "table" and tonumber(m.sizes[key]) or 1
-	local all = OldPercent(m) / 100 * math.max(0.5, math.min(2, own)) * (tonumber(p.scale) or 1)
-	local w, h = math.max(120, (tonumber(p.width) or 220) * all), math.max(24, (tonumber(p.height) or 44) * all)
-	local look = Old(m, "look")
-	local sq = Card.IsFrame(look) and Card.SQUARE[look]
-	if sq then
-		local box, side, x, y = sq.box * h, Old(m, "wordsSide"), 0, 0
-		w, h = box, box
-		if Old(m, "neonText") then
-			local u = box / sq.box
-			if side == "above" or side == "below" then
-				w, h, y = math.max(box, 2.6 * u), box + 0.52 * u, (side == "above" and -0.26 or 0.26) * u
-			else
-				w, x = box + 3.2 * u, (side == "left" and 1.6 or -1.6) * u
-			end
-		end
-		return w, h, sq.icon * box / sq.box, x, y
-	end
-	-- The look's picture was drawn over the whole of the bar, its icon stretched along with it.
-	local at = ns.Looks.PreviewIcon(look == "same" and p.style or look) or ns.Looks.PreviewIcon("framed")
-	return w, h, math.sqrt((at.r - at.l) * w * (at.b - at.t) * h), ((at.l + at.r) / 2 - 0.5) * w, (0.5 - (at.t + at.b) / 2) * h
-end
-
-local function Median(list)
-	table.sort(list)
-	local n = #list
-	if n == 0 then return nil end
-	return n % 2 == 1 and list[(n + 1) / 2] or (list[n / 2] + list[n / 2 + 1]) / 2
-end
-
 -- The actions this character had on, the most urgent first.
 local function OldCards(m)
 	local out = {}
 	for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[caps.class] or {}) do
-		if m[row.key] == true and (not caps.moments or Moments.Has(row.key)) then
+		if m[row.key] == true and Moments.Has(row.key) then
 			out[#out + 1] = { key = row.key, row = row, needs = ns.Sense.NeedSet(row) }
 		end
 	end
@@ -95,58 +54,18 @@ local function OldCards(m)
 	return out
 end
 
--- Each old card's icon from the middle of the screen (`x`, `y`, `size` on each). The ones
--- never dragged by themselves stood in a line that was one thing: answers how it stood,
--- { cards, tall, pitch, per }, and whether the player ever put any of them anywhere.
+-- Each old card's icon from the middle of the screen (`x`, `y`, `size` on each; `wasX`,
+-- `wasY` the middle of the whole card), the buff prompt's box being `prompt`. Answers the row
+-- of those never put anywhere by themselves, and whether the player ever placed any.
 local function OldPlaces(m, p, cards, prompt)
-	local stack, spots = Old(m, "layout") == "stack", type(m.places) == "table" and m.places or {}
-	-- A row once left the places of an earlier free layout behind, unread.
-	if stack or m.placesMigrated ~= true and m.layout ~= "free" then spots = {} end
-	local attach = not stack and type(m.attach) == "table" and m.attach or {}
-	local rowSide = type(m.attach) == "table" and m.attach["@row"]
-	local moved, line, W, H = Number(m.promptX) or Number(m.promptY) or false, {}, 0, 0
+	local sw, sh = Groups.Screen()
+	local line, moved = Old.Stand(m, p, cards, prompt[3], prompt[4],
+		{ -sw / 2 - prompt[1], sw / 2 - prompt[1], -sh / 2 - prompt[2], sh / 2 - prompt[2] })
 	for _, card in ipairs(cards) do
-		local w, h, icon, ix, iy = OldCard(m, p, card.key)
-		local own, side = spots[card.key], attach[card.key]
-		local x, y
-		if side then
-			x, y = PromptMove.AttachOffset(side, w, h)
-		elseif type(own) == "table" and Number(own.x) and Number(own.y) then
-			x, y = own.x, own.y
-		end
-		card.size, card.ix, card.iy = Clamp(icon), ix, iy
-		if x then
-			card.x, card.y, moved = x, y, true
-		else
-			line[#line + 1] = card
-			W, H = math.max(W, w), math.max(H, h)
-		end
-	end
-	local x, y = Number(m.promptX) and m.promptX or 0, Number(m.promptY) and m.promptY or prompt[4] + H / 2 + 6
-	if rowSide then
-		local ax, ay = PromptMove.AttachOffset(rowSide, W, H)
-		if ax then x, y, moved = ax, ay, true end
-	end
-	local grow, gap, per = Old(m, "grow"), math.max(0, math.min(60, Old(m, "gap"))), Old(m, "perLine")
-	if stack or per < 1 or m.layout == "free" then per = math.max(1, #line) end
-	if m.layout == "free" then grow = "right" end
-	local tall = grow == "up" or grow == "down"
-	for i, card in ipairs(line) do
-		local along, across = (i - 1) % per, math.floor((i - 1) / per)
-		if tall then
-			card.x = x + (x >= 0 and 1 or -1) * across * (W + gap)
-			card.y = y + (grow == "up" and 1 or -1) * along * (H + gap)
-		else
-			card.x = x + (grow == "left" and -1 or 1) * along * (W + gap)
-			card.y = y + (y >= 0 and 1 or -1) * across * (H + gap)
-		end
-	end
-	for _, card in ipairs(cards) do
-		-- The middle of the old card, then of its icon.
-		card.wasX, card.wasY = card.x + prompt[1], card.y + prompt[2]
+		card.size, card.wasX, card.wasY = Clamp(card.icon), card.x + prompt[1], card.y + prompt[2]
 		card.x, card.y = card.wasX + card.ix, card.wasY + card.iy
 	end
-	return { cards = line, tall = tall, pitch = (tall and H or W) + gap, per = per }, moved
+	return line, moved
 end
 
 ---------------------------------------------------------------------------
@@ -163,7 +82,7 @@ local function OldButtons(m, p, prompt, size)
 	for _, key in ipairs({ "@breakfree", "@cure", "@mendpet", "@fireward" }) do
 		local at, x, y = places[key], nil, nil
 		if type(at) == "table" and tonumber(at.x) and tonumber(at.y) then x, y = tonumber(at.x), tonumber(at.y) end
-		if not x and attach[key] then x, y = PromptMove.AttachOffset(attach[key], side, side) end
+		if not x and attach[key] then x, y = Old.Beside(attach[key], side, side, prompt[3], prompt[4]) end
 		local card = Layout.Card(key)
 		local on = card and card.applies()
 		if x then
@@ -247,50 +166,6 @@ local function Cluster(cards)
 	return out
 end
 
--- The line of cards nobody dragged one by one, as one group where it stood. Bars side by
--- side had their icons a bar apart: such a line closes up round its middle.
-local function LineGroup(line)
-	local list, xs, ys, sizes = {}, {}, {}, {}
-	for i, card in ipairs(line.cards) do list[i], sizes[i] = card, card.size end
-	local size = Clamp(Median(sizes))
-	local gap = line.pitch - Card.Cell(size)
-	local closes = gap > APART * Card.Cell(size)
-	for i, card in ipairs(list) do
-		xs[i], ys[i] = closes and card.wasX or card.x, closes and card.wasY or card.y
-	end
-	-- As they were seen: left to right, or top to bottom, one line after another.
-	local a, b, way = line.tall and "wasY" or "wasX", line.tall and "wasX" or "wasY", line.tall and -1 or 1
-	table.sort(list, function(c, d)
-		if c[b] ~= d[b] then return c[b] * way > d[b] * way end
-		return c[a] * way < d[a] * way
-	end)
-	local g = { size = size, upright = line.tall or nil, keys = {}, gap = not closes and Tenth(math.max(0, gap)) or nil,
-		x = Tenth((math.min(unpack(xs)) + math.max(unpack(xs))) / 2), y = Tenth((math.min(unpack(ys)) + math.max(unpack(ys))) / 2) }
-	for i, card in ipairs(list) do g.keys[i] = card.key end
-	if #list > 1 and (line.per < #list or #list > 6) then g.perLine = math.min(line.per, #list) end
-	return g
-end
-
----------------------------------------------------------------------------
--- the one move
----------------------------------------------------------------------------
-
--- Whether everything it reads is there: the character, and the buff prompt where the
--- profile puts it.
-local function Ready()
-	return caps.class ~= nil and ns.Prompt.regions.button ~= nil and ns.Prompt.state ~= nil
-		and ns.Prompt.state.styleSerial ~= nil and not InCombatLockdown()
-end
-
--- A size only for somebody who chose one.
-local function ChosenSize(m, p, cards)
-	if OldPercent(m) == OLD.cardSize and not (type(m.sizes) == "table" and next(m.sizes) ~= nil) then return nil end
-	local icons = {}
-	for _, card in ipairs(cards) do icons[#icons + 1] = select(3, OldCard(m, p, card.key)) end
-	if #icons == 0 then icons[1] = select(3, OldCard(m, p, "")) end
-	return Clamp(Median(icons))
-end
-
 -- The size most of these cards have.
 local function Common(cards)
 	local count, best = {}, nil
@@ -299,6 +174,76 @@ local function Common(cards)
 		if not best or n > count[best] or n == count[best] and size > best then best = size end
 	end
 	return best or Groups.USUAL
+end
+
+-- Cards that stood evenly, `per` on a line, `step` from one to the next and `apart` from line
+-- to line, as one group round the same middle: every icon in its place, but for bars side by
+-- side, whose icons were a bar apart: those close up (the second answer).
+local function Even(list, per, step, apart, tall)
+	local size, wide = Common(list), 0
+	for i = 1, per do wide = wide + Card.Cell(list[i].size) end
+	local gap = apart - Card.Cell(size)
+	if per > 1 then gap = step - (wide - (Card.Cell(list[1].size) + Card.Cell(list[per].size)) / 2) / (per - 1) end
+	local closes = gap > APART * Card.Cell(size)
+	local l, r, t, d = math.huge, -math.huge, -math.huge, math.huge
+	local g = { size = size, upright = tall or nil, keys = {}, sizes = {}, gap = not closes and Tenth(math.max(0, gap)) or nil }
+	for i, card in ipairs(list) do
+		local x, y, half = closes and card.wasX or card.x, closes and card.wasY or card.y, Card.Cell(card.size) / 2
+		l, r, t, d = math.min(l, x - half), math.max(r, x + half), math.max(t, y + half), math.min(d, y - half)
+		g.keys[i] = card.key
+		if card.size ~= size then g.sizes[card.key] = card.size end
+	end
+	g.x, g.y = Tenth((l + r) / 2), Tenth((t + d) / 2)
+	if per < #list or #list > 6 then g.perLine = per end
+	return g, closes
+end
+
+-- The row of cards nobody dragged one by one: one group, where one can stand so. Else (some
+-- stepped over the buff prompt, or the last line was not full) a group for each stretch of
+-- neighbours on it, and the cards left over.
+local function RowGroups(line)
+	local list, tall = {}, line.grow == "up" or line.grow == "down"
+	for i, card in ipairs(line.cards) do list[i] = card end
+	if #list == 0 then return {}, {} end
+	-- As they were seen: left to right, or top to bottom, one line after another.
+	local a, b, way = tall and "wasY" or "wasX", tall and "wasX" or "wasY", tall and -1 or 1
+	table.sort(list, function(c, d)
+		if c[b] ~= d[b] then return c[b] * way > d[b] * way end
+		return c[a] * way < d[a] * way
+	end)
+	local step, apart = (tall and line.h or line.w) + line.gap, (tall and line.w or line.h) + line.gap
+	if line.even then
+		local g, closes = Even(list, line.per, step, apart, tall)
+		if closes or #list == line.per or #list % line.per == 0 and (line.per == 1 or math.abs(step - apart) <= NEAR) then return { g }, {} end
+	end
+	local out, left, run = {}, {}, {}
+	for i, card in ipairs(list) do
+		run[#run + 1] = card
+		local after = list[i + 1]
+		if not after or after[b] ~= card[b] or math.abs((after[a] - card[a]) * way - step) > 0.5 then
+			if #run > 1 then out[#out + 1] = (Even(run, #run, step, apart, tall)) else left[#left + 1] = card end
+			run = {}
+		end
+	end
+	return out, left
+end
+
+---------------------------------------------------------------------------
+-- the one move
+---------------------------------------------------------------------------
+
+-- Whether everything it reads is there: the character, and the buff prompt put where this
+-- profile has it (another profile's style is on it for a moment after a switch).
+local function Ready()
+	local state = ns.Prompt.state
+	return caps.class ~= nil and ns.Prompt.regions.button ~= nil and state ~= nil
+		and state.styled == true and not InCombatLockdown()
+end
+
+-- The size the player chose for all the cards, nil for the usual one.
+local function ChosenSize(m, p)
+	if Old.UsualPercent(m) then return nil end
+	return Clamp((select(3, Old.Card(m, p))))
 end
 
 -- The cure and break free into the middle of a new player's row, the others at its end.
@@ -332,13 +277,104 @@ local function FromRow(m, row, prompt, p)
 	return list
 end
 
--- Asked at every refresh; done once a profile, out of a fight, when all it reads is there.
+-- One group in place of nothing, or behind those there are.
+local function Append(list, g) if g and #g.keys > 0 then list[#list + 1] = g end end
+
+-- The groups this character's old cards make, those left out that a group has already
+-- (`list`): the row or the most actions first, that is where a card switched on later joins.
+-- nil where the player never placed any of them, with their row in its place.
+local function Carried(m, p, cards, prompt, list)
+	local line, moved = OldPlaces(m, p, cards, prompt)
+	moved = moved and #cards > 0
+	local size = ChosenSize(m, p)
+	local dragged, beside = OldButtons(m, p, prompt, moved and Common(cards) or size or Groups.USUAL)
+	local function New(each)
+		local out = {}
+		for _, card in ipairs(each) do if not Groups.Of(card.key or card, list) then out[#out + 1] = card end end
+		return out
+	end
+	local lined = New(line.cards)
+	dragged, beside = New(dragged), New(beside)
+	if not moved then
+		local keys, sizes = {}, {}
+		for i, card in ipairs(Groups.ByReason(New(cards))) do
+			keys[i] = card.key
+			if Old.Share(m, card.key) ~= 1 then
+				size = size or Clamp((select(3, Old.Card(m, p))))
+				if card.size ~= size then sizes[card.key] = card.size end
+			end
+		end
+		return Cluster(dragged), { place = "under", size = size, sizes = sizes, keys = InRow(keys, beside) }
+	end
+	-- One of the row in a group already leaves a hole in it: the others keep their places.
+	local rows, loose = {}, New(dragged)
+	local row, left = {}, lined
+	if #lined == #line.cards then row, left = RowGroups(line) end
+	for _, card in ipairs(line.cards) do rows[card.key] = true end
+	for _, card in ipairs(New(cards)) do if not rows[card.key] then loose[#loose + 1] = card end end
+	for _, card in ipairs(left) do loose[#loose + 1] = card end
+	local out = Cluster(loose)
+	for _, g in ipairs(row) do out[#out + 1] = g end
+	local count = {}
+	for _, g in ipairs(out) do
+		-- One whole row is the first group, whatever else there is.
+		count[g] = #row == 1 and #left == 0 and g == row[1] and 1000 or 0
+		for _, key in ipairs(g.keys) do if not Layout.Card(key) then count[g] = count[g] + 1 end end
+	end
+	table.sort(out, function(a, b)
+		if count[a] ~= count[b] then return count[a] > count[b] end
+		return a.keys[1] < b.keys[1]
+	end)
+	-- What hung at the right of the buff prompt stays at its right, on nothing now.
+	if #beside > 0 then
+		local common = Common(cards)
+		local wide = #beside * (Card.Cell(common) + 10) - 10
+		out[#out + 1] = { x = Tenth(prompt[1] + prompt[3] + 10 + wide / 2), y = Tenth(prompt[2]), size = common, gap = 10, keys = beside }
+	end
+	return out
+end
+
+-- Another class on the profile, its own cards carried over the first time any of them is on.
+local function Late(m, was)
+	if not was or was.done[caps.class] or not Ready() then return false end
+	local cards, list = OldCards(m), m.groups
+	if #cards == 0 then return false end
+	was.done[caps.class] = true
+	local groups, row = Carried(m, was, cards, was, list)
+	for _, g in ipairs(groups) do Append(list, g) end
+	-- Never moved, they are in the row at the usual place, with whoever is there.
+	local home
+	for _, g in ipairs(list) do if g.place == "under" then home = home or g end end
+	if row and home then
+		for _, key in ipairs(row.keys) do home.keys[#home.keys + 1] = key end
+	else
+		Append(list, row)
+	end
+	Groups.Repair(m)
+	return true
+end
+
+-- A card in no group yet, by itself where the player once dragged it: a spell not known, or
+-- switched off, when the others were carried over. nil for one that never was.
+function Groups.OldSpot(key)
+	local m = ns.db.profile.moments
+	local was = Groups.Look().was
+	if not was or Layout.Card(key) or not Old.HasPlace(m, key) then return nil end
+	local card = { key = key }
+	OldPlaces(m, was, { card }, was)
+	return { x = Tenth(card.x), y = Tenth(card.y), size = card.size, keys = { key } }
+end
+
+-- Asked at every refresh; done once a profile (and once a class on it), out of a fight, when
+-- all it reads is there.
 function Groups.Migrate(m)
 	local row = Groups.Repair(m)
-	if row.version == 2 then return false end
-	local prompt = Ready() and PromptMove.Box()
-	if not prompt then return false end
+	if row.version == 2 then return Late(m, row.was) end
 	local version, p = row.version, ns.db.profile.prompt
+	-- A string pasted over groups says nothing of a place, so it waits for none.
+	local pasted = version == 0 and type(m.groups) == "table" and not InCombatLockdown()
+	local prompt = Ready() and PromptMove.Box()
+	if not (prompt or pasted) then return false end
 	row.version = 2
 	if version == 1 and type(m.groups) ~= "table" then
 		m.groups = FromRow(m, row, prompt, p)
@@ -346,50 +382,26 @@ function Groups.Migrate(m)
 		Groups.Repair(m)
 		return true
 	end
-	local cards, look = OldCards(m), Old(m, "look")
+	local look = Old.Value(m, "look")
 	row.frame = Card.IsFrame(look) and look or "plain"
 	-- A bar always said its reason; an icon in a frame only when asked to.
-	row.words = row.frame == "plain" or Old(m, "neonText")
-	local size = ChosenSize(m, p, cards)
-	if version == 0 and type(m.groups) == "table" then
+	row.words = row.frame == "plain" or Old.Value(m, "neonText")
+	if pasted then
+		-- The string's one size: sizes of single cards are none of what it says.
+		local size = ChosenSize(m, p)
 		for _, g in ipairs(m.groups) do g.size, g.sizes = size, nil end
 		Groups.Repair(m)
 		return true
 	end
-	local line, moved = OldPlaces(m, p, cards, prompt)
-	local dragged, beside = OldButtons(m, p, prompt, #cards > 0 and moved and Common(cards) or size or Groups.USUAL)
-	local list = {}
-	if moved and #cards > 0 then
-		local loose, held = {}, {}
-		for _, card in ipairs(line.cards) do held[card.key] = true end
-		for _, card in ipairs(cards) do if not held[card.key] then loose[#loose + 1] = card end end
-		for _, card in ipairs(dragged) do loose[#loose + 1] = card end
-		list = Cluster(loose)
-		-- The most actions first: that is where a card switched on later joins.
-		local count = {}
-		for _, g in ipairs(list) do
-			count[g] = 0
-			for _, key in ipairs(g.keys) do if not Layout.Card(key) then count[g] = count[g] + 1 end end
-		end
-		table.sort(list, function(a, b)
-			if count[a] ~= count[b] then return count[a] > count[b] end
-			return a.keys[1] < b.keys[1]
-		end)
-		if #line.cards > 0 then table.insert(list, 1, LineGroup(line)) end
-		-- What hung at the right of the buff prompt stays at its right, on nothing now.
-		if #beside > 0 then
-			local common = Common(cards)
-			local wide = #beside * (Card.Cell(common) + 10) - 10
-			list[#list + 1] = { x = Tenth(prompt[1] + prompt[3] + 10 + wide / 2), y = Tenth(prompt[2]), size = common, gap = 10, keys = beside }
-		end
-	else
-		local keys = {}
-		for i, card in ipairs(Groups.ByReason(cards)) do keys[i] = card.key end
-		list = { { place = "under", size = size, keys = InRow(keys, beside) } }
-		for _, g in ipairs(Cluster(dragged)) do list[#list + 1] = g end
-		-- For the options page to say so once.
-		if #cards > 0 then row.news = true end
+	local cards = OldCards(m)
+	if Old.Any(m) then
+		row.was = { prompt[1], prompt[2], prompt[3], prompt[4], width = p.width, height = p.height, scale = p.scale,
+			iconSize = p.iconSize, style = p.style, done = { [caps.class] = #cards > 0 or nil } }
 	end
+	local list, home = Carried(m, p, cards, prompt, {})
+	-- For the options page to say so once.
+	if home and #cards > 0 then row.news = true end
+	if home then table.insert(list, 1, home) end
 	m.groups = list
 	Groups.Repair(m)
 	return true

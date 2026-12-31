@@ -37,7 +37,7 @@ _t(ROW, "				if clear or size <= LEAST then break end\n", "				do break end\n", 
 _PROMPT = ": moving the buff prompt moves no card, but one put on the row pushes it clear"
 _t(MOMENTS, "	-- Once more clear of whatever moved since, and whole on the screen.\n	Place()\n", "", "the place is not looked at before a pull", _PROMPT)
 _ORDER = ": the order is the player's, a new card joins at the right end, one switched off keeps its position"
-_t(ROW, "i and k + 1 or #g.keys + 1, key)", "i and k + 1 or 1, key)", "a new card pushes in at the left", _ORDER)
+_t(ROW, "k and k + 1 or #g.keys + 1, key)", "k and k + 1 or 1, key)", "a new card pushes in at the left", _ORDER)
 _SAVE = ": moved, the row stays to the point and as one, and Reset puts it back"
 _t(ROW, "		if g.place and p then g.upright = p.upright or nil end\n", "", "an upright row lies down as it is dragged", _SAVE)
 _t(ROW, '	if InCombatLockdown() or not moments or type(moments.groups) ~= "table" then return false end\n', '	if not moments or type(moments.groups) ~= "table" then return false end\n',
@@ -57,7 +57,7 @@ _t("Commands.lua", "	local SHARE_OLD_CARDS = { cardSize = 150, look = \"same\", 
 _t("Commands.lua", "		for k, inner in pairs(v) do out[k] = CopyValue(inner) end\n", "		for k, inner in pairs(v) do out[k] = inner end\n",
    "undoing an import finds the groups changed", _SHARE)
 _t("Commands.lua", 'Finite(own) and key .. "~" .. NumberText(own) or key', "key", "a card's own size is not in the string", _SHARE)
-_t(CARRY, '	if version == 0 and type(m.groups) == "table" then\n', "	if false then\n", "an older string moves the row", _SHARE)
+_t(CARRY, "	if pasted then\n", "	if false then\n", "an older string moves the row", _SHARE)
 _t("Commands.lua", "		if version and said == 1 then table.remove(parts, version) end\n", "",
    "the usual settings make a string that says something", _SHARE)
 

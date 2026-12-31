@@ -166,8 +166,8 @@ case("carry: a row that was moved keeps its middle, its order, its size and its 
 		ns.Moments:Refresh()
 		local m = ns.db.profile.moments
 		local g = m.groups[1]
-		-- A dragon at 180%: 79.2 high as a bar, its icon 85% of that, the frame round it.
-		local box = 79.2 * 0.85 / (0.7485 - 0.2515) * 0.94
+		-- A dragon at 180%: 79 high as a bar, its icon 85% of that, the frame round it.
+		local box = math.floor(79 * 0.85 / (0.7485 - 0.2515) * 0.94 + 0.5)
 		local x, y = 200, 300 + 322 - 384
 		if grow == "right" then x = x + box + 10 elseif grow == "left" then x = x - box - 10 else y = y - box - 10 end
 		if g.place or not near(g.x, x, 0.1) or not near(g.y, y, 0.1) then
@@ -300,10 +300,232 @@ case("carry: nothing is carried over in a fight, nor before the buff prompt stan
 		Mock.inCombat = true
 		if Groups.Migrate(m) or m.row.version then fail(scenario, "it was carried over in a fight") end
 		Mock.inCombat = false
-		local serial = ns.Prompt.state.styleSerial
-		ns.Prompt.state.styleSerial = nil
+		local styled = ns.Prompt.state.styled
+		ns.Prompt.state.styled = nil
 		if Groups.Migrate(m) or m.row.version then fail(scenario, "it was carried over before the buff prompt was put anywhere") end
-		ns.Prompt.state.styleSerial = serial
+		ns.Prompt.state.styled = styled
 		if not Groups.Migrate(m) or m.groups[1].place then fail(scenario, "it was not carried over once it could be") end
 	end
+end)
+
+-- Where the released version had each card, read off its own code on 30 December 2026: the
+-- middle of the card from the middle of the buff prompt, the most urgent card first. `whole`
+-- cards that stand as one group are looked at by their middle alone: icons that lay edge on
+-- edge need more room now, and bars side by side close up.
+case("carry: a row that wrapped, or stepped over something, is where it stood", function(scenario)
+	local CASES = {
+		{ "four bars in two lines", { promptX = 0 }, whole = { { 1, 2, 3, 4, x = 168, y = 97 } }, lines = 2, n = 4 },
+		{ "six bars in a column", { promptX = 200 }, { { 200, 61 }, { 200, 133 }, { 200, 205 }, { 200, 277 }, { 200, 349 }, { 200, -83 } } },
+		{ "six bars growing down", { grow = "down", promptX = 0, promptY = 100 },
+			{ { 0, 100 }, { 0, -116 }, { 0, -188 }, { 0, -260 }, { 336, 100 }, { 336, 28 } } },
+		{ "six icons, the last on a line of its own", { promptX = 300, look = "neon" }, { [6] = { 300, 133 } },
+			whole = { { 1, 2, 3, 4, 5, x = 444, y = 61 } }, n = 6 },
+		{ "five icons that stepped over the prompt", { promptX = -160, promptY = 0, look = "neon" }, { { -160, 0 } },
+			whole = { { 2, 3, 4, 5, x = -52, y = 72 } }, n = 5 },
+		{ "a row attached at the left", { attach = { ["@row"] = "left" } }, { { -281, 0 }, { -281, 72 }, { 391, 0 } } },
+		{ "two attached at the right", { attach = { "right", "right" } }, { { 281, 0 }, { 281, -70 } } },
+		{ "three attached at the right", { attach = { "right", "right", "right" }, look = "neon" }, { { 149, 0 }, { 149, -70 }, { 149, 70 } } },
+		{ "attached at the right and above", { attach = { "above", "above", "right" } }, { { 0, 61 }, { -334, 61 }, { 281, -9 } } },
+		{ "round one that was dragged", { promptX = -100, promptY = 100, look = "neon", places = { { x = 60, y = 110 } } },
+			{ { 60, 110 }, [4] = { -100, 172 } }, whole = { { 2, 3, x = -64, y = 100 } }, n = 4 },
+	}
+	for _, c in ipairs(CASES) do
+		local keys, exact = {}, c[3] or {}
+		local ns = ready(scenario, {}, function(ns, list)
+			local out, first = { placesMigrated = true }, {}
+			for i = 1, c.n or #exact do
+				local row = list[i].row
+				first[i] = { row = row, rank = ns.Moments.Priority({ row = row, needs = ns.Sense.NeedSet(row) }) }
+			end
+			table.sort(first, function(a, b)
+				if a.rank ~= b.rank then return a.rank < b.rank end
+				return a.row.slot < b.row.slot
+			end)
+			for i, each in ipairs(first) do
+				keys[i] = each.row.key
+				out[keys[i]] = true
+			end
+			for name, value in pairs(c[2]) do
+				if type(value) == "table" then
+					local mine = {}
+					for i, each in pairs(value) do mine[keys[i] or i] = each end
+					value = mine
+				end
+				out[name] = value
+			end
+			return out
+		end)
+		if not ns then return end
+		ns.Moments:Refresh()
+		local m, G = ns.db.profile.moments, ns.Moments.Groups
+		local _, _, _, ix, iy = G.Old.Card(m, ns.db.profile.prompt, keys[1])
+		for i, key in ipairs(keys) do
+			local x, y = stands(ns, key)
+			if exact[i] and not (near(x - ix, exact[i][1], 3) and near(y - iy + 62, exact[i][2], 3)) then
+				fail(scenario, ("%s: card %d stood at %d, %d and is at %.0f, %.0f"):format(c[1], i, exact[i][1], exact[i][2], x - ix, y - iy + 62))
+			end
+			if math.abs(x) > 683 or math.abs(y) > 384 then fail(scenario, c[1] .. ": card " .. i .. " is off the screen") end
+			if G.at[key].size / 2 + 110 > math.abs(x) and G.at[key].size / 2 + 22 > math.abs(y + 62) then
+				fail(scenario, c[1] .. ": card " .. i .. " lies on the buff prompt")
+			end
+		end
+		for _, set in ipairs(c.whole or {}) do
+			local p = G.placed[G.at[keys[set[1]]].group]
+			local wx = p.n > 1 and p.n == #set and p
+			-- Bars close up round the middle of the bars, icons stay where theirs was.
+			if not wx or not near(p.x, set.x, 1) or not near(p.y + 62, set.y, 1) then
+				fail(scenario, ("%s: %d cards round %.0f, %.0f, not %d round %d, %d"):format(c[1], p.n, p.x, p.y + 62, #set, set.x, set.y))
+			end
+			if c.lines and p.lines ~= c.lines then fail(scenario, c[1] .. ": they stand on " .. p.lines .. " lines") end
+		end
+		Mock.reset()
+	end
+end)
+
+case("carry: a card bigger than the others stays so, in a row that was moved and in one that never was", function(scenario)
+	for _, x in ipairs({ -300, false }) do
+		local keys = {}
+		local ns = ready(scenario, {}, function(_, list)
+			local out = { promptX = x or nil, promptY = x and 200 or nil, look = "neon", sizes = {} }
+			for i = 1, 3 do keys[i] = list[i].row.key out[keys[i]] = true end
+			out.sizes[keys[1]], out.sizes["gone"] = 1.5, 2
+			return out
+		end)
+		if not ns then return end
+		ns.Moments:Refresh()
+		local m = ns.db.profile.moments
+		local got = {}
+		for i, key in ipairs(keys) do got[i] = select(3, stands(ns, key)) end
+		if table.concat(got, " ") ~= "99 66 66" then fail(scenario, (x and "moved" or "never moved") .. ": icons of " .. table.concat(got, " ")) end
+		if #m.groups ~= 1 or m.groups[1].size ~= 66 or (m.groups[1].place == nil) ~= (x ~= false) then
+			fail(scenario, ("%d groups, the first of %s at %s"):format(#m.groups, tostring(m.groups[1].size), tostring(m.groups[1].place)))
+		end
+		Mock.reset()
+	end
+end)
+
+case("carry: an older string brings its one size, whatever sizes were left behind in the profile", function(scenario)
+	local ns = ready(scenario, {}, function(_, list)
+		return { [list[1].row.key] = true, sizes = { [list[1].row.key] = 0.6 }, row = { version = 2 }, groups = { { place = "under", size = 90, keys = { list[1].row.key } } } }
+	end)
+	if not ns then return end
+	ns.Moments:Refresh()
+	local m = ns.db.profile.moments
+	m.row.version = 0
+	ns.Moments:Refresh()
+	if m.groups[1].size or m.groups[1].sizes then fail(scenario, "a string that says nothing of a size gave icons of " .. tostring(m.groups[1].size)) end
+	m.row.version, m.cardSize = 0, 200
+	ns.Moments:Refresh()
+	local usual = math.floor(select(3, ns.Moments.Groups.Old.Card(m, ns.db.profile.prompt)) + 0.5)
+	if m.groups[1].size ~= usual then fail(scenario, ("200%% gave icons of %s, not %d"):format(tostring(m.groups[1].size), usual)) end
+end)
+
+-- What a character knows, put to the client as a login of another one on the same profile.
+local function becomes(ns, class, knows)
+	Mock.class = class
+	ns.SpellNameFor = function(id) return "Spell " .. tostring(id) end
+	ns.Guard("probe combat actions", ns.ProbeCapabilities)
+	local mine = ns.caps.moments
+	if knows and mine then
+		local list = {}
+		for _, entry in ipairs(mine.list) do
+			if knows(entry.row.key) then list[#list + 1] = entry else mine.byKey[entry.row.key] = nil end
+		end
+		mine.list, mine.n = list, #list
+	end
+	ns.Moments:Resume()
+end
+
+case("carry: a second character on the profile finds its own cards where it had put them", function(scenario)
+	local named
+	local priest = {}
+	local ns = ready(scenario, {}, function(ns, list)
+		named = ns.SpellNameFor
+		local out = { placesMigrated = true, look = "neon", places = { blink = { x = -300, y = 200 }, evocation = { x = -300, y = 100 }, counterspell = { x = 400, y = 250 } },
+			blink = true, evocation = true, counterspell = true, coldsnap = true, slowfall = true, promptX = -100, promptY = 330 }
+		for i = 1, 2 do
+			priest[i] = list[i].row.key
+			out[priest[i]], out.places[priest[i]] = true, { x = 200, y = 60 - i * 90 }
+		end
+		return out
+	end)
+	if not ns then return end
+	ns.Moments:Refresh()
+	local x, y = stands(ns, priest[1])
+	if not near(x, 200) or not near(y, -92) then fail(scenario, "the priest's own card is at " .. x .. ", " .. y) end
+	-- The buff prompt was moved, and made smaller, before the mage first came.
+	ns.Prompt:GetButton().GetCenter = function() return 200, 600 end
+	ns.db.profile.prompt.scale = 0.5
+	ns.Prompt:ApplyStyle()
+	-- Not old enough for Blink yet.
+	local grown = false
+	becomes(ns, "MAGE", function(key) return key ~= "blink" or grown end)
+	local WANT = { evocation = { -300, 38 }, counterspell = { 400, 188 } }
+	for key, at in pairs(WANT) do
+		-- Not every client has all of them.
+		x, y = at[1], at[2]
+		if ns.caps.moments.byKey[key] then x, y = stands(ns, key) end
+		if not x or not near(x, at[1], 1) or not near(y, at[2], 1) then
+			fail(scenario, ("the mage's %s stood at %d, %d and is at %s, %s"):format(key, at[1], at[2], tostring(x), tostring(y)))
+		end
+	end
+	-- Its row, started where the profile's was: a line of what it knows.
+	if stands(ns, "coldsnap") or stands(ns, "slowfall") then
+		local p = ns.Moments.Groups.placed[ns.Moments.Groups.at[stands(ns, "coldsnap") and "coldsnap" or "slowfall"].group]
+		if not near(p.y, 268, 1) then fail(scenario, "the mage's row is at " .. p.x .. ", " .. p.y) end
+	end
+	-- Blink the day it is learned: where it was dragged to, not behind the others.
+	grown = true
+	becomes(ns, "MAGE")
+	x, y = stands(ns, "blink")
+	if not x or not near(x, -300, 1) or not near(y, 138, 1) then fail(scenario, ("Blink, learned later, is at %s, %s"):format(tostring(x), tostring(y))) end
+	-- Moved since, it is not carried over again.
+	ns.Moments.Groups.Pull("blink", 10, 20)
+	becomes(ns, "PRIEST")
+	x, y = stands(ns, priest[1])
+	if not near(x, 200) or not near(y, -92) then fail(scenario, "the priest's card went to " .. x .. ", " .. y) end
+	becomes(ns, "MAGE")
+	x, y = stands(ns, "blink")
+	if x ~= 10 or y ~= 20 then fail(scenario, "Blink was put back at " .. tostring(x) .. ", " .. tostring(y)) end
+	-- One row is one row, for what is learned after it too; and one step takes it back.
+	local kept = ns.Moments.Groups.Keep()
+	ns.Moments.Groups.OneRow()
+	if ns.db.profile.moments.row.was then fail(scenario, "One row leaves old places waiting") end
+	ns.Moments.Groups.Restore(kept)
+	if not ns.db.profile.moments.row.was or stands(ns, "blink") ~= 10 then fail(scenario, "undo did not bring the places back") end
+	ns.SpellNameFor = named
+end)
+
+case("carry: another profile is carried over from its own buff prompt, not from the last one's", function(scenario)
+	local key
+	local ns = ready(scenario, {}, function(_, list)
+		key = list[1].row.key
+		return { [key] = true }
+	end)
+	if not ns then return end
+	ns.Moments:Refresh()
+	local db = ns.db
+	Mock.sv.profiles = Mock.sv.profiles or {}
+	Mock.sv.profiles["Raid"] = { prompt = { point = "CENTER", relPoint = "CENTER", x = 400, y = 150, locked = true },
+		moments = { [key] = true, look = "neon", placesMigrated = true, places = { [key] = { x = -100, y = 50 } } } }
+	-- The prompt is where its settings had it when it was last styled, as in the game.
+	local style, at = ns.Prompt.ApplyStyle, { 0, -62 }
+	ns.Prompt:GetButton().GetCenter = function() return 1365 / 2 + at[1], 384 + at[2] end
+	ns.Prompt.ApplyStyle = function(...)
+		at = { ns.db.profile.prompt.x, ns.db.profile.prompt.y }
+		return style(...)
+	end
+	db:SetProfile("Raid")
+	ns.addon:Tick()
+	local x, y = stands(ns, key)
+	if not near(x or 0, 300, 1) or not near(y or 0, 200, 1) then
+		fail(scenario, ("a card 100 left of a prompt at 400, 150 and 50 over it is at %s, %s"):format(tostring(x), tostring(y)))
+	end
+	-- Settings put over a profile that is still to be carried over: the prompt as they make it.
+	local m = db.profile.moments
+	m.row, m.groups, db.profile.prompt.x = nil, nil, 200
+	ns.addon:RefreshConfig()
+	ns.addon:Tick()
+	ns.Prompt.ApplyStyle = style
+	if not near(stands(ns, key) or 0, 100, 1) then fail(scenario, "settings put over it: the card is at " .. tostring(stands(ns, key)) .. ", not 100") end
 end)
