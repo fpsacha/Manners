@@ -311,17 +311,17 @@ do
 			fail(scenario, "the spyglass does not pin and show") return
 		end
 		if not card.track.tracked then fail(scenario, "the spyglass stays dark") end
-		if lines(strip) ~= "Returning the Favour 0 / 10; The Polite Reply 0 / 1" then fail(scenario, "on screen: " .. lines(strip)) end
+		if lines(strip) ~= "Returning the Favour 0 of 10; The Polite Reply 0 of 1" then fail(scenario, "on screen: " .. lines(strip)) end
 		-- It goes up as it is counted, with the window shut.
 		ns.CloseOptions()
 		for i = 1, 4 do favour("Friend " .. i) end
-		if lines(strip) ~= "Returning the Favour 4 / 10; The Polite Reply 0 / 1" then fail(scenario, "after four favours: " .. lines(strip)) end
+		if lines(strip) ~= "Returning the Favour 4 of 10; The Polite Reply 0 of 1" then fail(scenario, "after four favours: " .. lines(strip)) end
 		if math.abs(strip.lines[1].bar.share - 0.4) > 0.001 then fail(scenario, "its bar is at " .. strip.lines[1].bar.share) end
 		local tall = strip:GetHeight()
 		-- A right-click takes the pin off; a click opens the card.
 		press(strip.lines[2], "RightButton")
 		Mock.runTimers(0)
-		if A.IsPinned(A.State(), A.BY_ID.thanks) or lines(strip) ~= "Returning the Favour 4 / 10" then
+		if A.IsPinned(A.State(), A.BY_ID.thanks) or lines(strip) ~= "Returning the Favour 4 of 10" then
 			fail(scenario, "a right-click leaves: " .. lines(strip))
 		end
 		if strip:GetHeight() >= tall then fail(scenario, "one line is as tall as two") end
@@ -365,7 +365,7 @@ do
 		favour("Friend")
 		if strip:IsShown() then fail(scenario, "a count brings it back in a fight") end
 		fight(false)
-		if lines(strip) ~= "Returning the Favour 1 / 10" or not strip:IsShown() then fail(scenario, "it is not back after the fight") end
+		if lines(strip) ~= "Returning the Favour 1 of 10" or not strip:IsShown() then fail(scenario, "it is not back after the fight") end
 		H.findOption(ns.optionsTable, "achievementStrip").set(nil, false)
 		if strip:IsShown() or heard ~= 0 then fail(scenario, "switched off it stays, or goes on listening") end
 	end)

@@ -189,7 +189,7 @@ two questions and a sample to practise on. Under it:
 - *Kindness, lately*: the last buffs given and returned, off the favour ledger.
 - *What is on*: *My own buffs*, *Thank-yous*, *Fight cards* and *Services*, each with its switch.
 - *Chat and minimap*: the chat lines, the minimap button and the small box of buffs given.
-- The candles of your rank, with what is nearest (**Manners: Achievements**), or else one thing worth a look next.
+- The next goal of **Manners: Achievements** with how far you are, or else one thing worth a look next.
 
 The key, the bar macro and what a press does to your target are under *Key* on *The prompt*.
 

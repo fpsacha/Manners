@@ -234,6 +234,10 @@ file their stranger as it does ("Anna Aim" on Forever, "Anna-Aim" off it). A
 scenario about something a client does not have (ranks, on Mists and retail)
 returns without a line there: a "SKIPPED" fail() is a failure.
 
+`load()` draws the pages of the options window whole, without their tabs, so that a
+scenario about a setting finds it on its page; `H.tabs(ns)` gives the tabs back, as they
+ship (`scenarios/window-tabs.lua` holds every setting to being reached through them).
+
 A scenario left out gets `nil` from `load()`, which every scenario reads as
 "skip"; the few that report an empty load as a failure of their own
 ("SKIPPED -- the session would not start") are excused only for a name that

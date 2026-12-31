@@ -114,7 +114,9 @@ local FLAGS = { indent = true, standIn = true, short = true, lead = true, widget
 	needs = true, lines = true, placeholder = true,
 	-- A row of a list with icons, its second line, what is folded into it or where its sign
 	-- leads (Widgets.lua, BigIcon and Caret); a list of goals over the page's width.
-	big = true, icon = true, says = true, opens = true, leads = true, wide = true }
+	big = true, icon = true, says = true, opens = true, leads = true, wide = true,
+	-- Red words; the same setting as one of another page; its choice in short while the list is shut.
+	danger = true, twin = true, shut = true }
 
 -- What each of the frame's own slots has to be in the model.
 local SLOT_TYPES = {

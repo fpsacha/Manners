@@ -368,7 +368,7 @@ run("Home has the next step that is not done, and leaves out what a class cannot
 		local name = now()
 		if not name or seen[name] then break end
 		seen[name] = true
-		if name == "In a fight" then ns.OptionsPage.CardsOn = function() return 1 end end
+		if name == "In a fight" then ns.OptionsPage.CardsOn = function() return 1, 0 end end
 	end
 	if seen["For people who ask"] or now() == "For people who ask" then fail(scenario, "a rogue is told of services it does not have") end
 	ns.OffersSelf = offers
@@ -396,7 +396,7 @@ run("A mage's self buff and only services that answer requests are steps done", 
 	local row = ns.WindowUI.RowFor("general.nextSteps")
 	local real, cards = ns.ModuleActive, ns.OptionsPage.CardsOn
 	ns.ModuleActive = function(id) return id ~= "achievements" and real(id) end
-	ns.OptionsPage.CardsOn = function() return 1 end
+	ns.OptionsPage.CardsOn = function() return 1, 0 end
 	ns.db.global.setupLook, p.prompt.thankEmote = true, true
 	-- Everything before it done, a step not done is the one that stands there.
 	local function ticked(name)

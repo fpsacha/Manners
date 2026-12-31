@@ -401,7 +401,7 @@ do
 			return stand.rankText:GetText() or ""
 		end
 		local bar = says(1190, 10, 2439)
-		if not bar:find("^1,190 / 2,450 points to ") then fail(scenario, "on the way it says: " .. bar) end
+		if not bar:find("^1,190 of 2,450 points to ") then fail(scenario, "on the way it says: " .. bar) end
 		bar = says(3500, 12, 2288)
 		if bar ~= "3,500 points, 1,200 past the highest rank" then fail(scenario, "past the last it says: " .. bar) end
 		bar = says(2300, 12, 2288)

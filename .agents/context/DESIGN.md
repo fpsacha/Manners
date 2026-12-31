@@ -28,22 +28,32 @@ Five more, for every page:
 - **One card, one moment.** What is said when you are buffed and what is said when you buff are two questions, never one card.
 - **A page is for the few things most people touch.** The rest is folded to a row that says in one line how it stands.
 
+## Read at a glance (31 December 2026: where this and a line under it differ, this wins)
+The owner tried the window in the game: letters thin, icons far too big, sections hard to tell apart, the links under a title no tabs and no links, the candles useless.
+- **Letters:** all of it in the client's own plain face (`W.FontPath`). IM Fell is for the page's title and the name on the banner, nothing else. Section 16 in warm gold #ffdc9d, label 14 in #fbf3e5, second line and notes 12 in #beae9e, clearly quieter.
+- **A section is a panel** (`WindowFlow.lua`, `LayBox`): ground (0.200, 0.145, 0.160), one line round it, and a bar of the cloth's red with the name at the left and its switch, count or link at the right. Rows stand 16 in (`UI.PANEL_PAD`), the ribbons in that gutter. A shut fold is a panel without its bar, open it has one. Picture cards without a name, a page's Right now line and what the window adds have no panel.
+- **Rows** 36 to 40 (with an icon and two lines 42 to 50). A choice under a switch steps in 22 and hangs on a thin gold line. A dropdown or a slider stands at the right end of its label on the same line: the words take up to three lines, the field gives way to a long word.
+- **Icons:** setting rows 26, plain ones 22, lists on Home, Extras and Achievements 28 to 30, tiles of Fight 28 to 30, rail 30 at a pitch of 42 to 50. A card that is a picture keeps its own.
+- **Tabs, not links** (`FindTabs`, `WindowChrome.lua`): a page of two parts or more has a tab for each on the lower edge of the head, one part shown at a time, the chosen one in the page's dark running down over the hem with a gold line on top. No `All`. `with` keeps a section in the tab before it, a page's folds are one tab, `whole` is for a page short enough without (Extras, Services). Remembered for the session; what is searched for or led to chooses its tab; the changed settings alone have none.
+- **No row of candles** anywhere. Home says the nearest goal in one slim row; Achievements has a thin mark a rank.
+- **Right now** on Myself is a quiet block, a line for each thing, names in one column.
+
 ## Measures
 Two sets. **Tall** from 860 units of height and 1200 of width, else **short**. No values in between: only rows and cards stretch.
 | | Short (1100 x 720) | Tall (the owner's 1291 x 1161) |
 |---|---|---|
 | Rail | 208 | 214 |
-| Head: a page / with jump links / Home | 102 / 136 / 262 | 114 / 157 / 379 (new player 343) |
+| Head: a page / with tabs / Home | 100 / 124 / 262 | 112 / 138 / 379 (new player 343) |
 | Foot | 42 | 45 |
 | Page inset left, right | 24, 26 | 30, 32 |
 | Title, its top | 36, at 17 | 41, at 21 |
-| Line under it | 17.5 | 18 |
-| Section heading, height of its line | 23, 38 | 23, 34 |
-| Label / field, value / second line | 17 / 17 / 16 | 17 / 16 / 16 |
-| Row: plain, with icon, with a face | 35 to 40, 54, 72 | 46 to 54, 68 to 87, 70 |
-| Icons: rail, list, fight cards | 36, 38, 38 | 46, 43 to 54, 48 |
-| Faces in a list | 48 | 54 |
-| Rail pitch | 54 | up to 81 |
+| Line under it | 14 | 14 |
+| Section heading, height of its bar | 16, 32 | 16, 34 |
+| Label / field, value / second line | 14 / 12 / 12 | 14 / 12 / 12 |
+| Row: plain, with icon, with a face | 36 to 40, 42 to 46, 42 | 38 to 40, 44 to 50, 46 |
+| Icons: rail, list, fight cards | 30, 26 to 28, 28 | 30, 26 to 30, 30 |
+| Faces in a list | 30 | 34 |
+| Rail pitch | 42 to 50 | 42 to 50 |
 
 **Spaces:** 4, 8, 12, 16, 24, 32, 40. Between columns 40 (28 short). Above a heading 28 to 41, under it 0. Between cards 12 to 14. Text, headings, lines, cards and buttons share the page's left edge; controls end on the column's right edge. Only the ribbon of a changed setting stands outside, 15 to the left, in its own gutter.
 **Columns:** two equal halves (Home 60 to 40). Both halves share the rows: row n left and right are the same height. An empty cell stays empty.
@@ -108,8 +118,8 @@ The window's corners are cut by masks with `CLAMPTOWHITE` (`UI.CutCorner`), neve
 **Search** under it, over the whole rail. `Ctrl F` stays; the results take the page, title `Find a setting`, their path as second line.
 **Rail:** the sections of `Layout.rail`, each with its icon, name and a live word from `Layout.states` (Home's from `PromptNow`: `Anna is waiting`, else nothing). The pages of the open section stand under it, the open one in gold. Then at the foot Profiles, Help, Simple view. A module off: icon grey, word `Off`. A page that warns: red dot on the icon, the reason in the tooltip.
 **Head:** title, one line, both always at the same place. The title is the word that was clicked in the rail; a page under a section says both, `Buffing: People`, the section in onClothSoft. Top right: Snooze, `Manners is on`, close. That is the only switch on the cloth's right. **A module's own switch stands on what it switches:** in the heading of its part (`Pick your cards`), or, where the whole page is the module (Myself, Services, Achievements, My companion), right behind the title.
-The head is a third lower on a page without jump links; the banner hangs below it.
-**Jump links, no tabs.** Only on a page that scrolls, and never on Home: a small arrow down, then every section heading of the page in its own words and order, thinly underlined. A click scrolls there and washes the heading; nothing is hidden, nothing is selected, there is no `All`. A page that fits has none, and that is the aim: in a tall window hardly a page has any. Too long for the row: as many as fit are there and a caret leads to the rest, never two rows and none cut. The search and the `/manners` words that name a part scroll to it (`UI.ShowPart`).
+The head is lower on a page without tabs; the banner hangs below it.
+**Tabs** where a page has several parts: see *Read at a glance*.
 **Foot:** the button `Show the 7 changed` with the ribbon (one: `Show the changed one`; none: no button), then `Reset this page`. The button filters this page to its changed settings, each under its heading; pressed again, or Escape, the page is whole. At the top of that list the link `Everything I changed: 14` opens What I changed. Right: `What is new in 1.17.3` (`ns.WhatsNew[1]`), gold on Home until it was opened once, else in inkSoft; then the grip. In a fight, or while something is unlocked, the status strip's sentence and its button stand at the foot's top, over the page's own words, and the foot is as much deeper.
 **What the count counts:** the settings of this page that differ, each once, at the control where the page shows it: rows, icon rows, switches in headings, cards. A row of cards that is one choice is one setting. A changed card has its ribbon in the gutter at its left, at the height of its name.
 **The ribbon explains itself.** Pointer on a changed row: the row is washed, `Reset` in gold stands before the control, and a tooltip says `You changed this. It was on.` (the default read from the profile's defaults, in the control's own words). `Reset` puts this one setting back, without a question. Gamepad: the focus shows the same, a button resets. A folded row whose settings were changed has one ribbon and says so in its tooltip: `2 changed in here.`; the count of the page counts each. A module that is on or off is no change. On a page that scrolls the count is of the whole page.

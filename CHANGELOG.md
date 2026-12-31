@@ -21,6 +21,7 @@
 - **A big sample** at the top of *The prompt* stays there while you change it. Point at a look to try it.
 
 ### Options
+- **Easy to read.** Every section has a header and a frame, a long page has tabs, and what belongs to a setting hangs under it.
 - **A gamepad works in the options.** The directional pad goes from setting to setting, the bottom button presses, and the shoulders turn the page. Your other buttons stay as they are.
 - *Profiles* are cards that say who is on each. *Help* says in one line whether Manners is working, and has the button that mends it.
 - **Use buff tags in my lines** under *Words* keeps a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` It turns on `{race}`, `{Race}` and `{Class}` too.

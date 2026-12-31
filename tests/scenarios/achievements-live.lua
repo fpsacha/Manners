@@ -123,7 +123,7 @@ do
 			if goal.n ~= 1 then fail(scenario, ("goal %d of the week, %s, reads %d"):format(i, goal.id, goal.n)) end
 		end
 		local line = A.StripPlace.frame().lines[1]
-		if not (line and line:IsVisible() and line.count:GetText() == "1 / 25") then
+		if not (line and line:IsVisible() and line.count:GetText() == "1 of 25") then
 			fail(scenario, "the pinned goal reads " .. tostring(line and line.count:GetText()))
 		end
 		local banner = A.BannerPlace.frame()

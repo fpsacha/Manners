@@ -344,7 +344,7 @@ do
 		end
 		if returns.worth:GetText() ~= "+20" then fail(scenario, "its second goal is worth " .. tostring(returns.worth:GetText())) end
 		if returns.day:GetText() ~= "Goal 1 on " .. date("%Y-%m-%d", time()) then fail(scenario, "its foot says: " .. tostring(returns.day:GetText())) end
-		if returns.count:GetText() ~= "10 / 75" or math.abs(returns.bar.share - 10 / 75) > 0.001 then
+		if returns.count:GetText() ~= "10 of 75" or math.abs(returns.bar.share - 10 / 75) > 0.001 then
 			fail(scenario, "10 of 75 reads " .. tostring(returns.count:GetText()) .. " and fills " .. returns.bar.share)
 		end
 		-- The metal by the goals left: one goal is gold at once, three go by bronze.
