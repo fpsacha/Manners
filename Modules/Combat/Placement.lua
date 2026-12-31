@@ -22,9 +22,11 @@ local InCombatLockdown = _G.InCombatLockdown
 local Move = {}
 Moments.Move = Move
 
--- How long a gap takes to open and a group to close up, and how faint the rest of a group is
--- round the one card the outline is about.
-local SLIDE, FAINT, COLUMNS = 0.12, Mover.STYLE.restOfGroup, 8
+-- How long a gap takes to open and a group to close up, everything a button changed to be
+-- where it goes, and how faint the rest of a group is round the one card the outline is about.
+local SLIDE, ALL, FAINT, COLUMNS = 0.14, 0.20, Mover.STYLE.restOfGroup, 8
+-- As the screen opens the cards come up from this much lower.
+local LOW = 6
 
 ---------------------------------------------------------------------------
 -- the pieces
@@ -129,7 +131,6 @@ end
 
 function C.Steady(change) return Groups.ByHand(nil, change) end
 C.Sizes, C.AllOf, C.IsOneRow, C.CanTidy = Groups.Sizes, Groups.AllOf, Groups.IsOneRow, Groups.CanTidy
-C.OneRow, C.Tidy, C.SameSize, C.Step = Groups.OneRow, Groups.Tidy, Groups.SameSize, Groups.Step
 
 ---------------------------------------------------------------------------
 -- the cards a fight alone shows
@@ -172,8 +173,13 @@ local function Frame(key) return Groups.Slot(key) and Groups.Button(key) or face
 -- following the hand
 ---------------------------------------------------------------------------
 
--- Cards on their way: [key] = { from x, from y, to x, to y, seconds left }, on the screen.
+-- Cards on their way: [key] = { from x, from y, to x, to y }, on the screen, their motion
+-- "card <key>"; and where each is seen that is not at its place.
 local sliding, offset = {}, {}
+-- The one card that flies from the hand to its place, on its copy: { key, dx, dy, size }.
+local flight
+-- Those still coming up as the screen opens (C.Come).
+local coming = {}
 
 local function Stand(key, x, y)
 	local f, at = Frame(key), Groups.at[key]
@@ -188,42 +194,104 @@ local function Now(key)
 	local now = offset[key]
 	return now and now[1] or at.x, now and now[2] or at.y
 end
+-- Where a card is seen, which is where a press takes it.
+function C.Now(key)
+	if not Groups.at[key] then return nil end
+	return Now(key)
+end
 
-local function Slide(key, x, y)
+-- Along the way as far as its motion is; one that has none (calm effects) is there.
+local function Along(key, s)
+	local k = Mover.Value("card " .. key, 1)
+	if not Mover.Under("card " .. key) then sliding[key] = nil end
+	if Groups.at[key] then Stand(key, s[1] + (s[3] - s[1]) * k, s[2] + (s[4] - s[2]) * k) end
+end
+
+local function Slide(key, x, y, seconds, ease)
 	local nx, ny = Now(key)
 	local s = sliding[key]
 	if s and s[3] == x and s[4] == y or not s and nx == x and ny == y then return end
-	sliding[key] = { nx, ny, x, y, SLIDE }
+	sliding[key] = { nx, ny, x, y }
+	Mover.End("card " .. key)
+	Mover.Glide("card " .. key, 0, 1, seconds or SLIDE, ease)
+	Along(key, sliding[key])
 end
 
 -- Every frame of the move screen; true while something is on its way.
-function C.Tick(elapsed)
-	local any = false
-	for key, s in pairs(sliding) do
-		any = true
-		s[5] = s[5] - (elapsed or 0)
-		local k = math.min(1, 1 - s[5] / SLIDE)
-		if not Groups.at[key] or k >= 1 then sliding[key] = nil end
-		if Groups.at[key] then Stand(key, s[1] + (s[3] - s[1]) * k, s[2] + (s[4] - s[2]) * k) end
-	end
+function C.Tick()
+	local any = next(sliding) ~= nil
+	for key, s in pairs(sliding) do Along(key, s) end
 	return any
 end
 
--- `change` made, and every card that stands elsewhere after it on its way there.
-local function Sliding(change)
-	local before = {}
+-- `change` made, and every card that stands elsewhere after it on its way there, the outline
+-- and the light with them.
+local function Sliding(change, seconds, ease)
+	local before, any = {}, false
 	for key in pairs(Groups.at) do before[key] = { Now(key) } end
 	wipe(sliding)
 	wipe(offset)
-	local answer = change()
+	local answer, more = change()
 	for key, at in pairs(Groups.at) do
 		local was = before[key]
 		if was and (was[1] ~= at.x or was[2] ~= at.y) then
+			any = true
 			Stand(key, was[1], was[2])
-			Slide(key, at.x, at.y)
+			Slide(key, at.x, at.y, seconds, ease)
 		end
 	end
+	if any then Mover.Together(seconds or SLIDE, ease or "out") end
+	return answer, more
+end
+-- What a button or an undo changed: all of it together.
+function C.Slide(change) return Sliding(change, ALL, "both") end
+for _, name in ipairs({ "OneRow", "Tidy", "SameSize", "Step" }) do
+	C[name] = function(by) return C.Slide(function() return Groups[name](by) end) end
+end
+
+-- At its place at once.
+local function Rest(key)
+	sliding[key] = nil
+	Mover.End("card " .. key)
+	local at = Groups.at[key]
+	if at then Stand(key, at.x, at.y) end
+end
+
+-- One card from where the hand had it, `size` big there, to its place, growing smaller.
+local function Land(key, x, y, size, seconds, ease)
+	local at = Groups.at[key]
+	flight = nil
+	Mover.End("fly")
+	Mover.Glide("fly", 1, 0, seconds, ease)
+	if at and Mover.Under("fly") then flight = { key = key, dx = x - at.x, dy = y - at.y, size = size } end
+end
+-- That card, where it is seen, and how much of the hand is still on it: 1 to 0.
+function C.Flight()
+	local at = flight and Groups.at[flight.key]
+	local v = at and Mover.Value("fly", 0) or 0
+	if v <= 0 then return nil end
+	return flight.key, at.x + flight.dx * v, at.y + flight.dy * v, v
+end
+
+-- `change` made of what the hand has at x, y, which then flies to where that puts it.
+local function Fly(p, x, y, change, seconds, ease)
+	local size = Groups.at[p.first].size
+	for _, c in ipairs(p.cells) do offset[c.key] = not p.single and { c[1] + x - p.x, c[2] + y - p.y } or nil end
+	local answer = Sliding(change, seconds, ease)
+	if p.single then
+		Rest(p.first)
+		Land(p.first, x, y, size, seconds, ease)
+	end
 	return answer
+end
+-- Escape: back to its empty place.
+function C.Back(p, x, y, change) return Fly(p, x, y, change, 0.18, "both") end
+-- How far from its place the piece is seen that the hand closes on.
+function HANDS.Aside(p)
+	if not p.single then return 0, 0 end
+	local at, _, x, y = Groups.at[p.first], C.Flight()
+	if not x or flight.key ~= p.first then x, y = Now(p.first) end
+	return x - at.x, y - at.y
 end
 
 function HANDS.Put(p, x, y)
@@ -237,9 +305,15 @@ function HANDS.Put(p, x, y)
 	local f = Frame(p.key)
 	f:ClearAllPoints()
 	f:SetPoint("CENTER", UIParent, "CENTER", x, y)
-	offset[p.key] = { x, y }
+	sliding[p.key], offset[p.key] = nil, { x, y }
 end
 function HANDS.Lift(p)
+	-- Taken as the screen opens, it is up at once.
+	for _, c in ipairs(p.cells) do
+		Mover.End("come " .. c.key)
+		if coming[c.key] and not sliding[c.key] then Stand(c.key, Groups.at[c.key].x, Groups.at[c.key].y) end
+		coming[c.key] = nil
+	end
 	-- What is held is over the rest.
 	for _, c in ipairs(p.key and p.cells or Group(p.group).cells) do
 		local slot, f = Groups.Slot(c.key), Frame(c.key)
@@ -247,15 +321,16 @@ function HANDS.Lift(p)
 		if slot then Moments.SetLevel(slot, Mover.LEVEL.held) else f:SetFrameLevel(Mover.LEVEL.held) end
 	end
 end
-function HANDS.Restore() Sliding(Moments.Place) end
+function HANDS.Restore(p, x, y) Fly(p, x, y, Moments.Place, 0.12) end
 
 local function IdOf(key)
 	local at = Groups.at[key]
 	return at and "g:" .. Groups.placed[at.group].keys[1] or nil
 end
 
--- Let go at x, y: a card by itself is a group of its own there.
-function HANDS.Save(p, x, y)
+-- Let go at x, y: a card by itself is a group of its own there. `dropped`: by the hand.
+function HANDS.Save(p, x, y, dropped)
+	local size = Groups.at[p.first].size
 	Sliding(function()
 		-- The held one is under the hand already.
 		for _, c in ipairs(p.cells) do offset[c.key] = nil end
@@ -264,10 +339,8 @@ function HANDS.Save(p, x, y)
 			return Groups.Move(p.group, x, y)
 		end)
 	end)
-	for _, c in ipairs(p.cells) do
-		sliding[c.key] = nil
-		if Groups.at[c.key] then Stand(c.key, Groups.at[c.key].x, Groups.at[c.key].y) end
-	end
+	for _, c in ipairs(p.cells) do Rest(c.key) end
+	if dropped and p.single then Land(p.first, x, y, size, 0.12) end
 	return IdOf(p.first)
 end
 
@@ -283,7 +356,7 @@ function HANDS.Order(p, dx, dy)
 	end)
 end
 
-function HANDS.Home(p) Sliding(function() return Groups.SavePlace(p.group, "under") end) end
+function HANDS.Home(p) C.Slide(function() return Groups.SavePlace(p.group, "under") end) end
 
 ---------------------------------------------------------------------------
 -- joining
@@ -384,11 +457,11 @@ function C.Close()
 	end
 	open = nil
 end
-function C.Join(p, into)
+function C.Join(p, into, x, y)
 	open = nil
-	Sliding(function()
+	Fly(p, x, y, function()
 		return Groups.ByHand(p.first, function() return Groups.Join(p.key or p.group, into.to, into.at, into.upright) end)
-	end)
+	end, SLIDE)
 	return IdOf(p.first)
 end
 
@@ -404,11 +477,14 @@ end
 -- `middle`: by a corner, begun again each time from `base`, what the hand took hold of.
 function HANDS.SetSize(p, size, middle, base)
 	local fits, limited
-	Groups.ByHand(p.first, function()
-		if base then Groups.From(base) end
-		if middle then Groups.Own(p.group, p.placed) end
-		if p.key then fits, limited = Groups.ResizeCard(p.key, size) else fits, limited = Groups.Resize(p.group, size) end
-	end)
+	local function Set()
+		Groups.ByHand(p.first, function()
+			if base then Groups.From(base) end
+			if middle then Groups.Own(p.group, p.placed) end
+			if p.key then fits, limited = Groups.ResizeCard(p.key, size) else fits, limited = Groups.Resize(p.group, size) end
+		end)
+	end
+	if base then Set() else C.Slide(Set) end
 	return fits or size, limited
 end
 function HANDS.Reach(p, size)
@@ -438,22 +514,29 @@ end
 function HANDS.SetGap(p, by)
 	local gap = p.gap + 2 * by
 	if by < 0 and p.gap > Groups.GAP_MAX then gap = Groups.GAP_MAX end
-	Groups.ByHand(p.first, function() return Groups.SetGap(p.group, gap) end)
+	C.Slide(function() Groups.ByHand(p.first, function() return Groups.SetGap(p.group, gap) end) end)
 end
 
--- `across` cards side by side: one is a column, all of them a row.
-local function Shape(p, across)
+-- `across` cards side by side: one is a column, all of them a row. `set`: what does it, or
+-- only says what it would do.
+local function Shape(p, across, set)
 	local n, many = p.n, p.n > 6
-	if across <= 1 then return Groups.SetShape(p.group, true, many and n or nil, p.placed) end
-	if across >= n then return Groups.SetShape(p.group, false, many and n or nil, p.placed) end
-	return Groups.SetShape(p.group, false, across, p.placed)
+	set = set or Groups.SetShape
+	if across <= 1 then return set(p.group, true, many and n or nil, p.placed) end
+	if across >= n then return set(p.group, false, many and n or nil, p.placed) end
+	return set(p.group, false, across, p.placed)
 end
+local function Across(p, shape) return shape == "column" and 1 or shape == "block" and Squarely(p.n) or math.min(p.n, COLUMNS) end
 
 -- "column", "block" or "row".
 function HANDS.SetShape(p, shape)
 	if shape == p.shape then return end
-	local across = shape == "column" and 1 or shape == "block" and Squarely(p.n) or math.min(p.n, COLUMNS)
-	Sliding(function() return Groups.ByHand(p.first, function() return Shape(p, across) end) end)
+	C.Slide(function() return Groups.ByHand(p.first, function() return Shape(p, Across(p, shape)) end) end)
+end
+-- The outline it would have then, nil for the shape it is in.
+function HANDS.WouldShape(p, shape)
+	local after = shape ~= p.shape and Shape(p, Across(p, shape), Groups.WouldShape)
+	return after and Mover.Grown(Roomy(after), Mover.OUT) or nil
 end
 
 -- A side pulled by `travel`: one card's width is one card more or less beside each other
@@ -470,10 +553,12 @@ function HANDS.SetSide(p, side, travel, base)
 	-- A column too long for the screen stands on two lines: what was asked for counts.
 	if across == (p.asked or p.across) then return false end
 	p.asked = across
-	Groups.ByHand(p.first, function()
-		Groups.From(base)
-		Groups.Own(p.group, p.placed)
-		return Shape(p, across)
+	Sliding(function()
+		Groups.ByHand(p.first, function()
+			Groups.From(base)
+			Groups.Own(p.group, p.placed)
+			return Shape(p, across)
+		end)
 	end)
 	return true
 end
@@ -492,9 +577,10 @@ function C.Icon(key)
 end
 
 -- One card in the hand is drawn a little larger, on a plain copy: no secure frame is ever
--- scaled, and what is kept is the plain place.
+-- scaled, and what is kept is the plain place. `lifted`: how much of that, 0 to 1; `from`:
+-- the size it had in the hand, where its place has another.
 local copy
-local function Copy(key, x, y)
+local function Copy(key, x, y, lifted, from)
 	local at = key and Groups.at[key]
 	if not at then
 		if copy then copy:Hide() end
@@ -507,10 +593,11 @@ local function Copy(key, x, y)
 		copy:SetFrameLevel(Mover.LEVEL.held + 5)
 		copy.look = Layout.Face(copy)
 	end
-	local size = at.size * Mover.STYLE.lift
+	local large = 1 + (Mover.STYLE.lift - 1) * lifted
+	local size = (at.size + ((from or at.size) - at.size) * lifted) * large
 	copy.look.icon:SetTexture(C.Icon(key))
 	Layout.Dress(copy.look, Groups.Look().frame, size, nil, nil)
-	copy:SetSize(at.cell * Mover.STYLE.lift, at.cell * Mover.STYLE.lift)
+	copy:SetSize(at.cell * size / at.size, at.cell * size / at.size)
 	copy:ClearAllPoints()
 	copy:SetPoint("CENTER", UIParent, "CENTER", x, y)
 	copy:Show()
@@ -544,13 +631,31 @@ local function Shade(key, at, share)
 end
 function Move.ShadeOf(key) return shades[key] and shades[key]:IsShown() and shades[key].fill:GetAlpha() or 0 end
 
+-- The cards come up to their places as the screen opens, from the left, all of them within
+-- `whole` seconds however many they are.
+function C.Come(wait, whole)
+	local keys, each = {}, 0.18
+	for key in pairs(Groups.at) do keys[#keys + 1] = key end
+	table.sort(keys, function(a, b)
+		local p, q = Groups.at[a], Groups.at[b]
+		if p.x ~= q.x then return p.x < q.x end
+		return p.y > q.y
+	end)
+	local apart = math.min(0.02, (whole - each) / math.max(1, #keys - 1))
+	for i, key in ipairs(keys) do
+		coming[key] = true
+		Mover.Glide("come " .. key, 0, 1, each, "out", wait + (i - 1) * apart, true)
+	end
+end
+
 local function Paint()
 	local held, plain = {}, Groups.Look().frame == "plain"
 	for _, c in ipairs(state.held and state.held.cells or {}) do held[c.key] = true end
 	for key, at in pairs(Groups.at) do
+		local come = coming[key] and Mover.Value("come " .. key, 1) or 1
 		local slot, f = Groups.Slot(key), Frame(key)
 		local only = state.only and Groups.at[state.only]
-		local single = held[key] and state.held.single
+		local single = held[key] and state.held.single or state.flying == key
 		local share = 1
 		if single then
 			share = 0
@@ -559,17 +664,20 @@ local function Paint()
 		elseif state.share and not held[key] and key ~= state.one and not state.bright[at.group] and key ~= state.only then
 			share = state.share
 		end
+		if not single then share = Mover.Toward("share " .. key, share, 0.12) end
+		if coming[key] and not sliding[key] and not held[key] then Stand(key, at.x, at.y - (Mover.Calm() and 0 or LOW * (1 - come))) end
+		if come >= 1 then coming[key] = nil end
 		local worded = at.text ~= nil and key ~= state.tag and key ~= state.sized and not single
 		if slot then
-			slot.face:SetAlpha(plain and share > 0 and 1 or share)
+			slot.face:SetAlpha((plain and share > 0 and 1 or share) * come)
 			slot.word:SetAlpha(plain and share > 0 and share or 1)
 			slot.word:SetShown(worded)
 		elseif f then
-			f:SetAlpha(plain and share > 0 and 1 or share)
+			f:SetAlpha((plain and share > 0 and 1 or share) * come)
 			f.look.word:SetAlpha(plain and share > 0 and share or 1)
 			f.look.word:SetShown(worded)
 		end
-		Shade(key, at, plain and share > 0 and share or 1)
+		Shade(key, at, plain and share > 0 and 1 - (1 - share) * come or 1)
 	end
 end
 
@@ -580,12 +688,15 @@ end
 function C.Look(new)
 	if new.held and not new.held.group then new.held = nil end
 	local single = new.held and new.held.single
-	Copy(single and new.held.first or nil, new.x, new.y)
+	if single then flight = nil end
+	local key, x, y, v = C.Flight()
+	if single then Copy(new.held.first, new.x, new.y, Mover.Value("lift", 1)) else Copy(key, x, y, v, key and flight.size) end
+	new.flying = key
 	local lit = {}
 	for i in ipairs(Groups.List()) do lit[i] = new.bright and new.bright[i] and "1" or "0" end
 	new.says = table.concat({ tostring(new.only), tostring(new.tag), tostring(new.sized), tostring(new.one), tostring(new.held and new.held.id),
-		tostring(new.share), table.concat(lit) }, "|")
-	if new.says == state.says then return end
+		tostring(new.share), table.concat(lit), tostring(key) }, "|")
+	if new.says == state.says and not Mover.Moving() then return end
 	state = new
 	Paint()
 end
@@ -667,8 +778,14 @@ PromptMove.RegisterProvider({
 
 -- The move over (Done, Escape, a fight's start before the lockdown).
 function Move.Close()
-	Move.trying, open, wouldFor, state = false, nil, nil, {}
-	-- Nothing of the move is left on a card.
+	Move.trying, open, wouldFor, state, flight = false, nil, nil, {}, nil
+	-- Nothing of the move is left on a card, and none of them is left on its way.
+	for key in pairs(offset) do Rest(key) end
+	wipe(coming)
+	for key in pairs(Groups.at) do
+		local slot = Groups.Slot(key)
+		if slot then slot.face:SetAlpha(1) elseif faces[key] then faces[key]:SetAlpha(1) end
+	end
 	for key, s in pairs(shades) do
 		s:Hide()
 		local slot = Groups.Slot(key)

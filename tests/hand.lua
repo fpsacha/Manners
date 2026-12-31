@@ -18,6 +18,10 @@ return function(ns)
 		w.x, w.y = x, y
 		w.tick(seconds)
 	end
+	-- Everything that is on its way there.
+	function w.settle()
+		for _ = 1, 4 do w.tick() end
+	end
 	function w.down(x, y)
 		w.to(x, y)
 		Mover.Glass():GetScript("OnMouseDown")(Mover.Glass(), "LeftButton")

@@ -111,6 +111,7 @@ do
 		if #ids ~= 2 or ids[1] ~= "prompt" then fail(scenario, "its pieces are " .. table.concat(ids, " ")) end
 		if G.Of("@breakfree") ~= 1 or #G.placed[1].keys ~= 3 then fail(scenario, "break free is not one of the cards") end
 		-- Lit, gold and with a word; no name, no PREVIEW, no Drag to move.
+		for _ = 1, 4 do M.Tick(0.15) end
 		if a.face:GetAlpha() ~= 1 or not a.word:IsShown() or not a.button:IsShown() then fail(scenario, "a card is not lit") end
 		local name = tostring(ns.Prompt.regions.nameText:GetText())
 		if name:find("PREVIEW", 1, true) or name:find("Drag", 1, true) or not name:find("Arthas", 1, true) then fail(scenario, "the prompt reads " .. name) end
@@ -126,8 +127,7 @@ do
 		if ns.PromptMove.Active() or M.Glass():IsShown() or M.Bar():IsShown() or M.Keys():IsShown() or M.Keys():IsKeyboardEnabled() or face:IsShown() then
 			fail(scenario, "locking the prompt left some of it up")
 		end
-		for _ = 1, 4 do M.Dim():GetScript("OnUpdate")(M.Dim(), 0.1) if not M.Dim():GetScript("OnUpdate") then break end end
-		if M.Dim():IsShown() then fail(scenario, "the game stays dimmed") end
+		if M.Dim():IsShown() or M.Dim():GetScript("OnUpdate") then fail(scenario, "the game stays dimmed") end
 	end
 	done()
 end

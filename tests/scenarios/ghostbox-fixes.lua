@@ -48,7 +48,7 @@ local function with(scenario, body)
 end
 
 local function gone(ns, scenario, box, when)
-	if box:IsMouseEnabled() or ns.Mover.Glass():IsShown() then
+	if box:IsMouseEnabled() or ns.Mover.Glass():IsMouseEnabled() then
 		fail(scenario, "a box over break free still takes the mouse " .. when)
 	end
 	if ns.Moments.Move.FaceOf("@breakfree"):IsShown() then fail(scenario, "break free's picture stands there " .. when) end

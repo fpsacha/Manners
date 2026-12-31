@@ -5,6 +5,8 @@
 --
 -- How any of it looks is Mover.STYLE (MoveStyle.lua). One light, never two: something
 -- chosen keeps it, and what is only pointed at then has a thin line and nothing to grab.
+-- A picture is drawn from what is true and how far each motion is (MoveMotion.lua): with
+-- none under way and nothing changed, nothing is drawn.
 -- All of it on plain frames, out of a fight only.
 
 local _, ns = ...
@@ -14,8 +16,11 @@ local S = assert(Mover.STYLE, "MoveStyle.lua loads first")
 local Lay, Plain, Picture, Slice = Mover.Lay, Mover.Plain, Mover.Picture, Mover.Slice
 
 local OUT = Mover.OUT
--- How long the dark takes to come, and a size told by the wheel stays.
-local FADE, NOTE = 0.15, 0.8
+-- How long the dark takes to come and to go, to go for Try it, and what is drawn over it to
+-- go as the player ends it; how long a size told by the wheel stays.
+local FADE, TRY, LEAVE, NOTE = 0.25, 0.20, 0.10, 0.8
+-- How long the outline takes from one thing to the next, and the light.
+local LINE, LIGHT = 0.14, 0.22
 -- The line's texture reaches this far outside the box it is drawn round.
 local ROUND = 4
 -- From a card to its tag, and to the tag of one that is chosen, clear of its corners.
@@ -27,10 +32,18 @@ Mover.LEVEL = { glass = 1, art = 20, held = 100, over = 130, tools = 180, bar = 
 local dim, glass, art, over, under
 local outlines, holes, landings, patches, shadows, slabs = {}, {}, {}, {}, {}, {}
 local light, tag, number, line, guides
-local dimTo = 0
+local dimTo, dimIn = 0, FADE
+-- How long what is drawn still has to fade away, once the screen is closed.
+local leaving
+-- What a picture had on it last, by what it is about; the outline that has just gone.
+local there, last = {}, nil
+-- What has just landed and is crossed by a light: { its cards' boxes, its group's }.
+local shine
+local glints, pill = {}, nil
 local note
 -- Where the light lies: { x, y, half its width, half its height }.
 local lit
+local litBy
 -- What was dimmed itself: things of the core and the modules.
 local faded = {}
 -- The game's action buttons that are on the screen (Bars).
@@ -56,8 +69,9 @@ local function BuildDark()
 end
 
 -- The light on the box { left, right, bottom, top }, and four rectangles of the same dark
--- round it, edge to edge, to the ends of the screen. Without a box it stays where it was.
-local function PaintLight(b)
+-- round it, edge to edge, to the ends of the screen. Without a box it stays where it was. To
+-- another thing (`who`) it travels.
+local function PaintLight(b, who)
 	local sw, sh = Mover.Screen()
 	if not sw then return end
 	if b then
@@ -66,7 +80,10 @@ local function PaintLight(b)
 			Round(math.max(S.lightLeast[2], (b[4] - b[3]) / 2 + S.lightReach[2])) }
 	end
 	lit = lit or { 0, 0, S.lightLeast[1], S.lightLeast[2] }
-	local x, y, rx, ry = lit[1], lit[2], lit[3], lit[4]
+	litBy = who or litBy
+	light.seen = Mover.Seen("light", litBy, lit, LIGHT)
+	light.pool:SetVertexColor(S.pool[1], S.pool[2], S.pool[3], S.pool[4] * Mover.Value("pool", 1))
+	local x, y, rx, ry = light.seen[1], light.seen[2], light.seen[3], light.seen[4]
 	local function Put(t, l, r, low, top)
 		t:SetShown(r > l and top > low)
 		t:ClearAllPoints()
@@ -82,19 +99,36 @@ local function PaintLight(b)
 	Put(light.rects[4], x + rx, sw / 2, low, top)
 end
 
+-- All that is drawn over the dark, out of sight, and as it was.
+local function Gone()
+	leaving = nil
+	glass:Hide()
+	glass:SetAlpha(1)
+	line:Hide()
+	Mover.Tip(nil)
+	Mover.HideBar()
+	Mover.HideTools()
+end
+
+-- The dark's own script, which goes on a moment after the screen is closed, and ends itself.
 local function Fade(self, elapsed)
+	elapsed = elapsed or 0
 	local a = self:GetAlpha()
-	local by = (elapsed or 0) / FADE
+	local by = elapsed / dimIn
 	a = a < dimTo and math.min(dimTo, a + by) or math.max(dimTo, a - by)
 	self:SetAlpha(a)
-	if a == dimTo then
+	if leaving then
+		leaving = leaving - elapsed
+		if leaving <= 0 then Gone() else glass:SetAlpha(leaving / LEAVE) end
+	end
+	if a == dimTo and not leaving then
 		self:SetScript("OnUpdate", nil)
 		if a == 0 then self:Hide() end
 	end
 end
-local function DimTo(to)
+local function DimTo(to, seconds)
 	if dimTo == to then return end
-	dimTo = to
+	dimTo, dimIn = to, Mover.Calm() and 0.08 or seconds
 	if to > 0 then dim:Show() end
 	dim:SetScript("OnUpdate", Fade)
 end
@@ -121,14 +155,18 @@ local function Outline(n)
 	-- A held card's own edge.
 	o.edges = {}
 	for i = 1, 8 do o.edges[i] = Mover.Solid(o, "ARTWORK", i > 4 and S.black or S.white, 1, i > 4 and 0 or 1) end
-	o.corners = {}
+	-- Pointed at, a corner's thick one comes over it.
+	o.corners, o.hots = {}, {}
 	for i, at in ipairs(POINTS) do
 		local c = { dark = Picture(o, "ARTWORK", 1, "Corners", S.black, S.halo), white = Picture(o, "ARTWORK", 2, "Corners", S.white) }
-		for _, t in pairs(c) do
-			t:SetSize(32, 32)
-			t:SetPoint(at[3], o, at[3], at[4], at[5])
+		local h = { dark = Picture(o, "ARTWORK", 3, "Corners", S.black, S.halo), white = Picture(o, "ARTWORK", 4, "Corners", S.white) }
+		for _, list in ipairs({ c, h }) do
+			for _, t in pairs(list) do
+				t:SetSize(32, 32)
+				t:SetPoint(at[3], o, at[3], at[4], at[5])
+			end
 		end
-		o.corners[i] = c
+		o.corners[i], o.hots[i] = c, h
 	end
 	o.right, o.bottom = Picture(o, "ARTWORK", 3, "Handle", S.white), Picture(o, "ARTWORK", 3, "Handle", S.white)
 	o.right:SetPoint("CENTER", o, "RIGHT", 0, 0)
@@ -246,29 +284,121 @@ local function Build()
 	number.text = Mover.Text(number, { S.hand[1], S.hand[2], "OUTLINE" })
 	number.text:SetPoint("CENTER", number, "CENTER", 0, 0)
 	number:Hide()
+	pill = Plated(Mover.LEVEL.over + 6, "bright", S.pillHigh, S.pill)
+	glass:RegisterEvent("UI_SCALE_CHANGED")
+	glass:RegisterEvent("DISPLAY_SIZE_CHANGED")
+	glass:SetScript("OnEvent", function() ns.Guard("move screen", Mover.Rescaled) end)
 	line = Mover.Panel(Mover.LEVEL.say, S.sayHigh, false)
 	line.text = Mover.Text(line, S.say)
 	line.text:SetPoint("CENTER", line, "CENTER", 0, 0)
 end
 
-function Mover.ShowArt(on)
+-- A line is never thinner than a pixel, on however small a screen or UI scale: how many times
+-- as thick as its texture it is drawn.
+local thick = 1
+local function Measure()
+	local get, scale = _G.GetPhysicalScreenSize, UIParent:GetEffectiveScale()
+	local _, high = nil, nil
+	if type(get) == "function" then _, high = get() end
+	thick = 1
+	-- The client's own rule: 768 units are the screen's height at a scale of 1.
+	if type(high) == "number" and high > 0 and type(scale) == "number" and scale > 0 then thick = math.max(1, 768 / high / scale / 1.5) end
+end
+-- The screen has another size, or the UI another scale, with the move screen up.
+function Mover.Rescaled()
+	if not Mover.IsOpen() or _G.InCombatLockdown() then return end
+	Measure()
+	bars, lit = nil, nil
+	Mover.ForgetMotion()
+	Mover.Remeasure()
+	Mover.Stale()
+end
+
+-- `gently`: closed by the player, it fades; else it is gone in this call, and nothing of it
+-- goes on into a fight.
+function Mover.ShowArt(on, gently)
 	if not dim then
 		if not on then return end
 		Build()
 	end
-	note, bars, lit = nil, nil, nil
+	note, bars, lit, litBy, last, shine = nil, nil, nil, nil, nil, nil
+	there = {}
 	if on then
+		if leaving then Gone() end
+		Measure()
+		glass:EnableMouse(true)
+		glass:EnableMouseWheel(true)
 		glass:Show()
+		under:Show()
 	else
-		glass:Hide()
-		line:Hide()
-		Mover.Tip(nil)
-		Mover.HideBar()
-		if Mover.HideTools then Mover.HideTools() end
+		glass:EnableMouse(false)
+		glass:EnableMouseWheel(false)
+		-- The cards are gone from over their shadows.
+		under:Hide()
 		for t in pairs(faded) do t.fade(1) end
 		faded = {}
+		if gently and dim:IsShown() then leaving = LEAVE else Gone() end
 	end
-	DimTo(on and 1 or 0)
+	DimTo(on and 1 or 0, FADE)
+	if leaving then dim:SetScript("OnUpdate", Fade) end
+	if not on and not gently then
+		dim:SetScript("OnUpdate", nil)
+		dim:SetAlpha(0)
+		dim:Hide()
+	end
+end
+
+---------------------------------------------------------------------------
+-- the first visit
+---------------------------------------------------------------------------
+--
+-- Told once for good on this account (db.global): `moveSeen`, true once something was
+-- dragged, else how often the screen was ended without; `moveOne`, true once the second line
+-- was read. Never in the first setup, which has a line of its own.
+
+-- What the first line stands over, and whether the second is wanted, or was up.
+local first, one, oneUp
+
+local function Told()
+	local db = ns.db and ns.db.global
+	return type(db) == "table" and db or {}
+end
+
+-- The screen comes up: the cards to their places, the bar, then the light and the outline of
+-- `p`, the biggest group. All of it can be used from the first frame.
+function Mover.Arrive(p)
+	local known = Told()
+	first, one, oneUp = nil, false, false
+	if p and not ns.PromptMove.FromSetup() and known.moveSeen ~= true and (tonumber(known.moveSeen) or 0) < 2 then first = p.id end
+	local cards = Mover.Cards()
+	if cards then cards.Come(first and 0.05 or 0, first and 0.30 or 0.25) end
+	Mover.Glide("bar", 0, 1, 0.16, "out", first and 0.20 or 0.05, true)
+	local wait = first and 0.35 or 0.15
+	Mover.Glide("pool", 0, 1, 0.10, "out", wait, true)
+	Mover.Glide("show lead", 0, 1, 0.08, "out", wait, true)
+	if first then
+		Mover.Glide("show pill", 0, 1, 0.16, "out", wait, true)
+		-- Its outline closes on it, this once.
+		Mover.Glide("draw", 14, 0, 0.25, "out", wait)
+	end
+	there = { lead = true, pill = true }
+end
+
+-- The hand has taken something: nobody needs to be told that it can.
+function Mover.Dragged(p)
+	local known = Told()
+	known.moveSeen, first = true, nil
+	if p.key then known.moveOne = true elseif p.group and p.n > 1 and not known.moveOne then one = true end
+end
+-- Any press after it was read, and the end of the screen.
+function Mover.HintSeen()
+	if oneUp then Told().moveOne, one, oneUp = true, false, false end
+end
+function Mover.HintOver()
+	Mover.HintSeen()
+	local known = Told()
+	if first and known.moveSeen ~= true then known.moveSeen = (tonumber(known.moveSeen) or 0) + 1 end
+	first = nil
 end
 function Mover.Glass() return glass end
 function Mover.Dim() return dim end
@@ -369,11 +499,22 @@ end
 
 local function Moved(b, dx, dy) return { b[1] + dx, b[2] + dx, b[3] + dy, b[4] + dy } end
 
+-- How much of something there is, that comes in a moment: all there but on its first pictures.
+local seen = {}
+local function Fresh(key, seconds)
+	if not there[key] and not seen[key] then Mover.Glide("show " .. key, 0.35, 1, seconds or 0.08, "out", 0, true) end
+	seen[key] = true
+	return Mover.Value("show " .. key, 1)
+end
+
 -- `o`: { box (its white line), red, thin (only pointed at), grips, sides, grip and side (the
--- one pointed at or held), fill, glow, held (a deep shadow), tight (a held card's own edge) }.
+-- one pointed at or held), fill, glow, held (how much of a deep shadow), tight (a held card's
+-- own edge), alpha }.
 local function PaintOutline(n, o)
 	local f, b = Outline(n), o.box
 	Lay(f, b)
+	f:SetAlpha(o.alpha or 1)
+	f.back:SetAlpha(o.alpha or 1)
 	local w, h = b[2] - b[1], b[4] - b[3]
 	local low = o.tight and Mover.LEVEL.held - 10 or Mover.LEVEL.art + n
 	f:SetFrameLevel(low)
@@ -381,13 +522,18 @@ local function PaintOutline(n, o)
 	if f.back:IsShown() then Lay(f.back, b) end
 	local c = o.red and S.red or S.white
 	f.red = o.red == true
-	f.shadow:SetShown(o.held == true)
-	if o.held then f.shadow:Put(f, S.shadowHeld[1], S.shadowHeld[2], w, h) end
+	local deep = o.held or 0
+	f.shadow:SetShown(deep > 0)
+	if deep > 0 then
+		f.shadow:Put(f, S.shadowHeld[1], S.shadowHeld[2], w, h)
+		f.shadow:Tint(S.black, S.shadowHeld[3] * deep)
+	end
 	f.glow:SetShown(o.glow == true)
 	if o.glow then f.glow:Put(f, S.glowOut, 0, w, h) end
 	for _, part in ipairs({ "fill", "halo", "line" }) do
 		f[part]:SetShown(not o.tight and (part ~= "fill" or o.fill ~= nil))
-		if not o.tight then f[part]:Put(f, ROUND, 0, w, h) end
+		f[part].corner = 14 * thick
+		if not o.tight then f[part]:Put(f, ROUND * thick, 0, w, h) end
 	end
 	if o.fill then f.fill:Tint(S.washed, o.fill) end
 	f.line:Tint(c, S.line)
@@ -403,19 +549,25 @@ local function PaintOutline(n, o)
 	f.hot = nil
 	for i, at in ipairs(POINTS) do
 		local hot = o.grip and o.grip[1] == at[1] and o.grip[2] == at[2]
-		local cell = (hot and 2 or 0) + short
-		local l, r = cell / 4, (cell + 1) / 4
-		if at[1] > 0 then l, r = r, l end
-		for part, t in pairs(f.corners[i]) do
-			local top = part == "dark" and 0.5 or 0
-			t:SetShown(o.grips == true)
-			t:SetTexCoord(l, r, at[2] > 0 and top or top + 0.5, at[2] > 0 and top + 0.5 or top)
+		-- It answers in the frame it is pointed at in, and is all there a moment later.
+		local much = Mover.Toward("grip " .. n .. " " .. i, hot and 1 or 0, 0.08)
+		for k, list in ipairs({ f.corners[i], f.hots[i] }) do
+			local cell = 2 * (k - 1) + short
+			local l, r = cell / 4, (cell + 1) / 4
+			if at[1] > 0 then l, r = r, l end
+			for part, t in pairs(list) do
+				local top = part == "dark" and 0.5 or 0
+				t:SetShown(o.grips == true and (k == 1 or much > 0))
+				t:SetTexCoord(l, r, at[2] > 0 and top or top + 0.5, at[2] > 0 and top + 0.5 or top)
+				local tint, share = part == "dark" and S.black or c, (part == "dark" and S.halo or 1) * (k == 1 and 1 or much)
+				t:SetVertexColor(tint[1], tint[2], tint[3], share)
+			end
 		end
-		f.corners[i].white:SetVertexColor(c[1], c[2], c[3])
 		if hot then f.hot = at end
 	end
 	for _, side in ipairs({ "right", "bottom" }) do
-		local size = o.side == side and S.handleHot or S.handle
+		local much = Mover.Toward("side " .. n .. side, o.side == side and 1 or 0, 0.08)
+		local size = { S.handle[1] + (S.handleHot[1] - S.handle[1]) * much, S.handle[2] + (S.handleHot[2] - S.handle[2]) * much }
 		-- The capsule is 6 by 32 of a picture of 16 by 64.
 		local across, along = 16 * size[1] / 6, 64 * size[2] / 32
 		f[side]:SetShown(o.sides ~= nil and o.sides[side] == true)
@@ -426,8 +578,9 @@ end
 
 -- A soft shadow under every card, and one more under a group: it is felt without a box.
 -- `held`: the piece in the hand, by how much it is away from its place.
-local function PaintShadows(held)
+local function PaintShadows(held, flying)
 	local boxes, wide = {}, {}
+	local cards = Mover.Cards()
 	for _, p in ipairs(Mover.Trying() and {} or Mover.Pieces()) do
 		local mine = held and held.part == "piece" and (held.piece.id == p.id or held.piece.key and held.piece.group == p.group)
 		local out, down
@@ -436,9 +589,11 @@ local function PaintShadows(held)
 			if not mine then wide[#wide + 1] = { p.x - p.w / 2 - out, p.x + p.w / 2 + out, p.y - p.h / 2 - out - down, p.y + p.h / 2 + out - down, S.shadowGroup[3] } end
 		else
 			for _, c in ipairs(p.cells) do
-				if not mine or held.piece.key and c.key ~= held.piece.key then
+				if (not mine or held.piece.key and c.key ~= held.piece.key) and c.key ~= flying then
 					out, down = S.shadowCard[1], S.shadowCard[2]
-					boxes[#boxes + 1] = { c[1] - c[3] - out, c[1] + c[3] + out, c[2] - c[4] - out - down, c[2] + c[4] + out - down }
+					-- Under it where it is seen, on its way too.
+					local x, y = cards.Now(c.key)
+					boxes[#boxes + 1] = { x - c[3] - out, x + c[3] + out, y - c[4] - out - down, y + c[4] + out - down }
 				end
 			end
 			if p.n > 1 and not mine then
@@ -469,7 +624,7 @@ end
 -- A size, large and white: by one card where its word stands, for anything else beside the
 -- corner that is held.
 local function Say(text, words, p, dir)
-	number.text:SetFont(_G.STANDARD_TEXT_FONT, words and S.number[1] or S.hand[1], "OUTLINE")
+	Mover.Beat(number.text, { words and S.number[1] or S.hand[1], nil, "OUTLINE" }, "hand")
 	number.text:SetText(text)
 	local w, h = Mover.Wide(number.text) + 4, S.hand[1] + 4
 	local o, sw, sh = Mover.Outline(p), Mover.Screen()
@@ -485,6 +640,7 @@ local function Say(text, words, p, dir)
 		x = math.max(-sw / 2 + w / 2, math.min(sw / 2 - w / 2, x))
 		y = math.max(-sh / 2 + h / 2, math.min(sh / 2 - h / 2, y))
 	end
+	x = x + Mover.Aside("hand")
 	Lay(number, { x - w / 2, x + w / 2, y - h / 2, y + h / 2 })
 	return card and p.first or nil
 end
@@ -509,6 +665,7 @@ end
 local function Tell(p, text)
 	line:SetShown(text ~= nil)
 	if not text then return end
+	line:SetAlpha(Fresh("tell", 0.12))
 	line.text:SetText(text)
 	line:Wide(Mover.Wide(line.text) + 28)
 	local w, h, o = line.wide, S.sayHigh, Mover.Outline(p)
@@ -557,12 +714,25 @@ local function Way(i, at, b, with)
 end
 
 local function Guide(i, at, b, with)
-	local g = guides[i]
+	local g, key = guides[i], "guide " .. i
 	local way = at and with and Way(i, at, b, with)
-	g:SetShown(way ~= nil and way ~= false)
-	g.chip:SetShown(way and way[5] ~= nil or false)
+	if way and not g.way then
+		Mover.Glide(key, 0.35, 1, 0.06, "out", 0, true)
+	elseif g.way and not way then
+		Mover.Glide(key, 1, 0, 0.10, "in", 0, true)
+	end
 	g.way = way or nil
-	if not way then return end
+	local much = Mover.Value(key, way and 1 or 0)
+	g:SetShown(much > 0)
+	g:SetAlpha(much)
+	-- One that goes stays where it was.
+	if not way then
+		if much <= 0 then g.chip:Hide() end
+		g.chip:SetAlpha(much)
+		return
+	end
+	g.chip:SetAlpha(much)
+	g.chip:SetShown(way[5] ~= nil)
 	local upright, where, from, to, far = way[1], way[2], way[3], way[4], way[5]
 	-- Clear of both things, where there is room for that.
 	local clear = to - from > 16 and 4 or 0
@@ -588,6 +758,85 @@ local function Guide(i, at, b, with)
 end
 
 ---------------------------------------------------------------------------
+-- a light over what has landed, and a word to a new player
+---------------------------------------------------------------------------
+
+-- `boxes` have just been let go of, or are about to land, in the group whose box is `group`.
+function Mover.Shine(boxes, group)
+	shine = { group }
+	for _, b in ipairs(boxes) do shine[#shine + 1] = b end
+	Mover.End("shine")
+	Mover.Glide("shine", 0, 1, 0.25, "both", 0.14)
+end
+
+local function PaintShine(showing)
+	local v = shine and showing and Mover.Value("shine", 1) or 1
+	local on = v > 0 and v < 1
+	for i = 1, math.max(#glints, on and #shine or 0) do
+		local f = glints[i]
+		if not f and on then
+			f = Plain(glass, Mover.LEVEL.over + 3)
+			if f.SetClipsChildren then f:SetClipsChildren(true) end
+			f.band = Picture(f, "ARTWORK", 1, "Pool", S.white, 1, "ADD")
+			glints[i] = f
+		end
+		if f and on and shine[i] then
+			local b = shine[i]
+			local w, h = b[2] - b[1], b[4] - b[3]
+			Lay(f, b)
+			-- A soft band, taller than the box, from beyond its left side to beyond its right.
+			local wide = math.min(w, 90)
+			f.band:SetSize(wide, 2 * h)
+			f.band:ClearAllPoints()
+			f.band:SetPoint("CENTER", f, "CENTER", (w + wide) * (v - 0.5), 0)
+			f.band:SetVertexColor(1, 1, 1, i == 1 and S.glintGroup or S.glint)
+		elseif f then
+			f:Hide()
+		end
+	end
+	if not on and not Mover.Under("shine") then shine = nil end
+end
+
+-- One line at a time: over the group a new player sees outlined, or beside the tag.
+local function PaintPill(showing, held, box)
+	local text, b
+	local w, h = 0, S.pillHigh
+	local function Say_(words)
+		text = words
+		pill.text:SetText(words)
+		w = Mover.Wide(pill.text) + 36
+	end
+	local p = showing and not held and not Mover.Asking() and first and Mover.Find(first)
+	if p then
+		Say_(L["Drag it anywhere"])
+		local o, _, sh = Mover.Outline(p), Mover.Screen()
+		local x, y = (o[1] + o[2]) / 2, o[4] + 16 + h / 2
+		if sh and y + h / 2 > sh / 2 - 8 then y = o[3] - 16 - h / 2 end
+		b = { x - w / 2, x + w / 2, y - h / 2, y + h / 2 }
+	elseif one and box and showing and not held then
+		Say_(L["Drag this for one card"])
+		h = S.tagHigh
+		local mine = Mover.Pointed()
+		local left = mine and mine.placed and (mine.placed.words or mine.placed.side) == "left"
+		local x = left and box[1] - 6 - w or box[2] + 6
+		b = { x, x + w, box[3], box[4] }
+	end
+	local tools = Mover.ToolsBox()
+	if b and tools and text and p and Shared(tools, b) then b = nil end
+	pill:SetShown(b ~= nil)
+	if not b then return end
+	oneUp = oneUp or not p
+	local sw = Mover.Screen()
+	if sw then
+		local by = math.max(0, -sw / 2 + 8 - b[1]) - math.max(0, b[2] - sw / 2 + 8)
+		b[1], b[2] = b[1] + by, b[2] + by
+	end
+	Lay(pill, b)
+	pill.plate:Fit(w, h)
+	pill:SetAlpha(Fresh("pill", 0.16))
+end
+
+---------------------------------------------------------------------------
 -- all of it
 ---------------------------------------------------------------------------
 
@@ -596,7 +845,7 @@ local function StandBack(share, bright)
 	for _, p in ipairs(Mover.Pieces()) do
 		if p.thing and p.thing.fade then
 			faded[p.thing] = true
-			p.thing.fade(bright[p.id] and 1 or share)
+			p.thing.fade(Mover.Toward("thing " .. p.id, bright[p.id] and 1 or share, 0.12))
 		end
 	end
 end
@@ -605,8 +854,9 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 	if not art then return end
 	local list, holes_, land, red_ = {}, {}, {}, {}
 	local cards = Mover.Cards()
-	local about, text, lightOn, guideBox
+	local about, text, lightOn, lightBy, guideBox
 	local showing = Mover.Trying() == false
+	seen = {}
 	local bright, share, only = {}, 1, nil
 	local function Red(p)
 		local red, bar, shared = Mover.Clash(p)
@@ -628,28 +878,36 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 			if not into then red, on = Red(at) end
 			guideBox = at.box
 			local box = Moved(Mover.Outline(p), dx, dy)
+			-- Picked up: how much of it is done.
+			local up = Mover.Value("lift", 1)
 			if p.single and p.group then
 				-- A card in the hand is a little larger, and wears its own white edge.
-				local by = p.w * S.lift / 2
+				local by = p.w * (1 + (S.lift - 1) * up) / 2
 				box = { held.x - by, held.x + by, held.y - by, held.y + by }
 			end
 			if into then
-				list[1] = { box = Mover.Grown(into.out, OUT), fill = S.fillTaking, glow = true }
+				list[1] = { box = Mover.Seen("into", into.word, Mover.Grown(into.out, OUT), LINE), fill = S.fillTaking, glow = true, alpha = Fresh("into " .. into.to) }
 				land = into.land
 			end
-			list[#list + 1] = { box = box, tight = p.single == true and p.group ~= nil, held = true, red = on, fill = not p.single and S.fillChosen or nil }
+			-- Where the hand is, this frame.
+			Mover.Place("lead", "hand", box)
+			seen.lead = true
+			list[#list + 1] = { box = box, tight = p.single == true and p.group ~= nil, held = up, red = on, fill = not p.single and S.fillChosen or nil }
 			for _, q in ipairs(red) do list[#list + 1] = { box = Mover.Outline(q), red = true } end
-			lightOn = into and into.out or box
+			lightOn, lightBy = into and into.out or box, into and "into " .. into.to or "hand"
 			if p.group and not p.key then bright[p.group] = true end
 			if into then bright[into.to] = true end
 		else
 			local now = Mover.Find(held.id)
 			if now then
 				local red, on = Red(now)
-				list[1] = { box = Mover.Outline(now), grips = now.by.Size(now) ~= nil, sides = now.sides, grip = held.part == "corner" and held.dir or nil,
+				-- The hand draws a corner; a side turns the group, whose cards travel.
+				if held.part == "corner" then Mover.Place("lead", now.id, Mover.Outline(now)) end
+				seen.lead = true
+				list[1] = { box = Mover.Seen("lead", now.id, Mover.Outline(now), LINE), grips = now.by.Size(now) ~= nil, sides = now.sides, grip = held.part == "corner" and held.dir or nil,
 					side = held.part == "side" and held.dir or nil, red = on, glow = true, fill = not now.key and S.fillChosen or nil }
 				for _, q in ipairs(red) do list[#list + 1] = { box = Mover.Outline(q), red = true } end
-				lightOn = now.box
+				lightOn, lightBy = now.box, now.id
 				if now.group and not now.key then bright[now.group] = true end
 			end
 		end
@@ -659,7 +917,12 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 		if chosen then share = S.rest elseif Mover.Opening() then share = S.first end
 		-- Pointing at one card of the chosen group, the outline is that card's alone, and the
 		-- light stays on the group.
-		lightOn = chosen and chosen.box or pointed and pointed.box
+		local on_ = chosen or Mover.Rested()
+		lightOn, lightBy = on_ and on_.box, on_ and on_.id
+		-- A visit's first outline waits for the cards, unless the pointer is on something.
+		if not Mover.Opening() then
+			for _, name in ipairs({ "show lead", "pool", "draw" }) do Mover.End(name) end
+		end
 		only = lead and lead.key and lead.id == pointedId and lead.key or nil
 		local drawn = {}
 		local over_ = Mover.over or {}
@@ -669,7 +932,14 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 				local first = p == lead
 				drawn[p.id] = true
 				local mine = first and over_.id == p.id
-				list[#list + 1] = { box = Mover.Outline(p), red = on, grips = first and p.by.Size(p) ~= nil, sides = chosen and p.id == chosen.id and p.sides or nil,
+				local box, much = Mover.Outline(p), nil
+				if first then
+					box, much = Mover.Seen("lead", p.id, box, LINE), Fresh("lead")
+					box = Mover.Grown(Moved(box, Mover.Aside("line"), 0), Mover.Value("draw", 0))
+				else
+					much = Fresh("other " .. p.id)
+				end
+				list[#list + 1] = { box = box, alpha = much, held = first and Mover.Value("settle", 0) or nil, red = on, grips = first and p.by.Size(p) ~= nil, sides = chosen and p.id == chosen.id and p.sides or nil,
 					grip = mine and over_.part == "corner" and over_.dir or nil, side = mine and over_.part == "side" and over_.dir or nil,
 					fill = first and not p.key and (chosen and S.fillChosen or S.fill) or nil, glow = first and chosen ~= nil }
 				if not about and on then
@@ -691,18 +961,45 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 			end
 		end
 	end
-	DimTo(showing and 1 or 0)
-	PaintLight(lightOn)
-	PaintShadows(held)
+	DimTo(showing and 1 or 0, TRY)
+	PaintLight(lightOn, lightBy)
+	Mover.outlined = {}
+	for i, o in ipairs(list) do Mover.outlined[i] = o end
+	-- What was let go of still comes down to its place, the shadow closing under it.
+	local flying, fx, fy, left
+	if cards and showing and not held then flying, fx, fy, left = cards.Flight() end
+	if flying then
+		local by = cards.Card(flying).cell * (1 + (S.lift - 1) * left) / 2
+		list[#list + 1] = { box = { fx - by, fx + by, fy - by, fy + by }, tight = true, held = left, alpha = left }
+	end
+	-- What the picture under the pointer would make of the group.
+	local would = showing and not held and Mover.Previewed()
+	if would then list[#list + 1] = { box = would, alpha = 0.8 * Fresh("would") } end
+	-- An outline that is about nothing any more goes as it stood.
+	if seen.lead then
+		last = list[1]
+		Mover.End("gone")
+	else
+		if there.lead then
+			Mover.Gone("lead")
+			Mover.Glide("gone", 1, 0, 0.10, "in", 0, true)
+		end
+		local much = Mover.Value("gone", 0)
+		if last and much > 0 then list[#list + 1] = { box = last.box, grips = last.grips, sides = last.sides, alpha = much } end
+	end
+	if not (held and held.into) then Mover.Gone("into") end
+	PaintShadows(held, flying)
 	for i, o in ipairs(list) do PaintOutline(i, o) end
 	for i = #list + 1, #outlines do
 		outlines[i]:Hide()
 		outlines[i].back:Hide()
 	end
-	Mover.outlined = list
 	local low = Mover.LEVEL.art - 10
 	Squares(holes, holes_, art, low, Hole)
-	Squares(landings, land, art, low, Landing, function(s, b) s.icon:SetTexture(cards and cards.Icon(b.key)) end)
+	Squares(landings, land, art, low, Landing, function(s, b)
+		s.icon:SetTexture(cards and cards.Icon(b.key))
+		s:SetAlpha(Fresh("land"))
+	end)
 	Squares(patches, red_, over, Mover.LEVEL.over, Patch)
 	Guide(1, held and held.gx, guideBox, held and held.wx)
 	Guide(2, held and held.gy, guideBox, held and held.wy)
@@ -713,6 +1010,7 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 	tag:SetShown(box ~= nil and box ~= false)
 	if box then
 		Lay(tag, box)
+		tag:SetAlpha(Fresh("tag " .. tagged))
 		tag:Wide(box[2] - box[1])
 		local on = pointedId == "c:" .. tagged or chosen ~= nil and chosen.key == tagged
 		tag.plate:Wear(on and "bright" or "raised")
@@ -734,7 +1032,12 @@ function Mover.PaintArt(held, chosen, pointed, tagged, pointedId)
 	else
 		number:Hide()
 	end
+	PaintShine(showing)
+	PaintPill(showing, held, tag:IsShown() and box)
 	StandBack(share, bright)
+	Mover.PaintWarm()
+	there = seen
+	Mover.TogetherOver()
 	if cards then
 		cards.Look({ only = only, tag = box and tagged or nil, sized = sized, share = share, bright = bright, one = held and held.piece.key or chosen and chosen.key or nil,
 			held = held and held.part == "piece" and held.piece or nil, x = held and held.x, y = held and held.y })
@@ -743,15 +1046,16 @@ end
 
 -- For the tests: what is drawn now.
 function Mover.Drawn()
-	local out = { outlines = Mover.outlined or {}, holes = 0, landings = 0, patches = 0, tag = tag and tag:IsShown() and tag or nil,
-		number = number and number:IsShown() and number.text:GetText() or nil, line = line and line:IsShown() and line.text:GetText() or nil,
-		numberAt = number, light = lit, dark = light, landing = landings[1], dimmed = dimTo }
+	local out = { outlines = Mover.outlined or {}, holes = 0, landings = 0, patches = 0, shines = 0, thick = thick, tag = tag and tag:IsShown() and tag or nil,
+		number = number and number:IsShown() and number.text:GetText() or nil, line = line and line:IsShown() and line.text:GetText() or nil, drawn = outlines,
+		numberAt = number, light = light and light.seen, pill = pill and pill:IsShown() and pill.text:GetText() or nil, dark = light, landing = landings[1], dimmed = dimTo }
+	for _, s in ipairs(glints) do if s:IsShown() then out.shines = out.shines + 1 end end
 	for _, s in ipairs(holes) do if s:IsShown() then out.holes = out.holes + 1 end end
 	for _, s in ipairs(landings) do if s:IsShown() then out.landings = out.landings + 1 end end
 	for _, s in ipairs(patches) do if s:IsShown() then out.patches = out.patches + 1 end end
 	if guides then
-		out.gx = guides[1]:IsShown() and guides[1] or nil
-		out.gy = guides[2]:IsShown() and guides[2] or nil
+		out.gx = guides[1]:IsShown() and guides[1].way and guides[1] or nil
+		out.gy = guides[2]:IsShown() and guides[2].way and guides[2] or nil
 	end
 	return out
 end

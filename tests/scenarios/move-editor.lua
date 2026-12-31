@@ -5,79 +5,7 @@
 -- Every scenario name starts with "move-editor: ".
 
 local dir, H = ...
-local fail, load, drive = H.fail, H.load, H.drive
-local Hand = dofile(dir .. "/tests/hand.lua")
-
-local WHO = {
-	mage = { class = "MAGE", race = "Scourge" },
-	priest = { class = "PRIEST", race = "Scourge" },
-	hunter = { class = "HUNTER", race = "Scourge" },
-}
-
--- An undead mage (or `o.who`) with `o.n` cards, break free and the cure off unless `o.others`,
--- the groups of `o.groups(keys)`, and the move screen up.
-local function run(name, o, body)
-	local scenario = "move-editor: " .. name
-	local who = WHO[o.who or "mage"]
-	Mock.reset()
-	Mock.setFlavour(o.flavour or "vanilla")
-	Mock.class, Mock.playerRace = who.class, who.race
-	Mock.knownSpells = setmetatable({}, { __index = function(_, id) return id ~= 155228 end })
-	Mock.screenWidth, Mock.screenHeight = o.sw or 1600, o.sh or 900
-	local exists, scale, saved = UnitExists, UIParent:GetScale(), {}
-	for _, each in ipairs({ "UnitHealth", "UnitHealthMax", "UnitPower", "UnitPowerMax", "UnitIsDead" }) do
-		saved[each] = { rawget(_G, each) }
-		rawset(_G, each, function() return each ~= "UnitIsDead" and 100 end)
-	end
-	if o.scale then UIParent:SetScale(o.scale) end
-	local w
-	local ok, err = pcall(function()
-		if who.class == "HUNTER" then rawset(_G, "UnitExists", function(unit) return unit == "pet" or exists(unit) end) end
-		local ns = load(scenario)
-		if not ns then return end
-		drive(scenario, ns)
-		local prompt, p = ns.Prompt:GetButton(), ns.db.profile.prompt
-		prompt:SetSize(220, 44)
-		-- The prompt out of the way, low in a corner, until it is moved.
-		p.point, p.relPoint, p.x, p.y = "CENTER", "CENTER", -600, -400
-		prompt.GetCenter = function()
-			local s = p.scale or 1
-			return ((o.sw or 1600) / 2 + p.x) / s, ((o.sh or 900) / 2 + p.y) / s
-		end
-		local named = ns.SpellNameFor
-		ns.SpellNameFor = function(id) return "Spell " .. tostring(id) end
-		ns.Guard("probe", ns.ProbeCapabilities)
-		ns.SpellNameFor = named
-		p.breakFree, p.cureFight, p.cureFightEach, p.reactiveWards = o.others == true, o.others == true, o.others == true, o.others == true
-		ns.db.profile.beast.fightMend = o.others == true
-		local m, keys = ns.db.profile.moments, {}
-		for i, entry in ipairs(ns.caps.moments.list) do
-			m[entry.row.key] = i <= (o.n or 5)
-			if i <= (o.n or 5) then keys[i] = entry.row.key end
-		end
-		local function tick()
-			ns.Moments:Refresh()
-			for _, each in ipairs({ "BreakFree", "MendPet", "CureFight", "ReactiveWards" }) do ns[each]:Refresh() end
-		end
-		tick()
-		if o.groups then m.groups = o.groups(keys) end
-		if o.snap ~= nil then m.moveSnap = o.snap end
-		tick()
-		ns.PromptMove.Begin()
-		w = Hand(ns)
-		w.ns, w.G, w.m, w.k, w.M, w.p = ns, ns.Moments.Groups, m, keys, ns.Mover, p
-		w.retick = tick
-		body(w, function(text) fail(scenario, text) end)
-		for _, e in ipairs(ns.errors or {}) do fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err)) end
-	end)
-	if w then w.done() end
-	Mock.inCombat = false
-	UIParent:SetScale(scale)
-	rawset(_G, "UnitExists", exists)
-	for each, was in pairs(saved) do rawset(_G, each, was[1]) end
-	Mock.reset()
-	if not ok then fail(scenario, "threw: " .. tostring(err)) end
-end
+local run = dofile(dir .. "/tests/move_run.lua")(dir, H, "move-editor: ")
 
 local function near(a, b, by) return a ~= nil and b ~= nil and math.abs(a - b) <= (by or 0.11) end
 
@@ -134,6 +62,7 @@ run("a press moves nothing, and a drag starts after four points", { groups = lin
 	if not same(before, places(w)) or w.M.CanUndo() then bad("a click moved something") end
 	w.drag(x, y, x + 3, y + 3)
 	if not same(before, places(w)) or w.M.CanUndo() then bad("three points are a drag") end
+	w.click(500, 300)
 	w.drag(x, y, x + 60, y)
 	if not w.M.CanUndo() or near(w.card(w.k[1]), x) then bad("sixty points are none") end
 end)
@@ -150,6 +79,7 @@ run("the tag takes one card out of its group, and the longer side stands still",
 	local drawn = w.M.Drawn()
 	if #drawn.outlines ~= 1 or w.M.Pointed().id ~= "c:" .. b or not drawn.tag.on then bad("on the tag the outline does not jump to the one card") end
 	local shade = w.ns.Moments.Move.ShadeOf
+	w.settle()
 	if not near(shade(a), 0.45, 0.001) or shade(b) ~= 0 or not near(w.G.Slot(a).word:GetAlpha(), 0.55, 0.001) then bad("the rest of the group does not fade") end
 	-- Held it is by itself, its place open.
 	local ax, cx = w.card(a), w.card(c)
@@ -388,6 +318,7 @@ run("a row at its usual place sized by a corner keeps its middle, by the bar its
 	if w.G.placed[1].size >= 56 or w.G.placed[1].x ~= mx or w.G.placed[1].y ~= my then bad("the middle moved, or nothing did") end
 	w.M.Undo()
 	if w.m.groups[1].place ~= "under" then bad("Undo does not bring the usual place back") end
+	w.click(500, 300)
 	w.click(w.card(w.k[1]))
 	w.press("more")
 	if w.m.groups[1].place ~= "under" or w.G.placed[1].size ~= 58 then bad("a size from the bar took it from its place") end
@@ -472,6 +403,7 @@ end }, function(w, bad)
 	w.drag(x, y, x + cell, y)
 	if w.M.CanUndo() and w.M.Find(id).across ~= 1 then bad("the side of a group that is not chosen shapes it") end
 	while w.M.CanUndo() do w.M.Undo() end
+	w.click(500, 400)
 	w.click(w.card(w.k[1]))
 	x, y = w.side(id, "right")
 	w.down(x, y)
@@ -485,6 +417,7 @@ end }, function(w, bad)
 	w.up()
 	w.M.Undo()
 	if w.M.CanUndo() or not w.G.placed[1].upright then bad("the side is not one step") end
+	w.click(500, 400)
 	w.click(w.card(w.k[1]))
 	w.press("row")
 	p = w.M.Find(id)
@@ -589,6 +522,7 @@ run("the bar's steps: all cards by two, a gap from nothing to forty, a run of th
 	if w.m.groups[1].gap ~= 40 then bad("from 90 the first step is " .. tostring(w.m.groups[1].gap)) end
 	-- Steps apart in time, or of something else, are steps of their own.
 	while w.M.CanUndo() do w.M.Undo() end
+	w.click(500, 300)
 	w.click(w.card(w.k[1]))
 	w.press("more")
 	Mock.advance(1)
@@ -1175,13 +1109,23 @@ run("there is one light, on what will move, and the dark round it has no seam", 
 		whole(what)
 	end
 	on(330, "as it opens")
-	w.to(w.card(w.k[5]))
+	w.x, w.y = w.card(w.k[5])
+	w.tick(0.05)
+	on(330, "a card the pointer only crosses")
+	w.tick(0.05)
+	w.tick(0.05)
+	w.tick(0.05)
+	whole("the light on its way")
+	local way = w.M.Drawn().light[1]
+	if way > 320 or way < -380 then bad("it does not travel: " .. way) end
+	w.settle()
 	on(-400, "a card pointed at")
 	w.to(0, -300)
-	w.tick(0.3)
+	w.settle()
 	on(-400, "nothing pointed at")
 	w.click(w.card(w.k[1]))
 	w.to(w.card(w.k[5]))
+	w.settle()
 	on(330, "another pointed at, this one chosen")
 	local list = w.M.Drawn().outlines
 	if #list ~= 2 or not list[1].grips or list[2].grips or list[2].fill or list[2].glow then bad("what is only pointed at has more than a thin line") end
@@ -1193,6 +1137,7 @@ run("there is one light, on what will move, and the dark round it has no seam", 
 	w.click(w.card(w.k[5]))
 	for _, to in ipairs({ { 780, 430 }, { -780, 430 }, { 780, -430 }, { -780, -430 } }) do
 		w.hold(w.G.at[w.k[5]].x, w.G.at[w.k[5]].y, to[1], to[2])
+		w.settle()
 		on(to[1], "a card in the corner")
 		w.key("ESCAPE")
 		w.up()
@@ -1248,16 +1193,19 @@ run("what is not concerned stands back, and nothing of it is left once the scree
 	w.M.AddThing({ id = "@a thing", up = function() return true end, where = function() return 600, 380 end, size = function() return 60, 30 end,
 		fade = function(share) thing = share end })
 	w.M.Stale()
-	w.tick()
+	w.settle()
 	local full = w.p.alpha or 1
 	if not near(shade(w.k[5]), 0.15, 0.001) or shade(w.k[1]) ~= 0 or not near(prompt:GetAlpha(), 0.85 * full, 0.001) then bad("as it opens the outlined group does not lead") end
 	w.to(w.card(w.k[1]))
+	w.settle()
 	if shade(w.k[5]) ~= 0 or prompt:GetAlpha() ~= full then bad("after the first pointing the others stay back") end
 	w.click(w.card(w.k[1]))
+	w.settle()
 	if not near(shade(w.k[5]), 0.30, 0.001) or shade(w.k[2]) ~= 0 or not near(prompt:GetAlpha(), 0.70 * full, 0.001) then bad("with a group chosen the others do not stand back") end
 	w.click(w.tag(w.k[2]))
 	local x, y = w.corner("c:" .. w.k[2], 1, -1)
 	w.hold(x, y, x + 20, y - 20)
+	w.settle()
 	if not near(shade(w.k[1]), 0.30, 0.001) or shade(w.k[2]) ~= 0 then bad("while one card is sized its group does not stand back by as much as the rest") end
 	w.up()
 	if not near(thing, 0.70, 0.001) then bad("a module's thing does not stand back") end
@@ -1283,7 +1231,7 @@ run("a held card is a larger copy, its own face out of sight, and every way out 
 	back("let go")
 	w.hold(w.G.at[key].x, w.G.at[key].y, 0, 0)
 	w.key("ESCAPE")
-	w.tick()
+	w.settle()
 	back("Escape")
 	w.up()
 	w.hold(w.G.at[key].x, w.G.at[key].y, 0, 0)

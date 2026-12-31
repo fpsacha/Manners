@@ -51,12 +51,16 @@ local S = {
 	-- A corner of a plate, in units: the radius goes with it.
 	corner = 8, cornerSmall = 7,
 	hover = 0.12, press = 0.08, off = 0.40,
+	-- The light that crosses what has just landed: over the card, over its group.
+	glint = 0.60, glintGroup = 0.22,
 
 	-- Text: { size, colour }.
 	label = { 14, { 0.706, 0.745, 0.812 } }, button = { 15, { 0.945, 0.957, 0.976 } }, number = { 17, { 1, 1, 1 } },
 	quiet = { 14, { 0.706, 0.745, 0.812 } }, tag = { 13, { 1, 1, 1 } }, say = { 14, { 0.945, 0.957, 0.976 } },
 	done = { 15, { 0.133, 0.094, 0.012 } }, chipText = { 12, { 0.141, 0.102, 0.016 } }, hand = { 28, { 1, 1, 1 } },
 	ink = { 0.063, 0.082, 0.122 }, snapOff = { 0.561, 0.608, 0.678 }, magnetOff = { 0.435, 0.482, 0.561 },
+	-- What a new player is told once.
+	pill = { 15, { 0.063, 0.082, 0.122 } }, pillHigh = 32,
 	rule = 0.13,
 
 	-- Heights and rooms.
@@ -207,13 +211,29 @@ function Mover.Plate(f, kind, small, shadowed)
 	return plate
 end
 
--- A panel: a frame that takes the mouse, on a plate.
+-- A number a button changes: large for a moment as it does. `key`: its motion's.
+function Mover.Beat(fs, style, key)
+	local size = math.floor(style[1] * Mover.Value("pulse " .. key, 1) + 0.5)
+	if fs.beat == size then return end
+	fs.beat = size
+	fs:SetFont(STANDARD_TEXT_FONT, size, style[3] or "")
+end
+
+-- A panel: a frame that takes the mouse, on a plate. It is the glass's, and goes with it. Of
+-- a notch of the wheel over it `f.wheel` is told, the pointer's x and y with it.
 function Mover.Panel(level, high, mouse)
-	local f = CreateFrame("Frame", nil, UIParent)
+	local f = CreateFrame("Frame", nil, Mover.Glass())
 	f:SetFrameStrata("TOOLTIP")
 	f:SetFrameLevel(level)
 	f:SetHeight(high)
 	f:EnableMouse(mouse ~= false)
+	if mouse ~= false then
+		f:EnableMouseWheel(true)
+		f:SetScript("OnMouseWheel", function(self, delta)
+			local x, y = Mover.Pointer()
+			if self.wheel and x and Mover.IsOpen() then ns.Guard("move screen", self.wheel, delta, x, y) end
+		end)
+	end
 	f.plate = Mover.Plate(f, "panel", false, true)
 	function f:Wide(w)
 		if w == self.wide then return end
@@ -237,6 +257,8 @@ end
 -- Held down, a button goes on: after WAIT once every EVERY seconds, and twice as fast after LONG.
 local WAIT, EVERY, LONG = 0.35, 0.1, 1
 local down
+-- Buttons on their way to another brightness: painted with every picture until they are there.
+local warm, made = {}, 0
 
 -- KINDS of button, as MoveBar.lua and MoveTools.lua ask for them:
 --   step    a square with a minus or a plus   gold  Done
@@ -246,6 +268,8 @@ local down
 function Mover.Button(parent, kind, onClick)
 	local b = CreateFrame("Button", nil, parent)
 	b.kind, b.inks = kind, {}
+	made = made + 1
+	local hot = "button " .. made .. " "
 	if kind ~= "quiet" then b.plate = Mover.Plate(b, nil, true) end
 	function b:Size(w, h)
 		self:SetSize(w, h)
@@ -259,7 +283,10 @@ function Mover.Button(parent, kind, onClick)
 		self.label:SetPoint("CENTER", self, "CENTER", 0, 0)
 	end
 	function b:Paint()
-		local by = self.down and -S.press or self.hot and not self.off and S.hover or 0
+		-- It answers the pointer within the frame, and is all there a moment later; a press at once.
+		local by = Mover.Toward(hot, self.hot and not self.off and S.hover or 0, 0.08)
+		warm[self] = Mover.Under(hot) or nil
+		if self.down then by = -S.press end
 		local look = kind == "step" and "raised" or kind == "raised" and "raised" or kind == "gold" and "golden"
 			or kind == "switch" and (self.on and "pressed" or self.hot and "raised") or kind == "shape" and (self.on and "bright" or "raised") or nil
 		if self.plate then self.plate:Wear(look, by) end
@@ -303,6 +330,8 @@ function Mover.Button(parent, kind, onClick)
 			b.ran = nil
 			return
 		end
+		-- One that fades away with the screen does nothing.
+		if not Mover.IsOpen() then return end
 		onClick(b)
 	end)
 	b:SetScript("OnHide", function(self)
@@ -334,6 +363,12 @@ function Mover.Stepper(parent, plus, onClick)
 	return b
 end
 
+-- Whether x, from the plate's left end, is on a number or a stepper of it. `from`: where the
+-- plate's own Row has put each.
+function Mover.OnNumber(less, more, x)
+	return less:IsShown() and more:IsShown() and x >= less.from and x <= more.from + S.step
+end
+
 function Mover.TickButtons(elapsed)
 	local b = down
 	if not b then return end
@@ -345,6 +380,9 @@ function Mover.TickButtons(elapsed)
 	end
 end
 function Mover.LetButtons() down = nil end
+function Mover.PaintWarm()
+	for b in pairs(warm) do b:Paint() end
+end
 
 -- Only these of `parts` are to be seen. What stays is never hidden on the way: that would let
 -- go of a button the hand holds down.
@@ -377,5 +415,6 @@ function Mover.Tip(b, text)
 	tip:ClearAllPoints()
 	tip:SetPoint(low and "BOTTOM" or "TOP", b, low and "TOP" or "BOTTOM", 0, low and 12 or -12)
 	tip:Show()
+	tip:SetAlpha(1)
 end
 function Mover.TipText() return tip and tip:IsShown() and tip.text:GetText() or nil end

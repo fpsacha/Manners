@@ -10,9 +10,10 @@
 --   a corner   the piece grows or shrinks round its middle, which does not move
 --   a side     of a chosen group: how many of its cards stand on a line
 --   nothing    a click there chooses nothing, and nothing is chosen as it opens
--- A click chooses and moves nothing: a drag starts after 4 points. What is chosen keeps its
--- outline, and is what the toolbar beside it (MoveTools.lua) and the keys are about. How all
--- of it looks is one table (MoveStyle.lua).
+-- A click chooses and moves nothing: a drag starts after 4 points. A click on a card of the
+-- group that is chosen already chooses that card. What is chosen keeps its outline, and is
+-- what the toolbar beside it (MoveTools.lua) and the keys are about. How all of it looks is
+-- one table (MoveStyle.lua), how it moves and sounds MoveMotion.lua.
 --
 -- PIECES. A PIECE is a table made anew whenever something changed (Pieces): id, x, y (its
 -- middle, from the middle of the screen, in UIParent's units, as every place here), w, h
@@ -57,6 +58,8 @@ local START, SNAP, NEAR, GAP, EDGE, OUT = 4, 8, 24, 8, 8, 12
 local CLOSE = 6
 local STEP, BIG = 1, 10
 local LINGER, JOIN_AFTER, PULL_SECONDS, RUN, KEEP, TWICE = 0.2, 0.1, 0.1, 0.9, 200, 0.4
+-- With nothing chosen the light goes to a piece the pointer has rested on this long.
+local REST = 0.08
 Mover.OUT = OUT
 -- A corner is grabbed in a square this big, a side this deep (both on the outline).
 -- Of one card beside another in its group a corner reaches further over its own icon, so
@@ -66,6 +69,8 @@ local GUARD = "move screen"
 
 local open, host = false, nil
 local chosen, pointed, awayAt
+-- What the light is on with nothing chosen, and since when the pointer is on what it is on.
+local rested, pointedAt
 -- The outline shown as it opens, until the pointer comes onto something.
 local shown
 local tag
@@ -81,6 +86,7 @@ end
 function Mover.SnapOn() return Saved().moveSnap ~= false end
 function Mover.ToggleSnap()
 	Saved().moveSnap = not Mover.SnapOn()
+	Mover.Sound(Mover.SnapOn() and "on" or "off")
 	Mover.Repaint()
 	if ns.RefreshOptionsDisplay then ns.Guard("options repaint", ns.RefreshOptionsDisplay) end
 end
@@ -168,6 +174,7 @@ local made
 local THING = {}
 function THING.Put(p, x, y) p.thing.put(x, y) end
 function THING.Restore(p) p.thing.restore() end
+function THING.Aside() return 0, 0 end
 function THING.Save(p, x, y)
 	Mover.Steady(function() p.thing.save(x, y) end)
 	return p.id
@@ -256,6 +263,7 @@ function Mover.Grown(b, by) return { b[1] - by, b[2] + by, b[3] - by, b[4] + by 
 
 function Mover.Chosen() return Find(chosen) end
 function Mover.Pointed() return Find(pointed) end
+function Mover.Rested() return Find(rested) end
 function Mover.Held() return held end
 function Mover.Dragging() return held ~= nil end
 function Mover.Trying() return trying end
@@ -346,10 +354,13 @@ end
 
 -- Every piece with a card or a frame at x, y: the one that is chosen first, then the top one.
 local function Under(x, y)
-	local out, mine = {}, Find(chosen)
+	local out, mine, cards = {}, Find(chosen), Mover.Cards()
 	for _, p in ipairs(Mover.Pieces()) do
 		for _, c in ipairs(p.cells) do
-			if math.abs(x - c[1]) <= c[3] and math.abs(y - c[2]) <= c[4] then
+			-- A card on its way is where it is seen as well.
+			local sx, sy = c[1], c[2]
+			if c.key and cards then sx, sy = cards.Now(c.key) end
+			if math.abs(x - c[1]) <= c[3] and math.abs(y - c[2]) <= c[4] or sx and math.abs(x - sx) <= c[3] and math.abs(y - sy) <= c[4] then
 				-- One card chosen by itself is its own piece.
 				if mine and mine.key and c.key == mine.key then p = mine end
 				out[#out + 1] = { p = p, key = c.key, rank = c.rank, first = mine ~= nil and p.id == mine.id }
@@ -427,9 +438,11 @@ local function Point(x, y)
 	-- A corner or a side answers the pointer as well.
 	local was = Mover.over
 	local grip = at and at.dir and (type(at.dir) == "table" and at.dir[1] .. at.dir[2] or at.dir) or nil
+	if new ~= pointed then pointedAt = now end
 	if new ~= pointed or on ~= tag or grip ~= (was and was.grip) then
 		pointed, tag, dirty = new, on, true
 	end
+	if pointed and pointed ~= rested and now - pointedAt >= REST then rested, dirty = pointed, true end
 	if at then at.grip = grip end
 	Mover.over = at
 end
@@ -450,11 +463,16 @@ function Mover.Snapshot()
 	return snap
 end
 
-local function Restore(snap)
+-- `slide`: how the cards go there; all of them together, by default.
+local function Restore(snap, slide)
 	if InCombatLockdown() or not snap then return end
-	for i, t in ipairs(trackers) do
-		if snap[i] ~= nil then ns.Guard(GUARD, t.set, snap[i]) end
-	end
+	local cards = Mover.Cards()
+	slide = slide or cards and cards.Slide or function(change) change() end
+	slide(function()
+		for i, t in ipairs(trackers) do
+			if snap[i] ~= nil then ns.Guard(GUARD, t.set, snap[i]) end
+		end
+	end)
 	Mover.Stale()
 	Mover.Repaint()
 end
@@ -552,6 +570,13 @@ local function Grab(at)
 		px = at.x, py = at.y, dx = p.x - at.x, dy = p.y - at.y, snap = Mover.Snapshot(), at = GetTime(), dir = at.dir }
 	chosen, shown, pointed, tag = p.id, nil, nil, nil
 	if held.part == "piece" then
+		Mover.Dragged(p)
+		Mover.Sound("lift")
+		Mover.Cursor(true)
+		Mover.End("lift")
+		Mover.Glide("lift", 0, 1, PULL_SECONDS)
+		-- Taken while it was still on its way: from where it is seen, under the hand at once.
+		held.ax, held.ay = p.by.Aside(p)
 		held.boxes, held.edges = Boxes(p), Edges()
 		held.beyond = { p.x - p.box[1], p.box[2] - p.x, p.y - p.box[3], p.box[4] - p.y }
 		if p.key then
@@ -582,10 +607,9 @@ end
 local function Carry(x, y)
 	local d = held
 	local dx, dy = d.dx, d.dy
-	if d.tx then
-		local k = math.min(1, (GetTime() - d.at) / PULL_SECONDS)
-		dx, dy = dx + (d.tx - dx) * k, dy + (d.ty - dy) * k
-	end
+	local left = Mover.Calm() and 0 or (1 - math.min(1, (GetTime() - d.at) / PULL_SECONDS)) ^ 3
+	if d.tx then dx, dy = d.tx + (dx - d.tx) * left, d.ty + (dy - d.ty) * left end
+	dx, dy = dx + d.ax * left, dy + d.ay * left
 	local free = Alt()
 	d.x, d.y, d.gx, d.gy, d.wx, d.wy = x + dx, y + dy, nil, nil, nil, nil
 	d.whole = Mover.SnapOn() and not free
@@ -600,7 +624,9 @@ local function Carry(x, y)
 	if into and not d.into and GetTime() - d.intoAt >= JOIN_AFTER then
 		d.into = into
 		c.Open(d.piece, into)
+		Mover.Sound("catch")
 	end
+	local gx, gy = d.lastX, d.lastY
 	if not into and d.whole then d.x, d.y, d.gx, d.gy, d.wx, d.wy = Mover.Snap(d.x, d.y, d.piece.w, d.piece.h, d.boxes, d.edges, d.beyond) end
 	local sw, sh = Screen()
 	if d.piece.thing and sw then
@@ -608,6 +634,8 @@ local function Carry(x, y)
 		local rx, ry = math.max(0, (sw - d.piece.w) / 2), math.max(0, (sh - d.piece.h) / 2)
 		d.x, d.y = math.max(-rx, math.min(rx, d.x)), math.max(-ry, math.min(ry, d.y))
 	end
+	d.lastX, d.lastY = d.gx, d.gy
+	if d.gx and d.gx ~= gx or d.gy and d.gy ~= gy then Mover.Sound("catch") end
 	d.piece.by.Put(d.piece, d.x, d.y)
 end
 
@@ -620,12 +648,20 @@ local function Stretch(x, y)
 		local far = ex * ex + ey * ey
 		if not near or far < near then want, near = r[1], far end
 	end
+	local caught = want == d.reach[1][1] or want == d.reach[#d.reach][1]
 	for _, size in ipairs(d.piece.by.Others and d.piece.by.Others(d.piece) or {}) do
-		if math.abs(want - size) <= 1.5 then want = size end
+		if math.abs(want - size) <= 1.5 then want, caught = size, true end
 	end
 	if want == d.want then return end
+	local stopped = d.limited
 	d.want = want
 	d.size, d.limited = d.piece.by.SetSize(d.piece, want, true, d.base)
+	if d.limited and not stopped then
+		-- As far as the screen goes.
+		Mover.Refuse("hand")
+		caught = true
+	end
+	if caught then Mover.Sound("catch") end
 	Mover.Stale()
 end
 
@@ -634,6 +670,7 @@ local function Shape(x, y)
 	local travel = d.dir == "right" and x - d.px or d.py - y
 	if d.piece.by.SetSide(d.piece, d.dir, travel, d.base) then
 		d.changed = true
+		Mover.Sound("catch")
 		Mover.Stale()
 	end
 end
@@ -649,20 +686,25 @@ end
 local function Drop(still)
 	local d = held
 	held = nil
+	Mover.Cursor(false)
 	if InCombatLockdown() then return end
 	local p = d.piece
 	if d.part == "piece" then
 		local c = p.group and Mover.Cards()
+		if not still then Mover.Sound("drop") end
 		if d.x == d.x0 and d.y == d.y0 and not d.into then
-			p.by.Restore(p)
+			p.by.Restore(p, d.x, d.y)
 		elseif d.into and not still then
-			chosen = c.Join(p, d.into) or chosen
+			chosen = c.Join(p, d.into, d.x, d.y) or chosen
+			Mover.Shine(d.into.land, d.into.out)
 			if not (d.into.same) then Mover.Push(d.snap) end
 		else
 			local x, y = d.x, d.y
 			if d.whole then x, y = Round(x), Round(y) else x, y = Round(x * 10) / 10, Round(y * 10) / 10 end
-			chosen = p.by.Save(p, x, y) or chosen
+			chosen = p.by.Save(p, x, y, not still) or chosen
 			Mover.Push(d.snap)
+			-- A group comes down as well, its shadow closing.
+			if not still and not (p.single and p.group) then Mover.Glide("settle", 1, 0, 0.12) end
 		end
 	elseif d.changed or d.size and d.size ~= d.size0 then
 		Mover.Push(d.snap)
@@ -680,7 +722,10 @@ end
 local function LetGo()
 	local d = held
 	held, pressed = nil, nil
-	if not InCombatLockdown() then Restore(d.snap) end
+	Mover.Cursor(false)
+	local p = d.piece
+	local cards = d.part == "piece" and p.group and Mover.Cards()
+	if not InCombatLockdown() then Restore(d.snap, cards and function(change) return cards.Back(p, d.x, d.y, change) end) end
 	Mover.Stale()
 end
 
@@ -699,7 +744,13 @@ local function Click(at)
 	end
 	local id = at.id
 	local under = at.under
-	if again and again.id == chosen and under and #under > 1 then id = under[2].p.id end
+	if again and again.id == chosen and under and #under > 1 then
+		id = under[2].p.id
+	elseif id == chosen and at.part == "piece" and at.key then
+		-- The group is chosen already: the card of it.
+		local one = Find("c:" .. at.key)
+		id = one and one.id or id
+	end
 	Mover.Choose(id)
 	-- One card chosen, and another of its group clicked: the group again.
 	pointed = chosen
@@ -712,6 +763,7 @@ function Mover.Down(button)
 	local x, y = Pointer()
 	if not x then return end
 	if asking then Mover.Ask(false) end
+	Mover.HintSeen()
 	Point(x, y)
 	pressed = Mover.over or { part = "nothing" }
 	pressed.x, pressed.y = x, y
@@ -751,8 +803,10 @@ function Mover.Tick(elapsed)
 		end
 	end
 	if Mover.TickButtons then ns.Guard(GUARD, Mover.TickButtons, elapsed) end
+	-- What began this frame is on its way in it.
+	if Mover.TickMotion(elapsed) then dirty = true end
 	local c = Mover.Cards()
-	if c and c.Tick(elapsed) then dirty = true end
+	if c and c.Tick() then dirty = true end
 	if Mover.TickArt then Mover.TickArt(elapsed) end
 	if dirty then Mover.Repaint() end
 end
@@ -766,12 +820,16 @@ function Mover.Grow(id, steps)
 	if not now or held or not open or InCombatLockdown() then return false end
 	local want = math.max(low, math.min(high, now + steps * step))
 	if step < 1 then want = Round(want / step) * step end
-	if want == now then return false end
-	local size, limited = Mover.Stepped("size " .. p.id, function() return p.by.SetSize(p, want) end)
+	local size, limited = now, false
+	if want ~= now then size, limited = Mover.Stepped("size " .. p.id, function() return p.by.SetSize(p, want) end) end
 	Mover.Stale()
+	-- As small or as large as it can be: the number says so all the same.
+	if want == now or limited then Mover.Refuse("hand") else Mover.Pulse("hand") end
+	if want == now or limited then Mover.Refuse("size") end
+	if want ~= now then Mover.Sound("catch") end
 	Mover.Note(id, size, limited)
 	Mover.Repaint()
-	return true
+	return want ~= now
 end
 
 function Mover.Wheel(delta)
@@ -787,7 +845,8 @@ function Mover.Nudge(id, dx, dy)
 	local p = Find(id)
 	if not p or held or InCombatLockdown() then return false end
 	if p.key then
-		Mover.Stepped("order " .. p.id, function() return p.by.Order(p, dx, dy) end)
+		-- Across its group, or past its end, there is no place to go.
+		if not Mover.Stepped("order " .. p.id, function() return p.by.Order(p, dx, dy) end) then Mover.Refuse("line") end
 	else
 		Mover.Checkpoint("nudge " .. p.id)
 		p.by.Save(p, p.x + dx, p.y + dy)
@@ -890,6 +949,7 @@ end
 function Mover.Try()
 	local c = Mover.Cards()
 	if not c or held or trying or InCombatLockdown() then return end
+	Mover.Still()
 	trying, pointed, tag, dirty = true, nil, nil, true
 	Mover.Repaint()
 	c.Try(Mover.EndTry)
@@ -908,7 +968,8 @@ function Mover.Open(h, steps)
 	if InCombatLockdown() or open then return end
 	open, host = true, h
 	chosen, pointed, shown, tag, held, pressed, lastClick = nil, nil, nil, nil, nil, nil, nil
-	trying, asking, awayAt = false, false, nil
+	trying, asking, awayAt, rested, pointedAt = false, false, nil, nil, GetTime()
+	Mover.ForgetMotion()
 	Mover.over = nil
 	undo, redo, lastRun = {}, {}, nil
 	if steps then
@@ -934,7 +995,8 @@ function Mover.ShowFirst()
 	end
 	best = best or Mover.Pieces()[1]
 	pointed = best and best.id or nil
-	shown, dirty = pointed, true
+	shown, rested, dirty = pointed, pointed, true
+	Mover.Arrive(best)
 end
 
 function Mover.IsOpen(h) return open == true and (h == nil or host == h) end
@@ -949,14 +1011,16 @@ function Mover.Settle()
 end
 
 -- Over, however it ended: the keys let go, everything hidden, and nothing more kept than
--- what was. Before a fight's lockdown, never in it but to hide plain frames.
-function Mover.Close()
+-- what was. Before a fight's lockdown, never in it but to hide plain frames. `gently`: the
+-- player ended it, so what was drawn fades; else all of it is gone in this call.
+function Mover.Close(gently)
 	if not open then return end
 	Mover.EndTry()
 	Mover.Settle()
 	open = false
 	chosen, pointed, shown, tag, held, pressed = nil, nil, nil, nil, nil, nil
 	asking = false
+	Mover.Cursor(false)
 	undo, redo, base, lastRun = {}, {}, nil, nil
 	made = nil
 	if keys then
@@ -964,7 +1028,8 @@ function Mover.Close()
 		if not InCombatLockdown() then keys:EnableKeyboard(false) end
 		keys:Hide()
 	end
-	Mover.ShowArt(false)
+	Mover.ShowArt(false, gently == true and not InCombatLockdown())
+	Mover.ForgetMotion()
 	local was = host
 	host = nil
 	if was and was.closed then was.closed() end
@@ -1102,8 +1167,12 @@ function PromptMove.RegisterProvider(p) providers[#providers + 1] = p end
 function PromptMove.Active() return Mover.IsOpen(HOST) end
 
 local joining = false
+-- Whether it is the player who ends it (Done, Escape).
+local gently = false
 -- The profile's prompt settings it was opened on.
 local moved
+
+function PromptMove.Fighting() return fighting end
 
 local function FromSetup() return ns.FirstSetup ~= nil and ns.FirstSetup.dragging == true end
 PromptMove.FromSetup = FromSetup
@@ -1137,9 +1206,15 @@ function HOST.done()
 	returnPage = nil
 	-- What is held is dropped while everything is still up.
 	Mover.Settle()
+	if Mover.IsOpen(HOST) then
+		Mover.Sound("close")
+		Mover.HintOver()
+		gently = true
+	end
 	if ns.addon and ns.addon.HandleSlash then ns.addon:HandleSlash("lock") end
 	StopAll()
-	if Mover.IsOpen(HOST) then Mover.Close() end
+	if Mover.IsOpen(HOST) then Mover.Close(true) end
+	gently = false
 	if page and ns.OpenOptions and not InCombatLockdown() and not fighting then
 		ns.Guard("options reopen", ns.OpenOptions, page, true)
 	end
@@ -1199,7 +1274,7 @@ function PromptMove.Sync()
 		-- is the prompt's own (the providers end themselves).
 		if db and db.enabled and db.prompt.locked == true then StopAll() end
 		returnPage = nil
-		if Mover.IsOpen(HOST) then Mover.Close() end
+		if Mover.IsOpen(HOST) then Mover.Close(gently) end
 		return
 	end
 	if Mover.IsOpen(HOST) then
@@ -1218,6 +1293,7 @@ function PromptMove.Sync()
 	StartAll()
 	Mover.Stale()
 	Mover.ShowFirst()
+	Mover.Sound("open")
 	if choose then Mover.Choose(choose) end
 	if Mover.PlaceBar then Mover.PlaceBar() end
 	Mover.Repaint()
@@ -1274,6 +1350,8 @@ function PromptMove.FightStarted()
 	fighting = true
 	if not Mover.IsOpen(HOST) then
 		StopAll()
+		-- Just ended, it may still be fading.
+		Mover.ShowArt(false)
 		return
 	end
 	Mover.EndTry()
