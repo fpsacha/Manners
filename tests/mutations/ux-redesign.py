@@ -30,8 +30,8 @@ mutate("Modules/MyBuffs/Layout.lua", "\t\t\t\t\t\"who.ownCities\",\n",
        "ux-redesign: the place switches read as items of Never remind me about",
        expect="ux-redesign: the Myself place switches are apart from Never remind me about", script=S)
 
-mutate("Modules/MyBuffs/Layout.lua", "{ key = \"self.when\", title = L[\"When reminders appear\"], items = {",
-       "{ key = \"self.when\", title = L[\"Topping people up\"], items = {",
+mutate("Modules/MyBuffs/Layout.lua", "{ key = \"self.when\", with = true, title = L[\"When reminders appear\"], items = {",
+       "{ key = \"self.when\", with = true, title = L[\"Topping people up\"], items = {",
        "ux-redesign: your own top-ups back under other people's",
        expect="ux-redesign: your own top-ups stand with when the reminders appear", script=S)
 

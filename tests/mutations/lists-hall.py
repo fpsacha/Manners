@@ -22,7 +22,7 @@ FOLD = P + "a fold with a switch on it"
 CHOICES = P + "a buff's own choices are folded into its row"
 FIRST = P + "Myself has the reminders that are on first"
 ACROSS = P + "one card over the page's width"
-CANDLES = P + "the candles on the card of Achievements"
+SHOWN = P + "the card of Achievements shows goals by their icons"
 PLACES = P + "the places to hold back are cards"
 BEHIND = P + "the character on Fight stands with its back to you"
 PICK = P + "a fight card that is on is a pick"
@@ -63,8 +63,8 @@ for _file, _old, _new, _what, _expect in (
      "the count of a heading lies on its switch", FIRST),
     # ------------------------------------------------ cards and pictures
     (CARDS, "\tif self.across then return self:LayAcross(w, h) end\n", "", "a card over the page is laid as a small one", ACROSS),
-    (PICTURES, "i <= rank, i == rank)", "true, i == rank)", "every candle of the card is lit", CANDLES),
-    (PICTURES, "\tlocal rank = card.on and card.rank or 0\n", "\tlocal rank = card.rank or 0\n", "candles burn on a card that is off", CANDLES),
+    (PICTURES, "i < #GOALS and \"lit\" or \"none\")", "\"lit\")", "every goal of the card is reached", SHOWN),
+    (PICTURES, "\tfor i, icon in ipairs(GOALS) do\n", "\tkit:Candle(20, 60, 12, 36, true, true)\n\tfor i, icon in ipairs(GOALS) do\n", "a candle is back on the card", SHOWN),
     (PICTURES, "\t\tif card.on then kit:Mark(false, x + s + 66", "\t\tif false then kit:Mark(false, x + s + 66",
      "nothing on the picture says the buff is kept back", PLACES),
     # ------------------------------------------------ Fight

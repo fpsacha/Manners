@@ -12,7 +12,7 @@ mutate("Options/Shared.lua", "local label = ACTION[showing.reason]", "local labe
 mutate("Options/Shared.lua", "ACTION[entry.reason] or WAITING[entry.reason]", "WAITING[entry.reason]",
        "statuspass: Next calls pet care and thanks passers-by", expect=ACTIONS, script=S)
 
-PAGE = P + "the greeting, the prompt on the cloth, and under it the ledger, what is on and the candles"
+PAGE = P + "the greeting, the prompt on the cloth, and under it the ledger, what is on and the next goal"
 CARD = P + "the card names who the prompt is on, their spell and why, and what waits behind"
 EMPTY = P + "with nobody on the prompt the card says why and has the one button that helps"
 STRIP = P + "the strip leaves the reason to the card on Home and says it on other pages"

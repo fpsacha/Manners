@@ -52,16 +52,16 @@ _m(STANDING, "Add(f.skipSameClass, L[\"of my class\"])", "Add(false, L[\"of my c
 _m(STANDING, "return p.sources.owedClassBuffsOnly and", "return not p.sources.owedClassBuffsOnly and", "what counts as a favour is said the wrong way round", STANDS)
 _m(LAYOUT, "fold = true, summary = Standing(\"Never\"), items", "fold = true, items", "the list does not say who is on it", STANDS)
 
-WORDS = "my own words are the last row of the line's half, and opened they have the page's width"
-_m(FLOW, "\tif UI.AsFold(sec) then\n\t\tif not UI.SectionOpen(sec) then PutAway(sec) end\n", "\tif UI.AsFold(sec) then\n", "a shut fold leaves its rows on the page", WORDS)
-_m(FLOW, "\t\tif #column > 0 and not UI.AsFold(run[i]) then\n", "\t\tif #column > 0 then\n", "a fold that is a row stands off from the rows", WORDS)
+WORDS = "my own words are the last row of the line's panel, and opened they have its width"
+_m(FLOW, "\t\tif UI.SectionOpen(fold) then Alone(fold, p) else PutAway(fold) end\n", "\t\tif UI.SectionOpen(fold) then Alone(fold, p) end\n", "a shut fold leaves its rows on the page", WORDS)
+_m(FLOW, "\t\tif #parts > 0 and sec.def.asRow and UI.AsFold(sec) then\n", "\t\tif false then\n", "a fold that is a row has a panel of its own", WORDS)
 _m(STANDING, "\t\tif row:find(\"%S\") then n = n + 1 end\n", "\t\tn = n + 1\n\t\tif n == 2 then n = 3 end\n", "the lines are counted wrong", WORDS)
 
 HOW = "how a switch stands is said after its words"
 _m("Options/Window/Widgets.lua", "\t\tlocal at = math.ceil(W.Measure(label)) + 12\n", "\t\tlocal at = 12\n", "how it stands lies on the words", HOW)
 
 BROKEN = "no word of a card's name is broken in two, and a bubble without spaces is broken where it must"
-_m(CARDS, "\t\t\twhile size > 16 and W.Measure(self.name) > room do\n", "\t\t\twhile false do\n", "a long word is broken", BROKEN)
+_m(CARDS, "\t\t\twhile size > 11 and W.Measure(self.name) > room do\n", "\t\t\twhile false do\n", "a long word is broken", BROKEN)
 _m(PICTURES, "\tif fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(wraps == true) end\n", "", "a line of Chinese runs out of its bubble", BROKEN)
 
 FITS = "both pages fit the author's window, their cards one height and their pictures' words never small"

@@ -47,7 +47,7 @@ _m("Options/Window/WidgetsCards.lua", "Most = function(row) return (row.item.lay
 # ------------------------------------------------ folds
 FOLDS = "folds stand two by two under one heading, and one that is opened takes the page's width"
 _m(FLOW, "\t\t\tif waiting then\n", "\t\t\tif false then\n", "the folds stand one under the other", FOLDS)
-_m(FLOW, "\t\t\tBand({ FoldCell(sec, wide) })\n", "\t\t\tBand({ FoldCell(sec, half) })\n", "an open fold is half a page wide", FOLDS)
+_m(FLOW, "\t\t\tBand(In(p, Of(sec, { FoldCell(sec, wide - 2 * PAD, p) })))\n", "\t\t\tBand(In(p, Of(sec, { FoldCell(sec, half - 2 * PAD, p) })))\n", "an open fold is half a page wide", FOLDS)
 _m(FLOW, "\t\tBand({ TitleCell(caption, wide) })\n", "", "the folds have no heading", FOLDS)
 RIBBON = "a shut fold with changes has one ribbon that counts them, and none once it is open"
 _m(FLOW, "b.dot:SetShown(b.count > 0 and not UI.SectionOpen(sec))", "b.dot:SetShown(b.count > 0)", "an open fold keeps its ribbon", RIBBON)

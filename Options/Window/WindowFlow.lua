@@ -1060,7 +1060,7 @@ function Flow.Finish(top, room)
 		end
 		if sec then
 			if not seen[sec] then sec.column, sec.left, sec.width, sec.top = cell.column, cell.x - x0, cell.w, y end
-			if seen[sec] and seen[sec] ~= cell.column then sec.column, sec.left, sec.width = 1, 0, wide end
+			if seen[sec] and seen[sec] ~= cell.column then sec.column, sec.left, sec.width = 1, p and PAD or 0, p and wide - 2 * PAD or wide end
 			seen[sec] = seen[sec] or cell.column
 		end
 		cell.place(cell.x, y, cell.w, at[cell.to + 1] - y)

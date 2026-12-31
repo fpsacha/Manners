@@ -370,7 +370,7 @@ do
 				local foot = right[4].y + right[4].h
 				if right[1].y ~= e.y or math.abs(e.y + e.h - foot) > 1 then fail(scenario, ("its rows end at %s, four at %s"):format(tostring(e.y + e.h), tostring(foot))) end
 				local last = section(UI, "next")
-				if not last.visible or fold.y < last.y then fail(scenario, "in a low window the fold comes before the next goal") end
+				if not last.visible or fold.y < last.top then fail(scenario, "in a low window the fold comes before the next goal") end
 			end
 			-- 60 to 40, controls of the right half at the page's edge.
 			local wide = UI.PageWidth()

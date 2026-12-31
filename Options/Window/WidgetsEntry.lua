@@ -1039,7 +1039,7 @@ local NEVER_ORDER = { "note", "pick", "remove", "add", "clear" }
 local LINE = 28
 -- A list longer than this goes into columns, each at least so wide: a guild
 -- pasted into the box under it made a page several windows tall.
-local ONE_COLUMN, COLUMN_WIDTH = 180, 200
+local ONE_COLUMN, COLUMN_WIDTH = 8, 180
 
 local function RemoveClicked(x)
 	local row = x.row

@@ -17,7 +17,7 @@ RECORDS = DIR + "Records.lua"
 ART = DIR + "Art.lua"
 
 TABS = P + "four tabs, where you stand in full over the board, in short over two and not over the settings"
-STAND = P + "the rank, its bar in words, the candles and the figures"
+STAND = P + "the rank, its bar in words, a mark for each rank and the figures"
 NEXT = P + "Next up holds the pins first, three at most, then what is closest"
 GOTO = P + "a goal of Next up opens the board at its card and lights it once"
 LATELY = P + "Lately earned says how long ago each was, and marks what is new until the page was looked at"
@@ -56,10 +56,10 @@ _p(STANDING, "row.rankBar.share = points / math.max(1, nextRank.at)",
 _p(RULES, "if out.points >= step.at then out.rank = i end",
    "if out.points > step.at then out.rank = i end",
    "the ladder lags a step behind", STAND)
-_p(STANDING, "step.reached, step.newest = stand.ladder[i], i <= at, i == at end", "step.reached, step.newest = stand.ladder[i], true, i == at end",
+_p(STANDING, "step.reached = stand.ladder[i], i <= at end", "step.reached = stand.ladder[i], true end",
    "the ranks to come are drawn as if reached", STAND)
-_p(STANDING, "step.newest = stand.ladder[i], i <= at, i == at end", "step.newest = stand.ladder[i], i <= at, false end",
-   "the newest candle has no larger flame", STAND)
+_p(STANDING, "s.reached and T.gold or W.TRACK", "W.TRACK",
+   "a rank reached is marked as one to come", STAND)
 _p(STANDING, "\t\tlocal beyond = points - rank.at\n", "\t\tlocal beyond = 0\n",
    "past the highest rank the points go nowhere", STAND)
 
@@ -80,7 +80,7 @@ _p(BOARD, '\t\tA.SetView("search", "")\n\t\tA.SetView("theme", "all")\n\t\tA.Set
 _p(BOARD, "\tUI.ScrollTo(place.y + card.top - 30)\n", "", "the page stays where it was, off the card", GOTO)
 _p(BOARD, "\tif card.shineLeft <= 0 then\n", "\tif false then\n", "the card's edge stays lit", GOTO)
 
-_p(STANDING, "if not row.since or row.frame:IsVisible() then return end", "if not row.since then return end",
+_p(STANDING, "\tf:SetScript(\"OnShow\"", "\tf:SetScript(\"OnHide\", A.Left)\n\tf:SetScript(\"OnShow\"",
    "a repaint takes the mark off what is new", LATELY)
 _p(STANDING, "if A.Active() then A.State().seen = time() end", "", "what is new stays new for good", LATELY)
 
@@ -178,7 +178,7 @@ _p(RULES, 'if not name:find("%z") and type(kept)', "if type(kept)",
    "a resurrection's own count is a regular", REGULARS)
 _p(RULES, "(tonumber(kept.n) or 0) >= 2", "(tonumber(kept.n) or 0) >= 1", "one day makes a regular", REGULARS)
 
-_p(STANDING, "return shown ~= nil and shown.frame:IsVisible() == true", "return shown ~= nil",
+_p(STANDING, "UI.Shown() and UI.page == \"achievements\" and not UI.Searching()", "UI.Shown()",
    "a count paints every page of the window", PAINT)
 
 # ---------------------------------------------------------------- the textures

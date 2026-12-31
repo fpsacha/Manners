@@ -153,7 +153,7 @@ run("widgets: notes keep their colours and take the font their size asks for", f
 		if header then
 			local _, size = header.text:GetFont()
 			local c = header.text._textColor or {}
-			if size ~= 16 or header.text:GetFont() ~= W.FontPath() or not same(c[1], T.heading[1]) then
+			if size ~= 16 or header.text:GetFont() ~= ns.WindowWidgets.FontPath() or not same(c[1], T.heading[1]) then
 				fail(scenario, "a heading is not 16 in the client's own face")
 			end
 			if not (header.rule and header.rule.points and #header.rule.points == 2) then

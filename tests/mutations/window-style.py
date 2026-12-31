@@ -31,14 +31,14 @@ mutate("Options/Window/Widgets.lua",
 
 
 mutate('Options/Window/WindowHall.lua',
-       'rail = 208, head = 102,',
+       'rail = 208, head = 100,',
        'rail = 208, head = 92,',
        'window-style: the head is 92 high',
        expect='window-style: the frame is 1100 x 720 with a rail of 208', script=S)
 
 mutate('Options/Window/WindowHall.lua',
-       'rail = 208, head = 102,',
-       'rail = 176, head = 102,',
+       'rail = 208, head = 100,',
+       'rail = 176, head = 100,',
        'window-style: the rail is 176 wide',
        expect='window-style: the frame is 1100 x 720 with a rail of 208', script=S)
 
@@ -52,19 +52,19 @@ mutate('Options/Window/WindowHall.lua',
        '\ttitle = 36,',
        '\ttitle = 20,',
        "window-style: the page title is 20",
-       expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
+       expect='window-style: a page is named in 36, a heading 16, a label 14 and an explanation 12', script=S)
 
 mutate('Options/Window/Widgets.lua',
-       'GameFontNormalLarge = 23,',
-       'GameFontNormalLarge = 17,',
-       'window-style: a heading is 17',
-       expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
+       'GameFontNormalLarge = 16,',
+       'GameFontNormalLarge = 14,',
+       'window-style: a heading is 14',
+       expect='window-style: a page is named in 36, a heading 16, a label 14 and an explanation 12', script=S)
 
 mutate("Options/Window/Widgets.lua",
-       'GameFontNormal = 17, GameFontHighlight = 17,',
-       'GameFontNormal = 17, GameFontHighlight = 14,',
+       'GameFontNormal = 14, GameFontHighlight = 14,',
+       'GameFontNormal = 14, GameFontHighlight = 12,',
        "window-style: a label is 12",
-       expect='window-style: a page is named in 36, a heading 23, a label 17 and an explanation 16', script=S)
+       expect='window-style: a page is named in 36, a heading 16, a label 14 and an explanation 12', script=S)
 
 mutate('Options/Window/WindowHall.lua',
        'row = 36, rowMost = 40,',
@@ -87,8 +87,8 @@ mutate('Options/Window/WindowChrome.lua',
        expect='window-style: the head has Snooze, the master switch and the cross at its right', script=S)
 
 mutate('Options/Window/WindowHall.lua',
-       'nav = 180,\n\ticon = 36, kid = 24,',
-       'nav = 180,\n\ticon = 36, kid = 20,',
+       'nav = 180,\n\ticon = 30, kid = 24,',
+       'nav = 180,\n\ticon = 30, kid = 20,',
        'window-style: a page in the rail is 20 high',
        expect='window-style: every row of the rail is a target 24 high at least', script=S)
 

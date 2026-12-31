@@ -74,14 +74,14 @@ mutate(ENTRY, '\t\t\trow.below = 3 + math.ceil(W.TextHeight(row.err)) + 7\n', '\
 ROWS = P + "rows stand against each other with one hairline between"
 mutate('Options/Window/Widgets.lua', "\trow.rule:SetShown((not row.parentRow or row.ruled == true) and not row.compact and row.divides ~= false)\n", '\trow.rule:SetShown(false)\n',
        'third-window-looks: no row has a hairline', expect='third-window-looks: rows stand against each other, a hairline at the foot of each', script=S)
-mutate('Options/Window/WindowFlow.lua', 'OPEN_GAP, AIR = 28, 41, 12, 20, 6\n', 'OPEN_GAP, AIR = 28, 41, 12, 20, 0\n',
+mutate('Options/Window/WindowFlow.lua', 'PART_GAP, AIR = 18, 22, 12, 6\n', 'PART_GAP, AIR = 18, 22, 12, 0\n',
        P + "a note against the row over it", expect='third-window-looks: rows stand against each other, a hairline at the foot of each', script=S)
 
 # ------------------------------------------------ heads
 HEAD = P + "a fold's head is the head of any other section"
 mutate('Options/Window/WindowFlow.lua', '\tb.label = W.Text(b, T.fonts.label, T.ink)\n', '\tb.label = W.Text(b, T.fonts.small, T.ink)\n',
        "third-window-looks: a fold's name in small letters", expect='third-window-looks: a fold is a row as wide as its column, how it stands under its name', script=S)
-mutate('Options/Window/WindowFlow.lua', '\tb.chevron:SetPoint("RIGHT", b, "RIGHT", 0, 0)\n', '\tb.chevron:SetPoint("LEFT", b, "LEFT", 6, 0)\n',
+mutate('Options/Window/WindowFlow.lua', '\tb.chevron:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)\n', '\tb.chevron:SetPoint("LEFT", b, "LEFT", 6, 0)\n',
        P + "a fold's arrow lies on its icon", expect='third-window-looks: a fold is a row as wide as its column, how it stands under its name', script=S)
 mutate('Options/Window/WindowChrome.lua', '\ttitle:SetPoint("LEFT", header.frame, "TOPLEFT", m.x, -(m.titleY + m.title / 2))\n',
        '\ttitle:SetPoint("LEFT", header.frame, "TOPLEFT", m.x, -(m.titleY + (UI.page == "profiles" and 16 or 0) + m.title / 2))\n',
@@ -93,7 +93,7 @@ mutate('Options/Window/WindowRail.lua', '23 + (m.icon - size) / 2, 0)', '23, 0)'
        "third-window-looks: the foot's icons stand two in from the others", expect='third-window-looks: the rail has one left edge for its words and one for its icons, and room for its live words at the usual size', script=S)
 mutate('Options/Window/WindowRail.lua', '\tb:SetPoint("TOPLEFT", rail.inner, "TOPLEFT", left, -y)\n', '\tb:SetPoint("TOPLEFT", rail.inner, "TOPLEFT", left + 2, -y)\n',
        "third-window-looks: a page's name is two off its section's", expect='third-window-looks: the rail has one left edge for its words and one for its icons, and room for its live words at the usual size', script=S)
-mutate('Options/Window/WindowRail.lua', 'local PITCH_LEAST, PITCH_MOST = 48, 81', 'local PITCH_LEAST, PITCH_MOST = 50, 81',
+mutate('Options/Window/WindowRail.lua', 'local PITCH_LEAST, PITCH_MOST = 42, 50', 'local PITCH_LEAST, PITCH_MOST = 50, 50',
        "third-window-looks: the usual window's rail is too low for its live words", expect='third-window-looks: the rail has one left edge for its words and one for its icons, and room for its live words at the usual size', script=S)
 mutate(CHROME, '\t\tx = x + w + 20\n',
        '',

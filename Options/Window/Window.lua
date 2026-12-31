@@ -746,6 +746,7 @@ local function Hidden()
 	UI.session.stoppedPreview = false
 	UI.EndPeek()
 	if UI.CloseResults then UI.CloseResults() end
+	UI.LeftPage(UI.page)
 	UI.changedOnly = nil
 	UI.HideHero()
 	ns.WindowSearch.Forget()

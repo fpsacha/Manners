@@ -34,8 +34,8 @@ mutate(PAGE,
        "third-services: a shut service counts its settings",
        expect=FOLD, script=S)
 mutate(PAGE,
-       "\tcaption = L[\"What you offer\"],\n",
-       "",
+       "\tcaption = L[\"What you offer\"], whole = true,\n",
+       "\twhole = true,\n",
        "third-services: the page says to leave its services alone",
        expect=FOLD, script=S)
 mutate(MODULE,

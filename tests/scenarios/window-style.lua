@@ -81,7 +81,7 @@ do
 		local e
 		for _, sec in ipairs(m.sections) do
 			for _, entry in ipairs(sec.entries) do
-				if not e and entry.visible and entry.row and (entry.layout.indent or 0) == 0 and sec.visible then e = entry end
+				if not e and entry.visible and entry.row and (entry.layout.indent or 0) == 0 and sec.visible and sec.title and not sec.away then e = entry end
 			end
 		end
 		if not e then fail(scenario, "SKIPPED -- no row to measure") return end

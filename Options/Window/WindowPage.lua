@@ -813,10 +813,17 @@ local function BuildFrames(m)
 	m.built = true
 end
 
+-- Another page is shown, or the window shut: a page that wants to know hears it (`left`).
+function UI.LeftPage(id)
+	local page = UI.Layout().pages[id]
+	if page and page.left then ns.Guard("options page left", page.left) end
+end
+
 -- Put a page's frames away when another one is shown.
 function UI.HidePage(id)
 	local m = models[id]
 	if not (m and m.built) then return end
+	UI.LeftPage(id)
 	UI.Flow.HideSection(m.finer)
 	for _, sec in ipairs(m.sections) do UI.Flow.HideSection(sec) end
 	m.sorted, m.roomFor = nil, nil

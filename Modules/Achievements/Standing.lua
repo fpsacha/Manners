@@ -74,9 +74,8 @@ local function Character(row)
 	return b
 end
 
--- What was new has been seen once the page goes. A paint may put the row away
--- and bring it back within the frame, which is no going: what counts as new is
--- settled when the page comes (row.since) and let go a frame after it went.
+-- What was new has been seen once the page goes, or the window with it (the layout's `left`);
+-- another tab of it is no going. What counts as new is settled when the page comes (row.since).
 local shown
 local function Came(row)
 	if row.since or not A.Active() then return end
@@ -86,15 +85,15 @@ local function Came(row)
 end
 
 local function Gone(row)
-	if not row.since or row.frame:IsVisible() then return end
+	if not row.since then return end
 	row.since = nil
 	-- The page opens on this character.
 	A.SetView("account", false)
 	if A.Active() then A.State().seen = time() end
 end
 
-local function Went(row)
-	C_Timer.After(0, function() api:Guard("achievements seen", Gone, row) end)
+function A.Left()
+	if shown then api:Guard("achievements seen", Gone, shown) end
 end
 
 -- When the page was last looked at, for what has come since (Goals.lua).
@@ -131,13 +130,13 @@ local function BuildStanding(row)
 	row.characters = {}
 	row.switches = { Switch(row, false, L["This character"]), Switch(row, true, L["All characters"]) }
 	f:SetScript("OnShow", function() api:Guard("achievements seen", Came, row) end)
-	f:SetScript("OnHide", function() api:Guard("achievements seen", Went, row) end)
 	shown = row
 end
 
--- Whether the page is what the window shows.
+-- Whether the page is what the window shows, whichever of its tabs is chosen.
 function A.OnScreen()
-	return shown ~= nil and shown.frame:IsVisible() == true
+	local UI = ns.WindowUI
+	return shown ~= nil and UI ~= nil and UI.Shown() and UI.page == "achievements" and not UI.Searching()
 end
 
 ---------------------------------------------------------------------------
@@ -183,7 +182,7 @@ local function RefreshRank(row, st, stand)
 		row.rankText:SetText(beyond > 0 and L["%s points, %s past the highest rank"]:format(Art.Num(points), Art.Num(beyond))
 			or L["%s points, the highest rank"]:format(Art.Num(points)))
 	end
-	for i, step in ipairs(row.steps) do step.rank, step.reached, step.newest = stand.ladder[i], i <= at, i == at end
+	for i, step in ipairs(row.steps) do step.rank, step.reached = stand.ladder[i], i <= at end
 	row.figures = Figures(st, stand)
 	row.points, row.rankAt = points, at
 end

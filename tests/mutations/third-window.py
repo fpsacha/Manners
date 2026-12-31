@@ -40,10 +40,10 @@ mutate('Options/Window/WidgetsDiag.lua',
        "third-window: the author's whisper rests on the client's retired name",
        expect=P + "a click on the author's name opens the whisper without the client's retired names", script=S)
 mutate('Options/Window/WindowChrome.lua',
-       'sec.visible and not sec.def.asRow and (sec.def.title or sec.headerItem) then out',
-       'sec.visible then out',
-       'third-window: a link to a part with no heading',
-       expect='third-window: every link over a page has a name', script=S)
+       '\t\tb.label:SetText(UI.TabText(part))\n',
+       '\t\tb.label:SetText(part.title.headerItem and "" or UI.TabText(part))\n',
+       'third-window: a tab for a part with no heading',
+       expect='third-window: every tab over a page has a name', script=S)
 
 # ------------------------------------------------------------------ the search
 mutate(SEARCH,
@@ -238,7 +238,7 @@ mutate(WIDGETS,
        "third-window: a switch's mark stands above its words",
        expect='third-window: the ribbon of a changed setting is level with its words, in a gutter of its own', script=S)
 mutate(WIDGETS,
-       'local MARK_X, MARK_Y = -15, 9',
+       'local MARK_X, MARK_Y = -12, 9',
        'local MARK_X, MARK_Y = -24, 9',
        'third-window: the ribbon stands out of its gutter',
        expect='third-window: the ribbon of a changed setting is level with its words, in a gutter of its own', script=S)

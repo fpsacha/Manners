@@ -250,7 +250,9 @@ end
 do
 	local scenario = P .. "my own words are the last row of the line's panel, and opened they have its width"
 	with(scenario, { page = "click", before = function(ns) ns.db.profile.speech.enabled = true end }, function(ns, UI)
+		H.tabs(ns)
 		UI.SetWindowSize(1100, 720)
+		UI.ShowPart("click", "click.line")
 		local sec = UI.Where("click.phrases").sec
 		local last = UI.Where("click.nameWho").e
 		local b = sec.button
@@ -258,12 +260,9 @@ do
 			fail(scenario, ("the fold stands at %s, the row over it ends at %s"):format(tostring(sec.y), tostring(last.y + last.h)))
 		end
 		if UI.RowShown("click.phrases") then fail(scenario, "the lines are drawn with the fold shut") end
-		H.tabs(ns)
-		UI.Refresh()
 		for _, tab in ipairs(UI.header.tabs.list) do
 			if tab:IsShown() and tab.label:GetText() == ns.L["My own words"] then fail(scenario, "a row has a tab in the head") end
 		end
-		UI.ShowPart("click", "click.line")
 		local sp = ns.db.profile.speech
 		if b.summary:GetText() ~= ns.L["None yet"] then fail(scenario, "with no words of one's own it says " .. tostring(b.summary:GetText())) end
 		sp.phrases = "One.\n\nTwo, {name}."
@@ -310,7 +309,7 @@ do
 		card:Say("Out loud", "")
 		card:Words(190)
 		_, size = card.name:GetFont()
-		if size ~= 20 then fail(scenario, "a short name stays small, " .. tostring(size)) end
+		if size ~= 15 then fail(scenario, "a short name stays small, " .. tostring(size)) end
 		for _, fs in ipairs(card.art.kit.pool.words) do
 			if fs:IsShown() and not (fs._ft or {}).nonSpaceWrap then fail(scenario, "a line of Chinese is cut in its bubble") end
 		end

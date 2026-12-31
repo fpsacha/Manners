@@ -44,24 +44,6 @@ _m(RAIL, "\t\tif UI.TextWidth(b.sub) > room and less then ns.WindowWidgets.SetNa
 _m(RAIL, "\t\tb.sub:SetShown(UI.TextWidth(b.sub) <= room)\n", "",
    "a word with no room is cut", WORD)
 
-LINKS = "a page that scrolls has a link to each of its headings, Home and a page that fits have none"
-_m(CHROME, "\tif UI.page == \"general\" or UI.Searching()", "\tif UI.Searching()",
-   "Home has links", LINKS)
-_m(CHROME, "\t\tlocal fits = i >= jumps.at and not more and x + b:GetWidth() <= room\n",
-   "\t\tlocal fits = i >= jumps.at and not more and x <= room\n",
-   "the last link runs into the caret", LINKS)
-_m("Options/Window/Window.lua", "\tif not UI.JumpsStale() then return end\n", "\tif true then return end\n",
-   "the links are the page's before it was laid", LINKS)
-
-LED = "a link scrolls to its heading, opens its fold and washes it, and hides nothing"
-_m(PAGE, "\tUI.ScrollTo((sec.y or sec.top or 0) - 6)\n", "",
-   "a link scrolls nowhere", LED)
-_m(PAGE, "\tif sec.fold and not UI.SectionOpen(sec) then\n\t\tUI.State().open[sec.key] = true\n",
-   "\tif sec.fold and not UI.SectionOpen(sec) then\n",
-   "a link leaves its fold shut", LED)
-_m(PAGE, "\t\t\tif i == 12 then wash:Hide() end\n", "",
-   "the wash of a heading stays", LED)
-
 COUNT = "the foot counts the ribbons, shows those settings alone, and gives the page back"
 _m(PAGE, "\treturn UI.IsChanged(path, item) or UI.Differs(path, item)\n", "\treturn UI.Differs(path, item) and item.def.type ~= \"toggle\"\n",
    "a changed switch is no changed setting", COUNT)

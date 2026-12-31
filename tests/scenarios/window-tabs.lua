@@ -87,6 +87,7 @@ do
 				return
 			end
 			tabbed = tabbed + 1
+			if #m.tabs < 2 then fail(scenario, id .. " has a tab for its one part") end
 			if not tabs:IsShown() or tabs.count ~= #m.tabs then fail(scenario, id .. " shows " .. tostring(tabs.count) .. " tabs for " .. #m.tabs .. " parts") return end
 			eachTab(UI, function(key)
 				local b = chosen(UI)
@@ -103,6 +104,12 @@ do
 				if n == 0 then fail(scenario, id .. ": nothing under " .. key) end
 			end)
 		end)
+		-- With its other parts gone a page has no tab for the one that is left.
+		ns.OpenOptions("quiet")
+		if not UI.header.tabs:IsShown() then fail(scenario, "SKIPPED -- When I hold back has no tabs") end
+		for _, sec in ipairs(UI.Model("quiet").sections) do sec.def.with = true end
+		UI.Refresh()
+		if UI.header.tabs:IsShown() or UI.HEADER ~= UI.header.base then fail(scenario, "the one part left has a tab") end
 		if tabbed < 6 or plain < 3 then fail(scenario, "SKIPPED -- " .. tabbed .. " pages with tabs, " .. plain .. " without") end
 	end)
 end
@@ -119,6 +126,13 @@ do
 		ns.OpenOptions("click")
 		ns.OpenOptions("people")
 		if UI.Model("people").tab.key ~= key then fail(scenario, "back on the page it is " .. UI.Model("people").tab.key) end
+		ns.OpenOptions("appearance")
+		for _, sec in ipairs(UI.Model("appearance").sections) do if sec.fold then UI.State().open[sec.key] = true end end
+		UI.ShowTab("appearance.finer")
+		UI.ScrollTo(120)
+		if UI.view.scrollY ~= 120 then fail(scenario, "SKIPPED -- the folds do not scroll") end
+		UI.ShowTab("appearance.themes")
+		if UI.view.scrollY ~= 0 then fail(scenario, "another tab is opened " .. UI.view.scrollY .. " down") end
 		ns.CloseOptions()
 		ns.OpenOptions("people")
 		if UI.Model("people").tab.key ~= key then fail(scenario, "opened again it is " .. UI.Model("people").tab.key) end
@@ -144,6 +158,21 @@ do
 		if UI.header.tabs:IsShown() or not (UI.RowShown("who.asked") and UI.RowShown("who.skipPvP")) then fail(scenario, "the changed settings alone are not all there") end
 		UI.ShowChangedHere(false)
 		if not UI.header.tabs:IsShown() then fail(scenario, "whole again, the page has no tabs") end
+	end)
+end
+
+do
+	local scenario = P .. "words that lead to a part choose its tab, open its fold and wash its heading, which is itself again in a moment"
+	with(scenario, { page = "self", class = "MAGE" }, function(ns, UI)
+		local part
+		for _, sec in ipairs(UI.Model("self").sections) do if sec.key == "self.use" then part = sec end end
+		UI.ShowPart("self", "self.use")
+		if part.away or not part.title:IsShown() then fail(scenario, "the part is not shown") return end
+		if part.wash:IsShown() ~= true then fail(scenario, "its heading is not washed") end
+		Mock.runTimers(1)
+		if part.wash:IsShown() then fail(scenario, "the wash stays") end
+		UI.ShowPart("people", "people.never")
+		if not UI.SectionOpen(UI.Where("who.neverPaste").sec) or not UI.RowShown("who.neverPaste") then fail(scenario, "its fold is not open") end
 	end)
 end
 

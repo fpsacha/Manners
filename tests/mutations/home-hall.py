@@ -80,7 +80,7 @@ _m(LEDGER, "\tstamp = stamp + 1\n", "", "a new gift is not seen", "ten thousand 
 LIES = "the list and the switches share their rows, and the fold ends the right half, or the page in a low window"
 _m(HOME, "\t\tlocal spans = n > 0 and k.says and n or math.max(1, beside)\n", "\t\tlocal spans = 1\n", "the list is one row beside the switches", LIES)
 _m(PAGE, "\t\tif sec.def.beside and short then after", "\t\tif false then after", "in a low window the fold comes before the candles", LIES)
-_m(FLOW, "\tfor _, sec in ipairs(opened) do Alone(sec) end\n", "", "the fold opens on nothing", LIES)
+_m(FLOW, "\t\tAlone(sec, p)\n\t\tsec.under = p.sec\n", "\t\tsec.under = p.sec\n", "the fold opens on nothing", LIES)
 _m(FLOW, "\tlocal first = math.floor((wide - between) * split)\n", "\tlocal first = half\n", "Home's halves are equal", LIES)
 _m(FLOW, "\tif cell.spans then return cell.spans end\n", "", "a list of rows is as high as one", LIES)
 GIVES = "the cloth gives way to the search and to the changed settings alone, and comes back"
@@ -97,12 +97,13 @@ _m(HOME, "\tif module and ns.ModuleMissing(module.id) then return false end\n", 
 mutate("Options/Shared.lua", "elseif type(raw) == \"table\" and not raw.again then", "elseif type(raw) == \"table\" then",
        P + "a sentence sends to Home for a switch of Words", expect="thank-everyone: a rogue's Start here points at the /thank", script=S)
 
-# ------------------------------------------------ the candles
-LIT = "as many candles are lit as the rank has steps, with the two nearest goals; without the module the next step is there"
-_m(HOME, "i <= row.lit, i == row.lit)", "i < row.lit, i == row.lit)", "the newest candle is not lit", LIT)
-_m(HOME, "i <= row.lit, i == row.lit)", "i <= row.lit)", "the newest candle does not stand out", LIT)
+# ------------------------------------------------ the next goal
+LIT = "one slim row says the nearest goal with its bar and leads to it and to all of them, no candle on the page; without the module the next step is there"
+_m(HOME, "\t\trow.all:SetShown(A ~= nil)\n", "\t\trow.all:SetShown(true)\n", "without achievements the row leads to them", LIT)
+_m(HOME, "A.NextUp(st, 1)[1] or nil", "A.NextUp(st, 2)[2] or nil", "the goal on Home is not the nearest", LIT)
 _m(HOME, "or store.nextSteps == nil and store.setupSeen == true then", "then", "the steps somebody put away are back", LIT)
-_m(FLOW, "\tif sec.def.aside then says, press, less = sec.def.aside() end\n", "", "a heading has no count at its end", LIT)
+mutate(FLOW, "\tif sec.def.aside then says, press, less = sec.def.aside() end\n", "", "achievements-weekly: a heading has no count at its end",
+       expect="achievements-weekly: eight weeks kept of a season earn its seal", script=S)
 
 # ------------------------------------------------ what steps aside
 ASIDE = "a setting of Home that is looked for is shown while the first questions wait, which come back after"

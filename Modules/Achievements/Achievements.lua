@@ -564,6 +564,7 @@ end, {
 	blurb = L["Quiet rewards for good manners: returning favours, helping passers-by, answering and thanking."],
 	-- In the interface files of all five clients, which the rest are not.
 	icon = "Interface\\Icons\\INV_Misc_Ribbon_01",
+	left = function() A.Left() end,
 	-- Where you stand (Standing.lua), then the board, the journal, the statistics and the settings.
 	sections = {
 		{ key = "achievements.standing", items = {

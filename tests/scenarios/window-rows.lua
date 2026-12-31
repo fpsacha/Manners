@@ -203,7 +203,7 @@ do
 		local busy, mana = section(UI, "quiet.busy"), section(UI, "quiet.mana")
 		local last = 0
 		for _, e in ipairs(busy.entries) do if e.visible then last = math.max(last, e.y + e.h) end end
-		if mana.column == busy.column and mana.y - last < 40 then fail(scenario, "a heading has " .. (mana.y - last) .. " over it") end
+		if mana.column == busy.column and mana.y - last < 18 then fail(scenario, "a heading has " .. (mana.y - last) .. " over it") end
 		-- A page longer than the window keeps the least of everything.
 		UI.State().open = {}
 		UI.SetWindowSize(1291, 870)

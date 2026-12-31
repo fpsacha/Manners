@@ -63,6 +63,7 @@
 --
 -- A page of several parts has a tab for each and shows one at a time (WindowPage.lua, FindTabs):
 -- a named section begins one, `with` on the next keeps it in the same; the folds of a page are one, its last. `whole` on a page: no tabs, all of it.
+-- `left` on a page is called as it is left for another, or the window shut.
 -- `box` on a section: a panel, or none, whatever it holds.
 --
 -- A page has two halves that share their rows (WindowFlow.lua): the sections go down the first

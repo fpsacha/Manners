@@ -152,10 +152,9 @@ do
 		local now = A.Standing(A.State())
 		local ladder = now.ladder
 		if #stand.steps ~= 12 or #ladder ~= 12 then fail(scenario, "there are " .. #stand.steps .. " marks for " .. #ladder .. " ranks") end
-		if not stand.steps[1].reached or stand.steps[2].reached then fail(scenario, "the marks do not end at the rank reached") end
 		if stand.rank:GetText() ~= ladder[1].name then fail(scenario, "the rank reads " .. tostring(stand.rank:GetText())) end
 		local words = stand.rankText:GetText() or ""
-		if not words:find("0 / " .. ladder[2].at, 1, true) or not words:find(ladder[2].name, 1, true) then
+		if not words:find("0 of " .. ladder[2].at, 1, true) or not words:find(ladder[2].name, 1, true) then
 			fail(scenario, "the bar says: " .. words)
 		end
 		local facts = stand.facts:GetText() or ""
@@ -180,9 +179,8 @@ do
 			fail(scenario, tostring(stand.points) .. " points read as " .. tostring(stand.rank:GetText()) .. " at step " .. tostring(stand.rankAt))
 		end
 		stand:Layout(stand.width)
-		local function flame(i) return stand.candles[i].candle.flame end
-		if not flame(3):IsShown() or flame(4):IsShown() then fail(scenario, "the third candle is not the last one lit") end
-		if flame(3):GetWidth() <= flame(2):GetWidth() then fail(scenario, "the newest candle has no larger flame than the one before it") end
+		if not stand.steps[3].reached or stand.steps[4].reached then fail(scenario, "the third mark is not the last one reached") end
+		if stand.steps[3].mark._color[4] <= stand.steps[4].mark._color[4] then fail(scenario, "a rank reached is marked as one to come") end
 		-- 55 of the 110 the next asks for: the bar is as full as its words say.
 		if math.abs(stand.rankBar.share - 0.5) > 0.001 then fail(scenario, "55 / 110 fills " .. stand.rankBar.share .. " of the bar") end
 		A.Ladder = real

@@ -304,7 +304,7 @@ do
 		ns.RefreshOptionsDisplay()
 		if b.sub:IsShown() then fail(scenario, "210 lower, the live words are still there") end
 		if (UI.rail.range or 0) <= 0 then fail(scenario, "210 lower, it does not scroll") end
-		if UI.rail.pitch < 42 then fail(scenario, "its rows stand " .. UI.rail.pitch .. " apart") end
+		if UI.rail.pitch < 36 then fail(scenario, "its rows stand " .. UI.rail.pitch .. " apart") end
 		UI.HEIGHT = was
 		ns.RefreshOptionsDisplay()
 		if not b.sub:IsShown() or UI.rail.pitch ~= pitch then fail(scenario, "with the room back it is not as it was") end

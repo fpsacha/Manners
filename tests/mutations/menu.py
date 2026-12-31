@@ -23,8 +23,8 @@ mutate('Options/Window/WindowFlow.lua',
        expect="menu: a page has two halves, whatever the window's size", script=S)
 
 mutate('Options/Window/WindowFlow.lua',
-       'x0 + (c - 1) * (half + between), cell.w or half\n',
-       'x0, cell.w or half\n',
+       '(cell.x or x0 + (c - 1) * (half + between)) + (cell.inset or 0)',
+       '(cell.x or x0) + (cell.inset or 0)',
        "menu: every column drawn over the first",
        expect="menu: a page has two halves, whatever the window's size", script=S)
 
