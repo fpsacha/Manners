@@ -88,6 +88,12 @@ function UI.PageState(id)
 	return short ~= "" and short or text, less
 end
 
+-- Whether a module's page is there and does nothing yet: nothing of it was picked.
+function UI.PageIdle(id)
+	local idle = (UI.Layout().idle or {})[id]
+	return idle ~= nil and idle() == true
+end
+
 -- Off a page the view just chosen leaves nothing of: to the first of its section that is
 -- listed, else Home.
 function UI.LeaveEmptyPage()
@@ -341,7 +347,7 @@ local function PaintSection(b, sec, m, at, open)
 		ns.WindowWidgets.SetName(b.sub, live)
 		c = on and C.onClothSoft or C.hint
 		b.sub:SetTextColor(c[1], c[2], c[3], 1)
-		local room = m.rail - left - (on and 21 or 8)
+		local room = m.rail - left - 21
 		-- A word is never cut: the shorter one, or a size down, or none, and the tip has it whole.
 		if UI.TextWidth(b.sub) > room and less then ns.WindowWidgets.SetName(b.sub, less) end
 		b.sub:SetFont((b.sub:GetFont()), UI.TextWidth(b.sub) > room and 15.5 or 16, "")

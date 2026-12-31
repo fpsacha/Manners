@@ -515,8 +515,12 @@ KIND.fightstage = {
 		st.resting = ns.db.profile.moments.cardsOff == true
 		st.worn = Bind().Value(row.Frame.item) or "plain"
 		row.head:SetText(Title())
+		-- Those that can light, as the rail and the heading under it count them.
 		local n = 0
-		if row.group then n = Groups.placed[row.group].n else for _, p in pairs(Groups.placed) do n = n + p.n end end
+		for key in pairs(Groups.at) do
+			local entry = ns.caps.moments and ns.caps.moments.byKey[key]
+			if (not row.group or Groups.at[key].group == row.group) and not (entry and not Moments.CanLight(entry.row)) then n = n + 1 end
+		end
 		row.count:SetText(n == 0 and "" or n == 1 and L["1 card"] or L["%d cards"]:format(n))
 		for _, r in ipairs(row.rows) do r:Refresh() end
 		-- Of all the groups: from the smallest card to the largest, which go by as much each.
@@ -768,7 +772,7 @@ local function PaintTile(b, later, cannot)
 	b.name:SetText(b.nameText)
 	W.TextColour(b.name, b.lit and T.ink or T.inkSoft)
 	-- Why it is grey where it is, else what lights it.
-	b.word:SetText(later and L["Not learned yet"] or cannot and L["Hidden by the game"] or Card.WhenOf(entry.row))
+	b.word:SetText(later and L["Not learned yet"] or cannot and L["The game hides this in a fight."] or Card.WhenOf(entry.row))
 	W.TextColour(b.word, T.hint)
 	W.SwitchLook(b.switch, on, b.off or rest and not cannot)
 	-- Its limit is set once it is learned.

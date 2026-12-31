@@ -79,6 +79,25 @@ function Standing.Words()
 	return n == 1 and L["1 line"] or L["%d lines"]:format(n)
 end
 
+-- Other people's buffs on somebody.
+local LEFT = { { "who.leaveBlessed", L["another paladin's blessing"] }, { "who.spareFishBowl", L["a Fish Bowl"] },
+	{ "who.spareCamp", L["a campsite's buffs"] } }
+function Standing.Others()
+	local Bind, out = ns.WindowBind, {}
+	for _, one in ipairs(LEFT) do
+		local item = Bind.Item(one[1])
+		if item and not Bind.Hidden(item) and Bind.Value(item) == true then out[#out + 1] = one[2] end
+	end
+	if #out == 0 then return L["None is left alone."] end
+	return L["Left alone: %s."]:format(table.concat(out, ", "))
+end
+
+-- How often Manners looks, and how soon it tries somebody again.
+function Standing.Timing()
+	local t = ns.db.profile.timing
+	return L["Checked every %s s, tried again after %s s."]:format(tostring(t.scanInterval), tostring(t.retryCooldown))
+end
+
 -- The prompt's colours: one for each reason, or one for all.
 function Standing.Colours()
 	return ns.db.profile.prompt.accentByReason ~= false and L["Each reason has its own colour."] or L["One colour for everybody."]

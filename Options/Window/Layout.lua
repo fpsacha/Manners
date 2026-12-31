@@ -287,6 +287,15 @@ local function Facts(n)
 	return table.concat(out, ", ")
 end
 
+-- Whether a hunter's pet is cared for, or the companion has its moments.
+local function PetOn()
+	for _, path in ipairs({ "who.beastAll", "who.beastCompanion" }) do
+		local item = ns.WindowBind.Item(path)
+		if item and not ns.WindowBind.Hidden(item) and ns.WindowBind.Value(item) == true then return true end
+	end
+	return false
+end
+
 -- How a fold of The prompt stands (Options/Standing.lua).
 local function PromptSays(name) return function() return ns.OptionsPage.Standing[name]() end end
 
@@ -528,18 +537,14 @@ ns.WindowLayout = {
 		who = "who.choice",
 		-- What is on inside an extra, whose own switch says only that it is there.
 		services = function()
-			if not (ns.Courtesy and ns.Courtesy.PickedServices) then return L["Nothing picked yet"] end
+			if not (ns.Courtesy and ns.Courtesy.PickedServices) then return L["None yet"] end
 			local requests, other = ns.Courtesy.PickedServices()
 			local on = other + (ns.db.profile.sources.asked and requests or 0)
 			if on > 0 then return L["On: %d"]:format(on) end
-			return requests > 0 and L["Waiting for the switch at the top"] or L["Nothing picked yet"]
+			return requests > 0 and L["Waiting for the switch at the top"] or L["None yet"]
 		end,
 		pet = function()
-			for _, path in ipairs({ "who.beastAll", "who.beastCompanion" }) do
-				local item = ns.WindowBind.Item(path)
-				if item and not ns.WindowBind.Hidden(item) and ns.WindowBind.Value(item) == true then return L["On"] end
-			end
-			return L["Nothing picked yet"]
+			return PetOn() and L["On"] or L["None yet"]
 		end,
 		quiet = function()
 			local on = 0
@@ -569,29 +574,40 @@ ns.WindowLayout = {
 		end,
 		-- How many of your own are watched for.
 		self = function()
-			if not (ns.ModuleActive("mybuffs") and ns.OffersSelf()) then return L["Nothing picked yet"], L["%d reminders"]:format(0) end
+			if not (ns.ModuleActive("mybuffs") and ns.OffersSelf()) then return L["None yet"] end
 			local on = 0
 			for _, family in ipairs(ns.GetOwnFamilies() or {}) do
 				local item = ns.WindowBind.Item("who.own_" .. family.key)
 				if item and not ns.WindowBind.Hidden(item) and ns.OwnPick(family) ~= "off" then on = on + 1 end
 			end
-			if on == 0 then return L["Nothing picked yet"], L["%d reminders"]:format(0) end
+			if on == 0 then return L["None yet"] end
 			return on == 1 and L["1 reminder"] or L["%d reminders"]:format(on)
 		end,
 		-- How many of the extras are on, of those this character has.
 		extras = function()
 			local on, all = 0, 0
 			for _, id in ipairs(ns.WindowUI.SectionListed(ns.WindowUI.SectionOf("extras"))) do
-				if id ~= "extras" then all, on = all + 1, on + (ns.WindowUI.ModuleOff(id) and 0 or 1) end
+				-- One that is there and does nothing yet is not on.
+				if id ~= "extras" then all, on = all + 1, on + ((ns.WindowUI.ModuleOff(id) or ns.WindowUI.PageIdle(id)) and 0 or 1) end
 			end
+			if all > 0 and on == 0 then return L["None yet"] end
 			return all > 0 and L["%d of %d on"]:format(on, all) or nil
 		end,
 		profiles = function() return ns.db.GetCurrentProfile and ns.db:GetCurrentProfile() or nil end,
 		combat = function()
 			local on = ns.OptionsPage.CardsOn()
 			if on > 0 then return L["Cards on: %d"]:format(on) end
-			return L["Nothing picked yet"], L["Cards on: %d"]:format(0)
+			return L["None yet"]
 		end,
+	},
+	-- An extra that is switched on and can do nothing until something in it is picked.
+	idle = {
+		services = function()
+			if not (ns.Courtesy and ns.Courtesy.PickedServices) then return true end
+			local requests, other = ns.Courtesy.PickedServices()
+			return other + (ns.db.profile.sources.asked and requests or 0) == 0
+		end,
+		pet = function() return PetOn() ~= true end,
 	},
 	-- A page that is gone, and the page that has its controls now: what asks
 	-- for it by its old id (a bug report, a link, ns.OpenOptions) lands there.
@@ -791,8 +807,8 @@ ns.WindowLayout = {
 					} },
 				} },
 				-- Somebody who already has it, and how early they are offered it again.
-				{ key = "who.topUps", title = L["Top-ups"], items = {
-					"when.whenBuffed",
+				{ key = "who.topUps", title = L["When they already have it"], items = {
+					{ "when.whenBuffed", short = L["Then Manners will"] },
 					{ "when.refreshUnder", indent = true },
 					{ "when.refreshRaid", indent = true },
 					"when.alwaysNote",
@@ -810,8 +826,8 @@ ns.WindowLayout = {
 				} },
 				-- The fine print about buffs other people have given: Paladin's
 				-- blessed, Fish Bowl, campsite. Shut, as it is rarely touched.
-				{ key = "who.castFine", title = L["Other people's buffs"], fold = true, items = FineItems() },
-				{ key = "who.timing", title = L["Timing and retries"], fold = true, items = {
+				{ key = "who.castFine", title = L["Other people's buffs"], fold = true, roomy = true, summary = Standing("Others"), items = FineItems() },
+				{ key = "who.timing", title = L["Timing and retries"], fold = true, roomy = true, summary = Standing("Timing"), items = {
 					"advanced.retryCooldown",
 					"advanced.scanInterval",
 				} },

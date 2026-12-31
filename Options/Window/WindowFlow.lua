@@ -103,7 +103,9 @@ end
 local ORDER = { "row", "card", "gap" }
 
 local function Fill(room)
-	for _, row in ipairs(rows) do room = room - row.h end
+	rows.least = 0
+	for _, row in ipairs(rows) do rows.least = rows.least + row.h end
+	room = room - rows.least
 	for _, kind in ipairs(ORDER) do
 		local want = 0
 		for _, row in ipairs(rows) do if row.kind == kind then want = want + row.most - row.h end end
@@ -307,12 +309,6 @@ end
 -- folds
 ---------------------------------------------------------------------------
 
-local function ToggleFold(sec)
-	local open = UI.State().open
-	open[sec.key] = not open[sec.key] or nil
-	UI.Refresh()
-end
-
 -- The icon's picture as the last judge read it (WindowPage.lua, Judge), dimmed while every
 -- control of the section is greyed out. A game icon has a border of its own baked in and is
 -- cropped as a row's is; the addon's own art fills its square.
@@ -392,7 +388,7 @@ function Flow.FoldButton(sec, child)
 		GameTooltip:Hide()
 	end))
 	if sec.def.reset then b.reset = FoldReset(sec, b) end
-	b:SetScript("OnClick", UI.Guarded(function() ToggleFold(sec) end))
+	b:SetScript("OnClick", UI.Guarded(function() UI.ToggleFold(sec) end))
 	b:SetScript("OnEnter", UI.Guarded(function() b.Lit(true) end))
 	b:SetScript("OnLeave", UI.Guarded(function() b.Lit(false) end))
 	b:Hide()
@@ -880,6 +876,11 @@ function Flow.Folds(run, caption)
 		end
 	end
 	Out()
+end
+
+-- How far down the page goes with everything at its least, from `top`.
+function Flow.Least(top)
+	return top + (rows.least or 0)
 end
 
 -- Everything put in its place, from `top` down, in a window with `room` for it. Answers the y

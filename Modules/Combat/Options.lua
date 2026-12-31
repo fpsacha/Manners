@@ -252,16 +252,18 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		return out
 	end
 	-- Of those that can light on this client.
+	-- (And how many of the others are on, which light for nobody.)
 	local function CountOn()
-		local on, n = 0, 0
+		local on, n, hidden = 0, 0, 0
 		local switches = ns.db.profile.moments
 		for _, row in ipairs(Learned()) do
-			if ns.Moments.CanLight(row) then
-				n = n + 1
-				if switches[row.key] == true then on = on + 1 end
+			local lights = ns.Moments.CanLight(row)
+			if lights then n = n + 1 end
+			if switches[row.key] == true then
+				if lights then on = on + 1 else hidden = hidden + 1 end
 			end
 		end
-		return on, n
+		return on, n, hidden
 	end
 	-- How many are on ahead of being learned.
 	local function Waiting()
@@ -312,12 +314,13 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	-- How many cards are on, for the heading over them; and in fewer words.
 	function Page.CardCount()
-		local on, learned = CountOn()
+		local on, learned, hidden = CountOn()
 		local waiting = Waiting()
 		if learned == 0 and waiting == 0 then return nil end
 		local short = L["%d of %d on"]:format(on, learned)
 		if learned == 0 then return L["On, and ready the day you learn them: %d."]:format(waiting) end
-		return waiting > 0 and L["%d of %d on, %d when learned"]:format(on, learned, waiting) or short, short
+		if waiting > 0 then return L["%d of %d on, %d when learned"]:format(on, learned, waiting), short end
+		return hidden > 0 and L["%d of %d on, %d hidden by the game"]:format(on, learned, hidden) or short, short
 	end
 	args.combatActionMove = {
 		type = "execute", order = 32.4996,

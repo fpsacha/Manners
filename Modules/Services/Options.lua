@@ -370,7 +370,12 @@ local layout = {
 		-- model for the fallback dialog and are not drawn twice.
 		{ key = "services.module", items = {
 			{ composite = "cards", across = true, ids = { "who.servicesAsked" }, pictures = { "services" }, most = 230,
-				says = { L["Somebody asks in chat, and it is on your prompt for a minute. One press makes it, the next hands it over."] } },
+				-- (Services picked while this is off wait for it: said where the switch is.)
+				says = { function()
+					local waits = Courtesy.PickedServices()
+					if waits > 0 and Profile().sources.asked ~= true then return L["Turn this on: what you picked below waits for it."] end
+					return L["Somebody asks in chat, and it is on your prompt for a minute. One press makes it, the next hands it over."]
+				end } },
 			{ "who.servicesNone", standIn = true },
 		} },
 		{ key = "services.water", title = L["Conjured water"], fold = true, items = Items("water", "courtesyWater") },
@@ -444,7 +449,7 @@ local extras = {}
 for _, section in ipairs(layout.sections) do
 	if SECTION_ICONS[section.key] then section.icon = ServiceIcon(section.key) end
 	if section.fold then
-		section.summary = Summary(section.key)
+		section.summary, section.roomy = Summary(section.key), true
 		-- What it is, while it is off and there is nothing to set.
 		local path = section.items[1][1]
 		section.off = { says = function() return ns.WindowLayout.ask.desc(path) end }

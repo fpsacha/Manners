@@ -225,7 +225,7 @@ local function OpenList(field, row, values)
 	-- At the field's own width and scale: the window has a scale of its own.
 	list.panel:SetScale(field:GetEffectiveScale() / UIParent:GetEffectiveScale())
 	-- The tick and its room are more than the caret's in the field.
-	list.panel:SetSize(math.max(field:GetWidth(), (row.fieldNeed or 0) + 4), shown * LIST_ROW_HEIGHT + 2 * arrows + 6)
+	list.panel:SetSize(math.max(field:GetWidth(), (row.listNeed or row.fieldNeed or 0) + 4), shown * LIST_ROW_HEIGHT + 2 * arrows + 6)
 	list.panel:ClearAllPoints()
 	list.panel:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 0, -2)
 	PaintList()
@@ -274,22 +274,31 @@ local function FieldHover(field, on)
 	W.FieldLook(field.look, on and "hover" or nil)
 end
 
+-- A choice as the field says it while the list is shut (the layout's `shut`, by its key): the
+-- list has the whole of it.
+local function Shut(row, v)
+	local shut = (row.item.layout or {}).shut
+	return shut and shut(v[1]) or v[2]
+end
+
 local function ChoiceLabel(row)
 	local now = Bind().Value(row.item)
 	if row.leave and now == row.leave then now = row.stands end
 	for _, v in ipairs(row.values or {}) do
-		if v[1] == now then return v[2] end
+		if v[1] == now then return Shut(row, v) end
 	end
 	return row.item.layout and row.item.layout.placeholder or ""
 end
 
 local function Widest(row)
-	local w = 0
+	local w, list = 0, 0
 	for _, v in ipairs(row.values or {}) do
 		row.measure:SetText(v[2])
+		list = math.max(list, W.Measure(row.measure))
+		row.measure:SetText(Shut(row, v))
 		w = math.max(w, W.Measure(row.measure))
 	end
-	return w
+	return w, list
 end
 
 local FIELD_H = W.FIELD_H
@@ -324,7 +333,8 @@ KIND.select = {
 		row.values = Choices(row)
 		-- What its longest choice needs, for a layout that lines up two
 		-- dropdowns (WindowFlow.lua, MatchFields).
-		row.fieldNeed = math.ceil(Widest(row)) + 40
+		local shut, open = Widest(row)
+		row.fieldNeed, row.listNeed = math.ceil(shut) + 40, math.ceil(open) + 40
 		-- A profile may be named in Cyrillic.
 		W.SetName(row.value, W.WithIcon(ChoiceLabel(row)))
 		TextColour(row.value, row.off and T.dim or T.ink)

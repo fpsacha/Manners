@@ -210,12 +210,12 @@ local function AddCompanionControls(args)
 end
 
 local COMPANION_MOMENTS = { "Hello", "Praise", "Road", "Play", "Level", "Home", "Back", "Quest" }
-local function CompanionSection()
+local function CompanionSection(hunter)
 	local members = {}
 	for _, key in ipairs(COMPANION_MOMENTS) do members[#members + 1] = "who.beastCompanion" .. key end
 	local items = {
 		{ composite = "cards", across = true, ids = { "who.beastCompanion" }, pictures = { "companion" }, most = 279,
-			names = { L["Moments with my companion"] }, says = { L["Now and then, a moment with the companion pet that follows you."] } },
+			names = { L["Moments with my companion"] }, says = { L["Your character plays with it, praises it or greets it, out of a fight and now and then."] } },
 		{ "who.beastCompanionMode", indent = true },
 		{ "who.beastCompanionPace", indent = true },
 		{ "who.beastCompanionMenu", indent = true, widget = "submenu", master = "who.beastCompanion", members = members },
@@ -225,10 +225,21 @@ local function CompanionSection()
 	end
 	items[#items + 1] = { "who.beastCompanionAnswer", indent = true }
 	items[#items + 1] = { "who.beastCompanionWords", indent = true }
-	return { key = "pet.companion", title = L["My companion"], icon = SECTION_ICONS["pet.companion"], items = items,
+	return { key = "pet.companion", title = hunter and L["My companion"] or nil, icon = SECTION_ICONS["pet.companion"], items = items,
 		under = "who.beastCompanion" }
 end
-local COMPANION_SECTION = CompanionSection()
+-- What the moments are, to read while they are off (WidgetsCards.lua, KIND.glance).
+local GLANCE = { Hello = "INV_Box_PetCarrier_01", Praise = "INV_Misc_PetBiscuit_01", Road = "Ability_Mount_RidingHorse",
+	Play = "Ability_Hunter_BeastCall", Level = "Spell_Holy_SurgeOfLight", Home = "INV_Drink_04", Back = "Spell_Holy_Resurrection",
+	Quest = "INV_Misc_Note_01" }
+local function GlanceSection()
+	local ids, icons = {}, {}
+	for i, key in ipairs(COMPANION_MOMENTS) do ids[i], icons[i] = "who.beastCompanion" .. key, "Interface\\Icons\\" .. GLANCE[key] end
+	return { key = "pet.glance", title = L["The moments"],
+		shows = function() return ns.db.profile.beast.companion ~= true end,
+		items = { { composite = "glance", again = true, ids = ids, icons = icons } } }
+end
+local COMPANION_SECTION = CompanionSection(ns.Beast ~= nil and ns.Beast.IsHunter())
 -- The pieces under the switch, folded into it in the window (Layout.lua, parents).
 local function CompanionParents(layout)
 	for _, key in ipairs({ "Mode", "Pace", "Hello", "Praise", "Road", "Play", "Level", "Home", "Back", "Quest", "Answer", "Words" }) do
@@ -327,8 +338,10 @@ end
 			title = L["My companion"],
 			blurb = L["Now and then, a moment with the companion pet that follows you."],
 			icon = "Interface\\Icons\\INV_Box_PetCarrier_01",
-			sections = { COMPANION_SECTION },
+			sections = { COMPANION_SECTION, GlanceSection() },
 		}, "modules")
+		-- One switch on the page, the moments'; the module's is on All extras.
+		ns.WindowLayout.modules.pet.part = true
 		ns.WindowLayout.keywords["who.beastCompanion"] = L["companion pet critter emote moment"]
 		CompanionParents(ns.WindowLayout)
 		AddCompanionTips(ns.WindowLayout)

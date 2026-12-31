@@ -33,6 +33,13 @@ local function OwnAutoLabel(family)
 	return L["Automatic (%s, until you have put one up)"]:format(name)
 end
 
+-- The same while its list is shut: the spell alone, without why.
+function Page.OwnAutoShort(family)
+	local spell, why = ns.OwnAutoPick(family)
+	local name = why ~= "tank" and why ~= "notank" and why ~= "covered" and spell and ns.BuffName(spell)
+	return name and L["Automatic (%s)"]:format(name) or nil
+end
+
 -- The choices a family's dropdown lists: the spells you know, or for a
 -- mage's scrolls every one of them, so a pick stays on the list while you
 -- have none of it left. A weapon enhancement has dozens to a family, so its

@@ -37,13 +37,13 @@ function PictureCard:Say(name, line)
 	self.line:SetText(line)
 end
 
--- `off`: it cannot be used now.
-function PictureCard:Look(on, off)
+-- `off`: it cannot be used now. `idle`: on, and nothing comes of it yet.
+function PictureCard:Look(on, off, idle)
 	self.stale = true
-	self:Dress(on)
+	self:Dress(on and not idle)
 	W.TextColour(self.name, self.on and T.onCloth or T.ink)
 	W.TextColour(self.line, self.on and T.onClothSoft or T.hint)
-	if self.box then W.SwitchLook(self.box, self.on, off) end
+	if self.box then W.SwitchLook(self.box, on, off) end
 	ns.WindowPictures.Grey(self.art, off or self.box ~= nil and not self.on)
 end
 
@@ -203,6 +203,66 @@ local function Card(row, item, picture)
 	return card
 end
 
+-- What each of a few settings brings, to read while the switch over them is off: an icon, its name
+-- and what it does (the layout's `icons`, and `tips`). Two to a row; nothing of it can be pressed.
+KIND.glance = {
+	Build = function(row)
+		row.lines = {}
+		local layout = row.item.layout
+		local tips = ns.WindowLayout.tips or {}
+		for i, path in ipairs(layout.ids) do
+			local item = Bind().Item(path, {}, row.ctx)
+			if item then
+				local f = CreateFrame("Frame", nil, row.frame)
+				f.icon = f:CreateTexture(nil, "ARTWORK")
+				f.icon:SetPoint("LEFT", f, "LEFT", 0, 0)
+				f.icon:SetTexture(layout.icons[i])
+				W.Framed(f.icon)
+				f.name = W.Wrapping(W.Text(f, T.fonts.label, T.ink))
+				f.line = W.Wrapping(W.Text(f, T.fonts.small, T.hint))
+				f.rule = W.Solid(f, "BORDER", nil, T.rule)
+				f.rule:SetHeight(1)
+				f.rule:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
+				f.rule:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+				f.item, f.says = item, (tips[path] or {}).what or ""
+				row.lines[#row.lines + 1] = f
+			end
+		end
+	end,
+	Refresh = function(row)
+		for _, f in ipairs(row.lines) do
+			f.name:SetText(Bind().Text(f.item, "name") or "")
+			f.line:SetText(f.says)
+		end
+	end,
+	Layout = function(row, width)
+		local m = ns.WindowUI.Measures()
+		local cols = ns.WindowUI.ColumnsFor(width)
+		local w, size = math.floor((width - (cols - 1) * m.columns) / cols), m.foldIcon
+		local least = m.fold
+		for _, f in ipairs(row.lines) do
+			f.name:SetWidth(w - size - 12)
+			f.line:SetWidth(w - size - 12)
+			f.words = math.ceil(W.TextHeight(f.name)) + W.UNDER + math.ceil(W.TextHeight(f.line))
+			least = math.max(least, f.words + 12)
+		end
+		row.rows = math.ceil(#row.lines / cols)
+		local high = math.max(least, math.floor((row.fill or 0) / math.max(1, row.rows)))
+		for i, f in ipairs(row.lines) do
+			f:SetSize(w, high)
+			f:ClearAllPoints()
+			f:SetPoint("TOPLEFT", row.frame, "TOPLEFT", ((i - 1) % cols) * (w + m.columns), -math.floor((i - 1) / cols) * high)
+			f.icon:SetSize(size, size)
+			f.name:ClearAllPoints()
+			f.name:SetPoint("TOPLEFT", f, "TOPLEFT", size + 12, -math.floor((high - f.words) / 2))
+			f.line:ClearAllPoints()
+			f.line:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -W.UNDER)
+		end
+		return math.max(1, row.rows * high)
+	end,
+	Most = function(row) return (row.rows or 1) * ns.WindowUI.Measures().foldMost end,
+}
+
 KIND.cards = {
 	Build = function(row)
 		local layout = row.item.layout or {}
@@ -233,10 +293,12 @@ KIND.cards = {
 			local waits = card.waits and ns.WindowUI.ModuleWaits(card.page) and Bind().Text(card.waits, "name")
 			-- An extra that is there says how it is set, as its row in the list does.
 			local state = card.page and on and ns.WindowUI.PageState(card.page) or nil
-			card:Say(card.short or Bind().Text(card.item, "name") or "", waits or state or card.says or "")
+			local says = type(card.says) == "function" and card.says() or card.says
+			card:Say(card.short or Bind().Text(card.item, "name") or "", waits or state or says or "")
 			-- What its picture is of, read here and only here: a drag lays it again and asks nothing.
 			if shown then (W.READS[card.item.path] or ns.WindowPictures.Read)(card) end
-			card:Look(on, card.off)
+			-- One that is there and does nothing yet: its plate, its picture without colour.
+			card:Look(on, card.off, card.page ~= nil and on and ns.WindowUI.PageIdle(card.page))
 		end
 	end,
 	Layout = function(row, width) return W.LayCards(row, row.shown or row.cards, width) end,

@@ -88,6 +88,8 @@ local layout = {
 					{ "who.ownShoutRage", indent = true },
 					-- The spells of those families you know, to leave out one by one.
 					"who.own_leave",
+					-- How each stands now, and why one is not being offered.
+					"diagnostics.ownDiag",
 				} },
 				{ key = "self.weapons", title = L["Weapons"], items = {
 					-- A shaman's weapon imbues, spells: one a hand at a time.
@@ -160,19 +162,6 @@ local layout = {
 					-- shown while one is in the bags (Buffs.lua, CONSUME).
 					"who.own_awareness",
 				} },
-				-- Where, how early, and how long a right-click holds one back.
-				{ key = "self.when", title = L["When reminders appear"], items = {
-					"who.ownCities",
-					"when.selfTopUp",
-					{ "when.selfLead", indent = true },
-					{ "when.selfLeadNote", indent = true },
-					-- How long a right-click leaves one alone (Options/Advanced.lua),
-					-- and the choices under the prompt after it.
-					"advanced.ownSkipMinutes",
-					"advanced.ownSkipChoices",
-					-- Why a buff of your own is not being offered, under the switches.
-					"diagnostics.ownDiag",
-				} },
 				-- How what your bags hold comes up, whichever of the two boxes above it
 				-- is from, one box beside them.
 				{ key = "self.use", title = L["How my consumables are offered"], items = {
@@ -192,6 +181,17 @@ local layout = {
 					"who.ownDungeons",
 					{ "who.ownFoodOutside", indent = true },
 					{ "when.battleItems", indent = true },
+				} },
+				-- Where, how early, and how long a right-click holds one back.
+				{ key = "self.when", title = L["When reminders appear"], items = {
+					"who.ownCities",
+					"when.selfTopUp",
+					{ "when.selfLead", indent = true },
+					{ "when.selfLeadNote", indent = true },
+					-- How long a right-click leaves one alone (Options/Advanced.lua),
+					-- and the choices under the prompt after it.
+					"advanced.ownSkipMinutes",
+					"advanced.ownSkipChoices",
 				} },
 				-- A buff of your own Manners does not know (OwnSpells.lua): the box,
 				-- the answer to the last one typed, and a Remove for each spell.
@@ -222,7 +222,10 @@ for _, section in ipairs(layout.sections) do
 			local path = type(item) == "table" and item[1] or item
 			local key = path:match("^who%.own_(%a+)$") or path == "who.ownScrolls" and "scrolls"
 			if key and not (type(item) == "table" and item.indent) and key ~= "leave" then
-				section.items[i] = { path, big = true, icon = IconOf(path, key) }
+				section.items[i] = { path, big = true, icon = IconOf(path, key), shut = function(value)
+					local family = value == "auto" and ns.FindOwnFamily(key)
+					return family and ns.OptionsPage.OwnAutoShort(family) or nil
+				end }
 			end
 		end
 	end
@@ -318,6 +321,10 @@ do
 		end
 	end
 end
+
+-- The module's own switch is on Home, and here while it is off: the one in the heading is the
+-- reminders'.
+if ns.WindowLayout and ns.WindowLayout.modules and ns.WindowLayout.modules.self then ns.WindowLayout.modules.self.part = true end
 
 api:RegisterOptionsPage("self", function()
 	return { type = "group", name = L["My own buffs"], args = {} }

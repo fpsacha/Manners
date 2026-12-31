@@ -817,7 +817,7 @@ function UI.HidePage(id)
 	if not (m and m.built) then return end
 	UI.Flow.HideSection(m.finer)
 	for _, sec in ipairs(m.sections) do UI.Flow.HideSection(sec) end
-	m.sorted = nil
+	m.sorted, m.roomFor = nil, nil
 	if m.page.hero then UI.HideHero() end
 	if m.page.stage then ns.WindowStage.Hide() end
 end
@@ -929,7 +929,17 @@ end
 
 -- Whether a section's rows are on screen as far as the page goes: a fold is while it is open.
 function UI.SectionOpen(sec)
-	return flat or not sec.fold or UI.State().open[sec.key] == true
+	if flat or not sec.fold then return true end
+	local open = UI.State().open[sec.key]
+	return open == true or open == nil and sec.roomed == true
+end
+
+-- A fold opened or shut by hand; one the page had opened by itself stays shut then.
+function UI.ToggleFold(sec)
+	local open = UI.State().open
+	if UI.SectionOpen(sec) then open[sec.key] = nil else open[sec.key] = true end
+	if open[sec.key] == nil and sec.roomed then open[sec.key] = false end
+	UI.Refresh()
 end
 
 -- Where to break a run of sections into `n` columns: the sections stay in
@@ -1016,7 +1026,7 @@ end
 -- rows again without reading them (a row changed height by itself); "reflow"
 -- also keeps which rows show as the last paint judged it, so nothing of the
 -- model is asked: the window being dragged wider or narrower, every frame.
-function UI.PaintPage(mode)
+local function Paint(mode)
 	if mode == true then mode = "layout" end
 	local m, Flow = UI.Model(UI.page), UI.Flow
 	if mode == "reflow" and not m.judged then mode = "layout" end
@@ -1051,7 +1061,6 @@ function UI.PaintPage(mode)
 		for _, e in ipairs(lead.entries) do lead.visible = lead.visible or e.visible end
 	end
 	flat = alone
-	local open = UI.State().open
 	Flow.Begin(m)
 	-- The sections in order, in runs: some beside each other, some folds together under one
 	-- heading, one that has the page's width to itself (`span`).
@@ -1077,7 +1086,7 @@ function UI.PaintPage(mode)
 		if mode == nil and sec.visible then
 			-- A shut fold's rows are not drawn, so not read either.
 			-- (But for its own switch, which stands on it.)
-			if not UI.AsFold(sec) or open[sec.key] then RefreshRows(sec)
+			if UI.SectionOpen(sec) then RefreshRows(sec)
 			elseif sec.head and sec.head.row and sec.head.visible then ns.Guard("options row " .. sec.head.path, RefreshRow, sec.head, sec.head.row) end
 		end
 		if sec.def.cloth then
@@ -1114,6 +1123,37 @@ function UI.PaintPage(mode)
 	UI.SetContentHeight(Flow.Finish(top, UI.view.height - foot) + foot)
 	if m.page.hero then UI.LayHero(UI.Measures(), clothed) end
 	if m.page.stage then ns.WindowStage.Paint() end
+	return m, UI.view.height - foot - Flow.Least(top)
+end
+
+-- A page with room to spare opens a few of its folds by itself (the layout's `roomy`), as many as
+-- stand on it without scrolling, the first ones first. Asked as the page is opened and as the window
+-- is another size, never in between, or a fold would shut while something else is set; and not of a
+-- fold the player shut.
+function UI.PaintPage(mode)
+	local m, spare = Paint(mode)
+	if mode ~= nil or flat then return end
+	local size = UI.view.height .. "x" .. UI.PageWidth()
+	if m.roomFor == size then return end
+	m.roomFor = size
+	local folds = {}
+	for _, sec in ipairs(m.sections) do
+		if sec.def.roomy then
+			local was = sec.roomed
+			sec.roomed = nil
+			if sec.visible and UI.AsFold(sec) and UI.State().open[sec.key] == nil then folds[#folds + 1] = sec end
+			if was then spare = nil end
+		end
+	end
+	if #folds == 0 then return end
+	if not spare then spare = select(2, Paint(nil)) end
+	if spare < 85 then return end
+	for _, sec in ipairs(folds) do sec.roomed = true end
+	for i = #folds, 1, -1 do
+		if select(2, Paint(nil)) >= 0 then return end
+		folds[i].roomed = nil
+	end
+	Paint(nil)
 end
 
 ---------------------------------------------------------------------------
