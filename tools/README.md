@@ -945,7 +945,7 @@ python tools/render_options.py --class PRIEST --locale deDE --pages who,when
 python tools/render_options.py --class DRUID --flavour mists       # another client's buffs (KNOWS covers SHAMAN too)
 python tools/render_options.py --state combat --state search whisper --pages who
 python tools/render_options.py --pages appearance --state look frost --state earlier --state tab all
-python tools/render_options.py --pages combat --state learned --state cards plain --state fight limit  # the Fight page: all, one, none, page, limit, frames, picked, free, groups, group, more, start, off, news
+python tools/render_options.py --pages combat --state learned --state cards plain --state fight limit  # the Fight page: drawn, full, all, one, none, limit, frames, picked, free, groups, group, more, start, off, news
 python tools/render_options.py --pages achievements --state record 0.5 pick pin=raid   # somebody half way; a choice of the board's
                                                                  # Look with a look chosen, Earlier art on, a picker tab
 python tools/render_options.py --check                           # exit 1 on any fault
@@ -989,7 +989,7 @@ and can be given more than once:
 | `record SHARE` | the Achievements record of somebody who has done about that share of it (0 to 1), with dates, a journal, a week's counts and goals, weeks kept, regulars and two more characters |
 | `pick FIELD=VALUE` | a choice of the Achievements board (`theme`, `filter`, `sort`, `search`, `others=1`, `account=1`), or `pin=ID`, the star on that card |
 | `banner SIZE` | the achievements' notice over the window, a second in: `small`, `large`, or `rank` for a new rank's |
-| `home WORDS` | Home as it can stand, words joined by commas: `owed`, `key`, `off`, `snoozed`, `fight`, `long`, `none` (an empty ledger), `record`, `nobody`, `bare`, `thanks`, `nudge`, `asking`, `practised`, `noface`, `old`. The character is `figure.png` of `MANNERS_GAME_ART`, a picture to stand in for the 3D one |
+| `home WORDS` | Home as it can stand, words joined by commas: `owed`, `key`, `off`, `snoozed`, `fight`, `long`, `none` (an empty ledger), `record`, `nobody`, `bare`, `thanks`, `nudge`, `asking`, `practised`, `noface`, `old`. The character is `figure.png` of `MANNERS_GAME_ART`, a picture to stand in for the 3D one; on Fight, from behind, `figure-behind.png`, or the addon's own dark figure |
 | `hover PATH` | the pointer resting on that setting's row |
 | `ticks PATH` | that setting's list of ticks opened over the page |
 | `small NAME` | one of the small windows drawn in the options window's place: `bug` (Report a bug as it opens), `made` (its report made), `fight` (asked for in a fight), `links`, `names` (the ledger's Copy names) |

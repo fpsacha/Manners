@@ -13,7 +13,12 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **The options window made new (branch `hall`, not merged).** Owner's yes to the design, 31 December.
   Its rules: `.agents/context/DESIGN.md`. Done: textures, colours, type, every control's states, and the frame
   (rail, banner, head, foot, search), the rows (`WindowFlow.lua`: halves, folds, off parts), Home (`WindowHome.lua`),
-  and People and Words (`WidgetsCards.lua`, `WidgetsSpeech.lua`, `Options/Standing.lua`). Still to come: the other pages. To see in the client:
+  People and Words (`WidgetsCards.lua`, `WidgetsSpeech.lua`, `Options/Standing.lua`), Fight (`FightStage.lua`, `FightPage.lua`),
+  Extras with this week, the last goals and what you offer, Achievements (`Goals.lua`, candles in `Standing.lua`), and as lists
+  with icons Services, Myself, Buffs I give; When I hold back and My companion have picture cards. Still to come: The prompt, Profiles,
+  Help, the search, the first setup, then motion, gamepad and the move screen's colours. The painted shields, crests and emblems
+  are no more on the page; the notice and the pinned goals keep theirs, so some of `Textures/` of Achievements is unused now. To see in the client:
+  the character from behind on Fight (`BEHIND` in `WidgetsFigure.lua`),
   the character's framing by race (`CAMERA` in `WidgetsFigure.lua`, one entry for all so far),
   the hollowed corners (four masks a texture, `CLAMPTOWHITE`) and the text at a small interface scale.
 - **1.17.4 (30 December, his word: release, with the full changelog).** All of the below down to 1.17.1. Two

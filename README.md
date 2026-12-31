@@ -203,7 +203,8 @@ The key, the bar macro and what a press does to your target are under *Key* on *
 ### Buffs I give
 What to cast, in what order, and, under *Top-ups*, when somebody who already has your buff is offered
 it again. The page opens with who is on the prompt right now. How long Manners waits before it tries
-again is in *Timing and retries*. A class with nothing for others has these on *My own buffs*.
+again is in *Timing and retries*. Each buff is a row with its icon and its switch; the sign after the
+switch opens the choices that are that buff's own, such as who gets it. A class with nothing for others has these on *My own buffs*.
 
 - **Each buff has its own switch** under *What to cast*: switch one off and it is never offered. Under a
   buff that is on, *Offer it to* picks who gets it: *Everyone*, *My group* or *Only me*. Somebody who asks for
@@ -239,7 +240,7 @@ passers-by. *The finer points* are four rows that say how they stand and open at
 ### When I hold back
 Where and when nothing is offered. Snooze is at the top of the window.
 
-- **Places:** cities and inns; *Offer nothing in dungeons and raids*; *Offer nothing in battlegrounds
+- **Places,** three cards with a switch each: *Cities and inns*, *Dungeons and raids*, *Battlegrounds
   and arenas* (each off). Somebody you target or focus is still offered, until *These places hold back my
   target and focus too* is switched on.
 - *Hide the prompt while I'm mounted* (off).
@@ -308,10 +309,12 @@ Every page of the options is there from level one. Actions your class can still 
 
 The rest comes with **Manners: Combat**, and each card and button is off until you turn it on.
 
-**The fight cards**, a tile each under *Pick your cards*: a card lights up only when an action you picked is
+The page opens with a small screen: your character from behind, and your cards where they stand on the real one.
+
+**The fight cards**, a row each under *Pick your cards*: a card lights up only when an action you picked is
 needed, one click casts it, and its tooltip says why it lit up.
 - **Interrupts, dispels, defensives and heals.** An action that waits for low health, mana, rage or energy
-  shows its limit in a small box on its tile: click it to set that action's own. An
+  shows its limit in a small box before its switch: click it to set that action's own. An
   interrupt card stays dark for a creature your interrupt did nothing to twice in that fight.
 - **Your own buffs**: Inner Fire, Touch of Weakness, Lightning or Water Shield, your armor, Demon Skin or Armor, Shadowguard and
   a warrior's Battle Shout. A card lights once that buff is gone, clicked off or used up. On WoW Forever
@@ -323,17 +326,17 @@ needed, one click casts it, and its tooltip says why it lit up.
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
 - With no card on yet, *Start with these* turns on a few that suit your class, and *Take these back* turns them off again.
-- Each tile says when its card lights. Those your client can never light stand last, in grey. Point at a tile to see how often its
+- Each row says when its card lights. Those still to be learned, then those your client can never light, stand last, in grey. Point at a row to see how often its
   card lit up since you logged in, or why it did not.
-- *Fight cards on* turns them all off and keeps your picks. The fight buttons have their own switches.
-- A new player has one row, under you, over you or at your left or right (*Place*). *Move on screen* puts it
+- The switch beside *Pick your cards* turns them all off and keeps your picks. The fight buttons have their own switches.
+- A new player has one row, under you, over you or at your left or right (under *More*). *Move on screen* puts it
   anywhere, and a card you drag where you like stays there. Drag a card and its whole group comes; drag the
   grip by its name and just that card does. Drop it on another group to join it. Draw a box round several, or Ctrl-click them,
   to move, size or group them together. *One row* puts them all back in one line, *Tidy up* evens out the gaps. Cards stand in groups: a row, lines, a column, or one by itself, each as big as you want, and
-  a card keeps its place for the whole fight. Your cure, breaking free and Mend Pet are cards among them. *Your row* shows them in their order, the most urgent first until you drag one. *Try it*
+  a card keeps its place for the whole fight. Your cure, breaking free and Mend Pet are cards among them. The most urgent stands first until you put them in an order: drag a card on the small screen, or click it and use the two arrows. *Try it*
   plays through what a fight brings, right where the cards stand. A lit card is the spell's icon in a gold edge, with one short word that says why.
   *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.
-- More than one group is drawn on the page where it stands on your screen: click one to set it by itself. *More* has the gap,
+- Beside the small screen are the size, the frame, the word, the click and the sound of all cards. With more than one group, click one to set it by itself. *More* has the usual places, the gap,
   *Cards per line*, *One row* and *Tidy up* for whoever would rather not drag.
 - *Click casts* off: the cards only remind you, and every click goes to what is behind them.
 - A card stays dark wherever the game hides what it would need to read.
@@ -384,13 +387,14 @@ Why the prompt is empty, with a button that mends it where there is one (Home ha
 the window has Discord, CurseForge and GitHub to copy.
 
 ### My own buffs
-Each of your own buffs, consumables and spells or items of your own, when the
-reminders appear and where: cities and inns, dungeons, battlegrounds
+A list of your own buffs, the ones you are reminded of first, then food, flasks and scrolls, spells or
+items of your own, when the reminders appear and where: cities and inns, dungeons, battlegrounds
 (Manners: My Buffs).
 
 ### Services
 Water, food, portals, stones and the other courtesies you give on request
-(Manners: Services), each with its own switch, all off until you turn them on. *Answer people who ask me in chat* is
+(Manners: Services), each a row with its own switch, all off until you turn them on; a row opens on who may ask and where. The same list
+is on *Extras*, under *What you offer*. *Answer people who ask me in chat* is
 the one they wait for. A mage's Slow Fall and a priest's Levitate are there on Mists and retail.
 
 When a trade opens, Manners checks who asked and what they want before putting items in the window.
@@ -405,8 +409,8 @@ The same page for every other class, on WoW Forever, Mists and retail: moments w
 that follows you (off), on the prompt, or by themselves as an /emote.
 
 ### Achievements
-Quiet achievements for good manners (Manners: Achievements, off until you turn it on): your rank
-and what comes next, a card for each achievement with a star to pin it, a journal of what you
+Quiet achievements for good manners (Manners: Achievements, off until you turn it on): a candle for each
+of the twelve ranks, what comes next, this week's three and the last ones earned (these two are on *Extras* too), a card for each achievement with a star to pin it, a journal of what you
 reached, and your statistics.
 - **Telling you:** nothing by default. Under *When you reach a goal* pick a painted banner or one
   line in chat, and a sound if you want one. They wait until a fight ends.

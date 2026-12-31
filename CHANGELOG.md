@@ -5,15 +5,15 @@
 ### Highlights
 - **Your fight cards stand where you want them:** in a row, in groups or one by one, each as big as you like. Yours stay where you had them, with the same actions and limits.
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help*.
-- **A new options window,** a guest hall by candlelight. The menu at the left says how each part is set, a small ribbon marks what you changed, and one click puts it back. *Home* greets you with your own character, who is on your prompt, the last kindnesses and what is on. Click a card under *People*, *Words* or *Extras* to switch a feature on or off; the cards of *Words* show what you say. Settings stand in two halves of even rows, and what few people change is folded into rows that say how they stand. Search knows the old names.
+- **A new options window,** a guest hall by candlelight. The menu at the left says how each part is set, a small ribbon marks what you changed, and one click puts it back. *Home* greets you with your own character, who is on your prompt, the last kindnesses and what is on. Click a card under *People*, *Words* or *Extras* to switch a feature on or off; the cards of *Words* show what you say. *Extras* has this week's goals, the last ones earned and what you offer. Settings stand in two halves of even rows, and what few people change is folded into rows that say how they stand. Search knows the old names.
 
 ### Fight cards
-- **One page for all of it.** Under *Fight*, click a tile to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.
+- **One page for all of it.** Under *Fight*, *Pick your cards*: click a row to turn an action on, and its small box to set its limit. *Start with these* turns on a few for your class. *Try it* shows how they light up.
 - **A new move screen.** The game goes dark but for a light on what will move. Drag a card for its group, or the grip by its name for that card alone. Draw a box round several, or Ctrl-click them, to move, size or group them together. Size, gap and shape stand right beside it, and a click on a number lets you type it. *Undo* and *Redo* are in sight, and *One row* and *Tidy up* show what they would do.
-- **Seen where they stand.** The page draws your groups as they stand on your screen: click one to set it by itself. *More* has the gap, *Cards per line* and *Tidy up*.
+- **Seen where they stand.** The page opens on a small screen, your character from behind and your cards round it as on the real one: click a group to set it by itself. *More* has the gap, *Cards per line* and *Tidy up*.
 - **Better timing.** No interrupt card for a cast nobody can stop, no card for a spell you cannot cast while stunned or silenced, and no blinking at your limit.
 - **More that light** on WoW Forever and retail: your own buffs as they drop, and Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform.
-- **Your cure, breaking free, Mend Pet and the ward buttons are cards too**, of the same size and look. *Fight cards on* turns off the others alone, and keeps your picks.
+- **Your cure, breaking free, Mend Pet and the ward buttons are cards too**, of the same size and look. The switch beside *Pick your cards* turns off the others alone, and keeps your picks.
 - **What went:** the wide bars, the arrangements, glow colours and pulses.
 
 ### Looks
@@ -22,7 +22,7 @@
 ### Options
 - **Use buff tags in my lines** under *Words* keeps a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` It turns on `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
 - **Every page from level one.** Set a key before learning a buff, and pick cards *Not learned yet*, ahead. Hunters have *Pets* under *Myself*, other classes *My companion*.
-- *Fight* and *Myself* have their own switches. Disabled modules appear in grey with *Reload now* and *Cancel change*. Search and *Simple view* are at the left, *Snooze* at the top.
+- *Myself* and each extra have their own switches; *Fight cards* has its own on *Home*. Disabled modules appear in grey with *Reload now* and *Cancel change*. Search and *Simple view* are at the left, *Snooze* at the top.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* count the services you can offer with your current settings.
 - Setup asks before taking a used key and restores it when you clear the binding.
 
@@ -33,10 +33,10 @@
 - Every fix is listed below.
 
 ### Every fix: fight cards
-- Each tile says when its card lights, and its tooltip how often it did since you logged in, or why not.
+- Each row of *Pick your cards* says when its card lights, and its tooltip how often it did since you logged in, or why not.
 - A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Stunned*. The words are whole and of one size in any font and language. It stands still and flashes white when you press it.
-- Drag the cards of your row into your order. Until you do, the most urgent stands first.
-- The box on a tile can give its limit to every card that waits for the same thing.
+- Drag the cards on the small screen into your order, or click one and use the arrows. Until you do, the most urgent stands first.
+- The box on a row can give its limit to every card that waits for the same thing.
 - Cards your client can never light stand last, in grey, and are not counted.
 - *Your own place* brings the row back to where you had it after you tried another place.
 - A card turned on before you learn its spell stands faint in your row, and can be put in order.
@@ -55,7 +55,7 @@
 - Your cards come over from an older version where they stood, for each of your characters on the profile.
 - A card dropped on another group joins it. Where two cards overlap, the more urgent one is on top, and breaking free is over all.
 - The cure and the other fight buttons say why they are up: *Cursed*, *Feared*, *Pet low*. They no longer follow the buff prompt or its size.
-- *Frame* shows the eighteen painted frames. *Fight buttons* and *The buff prompt in a fight*, over the tiles, lead to the rest.
+- *Frame* shows the eighteen painted frames. *Fight buttons* and *The buff prompt in a fight* stand under the cards, on the same page.
 - Pointing at a place only the game can judge shows the spell a click there casts.
 
 ### Every fix: buffing back and offers
